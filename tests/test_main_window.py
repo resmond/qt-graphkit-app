@@ -1,8 +1,74 @@
-from qt_graphkit_app.main import MainWindow
+"""App main window: GraphWidget + console gk + source/view menus + scripts."""
+
+from pathlib import Path
+
+import pytest
+
+from qt_graphkit_app.main import MainWindow, build_window, parse_args
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
 
-def test_window_builds_with_one_binding(qtbot):
-    window = MainWindow()
-    qtbot.addWidget(window)
-    assert window.bindings == {"qtpy": "PySide6", "pyqtgraph": "PySide6"}
-    assert window.console is not None
+@pytest.fixture
+def window(qtbot):
+    w = MainWindow()
+    qtbot.addWidget(w)
+    return w
+
+
+def test_window_builds_with_one_binding(window):
+    # QtPy (ours), Qt.py (NodeGraphQt's, loaded with the GraphWidget) and PyQtGraph agree
+    assert window.bindings == {"qtpy": "PySide6", "Qt.py": "PySide6", "pyqtgraph": "PySide6"}
+    assert window.centralWidget() is window.graph_widget
+    assert window.namespace["gk"].widget is window.graph_widget  # console drives the view
+    assert {"Node", "Edge", "Graph", "InMemorySource", "run"} <= set(window.namespace)
+
+
+def test_menus(window):
+    titles = [a.text() for a in window.menuBar().actions()]
+    assert titles == ["&Source", "&View"]
+    view = window.menuBar().actions()[1].menu()
+    assert [a.shortcut().toString() for a in view.actions()] == ["Ctrl+L", "Ctrl+E", "Del"]
+
+
+def test_demo_source_opens_on_pad_and_its_neighbours(window):
+    window.open_source("demo")
+    ids = set(window.gk.graph.nodes)
+    assert {"PartDesign::Pad", "PartDesign::FeatureExtrude", "PartDesign::Pad::execute"} <= ids
+    assert window.graph_widget.status.text().endswith("nodes shown")
+
+
+def test_expand_and_hide_selected(window):
+    window.open_source("demo")
+    window.gk.select("PartDesign::FeatureExtrude")
+    window.expand_selected()
+    assert "PartDesign::ProfileBased" in window.gk.graph
+    window.gk.select("PartDesign::ProfileBased")
+    window.hide_selected()
+    assert "PartDesign::ProfileBased" not in window.gk.graph
+
+
+def test_example_scripts_run(window, capsys):
+    window.run_script(EXAMPLES / "expand_callers.py")
+    out = capsys.readouterr().out
+    assert "is called by 2: PartDesign::Pad::execute, PartDesign::Pocket::execute" in out
+    window.run_script(EXAMPLES / "type_hierarchy.py")
+    out = capsys.readouterr().out
+    assert out.strip() == (
+        "PartDesign::Pad -> PartDesign::FeatureExtrude -> PartDesign::ProfileBased -> "
+        "PartDesign::FeatureAddSub -> PartDesign::Feature -> Part::Feature -> "
+        "App::GeoFeature -> App::DocumentObject"
+    )
+
+
+def test_command_line_source_and_script(qtbot, capsys):
+    w = build_window(
+        parse_args(["--source", "demo", "--script", str(EXAMPLES / "expand_callers.py")])
+    )
+    qtbot.addWidget(w)
+    assert w.source_name == "demo" and w.gk.selected == [
+        "PartDesign::FeatureExtrude::buildExtrusion"
+    ]
+    assert "is called by 2" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        parse_args(["--source", "nope"])
