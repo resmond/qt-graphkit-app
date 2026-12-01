@@ -96,3 +96,74 @@ def test_config_refusals(tmp_path, case):
     text, message = BAD[case]
     with pytest.raises(ConfigError, match=message):
         load_config(write(tmp_path, text))
+
+
+# ---- kind = "hal": LinuxCNC HAL configurations from their files ---------------------------
+HAL = """\
+loadrt motmod servo_period_nsec=1000000 num_joints=1
+loadrt pid count=1
+addf motion-controller servo-thread
+addf pid.0.do-pid-calcs servo-thread
+net x-cmd joint.0.motor-pos-cmd => pid.0.command
+"""
+
+
+def hal_dir(tmp_path):
+    (tmp_path / "m.hal").write_text(HAL)
+    (tmp_path / "m.ini").write_text(
+        "[EMC]\nMACHINE = test mill\n[HAL]\nHALFILE = m.hal\nHALFILE = gone.hal\n"
+    )
+    return tmp_path
+
+
+def test_hal_entry_from_ini_starts_with_the_overview(tmp_path):
+    d = hal_dir(tmp_path)
+    entry = load_config(write(tmp_path, f'[sources.mill]\nkind = "hal"\nini = "{d / "m.ini"}"\n'))[
+        "mill"
+    ]
+    assert entry.start == Start(query="overview")
+    src = entry.factory()
+    assert src.describe().name == "HAL: test mill"
+    assert any("gone.hal" in w for w in src.warnings)
+
+
+def test_hal_entry_from_files_with_start(tmp_path):
+    d = hal_dir(tmp_path)
+    text = (
+        f'[sources.m]\nkind = "hal"\nfiles = ["{d / "m.hal"}"]\n'
+        'start = { query = "thread", name = "servo-thread" }\n'
+    )
+    entry = load_config(write(tmp_path, text))["m"]
+    assert entry.start == Start((), "thread", {"name": "servo-thread"})
+    assert entry.factory().describe().name == "HAL: m"
+
+
+HAL_BAD = {
+    "neither": ('kind = "hal"\n', "either ini or files"),
+    "both": ('kind = "hal"\nini = "a.ini"\nfiles = ["a.hal"]\n', "either ini or files"),
+    "files-type": ('kind = "hal"\nfiles = "a.hal"\n', "files is a list"),
+    "unknown-key": ('kind = "hal"\nini = "a.ini"\nuri = "x"\n', "unknown keys"),
+    "unknown-kind": ('kind = "sqlite"\n', "unknown kind 'sqlite'"),
+}
+
+
+@pytest.mark.parametrize("case", HAL_BAD)
+def test_hal_config_refusals(tmp_path, case):
+    text, message = HAL_BAD[case]
+    with pytest.raises(ConfigError, match=message):
+        load_config(write(tmp_path, "[sources.x]\n" + text))
+
+
+def test_hal_source_in_the_window(qtbot, tmp_path):
+    d = hal_dir(tmp_path)
+    w = MainWindow(
+        registry(write(tmp_path, f'[sources.mill]\nkind = "hal"\nini = "{d / "m.ini"}"\n'))
+    )
+    qtbot.addWidget(w)
+    with qtbot.waitSignal(w.graph_widget.loaded, timeout=10000):
+        w.open_source("mill")
+    shown = set(w.graph_widget.graph.nodes)
+    assert {"inst:pid.0", "thr:servo-thread", "fn:pid.0.do-pid-calcs"} <= shown  # the overview
+    assert not any(i.startswith(("pin:", "sig:")) for i in shown)
+    assert "Signal" in [a.text() for a in w.query_menu.actions()]
+    assert "gone.hal" in w.console.repl.output.toPlainText()  # warnings go to the console

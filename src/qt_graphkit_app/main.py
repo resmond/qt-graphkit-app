@@ -105,6 +105,15 @@ class MainWindow(QtWidgets.QMainWindow):
         self.gk.open(source)
         self.source_name = name
         self._build_query_menu()
+        # what a source could not read (a HAL file not found, a Tcl file skipped, ...)
+        warnings = list(getattr(source, "warnings", ()))
+        if warnings:
+            text = "".join(f"  {w}\n" for w in warnings)
+            # style "output_first_line": "output" fails before the first command is typed
+            # (pyqtgraph 0.14 ReplWidget._lastCommandRow is None until then)
+            self.console.repl.write(
+                f"\n{name}: {len(warnings)} warning(s)\n{text}", style="output_first_line"
+            )
         start = entry.start
         if start.query:
             self.graph_widget.load_async(named=start.query, params=dict(start.params))

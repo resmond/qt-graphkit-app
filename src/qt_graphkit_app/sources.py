@@ -13,6 +13,12 @@ its password)::
     auth_command = "ssh amd-speech grep ^NEO4J_AUTH /opt/codegraph/.env"
     start = { query = "class_callers", name = "PartDesign::FeatureExtrude" }
 
+    [sources.mill]
+    kind = "hal"                      # a LinuxCNC HAL configuration, read from its files
+    ini = "~/linuxcnc/configs/mill/mill.ini"     # or: files = ["a.hal", "b.hal"]
+    hallib = "~/src/linuxcnc/lib/hallib"         # where LIB:name files are (optional)
+    start = { query = "thread", name = "servo-thread" }   # default: the overview
+
 A password in the file itself is refused: keep it where it already lives.
 """
 
@@ -164,10 +170,45 @@ def neo4j_entry(name: str, cfg: Mapping[str, Any]) -> SourceEntry:
             writable=cfg.get("write", False),
         )
 
-    start = dict(cfg.get("start", {}))
+    return SourceEntry(factory, start_of(cfg))
+
+
+def start_of(cfg: Mapping[str, Any], default: Start = Start()) -> Start:
+    if "start" not in cfg:
+        return default
+    start = dict(cfg["start"])
     query = start.pop("query", None)
     seeds = tuple(start.pop("seeds", ()))
-    return SourceEntry(factory, Start(seeds, query, start))
+    return Start(seeds, query, start)
+
+
+def hal_entry(name: str, cfg: Mapping[str, Any]) -> SourceEntry:
+    """A LinuxCNC HAL configuration from its INI file (or HAL files), read when chosen."""
+    if ("ini" in cfg) == ("files" in cfg):
+        raise ConfigError(f"[sources.{name}]: give either ini or files")
+    files = cfg.get("files", [])
+    if not isinstance(files, list) or not all(isinstance(f, str) for f in files):
+        raise ConfigError(f"[sources.{name}]: files is a list of paths")
+    unknown = set(cfg) - {"kind", "ini", "files", "hallib", "start"}
+    if unknown:
+        raise ConfigError(f"[sources.{name}]: unknown keys {sorted(unknown)}")
+
+    def factory() -> GraphSource:
+        from qt_graphkit_linuxcnc import HalSource
+
+        hallib = cfg.get("hallib")
+        if "ini" in cfg:
+            return HalSource.from_ini(Path(cfg["ini"]).expanduser(), hallib)
+        paths = [Path(f).expanduser() for f in files]
+        return HalSource.from_files(paths, hallib, name=name)
+
+    return SourceEntry(factory, start_of(cfg, Start(query="overview")))
+
+
+KINDS: dict[str, Callable[[str, Mapping[str, Any]], SourceEntry]] = {
+    "neo4j": lambda name, cfg: neo4j_entry(name, cfg),
+    "hal": hal_entry,
+}
 
 
 def load_config(path: Path | None = None) -> dict[str, SourceEntry]:
@@ -178,9 +219,11 @@ def load_config(path: Path | None = None) -> dict[str, SourceEntry]:
     entries = {}
     for name, cfg in data.get("sources", {}).items():
         kind = cfg.get("kind", "neo4j")
-        if kind != "neo4j":
-            raise ConfigError(f"[sources.{name}]: unknown kind {kind!r}")
-        entries[name] = neo4j_entry(name, cfg)
+        if kind not in KINDS:
+            raise ConfigError(
+                f"[sources.{name}]: unknown kind {kind!r} (known: {', '.join(KINDS)})"
+            )
+        entries[name] = KINDS[kind](name, cfg)
     return entries
 
 

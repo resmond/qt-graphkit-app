@@ -13,6 +13,8 @@ dependencies = [
     "PySide6-Essentials==6.11.3",
     # ConsoleWidget (decision D4 in qt-graphkit).
     "pyqtgraph>=0.14",
+    # kind = "hal" sources: LinuxCNC HAL configurations read from their files.
+    "qt-graphkit-linuxcnc",
 ]
 
 [project.scripts]
@@ -20,6 +22,7 @@ qt-graphkit-app = "qt_graphkit_app.main:main"
 
 [tool.uv.sources]
 qt-graphkit = { path = "../qt-graphkit", editable = true }
+qt-graphkit-linuxcnc = { path = "../qt-graphkit-linuxcnc", editable = true }
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-qt>=4.4", "ruff>=0.11"]

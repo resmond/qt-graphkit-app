@@ -1,7 +1,8 @@
 # qt-graphkit-app
 
-Standalone app that hosts and tests [qt-graphkit](https://github.com/resmond/qt-graphkit). It expects `qt-graphkit` checked
-out next to it (`../qt-graphkit`, an editable uv path dependency).
+Standalone app that hosts and tests [qt-graphkit](https://github.com/resmond/qt-graphkit). It expects `qt-graphkit` and
+[qt-graphkit-linuxcnc](https://github.com/resmond/qt-graphkit-linuxcnc) checked out next to it
+(`../qt-graphkit`, `../qt-graphkit-linuxcnc`: editable uv path dependencies).
 
 ```
 uv sync
@@ -9,9 +10,9 @@ uv run qt-graphkit-app      # main window: graph area + Python console
 uv run pytest
 ```
 
-Status: Phase 2. The window holds qt-graphkit's `GraphWidget` (scene, property panel, status
-line), a **Source** menu (a built-in PartDesign demo, plus the Neo4j sources in your local config,
-below), a **Query** menu (the open source's named queries, e.g. codegraph's "A class, its methods
+Status: Phase 4 started. The window holds qt-graphkit's `GraphWidget` (scene, property panel, status
+line), a **Source** menu (a built-in PartDesign demo, plus the Neo4j databases and LinuxCNC HAL
+configurations in your local config, below), a **Query** menu (the open source's named queries, e.g. codegraph's "A class, its methods
 and their callers"), a **View** menu (Layout `Ctrl+L`, Expand selected `Ctrl+E`, Hide selected `Del`) and a Python
 console whose `gk` drives the same graph you see:
 
@@ -28,7 +29,7 @@ console with `run(...)` or from the command line:
 uv run qt-graphkit-app --source demo --script examples/expand_callers.py
 ```
 
-## Neo4j sources (local config)
+## Sources in your local config
 
 Databases are listed in `~/.config/qt-graphkit-app/sources.toml` (or `$QT_GRAPHKIT_APP_CONFIG`,
 or `--config`), which is yours and never in a repo. It holds no password: `auth_command` prints
@@ -52,6 +53,20 @@ uv run qt-graphkit-app --source codegraph
 With `write = true` and a mapping whose `[write]` table lists a property, that property's cells
 in the property panel are underlined: double-click, type, Enter, and the value is written back
 (off the GUI thread; a refused edit shows the old value again). codegraph is always read-only.
+
+A LinuxCNC HAL configuration (read from its files, read-only; no LinuxCNC needed):
+
+```toml
+[sources.mill]
+kind = "hal"
+ini = "~/linuxcnc/configs/mill/mill.ini"     # or: files = ["a.hal", "b.hal"]
+hallib = "~/src/linuxcnc/lib/hallib"         # where LIB:name files are (optional)
+start = { query = "thread", name = "servo-thread" }   # default: the overview
+```
+
+It opens with the overview (components and threads); the Query menu has Signal, Component,
+Thread and Pin. What the reader could not read (a missing file, a Tcl HAL file) is listed in
+the console.
 
 Queries run off the GUI thread; the status line says what is loading, what came back, and
 failures. From the console, `gk.query('callers', qname='Part::Feature::execute')` runs a named
