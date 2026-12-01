@@ -26,7 +26,8 @@ def test_window_builds_with_one_binding(window):
 
 def test_menus(window):
     titles = [a.text() for a in window.menuBar().actions()]
-    assert titles == ["&Source", "&View"]
+    assert titles == ["&Source", "&View", "&Query"]
+    assert not window.menuBar().actions()[2].isEnabled()  # until a source is open
     view = window.menuBar().actions()[1].menu()
     assert [a.shortcut().toString() for a in view.actions()] == ["Ctrl+L", "Ctrl+E", "Del"]
 
@@ -70,5 +71,5 @@ def test_command_line_source_and_script(qtbot, capsys):
         "PartDesign::FeatureExtrude::buildExtrusion"
     ]
     assert "is called by 2" in capsys.readouterr().out
-    with pytest.raises(SystemExit):
-        parse_args(["--source", "nope"])
+    with pytest.raises(SystemExit, match="unknown source 'nope'"):
+        build_window(parse_args(["--source", "nope"]))

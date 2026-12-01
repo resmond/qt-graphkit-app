@@ -9,9 +9,10 @@ uv run qt-graphkit-app      # main window: graph area + Python console
 uv run pytest
 ```
 
-Status: Phase 1c. The window holds qt-graphkit's `GraphWidget` (scene, property panel, status
-line), a **Source** menu (a built-in PartDesign demo for now; Neo4j / codegraph arrive in Phase 1d),
-a **View** menu (Layout `Ctrl+L`, Expand selected `Ctrl+E`, Hide selected `Del`) and a Python
+Status: Phase 1d. The window holds qt-graphkit's `GraphWidget` (scene, property panel, status
+line), a **Source** menu (a built-in PartDesign demo, plus the Neo4j sources in your local config,
+below), a **Query** menu (the open source's named queries, e.g. codegraph's "A class, its methods
+and their callers"), a **View** menu (Layout `Ctrl+L`, Expand selected `Ctrl+E`, Hide selected `Del`) and a Python
 console whose `gk` drives the same graph you see:
 
 ```
@@ -26,5 +27,28 @@ console with `run(...)` or from the command line:
 ```
 uv run qt-graphkit-app --source demo --script examples/expand_callers.py
 ```
+
+## Neo4j sources (local config)
+
+Databases are listed in `~/.config/qt-graphkit-app/sources.toml` (or `$QT_GRAPHKIT_APP_CONFIG`,
+or `--config`), which is yours and never in a repo. It holds no password: `auth_command` prints
+the credentials when the source is opened (a `password =` entry is refused).
+
+```toml
+[sources.codegraph]
+kind = "neo4j"
+uri = "bolt://192.168.1.16:7687"
+preset = "codegraph"                     # qt_graphkit.sources.presets
+auth_command = "ssh amd-speech grep ^NEO4J_AUTH /opt/codegraph/.env"
+start = { query = "class_callers", name = "PartDesign::FeatureExtrude" }
+```
+
+```
+uv run qt-graphkit-app --source codegraph
+```
+
+Queries run off the GUI thread; the status line says what is loading, what came back, and
+failures. From the console, `gk.query('callers', qname='Part::Feature::execute')` runs a named
+query synchronously, so a script can use the result on the next line.
 
 License: LGPL-2.1-or-later. See [LICENSE](LICENSE).

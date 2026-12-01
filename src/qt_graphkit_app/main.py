@@ -1,7 +1,8 @@
 """Main window: GraphWidget (scene, property panel, status), Source and View menus, and a Python
 console whose ``gk`` drives the same widget the user sees.
 
-    qt-graphkit-app [--source demo] [--script examples/expand_callers.py]
+    qt-graphkit-app [--source demo|<configured>] [--script examples/expand_callers.py]
+                    [--config ~/.config/qt-graphkit-app/sources.toml]
 """
 
 # ruff: noqa: I001  (qt_graphkit._qt must load before pyqtgraph so both pick PySide6)
@@ -20,7 +21,7 @@ from qt_graphkit.widgets import GraphWidget
 
 from pyqtgraph.console import ConsoleWidget
 
-from qt_graphkit_app.sources import DEFAULT_SEEDS, REGISTRY
+from qt_graphkit_app.sources import SourceEntry, registry
 
 CONSOLE_HELP = (
     "qt-graphkit console. gk drives the graph above, e.g.:\n"
@@ -31,8 +32,9 @@ CONSOLE_HELP = (
 
 
 class MainWindow(QtWidgets.QMainWindow):
-    def __init__(self) -> None:
+    def __init__(self, sources: dict[str, SourceEntry] | None = None) -> None:
         super().__init__()
+        self.sources = sources if sources is not None else registry()
         self.setWindowTitle(f"qt-graphkit app {qt_graphkit.__version__}")
         self.resize(1400, 900)
 
@@ -62,7 +64,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _build_menus(self) -> None:
         source_menu = self.menuBar().addMenu("&Source")
-        for name in REGISTRY:
+        for name in self.sources:
             act = source_menu.addAction(name)
             act.triggered.connect(lambda _=False, n=name: self.open_source(n))
 
@@ -76,13 +78,51 @@ class MainWindow(QtWidgets.QMainWindow):
             act.setShortcut(QtGui.QKeySequence(keys))
             act.triggered.connect(lambda _=False, s=slot: s())
 
+        self.query_menu = self.menuBar().addMenu("&Query")
+        self.query_menu.setEnabled(False)
+
+    def _build_query_menu(self) -> None:
+        """One action per named query of the open source; parameters asked for in a dialog."""
+        self.query_menu.clear()
+        queries = self.graph_widget.explorer.source.describe().queries
+        for spec in queries:
+            act = self.query_menu.addAction(spec.title or spec.name)
+            act.setToolTip(spec.doc)
+            act.triggered.connect(lambda _=False, sp=spec: self.ask_query(sp))
+        self.query_menu.setEnabled(bool(queries))
+        self.query_menu.setToolTipsVisible(True)
+
     # ---- actions -----------------------------------------------------------------------
     def open_source(self, name: str) -> None:
-        """Switch to a registered source and show its default starting point."""
-        self.gk.open(REGISTRY[name]())
+        """Switch to a registered source and show its starting point. A named-query start runs
+        off the GUI thread (a database); seeds load at once (built-in, in memory)."""
+        entry = self.sources[name]
+        try:
+            source = entry.factory()
+        except Exception as exc:  # noqa: BLE001 - shown to the user; the old source stays
+            self.graph_widget.status.setText(f"{name}: cannot open: {type(exc).__name__}: {exc}")
+            return
+        self.gk.open(source)
         self.source_name = name
-        if seeds := DEFAULT_SEEDS.get(name):
-            self.gk.show(*seeds, depth=1)
+        self._build_query_menu()
+        start = entry.start
+        if start.query:
+            self.graph_widget.load_async(named=start.query, params=dict(start.params))
+        elif start.seeds:
+            self.gk.show(*start.seeds, depth=1)
+
+    def ask_query(self, spec) -> bool:
+        """Ask for a named query's parameters, then run it off the GUI thread."""
+        params = {}
+        for p in spec.params:
+            text, ok = QtWidgets.QInputDialog.getText(self, spec.title or spec.name, f"{p}:")
+            if not ok:
+                return False
+            params[p] = text.strip()
+        return self.run_query(spec.name, **params)
+
+    def run_query(self, name: str, **params) -> bool:
+        return self.graph_widget.load_async(named=name, params=params)
 
     def expand_selected(self) -> None:
         for node_id in self.gk.selected:
@@ -102,13 +142,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    ap.add_argument("--source", choices=sorted(REGISTRY), help="source to open at start")
+    ap.add_argument("--source", help="source to open at start (demo, or one in the config)")
+    ap.add_argument("--config", type=Path, help="sources config (default: see sources.py)")
     ap.add_argument("--script", help="Python script to run once the window is up (names: gk ...)")
     return ap.parse_args(argv)
 
 
 def build_window(args: argparse.Namespace) -> MainWindow:
-    window = MainWindow()
+    sources = registry(args.config)
+    if args.source and args.source not in sources:
+        raise SystemExit(f"unknown source {args.source!r}; known: {', '.join(sources)}")
+    window = MainWindow(sources)
     if args.source:
         window.open_source(args.source)
     if args.script:
