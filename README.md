@@ -9,7 +9,7 @@ uv run qt-graphkit-app      # main window: graph area + Python console
 uv run pytest
 ```
 
-Status: Phase 1d. The window holds qt-graphkit's `GraphWidget` (scene, property panel, status
+Status: Phase 2. The window holds qt-graphkit's `GraphWidget` (scene, property panel, status
 line), a **Source** menu (a built-in PartDesign demo, plus the Neo4j sources in your local config,
 below), a **Query** menu (the open source's named queries, e.g. codegraph's "A class, its methods
 and their callers"), a **View** menu (Layout `Ctrl+L`, Expand selected `Ctrl+E`, Hide selected `Del`) and a Python
@@ -39,6 +39,8 @@ the credentials when the source is opened (a `password =` entry is refused).
 kind = "neo4j"
 uri = "bolt://192.168.1.16:7687"
 preset = "codegraph"                     # qt_graphkit.sources.presets
+# mapping = "~/maps/movies.toml"         # or your own mapping file (any Neo4j database)
+# write = true                           # allow the edits the mapping's [write] lists
 auth_command = "ssh amd-speech grep ^NEO4J_AUTH /opt/codegraph/.env"
 start = { query = "class_callers", name = "PartDesign::FeatureExtrude" }
 ```
@@ -46,6 +48,10 @@ start = { query = "class_callers", name = "PartDesign::FeatureExtrude" }
 ```
 uv run qt-graphkit-app --source codegraph
 ```
+
+With `write = true` and a mapping whose `[write]` table lists a property, that property's cells
+in the property panel are underlined: double-click, type, Enter, and the value is written back
+(off the GUI thread; a refused edit shows the old value again). codegraph is always read-only.
 
 Queries run off the GUI thread; the status line says what is loading, what came back, and
 failures. From the console, `gk.query('callers', qname='Part::Feature::execute')` runs a named

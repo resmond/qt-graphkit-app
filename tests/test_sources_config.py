@@ -1,8 +1,10 @@
 """The local sources config: parsing, credentials from a command, refusals."""
 
 import sys
+from pathlib import Path
 
 import pytest
+import qt_graphkit
 
 from qt_graphkit_app.main import MainWindow
 from qt_graphkit_app.sources import ConfigError, Start, command_auth, load_config, registry
@@ -64,3 +66,33 @@ def test_unreachable_database_is_reported_not_raised(qtbot, tmp_path):
     assert sig.args[0].startswith("query failed: ") and not w.graph_widget.busy
     assert w.source_name == "codegraph" and w.query_menu.isEnabled()
     assert "Class by name" in [a.text() for a in w.query_menu.actions()]
+
+
+MOVIES = Path(qt_graphkit.__file__).resolve().parents[2] / "examples/mappings/movies.toml"
+
+
+def test_mapping_file_and_write_flag(tmp_path):
+    text = CONFIG.replace('preset = "codegraph"', f'mapping = "{MOVIES}"\nwrite = true')
+    src = load_config(write(tmp_path, text))["codegraph"].factory()  # connects lazily
+    try:
+        assert src.mapping.name == "movies" and src.writable
+        assert src.describe().can_edit("Person", "born")
+    finally:
+        src.close()
+    ro = load_config(write(tmp_path, CONFIG))["codegraph"].factory()
+    assert not ro.writable
+    ro.close()
+
+
+BAD = {
+    "neither": (CONFIG.replace('preset = "codegraph"\n', ""), "either preset or mapping"),
+    "both": (CONFIG + 'mapping = "m.toml"\n', "either preset or mapping"),
+    "write-type": (CONFIG + 'write = "yes"\n', "write is true or false"),
+}
+
+
+@pytest.mark.parametrize("case", BAD)
+def test_config_refusals(tmp_path, case):
+    text, message = BAD[case]
+    with pytest.raises(ConfigError, match=message):
+        load_config(write(tmp_path, text))

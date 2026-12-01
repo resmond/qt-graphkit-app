@@ -7,7 +7,8 @@ its password)::
     [sources.codegraph]
     kind = "neo4j"
     uri = "bolt://192.168.1.16:7687"
-    preset = "codegraph"
+    preset = "codegraph"              # or: mapping = "~/maps/movies.toml" (a mapping file)
+    write = false                     # true: allow the edits the mapping's [write] lists
     # prints "user/password" or "NEO4J_AUTH=user/password" (or the password alone, with user=)
     auth_command = "ssh amd-speech grep ^NEO4J_AUTH /opt/codegraph/.env"
     start = { query = "class_callers", name = "PartDesign::FeatureExtrude" }
@@ -138,17 +139,30 @@ def command_auth(command: str, user: str | None = None) -> Callable[[], tuple[st
 def neo4j_entry(name: str, cfg: Mapping[str, Any]) -> SourceEntry:
     if "password" in cfg:
         raise ConfigError(f"[sources.{name}]: no passwords in the config; use auth_command")
-    for key in ("uri", "preset", "auth_command"):
+    for key in ("uri", "auth_command"):
         if key not in cfg:
             raise ConfigError(f"[sources.{name}]: missing {key}")
+    if ("preset" in cfg) == ("mapping" in cfg):
+        raise ConfigError(f"[sources.{name}]: give either preset or mapping")
+    if not isinstance(cfg.get("write", False), bool):
+        raise ConfigError(f"[sources.{name}]: write is true or false")
 
     def factory() -> GraphSource:
-        from qt_graphkit.sources import Neo4jSource
+        from qt_graphkit.sources import Neo4jSource, load_mapping
         from qt_graphkit.sources.presets import PRESETS
 
-        mapping = PRESETS[cfg["preset"]]
+        if "mapping" in cfg:
+            mapping = load_mapping(Path(cfg["mapping"]).expanduser())
+        else:
+            mapping = PRESETS[cfg["preset"]]
         auth = command_auth(cfg["auth_command"], cfg.get("user"))
-        return Neo4jSource(cfg["uri"], auth, mapping, cfg.get("database", "neo4j"))
+        return Neo4jSource(
+            cfg["uri"],
+            auth,
+            mapping,
+            cfg.get("database", "neo4j"),
+            writable=cfg.get("write", False),
+        )
 
     start = dict(cfg.get("start", {}))
     query = start.pop("query", None)
