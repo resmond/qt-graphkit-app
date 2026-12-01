@@ -61,11 +61,13 @@ A LinuxCNC HAL configuration (read from its files, read-only; no LinuxCNC needed
 kind = "hal"
 ini = "~/linuxcnc/configs/mill/mill.ini"     # or: files = ["a.hal", "b.hal"]
 hallib = "~/src/linuxcnc/lib/hallib"         # where LIB:name files are (optional)
+linuxcnc_src = "~/src/linuxcnc"              # pin directions and types (optional)
 start = { query = "thread", name = "servo-thread" }   # default: the overview
 ```
 
 It opens with the overview (components and threads); the Query menu has Signal, Component,
-Thread and Pin. What the reader could not read (a missing file, a Tcl HAL file) is listed in
+Thread and Pin. With `linuxcnc_src` (a LinuxCNC source checkout), pins show their direction and
+type and every `net` is drawn writer -> signal -> readers, arrows or not (HAL ignores them). What the reader could not read (a missing file, a Tcl HAL file) is listed in
 the console.
 
 Queries run off the GUI thread; the status line says what is loading, what came back, and

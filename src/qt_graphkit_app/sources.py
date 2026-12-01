@@ -17,6 +17,7 @@ its password)::
     kind = "hal"                      # a LinuxCNC HAL configuration, read from its files
     ini = "~/linuxcnc/configs/mill/mill.ini"     # or: files = ["a.hal", "b.hal"]
     hallib = "~/src/linuxcnc/lib/hallib"         # where LIB:name files are (optional)
+    linuxcnc_src = "~/src/linuxcnc"              # pin directions and types from a checkout
     start = { query = "thread", name = "servo-thread" }   # default: the overview
 
 A password in the file itself is refused: keep it where it already lives.
@@ -189,7 +190,7 @@ def hal_entry(name: str, cfg: Mapping[str, Any]) -> SourceEntry:
     files = cfg.get("files", [])
     if not isinstance(files, list) or not all(isinstance(f, str) for f in files):
         raise ConfigError(f"[sources.{name}]: files is a list of paths")
-    unknown = set(cfg) - {"kind", "ini", "files", "hallib", "start"}
+    unknown = set(cfg) - {"kind", "ini", "files", "hallib", "linuxcnc_src", "start"}
     if unknown:
         raise ConfigError(f"[sources.{name}]: unknown keys {sorted(unknown)}")
 
@@ -197,10 +198,11 @@ def hal_entry(name: str, cfg: Mapping[str, Any]) -> SourceEntry:
         from qt_graphkit_linuxcnc import HalSource
 
         hallib = cfg.get("hallib")
+        pins = cfg.get("linuxcnc_src")  # a LinuxCNC checkout: read for pin directions
         if "ini" in cfg:
-            return HalSource.from_ini(Path(cfg["ini"]).expanduser(), hallib)
+            return HalSource.from_ini(Path(cfg["ini"]).expanduser(), hallib, pins=pins)
         paths = [Path(f).expanduser() for f in files]
-        return HalSource.from_files(paths, hallib, name=name)
+        return HalSource.from_files(paths, hallib, name=name, pins=pins)
 
     return SourceEntry(factory, start_of(cfg, Start(query="overview")))
 

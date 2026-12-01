@@ -167,3 +167,16 @@ def test_hal_source_in_the_window(qtbot, tmp_path):
     assert not any(i.startswith(("pin:", "sig:")) for i in shown)
     assert "Signal" in [a.text() for a in w.query_menu.actions()]
     assert "gone.hal" in w.console.repl.output.toPlainText()  # warnings go to the console
+
+
+def test_hal_entry_with_pin_directions(tmp_path):
+    d = hal_dir(tmp_path)
+    comp = tmp_path / "lcnc" / "src" / "hal" / "components" / "pid.comp"
+    comp.parent.mkdir(parents=True)
+    comp.write_text("component pid;\npin in float command;\n")
+    text = (
+        f'[sources.mill]\nkind = "hal"\nini = "{d / "m.ini"}"\n'
+        f'linuxcnc_src = "{tmp_path / "lcnc"}"\n'
+    )
+    src = load_config(write(tmp_path, text))["mill"].factory()
+    assert src.graph.node("pin:pid.0.command").properties["direction"] == "in"
