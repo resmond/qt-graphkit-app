@@ -6,12 +6,12 @@ its password)::
     # ~/.config/qt-graphkit-app/sources.toml  (or $QT_GRAPHKIT_APP_CONFIG)
     [sources.codegraph]
     kind = "neo4j"
-    uri = "bolt://192.168.1.16:7687"
+    uri = "bolt://neo4j.example.lan:7687"
     preset = "codegraph"              # or: mapping = "~/maps/movies.toml" (a mapping file)
     write = false                     # true: allow the edits the mapping's [write] lists
     query_defaults = { project = "freecad" }   # override the mapping's [defaults] (optional)
     # prints "user/password" or "NEO4J_AUTH=user/password" (or the password alone, with user=)
-    auth_command = "ssh amd-speech grep ^NEO4J_AUTH /opt/codegraph/.env"
+    auth_command = "ssh dbhost grep ^NEO4J_AUTH /srv/neo4j/.env"
     start = { query = "class_callers", name = "PartDesign::FeatureExtrude" }
 
     [sources.mill]

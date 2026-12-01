@@ -38,12 +38,12 @@ the credentials when the source is opened (a `password =` entry is refused).
 ```toml
 [sources.codegraph]
 kind = "neo4j"
-uri = "bolt://192.168.1.16:7687"
+uri = "bolt://neo4j.example.lan:7687"
 preset = "codegraph"                     # qt_graphkit.sources.presets
 # mapping = "~/maps/movies.toml"         # or your own mapping file (any Neo4j database)
 # write = true                           # allow the edits the mapping's [write] lists
 # query_defaults = { project = "openscad" }   # codegraph holds several projects (default freecad)
-auth_command = "ssh amd-speech grep ^NEO4J_AUTH /opt/codegraph/.env"
+auth_command = "ssh dbhost grep ^NEO4J_AUTH /srv/neo4j/.env"
 start = { query = "class_callers", name = "PartDesign::FeatureExtrude" }
 ```
 

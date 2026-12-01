@@ -1,7 +1,7 @@
 # qt-graphkit-app
 
 Standalone host and test bed for the qt-graphkit component (`../qt-graphkit`, editable path
-dependency). Plan of record: https://claude.ai/artifact/CgX62Bsf13sPmqfjKStLvo.
+dependency). Plan of record: `../qt-graphkit/docs/plan.md`.
 Decisions live in `../qt-graphkit/docs/decisions.md`.
 
 ## Rules for Claude
