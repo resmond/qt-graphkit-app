@@ -9,6 +9,7 @@ its password)::
     uri = "bolt://192.168.1.16:7687"
     preset = "codegraph"              # or: mapping = "~/maps/movies.toml" (a mapping file)
     write = false                     # true: allow the edits the mapping's [write] lists
+    query_defaults = { project = "freecad" }   # override the mapping's [defaults] (optional)
     # prints "user/password" or "NEO4J_AUTH=user/password" (or the password alone, with user=)
     auth_command = "ssh amd-speech grep ^NEO4J_AUTH /opt/codegraph/.env"
     start = { query = "class_callers", name = "PartDesign::FeatureExtrude" }
@@ -153,6 +154,10 @@ def neo4j_entry(name: str, cfg: Mapping[str, Any]) -> SourceEntry:
         raise ConfigError(f"[sources.{name}]: give either preset or mapping")
     if not isinstance(cfg.get("write", False), bool):
         raise ConfigError(f"[sources.{name}]: write is true or false")
+    if not isinstance(cfg.get("query_defaults", {}), dict):
+        raise ConfigError(
+            f'[sources.{name}]: query_defaults is a table, e.g. {{project = "freecad"}}'
+        )
 
     def factory() -> GraphSource:
         from qt_graphkit.sources import Neo4jSource, load_mapping
@@ -169,6 +174,7 @@ def neo4j_entry(name: str, cfg: Mapping[str, Any]) -> SourceEntry:
             mapping,
             cfg.get("database", "neo4j"),
             writable=cfg.get("write", False),
+            defaults=cfg.get("query_defaults"),
         )
 
     return SourceEntry(factory, start_of(cfg))

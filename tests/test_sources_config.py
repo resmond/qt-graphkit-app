@@ -180,3 +180,14 @@ def test_hal_entry_with_pin_directions(tmp_path):
     )
     src = load_config(write(tmp_path, text))["mill"].factory()
     assert src.graph.node("pin:pid.0.command").properties["direction"] == "in"
+
+
+def test_query_defaults_choose_the_project(tmp_path):
+    text = CONFIG + 'query_defaults = { project = "openscad" }\n'
+    src = load_config(write(tmp_path, text))["codegraph"].factory()  # connects lazily
+    try:
+        assert src.defaults == {"project": "openscad"}
+    finally:
+        src.close()
+    with pytest.raises(ConfigError, match="query_defaults is a table"):
+        load_config(write(tmp_path, CONFIG + 'query_defaults = "openscad"\n'))

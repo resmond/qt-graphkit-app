@@ -42,6 +42,7 @@ uri = "bolt://192.168.1.16:7687"
 preset = "codegraph"                     # qt_graphkit.sources.presets
 # mapping = "~/maps/movies.toml"         # or your own mapping file (any Neo4j database)
 # write = true                           # allow the edits the mapping's [write] lists
+# query_defaults = { project = "openscad" }   # codegraph holds several projects (default freecad)
 auth_command = "ssh amd-speech grep ^NEO4J_AUTH /opt/codegraph/.env"
 start = { query = "class_callers", name = "PartDesign::FeatureExtrude" }
 ```
