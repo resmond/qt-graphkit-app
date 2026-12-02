@@ -46,20 +46,28 @@ reference may pin a version (`name@v2-a91b`) or take the latest, which is the hi
 
 ## Charter and iterations (`work_items.store`)
 
-Markdown with YAML front matter, split by how often it changes.
+Markdown, split by how often it changes. Each file reads from the top:
+1. the title, with what it is, its date and (for an iteration) its status on the same line:
+   `# Title <sub>iteration 2 · 2026-12-03 · in progress</sub>`;
+2. the body, between `<!-- body -->` and `<!-- /body -->`;
+3. at the bottom, the record: a table for people, and the same fields as YAML in a
+   `<!-- record ... -->` comment, which is what the app reads.
+
+The heading and the table are made from the record when the file is written, so a tool or a
+person supplies only the body. The fields are listed below.
 
 **The charter** (`charter-v<n>-<hex>.md`, at the work item's root) is what does not evolve
 with each round of work. It gets a new version only when the intent itself changes.
-- Front matter: `id`, `kind: charter`, `version`, `based_on`, `title`, `author`, `created`,
+- Record: `id`, `kind: charter`, `version`, `based_on`, `title`, `author`, `created`,
   `relates_to`, `anchors`, `made_with`.
 - Body: Intent, Background, Related work and credit.
 
 **The iterations** (`iterations/v<n>-<hex>.md`) each re-envision where things stand.
-- Front matter: `id`, `kind: iteration`, `version`, `based_on`, `charter` (the charter version
+- Record: `id`, `kind: iteration`, `version`, `based_on`, `charter` (the charter version
   it was written against, e.g. `charter-v1-0c4e`), `status` (open, in progress, done, dropped),
   `author`, `created`, `links`, `made_with`.
-- Body: the whole current picture without the charter. Suggested sections: Where we are,
-  Since the last iteration, Plan, Open questions, Notes.
+- Body: the whole current picture without the charter, the plan first. Suggested sections:
+  Current plan, Open questions, Since the last iteration, Notes.
 - `links` name job definitions (`kind: job`, `ref: name@v1-89d2`), scripts, queries, files and
   other work items.
 

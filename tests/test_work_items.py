@@ -62,6 +62,30 @@ def test_iterations_are_new_files_against_the_latest_charter(store):
     assert store.charter(c1.item_id, 1) == c1
 
 
+def test_a_file_reads_title_and_date_first_and_its_record_last(store):
+    c = store.create("Pad | callers", "## Intent\nWho calls Pad?\n", author="Ada")
+    i = store.add_iteration(
+        c.item_id,
+        "## Current plan\n1. query\n",
+        status="in progress",
+        links=[{"kind": "job", "ref": "pad@v1-0000", "note": "first"}],
+        made_with={"backend": "Claude (test)"},
+    )
+    text = i.text()
+    first = text.splitlines()[0]
+    when = str(i.meta["created"])[:10]
+    assert first == f"# Pad | callers <sub>iteration 1 · {when} · in progress</sub>"
+    assert text.index("## Current plan") < text.index("| Record | |") < text.index("<!-- record")
+    assert "| Links | job `pad@v1-0000` (first) |" in text
+    assert "| Drafted with | Claude (test) |" in text and "| Charter | `charter-v1-" in text
+    assert i.body == "## Current plan\n1. query\n" and parse(text)[0] == i.meta
+    assert c.text().startswith(f"# Pad | callers <sub>charter 1 · {when}</sub>")
+    assert "| Status |" not in c.text()
+    with pytest.raises(WorkItemError, match="may not contain"):
+        store.add_iteration(c.item_id, "sneaky\n<!-- /body -->\n")
+    assert len(store.item(c.item_id).iterations) == 1  # nothing written
+
+
 def test_two_branches_both_adding_iteration_v2_keep_both(store):
     """What a git merge leaves when two people each saved a v2: both files, both listed."""
     c = store.create("Pad", "one\n")
@@ -89,7 +113,7 @@ def test_status_filter_unreadable_items_and_the_old_layout(store):
     (old / "v1-0000.md").write_text("---\nkind: work-item\n---\n")
     assert {i.id for i in store.items()} == {a.item_id, b.item_id}
     problems = "\n".join(store.problems)
-    assert "no front matter" in problems and "layout before charters" in problems
+    assert "no record" in problems and "layout before charters" in problems
 
 
 @pytest.mark.parametrize(

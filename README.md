@@ -89,7 +89,7 @@ that rarely changes) and **iterations**, each a fresh picture of where things st
 questions, notes). Pick a work item, then its latest iteration or a charter version; **Open in
 chat** starts a Claude conversation that reads it, and Claude can save what was worked out as a
 new iteration, or propose a revised charter (you approve each save). Each is a new Markdown file
-with YAML front matter, never rewritten:
+with its record (a table, and YAML for programs) at the bottom, never rewritten:
 
 ```
 .work-items/2026-12-02-pad-callers-sweep-7f3a/charter-v1-0c4e.md

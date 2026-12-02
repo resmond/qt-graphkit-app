@@ -19,36 +19,40 @@ a diff from the last one) and names the charter it was written against. The rand
 each name keeps files from colliding when people work on separate branches: two "v3" files after
 a merge are both kept, each naming the version it was ``based_on``.
 
-Front matter follows the programme briefs' conventions (``id``, ``kind``, ``status``,
-``relates_to``)::
+A file reads from the top: the title with what it is and when on one line, then the body (for
+an iteration, the current plan first), and at the bottom the record: a table for people and the
+same fields as YAML in a comment, which is what the app reads. The heading and the table are
+made from the record on writing; only the text between the body marks is the body::
 
-    ---                                    # charter-v1-0c4e.md
-    id: 2026-12-02-pad-callers-sweep-7f3a
-    kind: charter
-    version: 1
-    title: Sweep the callers of Pad
-    author: Ada
-    created: 2026-12-02T09:30:00-06:00
-    relates_to: []                 # other work item ids
-    anchors: []                    # {node: <node id>, source: <source name>, revision: ...}
-    made_with: {backend: Claude (claude-opus-5-5)}   # when a chat drafted it
-    ---
-    ## Intent
+    # Sweep the callers of Pad <sub>iteration 2 · 2026-12-03 · in progress</sub>
+
+    <!-- body -->
+    ## Current plan
     ...
+    <!-- /body -->
 
-    ---                                    # iterations/v2-a91b.md
+    ---
+
+    | Record | |
+    |---|---|
+    | Work item | `2026-12-02-pad-callers-sweep-7f3a` |
+    ...
+    <!-- record
     id: 2026-12-02-pad-callers-sweep-7f3a
-    kind: iteration
+    kind: iteration                # or charter
     version: 2
     based_on: v1-5d20
-    charter: charter-v1-0c4e       # the charter it was written against
-    status: in progress            # open, in progress, done, dropped
+    charter: charter-v1-0c4e       # iterations: the charter it was written against
+    status: in progress            # iterations: open, in progress, done, dropped
     author: Ada
     created: 2026-12-03T10:00:00-06:00
-    links: []                      # {kind: job | script | query | file, ref: ..., note: ...}
-    ---
-    ## Where we are
-    ...
+    links: []                      # iterations: {kind: job | script | query | file, ref, note}
+    made_with: {backend: Claude (claude-opus-5-5)}   # when a chat drafted it
+    -->
+
+A charter's record has ``title``, ``relates_to`` (other work item ids) and ``anchors`` ({node,
+source, revision}) instead of ``charter``, ``status`` and ``links``. The fields follow the
+programme briefs' conventions (``id``, ``kind``, ``status``, ``relates_to``).
 """
 
 from __future__ import annotations
@@ -83,6 +87,10 @@ _CHARTER_RE = re.compile(r"^charter-" + VERSION + r"\.md$")
 _OLD_VERSION_RE = _ITERATION_RE  # the layout before charters: v<n>-<hex>.md at the root
 _ID_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9-]+-[0-9a-f]{4}$")
 _FIELDS = {CHARTER: ("relates_to", "anchors"), ITERATION: ("links",)}
+BODY_START = "<!-- body -->"
+BODY_END = "<!-- /body -->"
+RECORD_START = "<!-- record"
+_RECORD_RE = re.compile(r"<!-- record\n(.*?)-->\s*\Z", re.S)
 
 TEMPLATE = """\
 ## Intent
@@ -94,13 +102,11 @@ TEMPLATE = """\
 """
 
 ITERATION_TEMPLATE = """\
-## Where we are
-
-## Since the last iteration
-
-## Plan
+## Current plan
 
 ## Open questions
+
+## Since the last iteration
 
 ## Notes
 """
@@ -193,24 +199,79 @@ class WorkItem:
 
 
 def parse(text: str, where: str = "") -> tuple[dict[str, Any], str]:
-    """Front matter and body of a version file."""
-    if not text.startswith("---\n"):
-        raise WorkItemError(f"{where}: no front matter")
-    end = text.find("\n---\n", 4)
-    if end < 0:
-        raise WorkItemError(f"{where}: front matter not closed")
+    """The record (the YAML in the closing comment) and the body (between the body marks) of a
+    work item file; the heading line and the record table are made from the record."""
+    m = _RECORD_RE.search(text)
+    if not m:
+        if text.startswith("---\n"):
+            raise WorkItemError(f"{where}: front matter at the top (the layout before records)")
+        raise WorkItemError(f"{where}: no record")
     try:
-        meta = yaml.safe_load(text[4:end]) or {}
+        meta = yaml.safe_load(m.group(1)) or {}
     except yaml.YAMLError as exc:
-        raise WorkItemError(f"{where}: front matter: {exc}") from None
+        raise WorkItemError(f"{where}: record: {exc}") from None
     if not isinstance(meta, dict):
-        raise WorkItemError(f"{where}: front matter is not a mapping")
-    return meta, text[end + 5 :]
+        raise WorkItemError(f"{where}: the record is not a mapping")
+    start, end = text.find(BODY_START), text.find(BODY_END)
+    if start < 0 or end < start:
+        raise WorkItemError(f"{where}: no body marks")
+    return meta, text[start + len(BODY_START) : end].strip("\n") + "\n"
 
 
-def render(meta: dict[str, Any], body: str) -> str:
-    front = yaml.safe_dump(meta, sort_keys=False, allow_unicode=True, width=100)
-    return f"---\n{front}---\n{body if body.endswith(chr(10)) else body + chr(10)}"
+def render(meta: dict[str, Any], body: str, title: str = "") -> str:
+    """A work item file: the title with what it is and when on one line, the body, then the
+    record as a table for people and as YAML in a comment for programs."""
+    for mark in (BODY_START, BODY_END, RECORD_START):
+        if mark in body:
+            raise WorkItemError(f"the text may not contain {mark!r}")
+    record = yaml.safe_dump(meta, sort_keys=False, allow_unicode=True, width=100)
+    if "-->" in record:
+        raise WorkItemError("the record may not contain '-->'")
+    title = str(meta.get("title") or title or meta.get("id", ""))
+    what = f"{meta.get('kind')} {meta.get('version')}"
+    when = str(meta.get("created", ""))[:10]
+    status = meta.get("status")
+    line = " · ".join(str(x) for x in (what, when, status) if x)
+    return (
+        f"# {title} <sub>{line}</sub>\n\n"
+        f"{BODY_START}\n{body.strip(chr(10))}\n{BODY_END}\n\n"
+        f"---\n\n{_table(meta)}\n{RECORD_START}\n{record}-->\n"
+    )
+
+
+def _table(meta: dict[str, Any]) -> str:
+    def cell(value: Any) -> str:
+        return str(value).replace("|", "\\|").replace("\n", " ")
+
+    def refs(items: Any, key: str) -> str:
+        out = []
+        for x in items or []:
+            if isinstance(x, dict):
+                text = f"{x.get('kind', '')} `{x.get(key, '')}`".strip()
+                out.append(text + (f" ({x['note']})" if x.get("note") else ""))
+            else:
+                out.append(f"`{x}`")
+        return "; ".join(out)
+
+    version = f"`{meta.get('kind') == CHARTER and 'charter-' or ''}v{meta.get('version')}`"
+    if meta.get("based_on"):
+        version += f", based on `{meta['based_on']}`"
+    made = meta.get("made_with")
+    rows = [
+        ("Work item", f"`{meta.get('id', '')}`"),
+        ("Version", version),
+        ("Charter", f"`{meta['charter']}`" if meta.get("charter") else ""),
+        ("Status", meta.get("status", "")),
+        ("Author", meta.get("author", "")),
+        ("Created", str(meta.get("created", "")).replace("T", " ")),
+        ("Drafted with", made.get("backend", "") if isinstance(made, dict) else ""),
+        ("Links", refs(meta.get("links"), "ref")),
+        ("Anchors", refs(meta.get("anchors"), "node")),
+        ("Relates to", refs(meta.get("relates_to"), "id")),
+    ]
+    lines = ["| Record | |", "|---|---|"]
+    lines += [f"| {k} | {cell(v)} |" for k, v in rows if v]
+    return "\n".join(lines) + "\n"
 
 
 def find_directory(start: Path) -> Path:
@@ -417,9 +478,11 @@ class WorkItemStore:
             meta["made_with"] = extra["made_with"]
         directory = self._dir(item_id)
         if kind == CHARTER:
-            path = write_new(directory, number, "md", render(meta, body), prefix="charter-")
+            text = render(meta, body)
+            path = write_new(directory, number, "md", text, prefix="charter-")
         else:
-            path = write_new(directory / ITERATIONS_DIR, number, "md", render(meta, body))
+            text = render(meta, body, item_title)
+            path = write_new(directory / ITERATIONS_DIR, number, "md", text)
         return self._read(item_id, path, item_title)
 
     # ---- one file to send ----------------------------------------------------------------

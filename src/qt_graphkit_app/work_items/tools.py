@@ -252,8 +252,9 @@ def work_item_tools(
             ToolSpec(
                 "save_iteration",
                 "Save a new iteration of a work item: the whole picture of where things stand "
-                "now, as Markdown (where we are, what changed since the last iteration, the "
-                "plan, open questions, notes). Do not repeat the charter. Developed from "
+                "now, as Markdown, the current plan first (## Current plan, ## Open questions, "
+                "## Since the last iteration, ## Notes). Do not repeat the charter, and leave out "
+                "the title, the date and the record: the app adds them. Developed from "
                 "based_on (default: the latest iteration); earlier ones are kept. The user "
                 "approves it.",
                 save_iteration,
