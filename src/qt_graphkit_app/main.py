@@ -34,6 +34,8 @@ from qt_graphkit_app.work_items import WorkItemStore, find_directory, work_item_
 from qt_graphkit_app.work_items.widget import WorkItemsWidget
 
 WORK_ITEM_WRITES = {"create_work_item", "save_work_item_version"}
+PAD = 8  # pixels between the window's left and right edges and the text beside them
+PROPERTIES_WIDTH = 260  # the property panel's starting width (its Value column readable)
 
 CONSOLE_HELP = (
     "qt-graphkit console. gk drives the graph above, e.g.:\n"
@@ -76,6 +78,8 @@ class MainWindow(QtWidgets.QMainWindow):
 
         # property panel far left, graph in the middle, chat dock on the right
         self.graph_widget = GraphWidget(properties_side="left")
+        self.graph_widget.setContentsMargins(PAD, 0, 0, 0)
+        self._first_show = True  # the property panel's width is set when the window is shown
         self.setCentralWidget(self.graph_widget)
         self.gk = Graphkit(widget=self.graph_widget)
         self.source_name: str | None = None
@@ -91,7 +95,7 @@ class MainWindow(QtWidgets.QMainWindow):
         dock = QtWidgets.QDockWidget("Console", self)
         dock.setObjectName("console-dock")
         dock.setWidget(self.console)
-        self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, dock)
+        self.console.setContentsMargins(0, 0, PAD, 0)
 
         # Work items: beside the console; found from the repository the open source's files
         # (or the app's start directory) are in, unless Settings names a directory
@@ -101,9 +105,12 @@ class MainWindow(QtWidgets.QMainWindow):
         self.work_items_dock = QtWidgets.QDockWidget("Work items", self)
         self.work_items_dock.setObjectName("work-items-dock")
         self.work_items_dock.setWidget(self.work_items)
+        self.work_items.setContentsMargins(PAD, 0, 0, 0)
+        # side by side at the bottom: work items on the left, the console on the right
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self.work_items_dock)
-        self.tabifyDockWidget(dock, self.work_items_dock)
-        dock.raise_()
+        self.splitDockWidget(self.work_items_dock, dock, Qt.Orientation.Horizontal)
+        self.resizeDocks([self.work_items_dock, dock], [700, 700], Qt.Orientation.Horizontal)
+        self.console_dock = dock
 
         # Chat dock: the shared chat widget; the Chat menu picks its backend (plan: "Queued:
         # chat windows in the app"): Claude, each local model server (sources.toml and
@@ -122,6 +129,7 @@ class MainWindow(QtWidgets.QMainWindow):
         chat_dock = QtWidgets.QDockWidget("Chat", self)
         chat_dock.setObjectName("chat-dock")
         chat_dock.setWidget(self.chat)
+        self.chat.setContentsMargins(0, 0, PAD, 0)
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, chat_dock)
         self.chat_dock_widget = chat_dock
 
@@ -230,6 +238,14 @@ class MainWindow(QtWidgets.QMainWindow):
             act.triggered.connect(lambda _=False, sp=spec: self.ask_query(sp))
         self.query_menu.setEnabled(bool(queries))
         self.query_menu.setToolTipsVisible(True)
+
+    def showEvent(self, event) -> None:  # noqa: N802 - Qt override
+        super().showEvent(event)
+        if self._first_show:  # sizes set before the window has a size are scaled down
+            self._first_show = False
+            split = self.graph_widget.splitter
+            total = sum(split.sizes())
+            split.setSizes([PROPERTIES_WIDTH, max(total - PROPERTIES_WIDTH, 1)])
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt override
         self.chat.shutdown()

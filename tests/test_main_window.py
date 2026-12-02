@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from qt_graphkit._qt import Qt
 
 from qt_graphkit_app.main import MainWindow, build_window, parse_args
 
@@ -83,3 +84,14 @@ def test_layout_properties_left_chat_right(window):
 
     chat = window.findChild(QtWidgets.QDockWidget, "chat-dock")
     assert window.dockWidgetArea(chat) == Qt.DockWidgetArea.RightDockWidgetArea
+
+
+def test_bottom_docks_side_by_side_work_items_left(window, qtbot):
+    window.show()
+    qtbot.waitExposed(window)
+    items, console = window.work_items_dock, window.console_dock
+    assert window.dockWidgetArea(items) == Qt.DockWidgetArea.BottomDockWidgetArea
+    assert window.dockWidgetArea(console) == Qt.DockWidgetArea.BottomDockWidgetArea
+    assert not window.tabifiedDockWidgets(items)  # both visible, not tabs
+    assert items.geometry().right() < console.geometry().left()  # work items on the left
+    assert window.graph_widget.splitter.sizes()[0] >= 200  # the property panel is readable
