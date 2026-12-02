@@ -47,6 +47,15 @@ def write_exclusive(path: Path, text: str) -> Path:
     return path
 
 
+def write_exclusive_bytes(path: Path, data: bytes) -> Path:
+    """``write_exclusive`` for bytes, as captured."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    with os.fdopen(fd, "wb") as f:
+        f.write(data)
+    return path
+
+
 def write_new(directory: Path, number: int, ext: str, text: str) -> Path:
     """Write version ``number`` as a new file ``v<number>-<random>.<ext>`` in ``directory``."""
     for _ in range(20):

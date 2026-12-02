@@ -21,8 +21,23 @@ from qt_graphkit_app.work_items.materials import (
     MaterialError,
     Materials,
 )
+from qt_graphkit_app.work_items.native import NATIVE
 
-FILE_FILTER = "Text (" + " ".join(f"*.{f}" for f in FORMATS) + ")"
+SPELLED = {"fcstd": "FCStd", "fcbak": "FCBak", "fcmacro": "FCMacro", "fcmat": "FCMat"}
+
+
+def _globs(formats) -> str:
+    """Both spellings: Linux file dialogs match case."""
+    return " ".join(f"*.{x}" for f in formats for x in dict.fromkeys((f, SPELLED.get(f, f))))
+
+
+FILE_FILTER = ";;".join(
+    [
+        f"Materials ({_globs((*FORMATS, *NATIVE))})",
+        f"FreeCAD documents ({_globs(NATIVE)})",
+        f"Text ({_globs(FORMATS)})",
+    ]
+)
 
 
 def describe_material(m: Material) -> str:

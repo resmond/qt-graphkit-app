@@ -102,8 +102,9 @@ directory as you would any other files; versions saved on separate branches merg
 
 Each work item collects **materials** in its **Materials** tab: documents and clips kept with
 their provenance, such as an excerpt of a blog post about an error, a feature request, a clip
-from literature, or a crash log. They are text only (Markdown, plain text, logs, YAML, JSON,
-source code...). **Add file** (or drop files on the tab) and **Paste** keep a material,
+from literature, or a crash log. They are text (Markdown, plain text, logs, YAML, JSON,
+source code, OpenSCAD `.scad` and `.csg`...), plus FreeCAD documents (`.FCStd`), kept as they
+are for test scripts and FreeCAD itself while the chats read a text view of them. **Add file** (or drop files on the tab) and **Paste** keep a material,
 **private** by default, under `materials/private/`, which the app keeps out of git with a
 `.gitignore`. **Share** moves it out, once you have checked it holds nothing private. **Edit
 notes** saves a new provenance version; the text never changes. **Open in chat** has the chat

@@ -4,7 +4,9 @@ A material is text the work item's people collected: an excerpt of a blog post d
 error, a feature request, a clip from literature, a crash log, a snippet of code. It is feedstock
 for the chats (read through tools, in pages) and a citation for a later dossier.
 
-Text formats only (``FORMATS``): what a model reads natively. Each material is a directory
+Text formats (``FORMATS``): what a model reads natively. One exception, ``native.NATIVE``:
+a project's own native files (FreeCAD documents), kept byte for byte so test scripts and the
+application can open them; a model reads a text view of them instead. Each material is a directory
 holding its content, written once and never changed, and its provenance in immutable version
 files (``versioned``), so notes, summary, tags and anchors can grow while the content stays as
 captured::
@@ -69,8 +71,10 @@ from qt_graphkit_app.versioned import (
     unique_id,
     version_re,
     write_exclusive,
+    write_exclusive_bytes,
     write_new,
 )
+from qt_graphkit_app.work_items.native import NATIVE, NativeError, check_native, text_view
 
 KIND = "material"
 TYPES = ("excerpt", "web-page", "literature", "log", "note", "feature-request", "code", "file")
@@ -102,6 +106,10 @@ FORMATS = (
     "ts",
     "sh",
     "cmake",
+    "scad",  # OpenSCAD source
+    "csg",  # OpenSCAD's CSG export, which FreeCAD imports
+    "fcmacro",  # a FreeCAD macro (Python)
+    "fcmat",  # a FreeCAD material card (YAML)
 )
 DIR_NAME = "materials"
 PRIVATE = "private"
@@ -159,7 +167,14 @@ class Material:
     def content_path(self) -> Path:
         return self.path / str(self.meta.get("content", ""))
 
+    @property
+    def native(self) -> bool:
+        """The content is a native file (kept as bytes); ``text()`` is a view of it."""
+        return self.content_path.suffix.lower().lstrip(".") in NATIVE
+
     def text(self) -> str:
+        if self.native:
+            return text_view(self.content_path.read_bytes(), self.content_path.suffix)
         return self.content_path.read_text(encoding="utf-8")
 
     def page(self, offset: int = 1, limit: int = PAGE_LINES) -> dict[str, Any]:
@@ -187,13 +202,12 @@ def check_text(text: str, where: str = "") -> str:
     return text
 
 
-def check_format(fmt: str) -> str:
+def check_format(fmt: str, native: bool = False) -> str:
+    """``fmt`` lowercased, if it can be kept as a material (native files only if ``native``)."""
     fmt = fmt.lower().lstrip(".")
-    if fmt not in FORMATS:
-        raise MaterialError(
-            f"{fmt or '(none)'} is not a text format kept as a material; use one of: "
-            + ", ".join(FORMATS)
-        )
+    if fmt not in FORMATS and not (native and fmt in NATIVE):
+        allowed = ", ".join(FORMATS + (tuple(NATIVE) if native else ()))
+        raise MaterialError(f"{fmt or '(none)'} is not kept as a material; use one of: {allowed}")
     return fmt
 
 
@@ -266,7 +280,7 @@ class Materials:
         self,
         item_id: str,
         title: str,
-        text: str,
+        text: str | bytes,
         fmt: str = "md",
         type: str = "excerpt",  # noqa: A002 - the material's type, as in its file
         origin: dict[str, str] | None = None,
@@ -279,14 +293,21 @@ class Materials:
         made_with: dict[str, str] | None = None,
         shared: bool = False,
     ) -> Material:
-        """Keep ``text`` as a new material (private unless ``shared``)."""
+        """Keep ``text`` as a new material (private unless ``shared``). ``text`` is bytes for
+        a native format (``native.NATIVE``)."""
         title = title.strip()
         if not title:
             raise MaterialError("a material needs a title")
         if type not in TYPES:
             raise MaterialError(f"type is one of {', '.join(TYPES)}, not {type!r}")
-        fmt = check_format(fmt)
-        check_text(text, title)
+        fmt = check_format(fmt, native=isinstance(text, bytes))
+        if isinstance(text, bytes):
+            try:
+                data = check_native(text, fmt, title)
+            except NativeError as exc:
+                raise MaterialError(str(exc)) from None
+        else:
+            data = check_text(text, title).encode("utf-8")
         if not (self.root / item_id).is_dir():
             raise MaterialError(f"no work item {item_id!r}")
         parent = self._base(item_id) if shared else self._base(item_id) / PRIVATE
@@ -297,7 +318,10 @@ class Materials:
         mid = unique_id(parent, f"{today}-{slug(title, default='material')}")
         d = parent / mid
         content = f"content.{fmt}"
-        write_exclusive(d / content, text)
+        if isinstance(text, bytes):
+            write_exclusive_bytes(d / content, data)
+        else:
+            write_exclusive(d / content, text)
         meta: dict[str, Any] = {
             "id": mid,
             "kind": KIND,
@@ -310,7 +334,7 @@ class Materials:
             "author": author,
             "created": now(),
             "content": content,
-            "sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            "sha256": hashlib.sha256(data).hexdigest(),
             "rights": rights.strip(),
             "why": why.strip(),
             "summary": summary.strip(),
@@ -324,13 +348,17 @@ class Materials:
         return self._load(item_id, d)
 
     def import_file(self, item_id: str, path: Path, **meta: Any) -> Material:
-        """Keep a text file's content as a material; its origin records the file name only."""
+        """Keep a text file's content (or a native file's bytes) as a material; its origin
+        records the file name only."""
         path = Path(path)
-        fmt = check_format(path.suffix)
-        try:
-            text = path.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            raise MaterialError(f"{path.name}: not UTF-8 text") from None
+        fmt = check_format(path.suffix, native=True)
+        if fmt in NATIVE:
+            text: str | bytes = path.read_bytes()
+        else:
+            try:
+                text = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                raise MaterialError(f"{path.name}: not UTF-8 text") from None
         origin = {"file": path.name, **meta.pop("origin", {})}
         meta.setdefault("type", "log" if fmt == "log" else "file")
         return self.add(

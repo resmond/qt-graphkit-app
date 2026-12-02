@@ -91,7 +91,7 @@ def test_import_file_records_its_name_only(item, tmp_path):
 @pytest.mark.parametrize(
     "call, match",
     [
-        (lambda s, i: s.add(i, "x", "a", "pdf"), "not a text format"),
+        (lambda s, i: s.add(i, "x", "a", "pdf"), "not kept as a material"),
         (lambda s, i: s.add(i, "x", "a\x00b"), "NUL"),
         (lambda s, i: s.add(i, " ", "a"), "needs a title"),
         (lambda s, i: s.add(i, "x", "a", type="video"), "type is one of"),
@@ -191,7 +191,7 @@ def test_materials_tab(qtbot, tmp_path, monkeypatch):
     warnings = []
     monkeypatch.setattr(QtWidgets.QMessageBox, "warning", lambda *a: warnings.append(a[2]))
     added = pane.add_files([good, bad])
-    assert len(added) == 1 and "not a text format" in warnings[0]
+    assert len(added) == 1 and "not kept as a material" in warnings[0]
     assert w.tabs.tabText(1) == "Materials (1)"
     assert pane.view.toPlainText().endswith(LOG) and "[log; private]" in pane.view.toPlainText()
     assert pane.share_button.isEnabled() and not pane.show_button.isEnabled()
@@ -222,3 +222,61 @@ def test_window_opens_a_material_in_chat(qtbot, tmp_path):
     assert m.id in w.chat.prompt.toPlainText() and "read_material" in w.chat.prompt.toPlainText()
     w.work_items.materials_pane.show_button.click()
     assert w.gk.selected == ["PartDesign::Pad"]
+
+
+def _fcstd(tmp_path, xml='<Document SchemaVersion="4"><Objects Count="1"/></Document>'):
+    import zipfile
+
+    path = tmp_path / "Pad case.FCStd"
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("Document.xml", xml)
+        z.writestr("GuiDocument.xml", "<Document/>")
+        z.writestr("PartShape.brp", "binary-ish")
+    return path
+
+
+def test_native_freecad_document_is_kept_byte_for_byte(tmp_path):
+    import hashlib
+
+    from qt_graphkit_app.work_items import WorkItemStore
+
+    store = WorkItemStore(tmp_path / ".work-items")
+    item = store.create("CSG import", "x\n").item_id
+    mats = Materials(store.root)
+    path = _fcstd(tmp_path)
+    m = mats.import_file(item, path)
+    assert m.native and m.content_path.name == "content.fcstd"
+    assert m.content_path.read_bytes() == path.read_bytes()
+    assert m.meta["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+    assert m.meta["origin"] == {"file": "Pad case.FCStd"} and not m.shared
+    view = m.text()
+    assert "FreeCAD document: 3 members" in view and "- PartShape.brp" in view
+    assert '<Document SchemaVersion="4">' in view and "## GuiDocument.xml" in view
+    assert "## PartShape.brp" not in view  # listed, not shown
+    assert m.page(1, 2)["total_lines"] > 2
+
+
+def test_native_files_are_checked_and_only_imported(tmp_path):
+    from qt_graphkit_app.work_items import WorkItemStore
+
+    store = WorkItemStore(tmp_path / ".work-items")
+    item = store.create("CSG import", "x\n").item_id
+    mats = Materials(store.root)
+    fake = tmp_path / "fake.FCStd"
+    fake.write_bytes(b"not a zip")
+    with pytest.raises(MaterialError, match="not a zip"):
+        mats.import_file(item, fake)
+    import zipfile
+
+    nodoc = tmp_path / "nodoc.FCStd"
+    with zipfile.ZipFile(nodoc, "w") as z:
+        z.writestr("other.txt", "x")
+    with pytest.raises(MaterialError, match="without Document.xml"):
+        mats.import_file(item, nodoc)
+    with pytest.raises(MaterialError, match="not kept as a material"):
+        mats.add(item, "as text", "<xml/>", "fcstd")  # a native format is never text
+    with pytest.raises(MaterialError, match="not kept as a material"):
+        mats.import_file(item, tmp_path / "shot.png")
+    scad = tmp_path / "case.scad"
+    scad.write_text("cube(10);\n")
+    assert mats.import_file(item, scad).text() == "cube(10);\n"  # OpenSCAD source is text

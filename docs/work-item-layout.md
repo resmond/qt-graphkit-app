@@ -62,8 +62,12 @@ shared directory set in Settings (read only).
 ## Materials (`work_items.materials`)
 
 One directory per material, `<date>-<slug>-<4 hex>`, holding:
-- `content.<ext>`: the text as captured, never changed. Text formats only: md, txt, log, yaml,
-  json, toml, csv, rst, xml, diff, and source code.
+- `content.<ext>`: the content as captured, never changed. Text formats: md, txt, log, yaml,
+  json, toml, csv, rst, xml, diff, source code, OpenSCAD (`scad`, `csg`) and FreeCAD's text
+  files (`FCMacro`, `FCMat`). One exception, native files (`work_items.native`): FreeCAD
+  documents (`FCStd`, `FCBak`) are kept byte for byte, so test scripts and FreeCAD itself can
+  open them. A model never reads the archive: it reads a text view (the members, then
+  `Document.xml` and `GuiDocument.xml`). PDF and images are out of scope.
 - versions `v<n>-<hex>.yaml`: its provenance, which can grow while the content stays.
   - `id`, `kind: material`, `work_item`, `version`, `based_on`, `title`;
   - `type`: excerpt, web-page, literature, log, note, feature-request, code or file;

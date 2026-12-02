@@ -291,7 +291,8 @@ def material_tools(
             ToolSpec(
                 "read_material",
                 "Read a material's text in pages of lines (offset from 1; next_offset says where "
-                "the next page starts), with its provenance.",
+                "the next page starts), with its provenance. A FreeCAD document (.FCStd) is "
+                "read as a text view: its archive members, then Document.xml.",
                 read_material,
                 _obj(
                     {
