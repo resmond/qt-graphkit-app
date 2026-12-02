@@ -49,6 +49,15 @@ carry an `id`; notifications do not.
 - `agent`: a model asked, for example through the MCP shim. It gets Claude's tool profile, and
   tools that change something open the app's approval dialog.
 - If `initiator` is missing, `agent` is assumed.
+- Some tools are offered **only to the user**: `import_material` reads a file from disk, so no
+  model gets it, in the app's chats or over the link.
+
+**Capture with provenance.** `add_material` and `import_material` take `origin_file` (a path
+relative to the repository root), `lines`, `commit` and `origin_note` (for example
+"uncommitted changes"). The app runs no git, so the editor supplies the commit. A path that is
+absolute or leaves the repository is refused. `list_work_items` and `list_materials` return
+file paths (`paths`; `path` and `provenance_path`), so a client opens files without knowing
+the directory layout.
 
 **4. Host methods.**
 - `view.show {nodes: [id...]}` shows and selects graph nodes; returns `{shown}`.
@@ -67,7 +76,7 @@ method, `-32602` bad parameters, `-32603` internal error.
 from pathlib import Path
 from qt_graphkit_app.rpc.client import Client
 
-with Client.for_directory(Path.cwd()) as c:          # the app open on this repository
+with Client.for_directory(Path.cwd()) as c:  # the app open on this repository
     print(c.hello["work_items_dir"])
     print(c.tool("list_work_items", {}, initiator="user")["content"])
 ```

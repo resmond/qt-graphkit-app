@@ -33,7 +33,7 @@ A provenance version::
     based_on: v1-77d0
     title: Crash on Pad recompute
     type: log                      # TYPES
-    origin: {url: https://..., note: ...}   # where it came from: url, file (name only), command
+    origin: {url: https://..., note: ...}   # where it came from: url, file, lines, commit, command
     captured: 2026-12-03T10:02:11-06:00     # when the content was taken (v1's time)
     author: Ada
     created: 2026-12-03T11:40:00-06:00      # when this version was written
@@ -48,7 +48,8 @@ A provenance version::
     made_with: {backend: Claude (claude-opus-5-5)}
 
 The app does not fetch URLs: text is pasted or imported, and the URL recorded as its origin.
-Imported files record their name only, never the path they came from.
+Imported files record their name only, never the path they came from, unless they are in the
+repository: then the editor records the repository-relative path, the lines and the commit (D18).
 """
 
 from __future__ import annotations

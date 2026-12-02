@@ -7,6 +7,8 @@ Decision d3 (cadcam-kg research note, topic d), as built:
   ``LOCAL_LIMIT`` (R15: each tool definition costs about 100 prompt tokens, read at about 87
   tokens/s on the flash model, so the list is kept short). Writing stays with Claude.
 - **Echo** (no model) lists what it is given.
+- **No engine** gets the user-only groups (``USER_ONLY_GROUPS``: reading files from disk into
+  materials). Only the person, acting in an editor over the editor link (D18), uses them.
 
 A backend reads the profile at every request, so a change (opening the builder) applies from
 the next request. Changing the tool list changes the prompt's prefix, so the server re-reads
@@ -23,6 +25,7 @@ CLAUDE, LOCAL, ECHO = "claude", "local", "echo"
 LOCAL_GROUPS = frozenset({"graph", "work-items", "parts", "materials"})
 LOCAL_LIMIT = 12
 BUILDER_GROUPS = frozenset({"job-draft"})
+USER_ONLY_GROUPS = frozenset({"materials-files"})
 
 
 def engine_of(backend_name: str) -> str:
@@ -33,6 +36,8 @@ def engine_of(backend_name: str) -> str:
 
 
 def available(spec: ToolSpec, engine: str, builder_open: bool = False) -> bool:
+    if spec.group in USER_ONLY_GROUPS:
+        return False
     if spec.group in BUILDER_GROUPS and not builder_open:
         return False
     if engine == LOCAL:

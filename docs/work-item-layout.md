@@ -71,7 +71,8 @@ One directory per material, `<date>-<slug>-<4 hex>`, holding:
 - versions `v<n>-<hex>.yaml`: its provenance, which can grow while the content stays.
   - `id`, `kind: material`, `work_item`, `version`, `based_on`, `title`;
   - `type`: excerpt, web-page, literature, log, note, feature-request, code or file;
-  - `origin`: `url`, `file` (the name only, never a path) or `command`;
+  - `origin`: `url`, `file` or `command`. `file` is the name only, unless the file is in the
+    repository: then it is the repository-relative path, with `lines` and `commit` (D18);
   - `captured`, `author`, `created`, `content`, `sha256` (of the content), `rights`;
   - `why`, `summary`, `tags`, `anchors` (graph nodes), `shared`, `made_with`.
 

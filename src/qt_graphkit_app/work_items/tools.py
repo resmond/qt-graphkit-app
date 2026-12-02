@@ -8,10 +8,17 @@ A work item's text was written by a person, possibly someone else: tools return 
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from qt_graphkit_app.chat.tools import ToolSpec, grouped
-from qt_graphkit_app.work_items.materials import PAGE_LINES, TYPES, Materials
+from qt_graphkit_app.work_items.materials import (
+    FORMATS,
+    PAGE_LINES,
+    TYPES,
+    MaterialError,
+    Materials,
+)
 from qt_graphkit_app.work_items.store import STATUSES, Version, WorkItemStore
 
 DATA_NOTE = (
@@ -59,6 +66,34 @@ def _obj(props: dict[str, Any], required: list[str]) -> dict[str, Any]:
     }
 
 
+ORIGIN_FIELDS = {
+    "origin_file": {
+        "type": "string",
+        "description": "Where the text is in the repository: a path relative to its root.",
+    },
+    "lines": {"type": "string", "description": "The lines it was taken from, e.g. '449-462'."},
+    "commit": {"type": "string", "description": "The commit the file was read at."},
+    "origin_note": {"type": "string", "description": "e.g. 'uncommitted changes'."},
+}
+
+
+def _origin(url: str, origin_file: str, lines: str, commit: str, note: str) -> dict[str, str]:
+    """A material's origin. A repository file is recorded by its relative path (D18); an
+    absolute path or one leaving the repository is refused."""
+    origin: dict[str, str] = {}
+    if url:
+        origin["url"] = url
+    if origin_file:
+        rel = PurePosixPath(origin_file.replace("\\", "/"))
+        if rel.is_absolute() or ".." in rel.parts or not rel.parts:
+            raise MaterialError(f"origin_file is a path inside the repository: {origin_file!r}")
+        origin["file"] = str(rel)
+    for key, value in (("lines", lines), ("commit", commit), ("note", note)):
+        if value:
+            origin[key] = value
+    return origin
+
+
 def _summary(v: Version) -> dict[str, Any]:
     return {"id": v.item_id, "version": v.name[:-3], "title": v.title, "status": v.status}
 
@@ -82,6 +117,7 @@ def work_item_tools(
                     "title": i.title,
                     "status": i.status,
                     "versions": [v.name[:-3] for v in i.versions],
+                    "paths": [str(v.path) for v in i.versions],
                     "updated": str(i.latest.meta.get("created", "")),
                 }
                 for i in items
@@ -224,6 +260,9 @@ def material_tools(
                     "captured": str(m.versions[0].meta.get("captured", "")),
                     "shared": m.shared,
                     "anchors": [a.get("node") for a in m.meta.get("anchors") or []],
+                    "path": str(m.content_path),
+                    "provenance_path": str(m.latest.path),
+                    "native": m.native,
                 }
                 for m in found
             ],
@@ -259,15 +298,20 @@ def material_tools(
         url: str = "",
         rights: str = "",
         anchors: list[dict[str, str]] | None = None,
+        origin_file: str = "",
+        lines: str = "",
+        commit: str = "",
+        origin_note: str = "",
     ) -> dict[str, Any]:
         backend = made_with()
+        origin = _origin(url, origin_file, lines, commit, origin_note)
         m = materials().add(
             id,
             title,
             text,
             format,
             type,
-            {"url": url} if url else {},
+            origin,
             why,
             summary,
             rights,
@@ -276,6 +320,37 @@ def material_tools(
             author(),
             {"backend": backend} if backend else None,
         )
+        return {"material": m.id, "title": m.title, "shared": m.shared, "path": str(m.path)}
+
+    def import_material(
+        id: str,  # noqa: A002
+        path: str,
+        title: str = "",
+        type: str = "",  # noqa: A002
+        summary: str = "",
+        why: str = "",
+        url: str = "",
+        rights: str = "",
+        origin_file: str = "",
+        commit: str = "",
+        origin_note: str = "",
+    ) -> dict[str, Any]:
+        backend = made_with()
+        meta: dict[str, Any] = {
+            "summary": summary,
+            "why": why,
+            "rights": rights,
+            "author": author(),
+            "made_with": {"backend": backend} if backend else None,
+        }
+        if title:
+            meta["title"] = title
+        if type:
+            meta["type"] = type
+        origin = _origin(url, origin_file, "", commit, origin_note)
+        if origin:  # a repository file: its relative path replaces the bare name
+            meta["origin"] = origin
+        m = materials().import_file(id, Path(path), **meta)
         return {"material": m.id, "title": m.title, "shared": m.shared, "path": str(m.path)}
 
     return grouped(
@@ -319,15 +394,42 @@ def material_tools(
                         "type": {"type": "string", "enum": list(TYPES)},
                         "summary": {"type": "string"},
                         "why": {"type": "string"},
-                        "format": {"type": "string", "enum": ["md", "txt", "log", "yaml", "json"]},
+                        "format": {"type": "string", "enum": list(FORMATS)},
                         "url": {"type": "string"},
                         "rights": {
                             "type": "string",
                             "description": "e.g. 'excerpt; cite with the link'",
                         },
                         "anchors": ANCHORS,
+                        **ORIGIN_FIELDS,
                     },
                     ["id", "title", "text", "type", "summary"],
+                ),
+                needs_approval=True,
+            ),
+        ],
+    ) + grouped(
+        "materials-files",  # the person's own action only: no chat engine is offered it
+        [
+            ToolSpec(
+                "import_material",
+                "Keep a file from disk as a material of a work item (text formats, or a "
+                "FreeCAD document kept as it is). origin_file and commit record where it is in "
+                "the repository; without them only the file's name is kept.",
+                import_material,
+                _obj(
+                    {
+                        "id": ITEM_ID,
+                        "path": {"type": "string", "description": "The file, an absolute path."},
+                        "title": {"type": "string"},
+                        "type": {"type": "string", "enum": list(TYPES)},
+                        "summary": {"type": "string"},
+                        "why": {"type": "string"},
+                        "url": {"type": "string"},
+                        "rights": {"type": "string"},
+                        **{k: v for k, v in ORIGIN_FIELDS.items() if k != "lines"},
+                    },
+                    ["id", "path"],
                 ),
                 needs_approval=True,
             ),

@@ -134,7 +134,7 @@ def test_tools_list_read_in_pages_and_add(item):
     tools = DirectTools(material_tools(lambda: mats, lambda: "Ada", lambda: "Claude (test)"))
     specs = {s.name: s for s in tools.specs}
     assert specs["add_material"].needs_approval and not specs["read_material"].needs_approval
-    assert {s.group for s in tools.specs} == {"materials"}
+    assert {s.group for s in tools.specs} == {"materials", "materials-files"}
 
     out = tools.call(
         "add_material",
@@ -280,3 +280,65 @@ def test_native_files_are_checked_and_only_imported(tmp_path):
     scad = tmp_path / "case.scad"
     scad.write_text("cube(10);\n")
     assert mats.import_file(item, scad).text() == "cube(10);\n"  # OpenSCAD source is text
+
+
+def test_repository_provenance_and_user_only_import(item, tmp_path):
+    from qt_graphkit_app import tool_profiles
+
+    mats, item_id = item
+    tools = DirectTools(material_tools(lambda: mats, lambda: "Ada"))
+    out = tools.call(
+        "add_material",
+        {
+            "id": item_id,
+            "title": "checkObjShape",
+            "text": "def checkObjShape(obj):\n    ...\n",
+            "type": "code",
+            "summary": "the object-level recompute",
+            "format": "py",
+            "origin_file": "src/Mod/OpenSCAD/importCSG.py",
+            "lines": "449-462",
+            "commit": "b2f7b0e94b",
+            "origin_note": "uncommitted changes",
+        },
+    )
+    assert not out.is_error, out.content
+    entry = json.loads(tools.call("list_materials", {"id": item_id}).content)["materials"][0]
+    assert entry["origin"] == {
+        "file": "src/Mod/OpenSCAD/importCSG.py",
+        "lines": "449-462",
+        "commit": "b2f7b0e94b",
+        "note": "uncommitted changes",
+    }
+    assert entry["path"].endswith("content.py") and entry["provenance_path"].endswith(".yaml")
+    for bad in ("/etc/passwd", "../outside.py", "a/../../b"):
+        refused = tools.call(
+            "add_material",
+            {
+                "id": item_id,
+                "title": "x",
+                "text": "x",
+                "type": "code",
+                "summary": "",
+                "origin_file": bad,
+            },
+        )
+        assert refused.is_error and "inside the repository" in refused.content
+
+    case = tmp_path / "repro_fail.csg"
+    case.write_text("union() { cube(1); }\n")
+    out = tools.call("import_material", {"id": item_id, "path": str(case), "why": "the case"})
+    assert not out.is_error, out.content
+    m = mats.material(item_id, json.loads(out.content)["material"])
+    assert m.meta["origin"] == {"file": "repro_fail.csg"} and m.meta["author"] == "Ada"
+    out = tools.call(
+        "import_material",
+        {"id": item_id, "path": str(case), "origin_file": "tests/repro_fail.csg", "commit": "abc"},
+    )
+    m = mats.material(item_id, json.loads(out.content)["material"])
+    assert m.meta["origin"] == {"file": "tests/repro_fail.csg", "commit": "abc"}
+
+    spec = next(s for s in tools.specs if s.name == "import_material")
+    assert spec.needs_approval and spec.group == "materials-files"
+    for engine in (tool_profiles.CLAUDE, tool_profiles.LOCAL, tool_profiles.ECHO):
+        assert not tool_profiles.available(spec, engine, builder_open=True)  # no model gets it
