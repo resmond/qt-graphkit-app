@@ -118,6 +118,7 @@ class Start:
 class SourceEntry:
     factory: Callable[[], GraphSource]  # called when chosen, so nothing connects at start-up
     start: Start = Start()
+    home: Path | None = None  # the source's own files, if any (where work items are looked for)
 
 
 BUILTIN: dict[str, SourceEntry] = {
@@ -219,7 +220,9 @@ def hal_entry(name: str, cfg: Mapping[str, Any]) -> SourceEntry:
         paths = [Path(f).expanduser() for f in files]
         return HalSource.from_files(paths, hallib, name=name, pins=pins)
 
-    return SourceEntry(factory, start_of(cfg, Start(query="overview")))
+    first = cfg["ini"] if "ini" in cfg else files[0] if files else None
+    home = Path(first).expanduser().parent if first else None
+    return SourceEntry(factory, start_of(cfg, Start(query="overview")), home)
 
 
 KINDS: dict[str, Callable[[str, Mapping[str, Any]], SourceEntry]] = {

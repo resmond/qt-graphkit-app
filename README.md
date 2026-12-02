@@ -69,6 +69,23 @@ transcript (`context_tokens = ...` sets the size for a server that does not repo
 model's reasoning is not shown, only "(thinking...)"; Stop works while the server is busy or still
 reading the prompt.
 
+**Work items** (a dock beside the console; **Work items** menu, Ctrl+Shift+W) are tasks people
+write down and share: an intent with its background, developed in versions. Pick a work item,
+then one of its versions; **Open in chat** starts a Claude conversation that reads it, and Claude
+can save what was worked out as a new version (you approve each save). Each version is a new
+Markdown file with YAML front matter, never rewritten:
+
+```
+.work-items/2026-12-02-pad-callers-sweep-7f3a/v1-0c4e.md
+.work-items/2026-12-02-pad-callers-sweep-7f3a/v2-a91b.md
+```
+
+The directory is `.work-items/` at the root of the repository the open source's files are in
+(or the directory the app was started from), unless Settings names another one, along with the
+author name written into versions. The app does no git: commit, branch, merge and push the
+directory as you would any other files; versions saved on separate branches merge side by side.
+**Export** and **Import** move one work item as a single file, to send outside git.
+
 Double-click a node to bring in its next batch of neighbours. Example scripts run from the
 console with `run(...)` or from the command line:
 

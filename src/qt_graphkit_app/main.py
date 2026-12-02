@@ -9,6 +9,7 @@ console whose ``gk`` drives the same widget the user sees.
 from __future__ import annotations
 
 import argparse
+import getpass
 import runpy
 import sys
 from pathlib import Path
@@ -29,6 +30,10 @@ from qt_graphkit_app.settings import keys
 from qt_graphkit_app.settings.dialog import SettingsDialog
 from qt_graphkit_app.settings.store import Settings, SettingsError, load_settings
 from qt_graphkit_app.sources import SourceEntry, load_llms, registry
+from qt_graphkit_app.work_items import WorkItemStore, find_directory, work_item_tools
+from qt_graphkit_app.work_items.widget import WorkItemsWidget
+
+WORK_ITEM_WRITES = {"create_work_item", "save_work_item_version"}
 
 CONSOLE_HELP = (
     "qt-graphkit console. gk drives the graph above, e.g.:\n"
@@ -88,20 +93,37 @@ class MainWindow(QtWidgets.QMainWindow):
         dock.setWidget(self.console)
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, dock)
 
+        # Work items: beside the console; found from the repository the open source's files
+        # (or the app's start directory) are in, unless Settings names a directory
+        self.home: Path | None = None
+        self.work_items = WorkItemsWidget(WorkItemStore(self.work_items_dir()), self.author)
+        self.work_items.open_in_chat.connect(self.open_work_item_in_chat)
+        self.work_items_dock = QtWidgets.QDockWidget("Work items", self)
+        self.work_items_dock.setObjectName("work-items-dock")
+        self.work_items_dock.setWidget(self.work_items)
+        self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self.work_items_dock)
+        self.tabifyDockWidget(dock, self.work_items_dock)
+        dock.raise_()
+
         # Chat dock: the shared chat widget; the Chat menu picks its backend (plan: "Queued:
         # chat windows in the app"): Claude, each local model server (sources.toml and
         # Settings), and the model-free echo backend; Settings chooses the one at start.
         self._make_chat_backends()
         start = self.settings.start_chat
         self.chat_backend_name = start if start in self.chat_backends else "claude"
-        self.chat = ChatWidget(
-            self.chat_backends[self.chat_backend_name][0](), ToolBox(graph_tools(self.gk))
+        tools = graph_tools(self.gk) + work_item_tools(
+            lambda: self.work_items.store, self.author, lambda: self.chat.session.backend.title
         )
+        toolbox = ToolBox(tools)
+        toolbox.called.connect(self._tool_called)
+        self.chat = ChatWidget(self.chat_backends[self.chat_backend_name][0](), toolbox)
+        self.chat_dock_widget = None
         self.namespace["chat"] = self.chat
         chat_dock = QtWidgets.QDockWidget("Chat", self)
         chat_dock.setObjectName("chat-dock")
         chat_dock.setWidget(self.chat)
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, chat_dock)
+        self.chat_dock_widget = chat_dock
 
         self._build_menus()
         self.bindings = _qt.check_bindings()
@@ -173,6 +195,13 @@ class MainWindow(QtWidgets.QMainWindow):
         self.chat_menu = self.menuBar().addMenu("&Chat")
         self._build_chat_menu()
 
+        items = self.menuBar().addMenu("&Work items")
+        act = items.addAction("&Show work items")
+        act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+W"))
+        act.triggered.connect(lambda _=False: self.show_work_items())
+        act = items.addAction("&New work item...")
+        act.triggered.connect(lambda _=False: self.work_items.ask_new_item())
+
     def _build_chat_menu(self) -> None:
         menu = self.chat_menu
         menu.clear()
@@ -218,6 +247,8 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         self.gk.open(source)
         self.source_name = name
+        self.home = entry.home
+        self._update_work_items_dir()
         self._build_query_menu()
         # what a source could not read (a HAL file not found, a Tcl file skipped, ...)
         warnings = list(getattr(source, "warnings", ()))
@@ -262,6 +293,41 @@ class MainWindow(QtWidgets.QMainWindow):
             self.chat_backend_name = current
             self.chat.set_backend(self.chat_backends[current][0]())
         self._build_chat_menu()
+        self._update_work_items_dir()
+
+    # ---- work items --------------------------------------------------------------------
+    def author(self) -> str:
+        return self.settings.author or getpass.getuser()
+
+    def work_items_dir(self) -> Path:
+        if self.settings.work_items_dir:
+            return Path(self.settings.work_items_dir).expanduser()
+        return find_directory(self.home or Path.cwd())
+
+    def _update_work_items_dir(self) -> None:
+        root = self.work_items_dir()
+        if root != self.work_items.store.root:
+            self.work_items.set_store(WorkItemStore(root))
+
+    def show_work_items(self) -> None:
+        self.work_items_dock.show()
+        self.work_items_dock.raise_()
+
+    def open_work_item_in_chat(self, version) -> None:
+        """Start a conversation about a work item version: a prompt (not sent) that asks the
+        model to read it with its tool, so the file's text reaches the model as tool data."""
+        self.chat_dock_widget.show()
+        self.chat_dock_widget.raise_()
+        self.chat.prompt.setPlainText(
+            f'Let\'s work on the work item "{version.title}" ({version.item_id}, version '
+            f"{version.name[:-3]}). Read it with read_work_item first, then help me develop "
+            "it. When we have more, save it as a new version."
+        )
+        self.chat.prompt.setFocus()
+
+    def _tool_called(self, name: str, _args, outcome) -> None:
+        if name in WORK_ITEM_WRITES and not outcome.is_error:
+            self.work_items.refresh()
 
     def ask_query(self, spec) -> bool:
         """Ask for a named query's parameters, then run it off the GUI thread."""

@@ -303,3 +303,14 @@ def test_sources_toml_servers_win_a_name_clash(qtbot):
     w = MainWindow(sources={}, llms={"flash": from_file}, settings=Settings(llms={"flash": FLASH}))
     qtbot.addWidget(w)
     assert w.llms == {"flash": from_file}
+
+
+def test_author_and_work_items_directory_round_trip(qtbot):
+    s = Settings(author="Ada", work_items_dir="~/work/.work-items")
+    save_settings(s)
+    assert load_settings() == s
+    d = dialog(qtbot, s)
+    assert d.author.text() == "Ada" and d.work_items_dir.text() == "~/work/.work-items"
+    d.author.setText("Ada L")
+    d.accept()
+    assert load_settings().author == "Ada L"

@@ -396,7 +396,25 @@ class SettingsDialog(QtWidgets.QDialog):
         self.start_chat.setEditable(False)
         form.addRow("Chat at start:", self.start_chat)
         self._fill_start_chat(settings.start_chat)
+        self.author = QtWidgets.QLineEdit(settings.author)
+        self.author.setPlaceholderText("written in the work item versions you save")
+        form.addRow("Your name:", self.author)
+        self.work_items_dir = QtWidgets.QLineEdit(settings.work_items_dir)
+        self.work_items_dir.setPlaceholderText(".work-items/ at the repository root (default)")
+        browse = QtWidgets.QPushButton("Browse...")
+        browse.clicked.connect(self._browse_work_items)
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(self.work_items_dir)
+        row.addWidget(browse)
+        form.addRow("Work items directory:", row)
         return page
+
+    def _browse_work_items(self) -> None:
+        path = QtWidgets.QFileDialog.getExistingDirectory(
+            self, "Work items directory", self.work_items_dir.text()
+        )
+        if path:
+            self.work_items_dir.setText(path)
 
     def _chat_names(self) -> list[str]:
         llms = [e.fields.get("name", "") for e in self.llm_entries] + list(self.file_llms)
@@ -440,7 +458,13 @@ class SettingsDialog(QtWidgets.QDialog):
         start = self.start_chat.currentText()
         if start not in self._chat_names():
             start = "claude"
-        return Settings(claude, start, llms)
+        return Settings(
+            claude,
+            start,
+            llms,
+            self.author.text().strip(),
+            self.work_items_dir.text().strip(),
+        )
 
     def key_changes(self) -> list[tuple[str, str, str | None]]:
         """Keyring changes OK applies: ("set", entry, key), ("delete", entry, None) and

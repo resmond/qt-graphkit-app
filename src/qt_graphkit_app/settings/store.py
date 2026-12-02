@@ -5,6 +5,8 @@ One file per user: ``$QT_GRAPHKIT_APP_SETTINGS``, else
 holds choices, never keys (``settings.keys`` keeps those in the user's keyring)::
 
     start_chat = "claude"             # the chat at start: "claude", "llm:<name>" or "echo"
+    author = "Ada Lovelace"           # your name, written in the work item versions you save
+    work_items_dir = ""               # default: .work-items/ at the repository root (see below)
 
     [claude]
     model = "claude-opus-5-5"
@@ -59,10 +61,12 @@ class Settings:
     claude: ClaudeSettings = ClaudeSettings()
     start_chat: str = "claude"
     llms: dict[str, LocalLLMConfig] = field(default_factory=dict)
+    author: str = ""
+    work_items_dir: str = ""  # empty: found from the repository root (work_items.find_directory)
 
     @classmethod
     def from_mapping(cls, data: dict[str, Any]) -> Settings:
-        unknown = sorted(set(data) - {"start_chat", "claude", "llm"})
+        unknown = sorted(set(data) - {"start_chat", "claude", "llm", "author", "work_items_dir"})
         if unknown:
             raise SettingsError(f"unknown settings {unknown}")
         claude = dict(data.get("claude", {}))
@@ -86,11 +90,15 @@ class Settings:
             ClaudeSettings(str(claude.get("model", CLAUDE_MODELS[0])), effort, max_tokens),
             str(data.get("start_chat", "claude")),
             llms,
+            str(data.get("author", "")),
+            str(data.get("work_items_dir", "")),
         )
 
     def to_mapping(self) -> dict[str, Any]:
         data: dict[str, Any] = {
             "start_chat": self.start_chat,
+            "author": self.author,
+            "work_items_dir": self.work_items_dir,
             "claude": {
                 "model": self.claude.model,
                 "effort": self.claude.effort,

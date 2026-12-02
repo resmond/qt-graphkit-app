@@ -28,7 +28,10 @@ def test_window_has_a_chat_dock_with_the_graph_tools(window):
     dock = window.findChild(QtWidgets.QDockWidget, "chat-dock")
     assert dock is not None and dock.widget() is window.chat
     names = [s.name for s in window.chat.tools.specs]
-    assert names == ["describe_view", "show", "expand", "select", "node", "query"]
+    assert names == [
+        *["describe_view", "show", "expand", "select", "node", "query"],
+        *["list_work_items", "read_work_item", "create_work_item", "save_work_item_version"],
+    ]
     assert window.namespace["chat"] is window.chat
     for spec in window.chat.tools.specs:  # every schema is an object the model can fill
         assert spec.schema["type"] == "object"
