@@ -22,6 +22,13 @@ its password)::
     start = { query = "thread", name = "servo-thread" }   # default: the overview
 
 A password in the file itself is refused: keep it where it already lives.
+
+The same file lists local model servers for the Chat menu (``local_llm.LocalLLMConfig``)::
+
+    [llm.local]
+    url = "http://127.0.0.1:8080/v1"  # OpenAI-compatible: llama.cpp server, vLLM, ...
+    tools = true                      # offer the graph tools
+    timeout = 900                     # seconds to wait for a token
 """
 
 from __future__ import annotations
@@ -37,6 +44,8 @@ from typing import Any
 
 from qt_graphkit.api import Edge, EdgeType, Graph, InMemorySource, Node, NodeType, TypeRegistry
 from qt_graphkit.sources import GraphSource
+
+from qt_graphkit_app.local_llm import LLMConfigError, LocalLLMConfig
 
 DEMO_TYPES = TypeRegistry(
     [
@@ -238,3 +247,18 @@ def load_config(path: Path | None = None) -> dict[str, SourceEntry]:
 def registry(path: Path | None = None) -> dict[str, SourceEntry]:
     """Built-in sources, then the config's (a config entry may replace a built-in)."""
     return BUILTIN | load_config(path)
+
+
+def load_llms(path: Path | None = None) -> dict[str, LocalLLMConfig]:
+    """The config's ``[llm.<name>]`` tables: local model servers for the Chat menu."""
+    path = path or config_path()
+    if not path.exists():
+        return {}
+    data = tomllib.loads(path.read_text())
+    try:
+        return {
+            name: LocalLLMConfig.from_mapping(name, cfg)
+            for name, cfg in data.get("llm", {}).items()
+        }
+    except LLMConfigError as exc:
+        raise ConfigError(str(exc)) from None

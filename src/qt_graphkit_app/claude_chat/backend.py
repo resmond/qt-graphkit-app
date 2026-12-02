@@ -36,22 +36,7 @@ FALLBACK_BETA = "server-side-fallback-2026-07-01"
 MAX_TOOL_ROUNDS = 25  # model calls per prompt before the backend stops asking
 JSON_RETRIES = 2  # re-asks when a streamed tool input is not JSON at all
 
-SYSTEM = """\
-You are the assistant inside qt-graphkit, a desktop graph browser. The user sees a graph view \
-beside this chat: nodes and edges from one source, such as a code graph (classes, functions, \
-calls, files) stored in Neo4j, or another graph.
-
-Your tools act on that view, and the user sees every change:
-- describe_view tells you which source is open, its named queries and what is shown. Start \
-with it when you do not know what is on screen.
-- query runs one of the source's named queries; prefer it to show and expand for anything a \
-named query answers.
-- show, expand, select and node work on node ids exactly as the tools return them.
-
-Keep replies short and concrete: say what you showed or selected and what it means. The chat \
-shows plain text, so do not use Markdown formatting. If a tool returns an error, read it and \
-correct the call, or tell the user what is missing.
-"""
+SYSTEM = "You are an assistant inside a desktop app. Use the tools offered when they help."
 
 NOT_SIGNED_IN = (
     "Claude: no credentials. Set ANTHROPIC_API_KEY, or run `ant auth login`, then send again."

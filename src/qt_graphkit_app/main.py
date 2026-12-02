@@ -23,8 +23,9 @@ from pyqtgraph.console import ConsoleWidget
 
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
 from qt_graphkit_app.claude_chat import ClaudeBackend
-from qt_graphkit_app.graph_tools import graph_tools
-from qt_graphkit_app.sources import SourceEntry, registry
+from qt_graphkit_app.graph_tools import SYSTEM_PROMPT, graph_tools
+from qt_graphkit_app.local_llm import LocalLLMBackend, LocalLLMConfig
+from qt_graphkit_app.sources import SourceEntry, load_llms, registry
 
 CONSOLE_HELP = (
     "qt-graphkit console. gk drives the graph above, e.g.:\n"
@@ -35,9 +36,14 @@ CONSOLE_HELP = (
 
 
 class MainWindow(QtWidgets.QMainWindow):
-    def __init__(self, sources: dict[str, SourceEntry] | None = None) -> None:
+    def __init__(
+        self,
+        sources: dict[str, SourceEntry] | None = None,
+        llms: dict[str, LocalLLMConfig] | None = None,
+    ) -> None:
         super().__init__()
         self.sources = sources if sources is not None else registry()
+        self.llms = llms if llms is not None else load_llms()
         self.setWindowTitle(f"qt-graphkit app {qt_graphkit.__version__}")
         self.resize(1400, 900)
 
@@ -60,10 +66,17 @@ class MainWindow(QtWidgets.QMainWindow):
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, dock)
 
         # Chat dock: the shared chat widget; the Chat menu picks its backend (plan: "Queued:
-        # chat windows in the app"). Claude by default; local_llm/ joins the menu later.
-        self.chat_backends = {"claude": ClaudeBackend, "echo": EchoBackend}
+        # chat windows in the app"): Claude (default), each [llm.<name>] in the local config,
+        # and the model-free echo backend.
+        self.chat_backends = {"claude": (lambda: ClaudeBackend(system=SYSTEM_PROMPT), "Claude")}
+        for name, cfg in self.llms.items():
+            self.chat_backends[f"llm:{name}"] = (
+                lambda c=cfg: LocalLLMBackend(c, system=SYSTEM_PROMPT),
+                cfg.title or f"Local LLM: {name}",
+            )
+        self.chat_backends["echo"] = (EchoBackend, "Echo (no model)")
         self.chat_backend_name = "claude"
-        self.chat = ChatWidget(ClaudeBackend(), ToolBox(graph_tools(self.gk)))
+        self.chat = ChatWidget(self.chat_backends["claude"][0](), ToolBox(graph_tools(self.gk)))
         self.namespace["chat"] = self.chat
         chat_dock = QtWidgets.QDockWidget("Chat", self)
         chat_dock.setObjectName("chat-dock")
@@ -98,7 +111,7 @@ class MainWindow(QtWidgets.QMainWindow):
         chat_menu = self.menuBar().addMenu("&Chat")
         group = QtGui.QActionGroup(self)
         self.chat_actions = {}
-        for name, title in [("claude", "Claude"), ("echo", "Echo (no model)")]:
+        for name, (_, title) in self.chat_backends.items():
             act = chat_menu.addAction(title)
             act.setCheckable(True)
             act.setChecked(name == "claude")
@@ -151,7 +164,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def use_chat_backend(self, name: str) -> None:
         """Switch the chat dock to a backend in ``chat_backends``; starts a new conversation."""
-        self.chat.set_backend(self.chat_backends[name]())
+        self.chat.set_backend(self.chat_backends[name][0]())
         self.chat_backend_name = name
         self.chat_actions[name].setChecked(True)
 
@@ -196,7 +209,7 @@ def build_window(args: argparse.Namespace) -> MainWindow:
     sources = registry(args.config)
     if args.source and args.source not in sources:
         raise SystemExit(f"unknown source {args.source!r}; known: {', '.join(sources)}")
-    window = MainWindow(sources)
+    window = MainWindow(sources, load_llms(args.config))
     if args.source:
         window.open_source(args.source)
     if args.script:

@@ -89,3 +89,21 @@ forbidden_modules = [
     "qtpy",
     "PySide6",
 ]
+
+[[tool.importlinter.contracts]]
+name = "local_llm stays movable and Qt-free (scripts drive it with chat.DirectTools)"
+type = "forbidden"
+source_modules = ["qt_graphkit_app.local_llm"]
+forbidden_modules = [
+    "qt_graphkit_app.main",
+    "qt_graphkit_app.sources",
+    "qt_graphkit_app.graph_tools",
+    "qt_graphkit_app.claude_chat",
+    "qt_graphkit_app.chat.bridge",
+    "qt_graphkit_app.chat.session",
+    "qt_graphkit_app.chat.widget",
+    "qt_graphkit",
+    "qtpy",
+    "PySide6",
+    "anthropic",
+]

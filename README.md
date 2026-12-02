@@ -39,6 +39,22 @@ Each message to Claude is a billed API request. A request Claude declines is ret
 model the API chooses (server-side fallback); one that is still declined is shown and taken out of
 the conversation.
 
+A local model server joins the **Chat** menu with an `[llm.<name>]` table in the same local config
+(below). Any server with the OpenAI-compatible chat API works: llama.cpp's `llama-server` (run
+with `--jinja` for tool calls), vLLM, LM Studio. The local model gets the same graph actions;
+set `tools = false` for a server or model without tool calling.
+
+```toml
+[llm.local]
+url = "http://127.0.0.1:8080/v1"
+tools = true
+timeout = 900          # seconds to wait for a token (a big prompt can take minutes)
+```
+
+For a server that listens only on its own machine, forward its port first
+(`ssh -N -L 8080:127.0.0.1:8080 <host>`). A thinking model's reasoning is not shown, only
+"(thinking...)"; Stop works even while the server is still reading the prompt.
+
 Double-click a node to bring in its next batch of neighbours. Example scripts run from the
 console with `run(...)` or from the command line:
 

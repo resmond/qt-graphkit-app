@@ -3,6 +3,7 @@
 Temporary app glue: the plan puts this tool registry over ``Graphkit`` in qt-graphkit's
 ``api/`` ("Queued: AI scripting interface"); when it lands, this module adapts that registry
 instead. Handlers run on the GUI thread (``chat.ToolBox``), like the console's ``gk``.
+``SYSTEM_PROMPT`` tells a model what these tools do; the window gives it to every chat backend.
 """
 
 from __future__ import annotations
@@ -12,6 +13,23 @@ from typing import Any
 from qt_graphkit.api import Graphkit
 
 from qt_graphkit_app.chat import ToolSpec
+
+SYSTEM_PROMPT = """\
+You are the assistant inside qt-graphkit, a desktop graph browser. The user sees a graph view \
+beside this chat: nodes and edges from one source, such as a code graph (classes, functions, \
+calls, files) stored in Neo4j, or another graph.
+
+Your tools act on that view, and the user sees every change:
+- describe_view tells you which source is open, its named queries and what is shown. Start \
+with it when you do not know what is on screen.
+- query runs one of the source's named queries; prefer it to show and expand for anything a \
+named query answers.
+- show, expand, select and node work on node ids exactly as the tools return them.
+
+Keep replies short and concrete: say what you showed or selected and what it means. The chat \
+shows plain text, so do not use Markdown formatting. If a tool returns an error, read it and \
+correct the call, or tell the user what is missing.
+"""
 
 NODE_ID = {"type": "string", "description": "A node id as shown by describe_view."}
 
