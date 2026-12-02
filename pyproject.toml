@@ -25,7 +25,12 @@ qt-graphkit = { path = "../qt-graphkit", editable = true }
 qt-graphkit-linuxcnc = { path = "../qt-graphkit-linuxcnc", editable = true }
 
 [dependency-groups]
-dev = ["pytest>=8", "pytest-qt>=4.4", "ruff>=0.11"]
+dev = [
+    "import-linter>=2.1",
+    "pytest>=8",
+    "pytest-qt>=4.4",
+    "ruff>=0.11",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]
@@ -41,3 +46,29 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.importlinter]
+root_package = "qt_graphkit_app"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "chat/ stays movable: no window, no source config, no app glue"
+type = "forbidden"
+source_modules = ["qt_graphkit_app.chat"]
+forbidden_modules = [
+    "qt_graphkit_app.main",
+    "qt_graphkit_app.sources",
+    "qt_graphkit_app.graph_tools",
+]
+
+[[tool.importlinter.contracts]]
+name = "chat backends and tools have no Qt (scripts drive them without a window)"
+type = "forbidden"
+source_modules = [
+    "qt_graphkit_app.chat.backend",
+    "qt_graphkit_app.chat.tools",
+    "qt_graphkit_app.chat.echo",
+]
+# qt_graphkit as a whole: its _qt module cannot be named (an external subpackage), and
+# backends need nothing from it
+forbidden_modules = ["qt_graphkit", "qtpy", "PySide6", "pyqtgraph"]

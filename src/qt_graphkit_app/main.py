@@ -21,6 +21,8 @@ from qt_graphkit.widgets import GraphWidget
 
 from pyqtgraph.console import ConsoleWidget
 
+from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
+from qt_graphkit_app.graph_tools import graph_tools
 from qt_graphkit_app.sources import SourceEntry, registry
 
 CONSOLE_HELP = (
@@ -55,6 +57,15 @@ class MainWindow(QtWidgets.QMainWindow):
         dock.setObjectName("console-dock")
         dock.setWidget(self.console)
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, dock)
+
+        # Chat dock: the shared chat widget, on the echo backend until claude_chat/ and
+        # local_llm/ exist (plan: "Queued: chat windows in the app").
+        self.chat = ChatWidget(EchoBackend(), ToolBox(graph_tools(self.gk)))
+        self.namespace["chat"] = self.chat
+        chat_dock = QtWidgets.QDockWidget("Chat", self)
+        chat_dock.setObjectName("chat-dock")
+        chat_dock.setWidget(self.chat)
+        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, chat_dock)
 
         self._build_menus()
         self.bindings = _qt.check_bindings()
@@ -91,6 +102,10 @@ class MainWindow(QtWidgets.QMainWindow):
             act.triggered.connect(lambda _=False, sp=spec: self.ask_query(sp))
         self.query_menu.setEnabled(bool(queries))
         self.query_menu.setToolTipsVisible(True)
+
+    def closeEvent(self, event) -> None:  # noqa: N802 - Qt override
+        self.chat.shutdown()
+        super().closeEvent(event)
 
     # ---- actions -----------------------------------------------------------------------
     def open_source(self, name: str) -> None:

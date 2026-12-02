@@ -1,0 +1,180 @@
+"""``ChatWidget``: transcript, prompt box and buttons over a ``ChatSession``.
+
+Enter sends, Shift+Enter starts a new line. The transcript shows the user's prompts, the
+reply as it streams, each tool call with its result, and failures. Text is inserted as plain
+text (never parsed as HTML), whatever the model or a tool returns.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping
+from typing import Any
+
+from qt_graphkit._qt import Qt, QtGui, QtWidgets, Signal
+
+from qt_graphkit_app.chat.backend import ChatBackend, Failed, Finished, TextDelta
+from qt_graphkit_app.chat.bridge import ToolBox
+from qt_graphkit_app.chat.session import ChatSession
+from qt_graphkit_app.chat.tools import ToolOutcome, ToolSpec
+
+TOOL_RESULT_CHARS = 300  # longer tool results are cut in the transcript (the model gets all)
+
+
+class PromptEdit(QtWidgets.QPlainTextEdit):
+    """Enter submits; Shift+Enter is a new line."""
+
+    submitted = Signal()
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802 - Qt override
+        enter = event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+        if enter and not event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+            self.submitted.emit()
+            return
+        super().keyPressEvent(event)
+
+
+class ChatWidget(QtWidgets.QWidget):
+    def __init__(
+        self,
+        backend: ChatBackend,
+        tools: ToolBox | None = None,
+        parent: QtWidgets.QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.tools = tools if tools is not None else ToolBox(parent=self)
+        if self.tools.approver is None:
+            self.tools.approver = self.ask_approval
+        self.session = ChatSession(backend, self.tools, parent=self)
+
+        self.transcript = QtWidgets.QTextBrowser()
+        self.transcript.setOpenLinks(False)
+        self.prompt = PromptEdit()
+        self.prompt.setPlaceholderText("Message (Enter sends, Shift+Enter new line)")
+        self.prompt.setFixedHeight(self.prompt.fontMetrics().lineSpacing() * 4 + 12)
+        self.send_button = QtWidgets.QPushButton("Send")
+        self.stop_button = QtWidgets.QPushButton("Stop")
+        self.clear_button = QtWidgets.QPushButton("Clear")
+        self.status = QtWidgets.QLabel(backend.title)
+
+        buttons = QtWidgets.QHBoxLayout()
+        buttons.addWidget(self.status, 1)
+        for b in (self.clear_button, self.stop_button, self.send_button):
+            buttons.addWidget(b)
+        layout = QtWidgets.QVBoxLayout(self)
+        layout.setContentsMargins(2, 2, 2, 2)
+        layout.addWidget(self.transcript, 1)
+        layout.addWidget(self.prompt)
+        layout.addLayout(buttons)
+
+        self.prompt.submitted.connect(self.submit)
+        self.send_button.clicked.connect(self.submit)
+        self.stop_button.clicked.connect(self.session.stop)
+        self.clear_button.clicked.connect(self.clear)
+        self.session.event.connect(self._on_event)
+        self.session.busy_changed.connect(self._on_busy)
+        self.tools.called.connect(self._on_tool_called)
+        self._on_busy(False)
+        self._in_reply = False  # the transcript's last block is reply text
+
+    # ---- actions -----------------------------------------------------------------------
+    def submit(self) -> bool:
+        text = self.prompt.toPlainText().strip()
+        if not text or not self.session.send(text):
+            return False
+        self.prompt.clear()
+        self._block("You", text, "#2a6")
+        self._in_reply = False
+        return True
+
+    def clear(self) -> None:
+        self.session.reset()
+        self.transcript.clear()
+        self._in_reply = False
+
+    def ask_approval(self, spec: ToolSpec, args: Mapping[str, Any]) -> bool:
+        answer = QtWidgets.QMessageBox.question(
+            self,
+            "Allow this action?",
+            f"The assistant wants to run {spec.name}({_args_text(args)}).\n\n{spec.description}",
+        )
+        return answer == QtWidgets.QMessageBox.StandardButton.Yes
+
+    def shutdown(self) -> None:
+        """Stop the reply and release the worker thread. A host whose window closes calls
+        this (a child widget gets no close event of its own when its window closes)."""
+        self.tools.close()
+        self.session.shutdown()
+
+    def closeEvent(self, event) -> None:  # noqa: N802 - Qt override
+        self.shutdown()
+        super().closeEvent(event)
+
+    # ---- session events (GUI thread) ---------------------------------------------------
+    def _on_event(self, ev) -> None:
+        if isinstance(ev, TextDelta):
+            if not self._in_reply:
+                self._block(self.session.backend.title, "", "#36a")
+                self._in_reply = True
+            self._append(ev.text)
+        elif isinstance(ev, Failed):
+            self._block("Failed", ev.message, "#c33")
+            self._in_reply = False
+        elif isinstance(ev, Finished):
+            if ev.reason != "done":
+                self._block("", f"({ev.reason})", "#888")
+            self._in_reply = False
+
+    def _on_tool_called(self, name: str, args: dict, outcome: ToolOutcome) -> None:
+        result = outcome.content
+        if len(result) > TOOL_RESULT_CHARS:
+            result = result[:TOOL_RESULT_CHARS] + " ..."
+        colour = "#c33" if outcome.is_error else "#888"
+        self._block("", f"-> {name}({_args_text(args)}): {result}", colour)
+        self._in_reply = False
+
+    def _on_busy(self, busy: bool) -> None:
+        self.send_button.setEnabled(not busy)
+        self.stop_button.setEnabled(busy)
+        title = self.session.backend.title
+        self.status.setText(f"{title}: replying..." if busy else title)
+
+    # ---- transcript --------------------------------------------------------------------
+    def _block(self, who: str, text: str, colour: str) -> None:
+        cursor = self._end()
+        if not self.transcript.document().isEmpty():
+            cursor.insertBlock()
+        if who:
+            bold = QtGui.QTextCharFormat()
+            bold.setFontWeight(QtGui.QFont.Weight.Bold)
+            bold.setForeground(QtGui.QColor(colour))
+            cursor.insertText(f"{who}: ", bold)
+        fmt = QtGui.QTextCharFormat()
+        fmt.setForeground(QtGui.QColor(colour if not who else self._text_colour()))
+        cursor.insertText(text, fmt)
+        self._scroll()
+
+    def _append(self, text: str) -> None:
+        fmt = QtGui.QTextCharFormat()
+        fmt.setForeground(QtGui.QColor(self._text_colour()))
+        self._end().insertText(text, fmt)
+        self._scroll()
+
+    def _end(self) -> QtGui.QTextCursor:
+        cursor = self.transcript.textCursor()
+        cursor.movePosition(QtGui.QTextCursor.MoveOperation.End)
+        return cursor
+
+    def _scroll(self) -> None:
+        bar = self.transcript.verticalScrollBar()
+        bar.setValue(bar.maximum())
+
+    def _text_colour(self) -> QtGui.QColor:
+        return self.palette().color(QtGui.QPalette.ColorRole.Text)
+
+    def transcript_text(self) -> str:
+        return self.transcript.toPlainText()
+
+
+def _args_text(args: Mapping[str, Any]) -> str:
+    return ", ".join(f"{k}={json.dumps(v, default=str)}" for k, v in args.items())

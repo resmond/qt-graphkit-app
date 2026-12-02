@@ -22,6 +22,12 @@ gk.on_selection(print)
 run('examples/type_hierarchy.py')
 ```
 
+A **Chat** dock (right) holds the shared chat window that the planned Claude chat and Local LLM
+windows build on. Until those backends exist it runs a model-free echo backend: `/tools` lists the
+graph actions a model will be able to call (describe the view, show, expand, select, read a node,
+run a named query), and `/call select {"node_ids": ["PartDesign::Pad"]}` calls one, so the
+transcript and the graph show what an AI request would do.
+
 Double-click a node to bring in its next batch of neighbours. Example scripts run from the
 console with `run(...)` or from the command line:
 

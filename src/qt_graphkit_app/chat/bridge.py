@@ -1,0 +1,94 @@
+"""``ToolBox``: runs tool handlers on the Qt GUI thread, whichever thread calls them.
+
+A backend calls tools from its worker thread, but tool handlers drive the graph widget and
+must run on the GUI thread. ``ToolBox.call`` posts the call to the GUI thread (a queued
+signal) and waits for its outcome; called on the GUI thread itself, it runs the call at once.
+A tool with ``needs_approval`` runs only if ``approver(spec, args)`` returns True (the chat
+widget asks the user); without an approver it is refused.
+
+``called`` reports every call with its outcome, on the GUI thread, so the transcript can show
+it in order with the reply text.
+"""
+
+from __future__ import annotations
+
+import threading
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from concurrent.futures import CancelledError, Future
+from typing import Any
+
+from qt_graphkit._qt import Qt, QtCore, Signal
+
+from qt_graphkit_app.chat.tools import ToolOutcome, ToolSpec, run_handler
+
+Approver = Callable[[ToolSpec, Mapping[str, Any]], bool]
+
+
+class ToolBox(QtCore.QObject):
+    called = Signal(str, object, object)  # (name, args, ToolOutcome), on the GUI thread
+    _requested = Signal(object)  # worker -> GUI thread: (name, args, Future)
+
+    def __init__(
+        self,
+        specs: Iterable[ToolSpec] = (),
+        approver: Approver | None = None,
+        parent: QtCore.QObject | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self._specs = {s.name: s for s in specs}
+        self.approver = approver
+        self._pending: set[Future] = set()
+        self._lock = threading.Lock()
+        self._closed = False
+        self._requested.connect(self._run_request, Qt.ConnectionType.QueuedConnection)
+
+    @property
+    def specs(self) -> Sequence[ToolSpec]:
+        return tuple(self._specs.values())
+
+    def add(self, spec: ToolSpec) -> None:
+        self._specs[spec.name] = spec
+
+    # ---- calling -----------------------------------------------------------------------
+    def call(self, name: str, args: Mapping[str, Any]) -> ToolOutcome:
+        args = dict(args)
+        if QtCore.QThread.currentThread() == self.thread():
+            return self._run(name, args)
+        future: Future = Future()
+        with self._lock:
+            if self._closed:
+                return ToolOutcome("the chat window was closed", is_error=True)
+            self._pending.add(future)
+        self._requested.emit((name, args, future))
+        try:
+            return future.result()
+        except CancelledError:
+            return ToolOutcome("the chat window was closed", is_error=True)
+        finally:
+            with self._lock:
+                self._pending.discard(future)
+
+    def close(self) -> None:
+        """Refuse new calls and release any worker waiting for one (window closing)."""
+        with self._lock:
+            self._closed = True
+            pending = list(self._pending)
+        for future in pending:
+            future.cancel()
+
+    def _run_request(self, request) -> None:
+        name, args, future = request
+        if not future.set_running_or_notify_cancel():
+            return
+        future.set_result(self._run(name, args))
+
+    def _run(self, name: str, args: dict[str, Any]) -> ToolOutcome:
+        spec = self._specs.get(name)
+        if spec is None:
+            outcome = ToolOutcome(f"unknown tool {name!r}", is_error=True)
+        elif spec.needs_approval and not (self.approver and self.approver(spec, args)):
+            outcome = ToolOutcome("the user did not approve this call", is_error=True)
+        else:
+            outcome = run_handler(spec, args)
+        self.called.emit(name, args, outcome)
+        return outcome

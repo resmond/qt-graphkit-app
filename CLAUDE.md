@@ -9,5 +9,9 @@ Decisions live in `../qt-graphkit/docs/decisions.md`.
    example scripts, packaging).
 2. The app picks the Qt binding: PySide6 6.11.3. Import qt_graphkit's Qt module before
    pyqtgraph so every layer uses the same binding; `check_bindings()` runs at startup.
-3. `uv run ruff check`, `uv run ruff format --check .` and `uv run pytest` pass before each commit.
+3. `uv run lint-imports`, `uv run ruff check`, `uv run ruff format --check .` and `uv run pytest`
+   pass before each commit.
 4. Commit with a clear message after each working change.
+5. `chat/` (shared by the planned Claude chat and Local LLM windows) never imports the window,
+   the source config or other app glue, and its backends and tools never import Qt, so it can
+   move out of the app later (import-linter contracts in `pyproject.toml`).
