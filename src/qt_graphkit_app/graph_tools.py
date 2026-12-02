@@ -33,6 +33,11 @@ save_work_item_version with the whole body as it should now read (intent, backgr
 found, what is still open), and links to any queries, scripts or job definitions; the user \
 approves each save.
 
+Job definitions are built from reusable parts (named queries, parameter sets, context \
+templates, traversal plans, context policies, prompts, output schemas). list_parts and read_part \
+show the parts catalog with each part's notes; reuse a part before proposing a new one, and save \
+a new part or version with save_part only when the user wants it kept.
+
 Keep replies short and concrete: say what you showed or selected and what it means. The chat \
 shows plain text, so do not use Markdown formatting. If a tool returns an error, read it and \
 correct the call, or tell the user what is missing.

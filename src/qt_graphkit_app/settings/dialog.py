@@ -413,14 +413,26 @@ class SettingsDialog(QtWidgets.QDialog):
         row.addWidget(self.work_items_dir)
         row.addWidget(browse)
         form.addRow("Work items directory:", row)
+        self.shared_parts_dir = QtWidgets.QLineEdit(settings.shared_parts_dir)
+        self.shared_parts_dir.setPlaceholderText("none (the job builder's shared parts)")
+        browse = QtWidgets.QPushButton("Browse...")
+        browse.clicked.connect(self._browse_shared_parts)
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(self.shared_parts_dir)
+        row.addWidget(browse)
+        form.addRow("Shared parts directory:", row)
         return page
 
     def _browse_work_items(self) -> None:
-        path = QtWidgets.QFileDialog.getExistingDirectory(
-            self, "Work items directory", self.work_items_dir.text()
-        )
+        self._browse(self.work_items_dir, "Work items directory")
+
+    def _browse_shared_parts(self) -> None:
+        self._browse(self.shared_parts_dir, "Shared parts directory")
+
+    def _browse(self, field: QtWidgets.QLineEdit, title: str) -> None:
+        path = QtWidgets.QFileDialog.getExistingDirectory(self, title, field.text())
         if path:
-            self.work_items_dir.setText(path)
+            field.setText(path)
 
     def _chat_names(self) -> list[str]:
         llms = [e.fields.get("name", "") for e in self.llm_entries] + list(self.file_llms)
@@ -471,6 +483,7 @@ class SettingsDialog(QtWidgets.QDialog):
             self.author.text().strip(),
             self.work_items_dir.text().strip(),
             self.theme.currentData(),
+            self.shared_parts_dir.text().strip(),
         )
 
     def key_changes(self) -> list[tuple[str, str, str | None]]:

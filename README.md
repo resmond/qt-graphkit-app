@@ -87,6 +87,14 @@ author name written into versions. The app does no git: commit, branch, merge an
 directory as you would any other files; versions saved on separate branches merge side by side.
 **Export** and **Import** move one work item as a single file, to send outside git.
 
+The **parts catalog** (the first piece of the job builder) holds reusable parts of job
+definitions: named queries, parameter sets, context templates, traversal plans, context
+policies, prompts, output schemas and whole job definitions. Each is a directory of immutable
+version files with notes on what the part is for. They are found nearest first: a work item's own
+(`.work-items/<id>/jobs/`), the project's (`jobs/` at the repository root), then a shared
+directory set in Settings (read only). The chats list and read parts with tools, and save a new
+part or version only with your approval. The builder window and runs come later.
+
 Double-click a node to bring in its next batch of neighbours. Example scripts run from the
 console with `run(...)` or from the command line:
 

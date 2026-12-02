@@ -8,6 +8,7 @@ holds choices, never keys (``settings.keys`` keeps those in the user's keyring):
     author = "Ada Lovelace"           # your name, written in the work item versions you save
     theme = "light"                   # or "dark"
     work_items_dir = ""               # default: .work-items/ at the repository root (see below)
+    shared_parts_dir = ""             # the job builder's shared parts (codegraph's), if any
 
     [claude]
     model = "claude-opus-5-5"
@@ -66,11 +67,21 @@ class Settings:
     author: str = ""
     work_items_dir: str = ""  # empty: found from the repository root (work_items.find_directory)
     theme: str = "light"
+    shared_parts_dir: str = ""  # empty: no shared parts on the job builder's search path
 
     @classmethod
     def from_mapping(cls, data: dict[str, Any]) -> Settings:
         unknown = sorted(
-            set(data) - {"start_chat", "claude", "llm", "author", "work_items_dir", "theme"}
+            set(data)
+            - {
+                "start_chat",
+                "claude",
+                "llm",
+                "author",
+                "work_items_dir",
+                "theme",
+                "shared_parts_dir",
+            }
         )
         if unknown:
             raise SettingsError(f"unknown settings {unknown}")
@@ -101,6 +112,7 @@ class Settings:
             str(data.get("author", "")),
             str(data.get("work_items_dir", "")),
             theme,
+            str(data.get("shared_parts_dir", "")),
         )
 
     def to_mapping(self) -> dict[str, Any]:
@@ -109,6 +121,7 @@ class Settings:
             "author": self.author,
             "work_items_dir": self.work_items_dir,
             "theme": self.theme,
+            "shared_parts_dir": self.shared_parts_dir,
             "claude": {
                 "model": self.claude.model,
                 "effort": self.claude.effort,

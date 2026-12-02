@@ -31,6 +31,7 @@ from qt_graphkit_app.settings import keys
 from qt_graphkit_app.settings.dialog import SettingsDialog
 from qt_graphkit_app.settings.store import Settings, SettingsError, load_settings
 from qt_graphkit_app.sources import SourceEntry, load_llms, registry
+from qt_graphkit_app.job_builder import PartsCatalog, part_tools, project_places
 from qt_graphkit_app.work_items import WorkItemStore, find_directory, work_item_tools
 from qt_graphkit_app.work_items.widget import WorkItemsWidget
 
@@ -120,8 +121,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self._make_chat_backends()
         start = self.settings.start_chat
         self.chat_backend_name = start if start in self.chat_backends else "claude"
-        tools = graph_tools(self.gk) + work_item_tools(
-            lambda: self.work_items.store, self.author, lambda: self.chat.session.backend.title
+
+        def made_with() -> str:
+            return self.chat.session.backend.title
+
+        tools = (
+            graph_tools(self.gk)
+            + work_item_tools(lambda: self.work_items.store, self.author, made_with)
+            + part_tools(self.parts_catalog, self.author, made_with)
         )
         toolbox = ToolBox(tools)
         toolbox.called.connect(self._tool_called)
@@ -334,6 +341,12 @@ class MainWindow(QtWidgets.QMainWindow):
         if self.settings.work_items_dir:
             return Path(self.settings.work_items_dir).expanduser()
         return find_directory(self.home or Path.cwd())
+
+    def parts_catalog(self, item_id: str | None = None) -> PartsCatalog:
+        """The job builder's parts: the work item's own (when given), the project's, and the
+        shared directory from Settings."""
+        places = project_places(self.work_items_dir(), item_id, self.settings.shared_parts_dir)
+        return PartsCatalog(places)
 
     def _update_work_items_dir(self) -> None:
         root = self.work_items_dir()
