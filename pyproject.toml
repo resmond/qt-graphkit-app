@@ -16,6 +16,8 @@ dependencies = [
     # kind = "hal" sources: LinuxCNC HAL configurations read from their files.
     "qt-graphkit-linuxcnc",
     "anthropic>=2.16.0",
+    "keyring>=25",
+    "tomli-w>=1.0",
 ]
 
 [project.scripts]
@@ -60,6 +62,7 @@ forbidden_modules = [
     "qt_graphkit_app.main",
     "qt_graphkit_app.sources",
     "qt_graphkit_app.graph_tools",
+    "qt_graphkit_app.settings",
 ]
 
 [[tool.importlinter.contracts]]
@@ -82,6 +85,7 @@ forbidden_modules = [
     "qt_graphkit_app.main",
     "qt_graphkit_app.sources",
     "qt_graphkit_app.graph_tools",
+    "qt_graphkit_app.settings",
     "qt_graphkit_app.chat.bridge",
     "qt_graphkit_app.chat.session",
     "qt_graphkit_app.chat.widget",
@@ -98,6 +102,7 @@ forbidden_modules = [
     "qt_graphkit_app.main",
     "qt_graphkit_app.sources",
     "qt_graphkit_app.graph_tools",
+    "qt_graphkit_app.settings",
     "qt_graphkit_app.claude_chat",
     "qt_graphkit_app.chat.bridge",
     "qt_graphkit_app.chat.session",
@@ -107,3 +112,9 @@ forbidden_modules = [
     "PySide6",
     "anthropic",
 ]
+
+[[tool.importlinter.contracts]]
+name = "settings store and keys have no Qt (scripts and tests read them without a window)"
+type = "forbidden"
+source_modules = ["qt_graphkit_app.settings.store", "qt_graphkit_app.settings.keys"]
+forbidden_modules = ["qt_graphkit", "qtpy", "PySide6", "pyqtgraph"]

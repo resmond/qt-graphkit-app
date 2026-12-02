@@ -280,6 +280,16 @@ def test_api_key_command_sends_a_bearer_token(serve):
     assert req["body"]["max_tokens"] == 64
 
 
+def test_a_key_from_the_host_is_sent_unless_the_config_has_a_command(serve):
+    ok = sse(delta("ok"), delta(finish="stop"))
+    b, server = serve(ok, ok)
+    run(LocalLLMBackend(b.config, api_key=lambda: "from-keyring"), "hi")
+    assert server.requests[0]["headers"]["Authorization"] == "Bearer from-keyring"
+    cfg = LocalLLMConfig.from_mapping("t", {"url": b.config.url, "api_key_command": "echo cmd"})
+    run(LocalLLMBackend(cfg, api_key=lambda: "from-keyring"), "hi")
+    assert server.requests[1]["headers"]["Authorization"] == "Bearer cmd"
+
+
 def test_window_lists_local_llms_in_the_chat_menu(qtbot):
     from qt_graphkit_app.main import MainWindow
 

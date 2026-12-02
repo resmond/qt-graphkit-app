@@ -31,7 +31,7 @@ import http.client
 import json
 import socket
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -67,8 +67,16 @@ def tool_param(spec: ToolSpec) -> dict[str, Any]:
 
 
 class LocalLLMBackend:
-    def __init__(self, config: LocalLLMConfig, system: str = SYSTEM) -> None:
+    def __init__(
+        self,
+        config: LocalLLMConfig,
+        system: str = SYSTEM,
+        api_key: Callable[[], str | None] | None = None,
+    ) -> None:
+        """``api_key``: the bearer token, read when a request is sent, for a host that keeps it
+        (the app: the user's keyring); ``config.api_key_command`` comes first when set."""
         self.config = config
+        self._api_key = api_key
         self.system = system
         self.messages: list[dict[str, Any]] = []  # without the system message
         url = urlsplit(config.url)
@@ -271,6 +279,11 @@ class LocalLLMBackend:
             key = cfg.api_key()
         except Exception as exc:  # noqa: BLE001 - the command's failure, shown to the user
             raise LocalLLMError(f"api_key_command failed: {exc}") from None
+        if key is None and self._api_key is not None:
+            try:
+                key = self._api_key()
+            except Exception as exc:  # noqa: BLE001 - e.g. a locked keyring, shown to the user
+                raise LocalLLMError(f"cannot read the API key: {exc}") from None
         if key:
             headers["Authorization"] = f"Bearer {key}"
         body = json.dumps(self._request_body(tools)).encode()

@@ -1,5 +1,8 @@
 import os
 
+import keyring
+import keyring.backend
+import keyring.errors
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -7,5 +10,33 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 @pytest.fixture(autouse=True)
 def no_user_config(tmp_path, monkeypatch):
-    """Tests never read the developer's own ~/.config/qt-graphkit-app/sources.toml."""
+    """Tests never read the developer's own ~/.config/qt-graphkit-app files."""
     monkeypatch.setenv("QT_GRAPHKIT_APP_CONFIG", str(tmp_path / "none.toml"))
+    monkeypatch.setenv("QT_GRAPHKIT_APP_SETTINGS", str(tmp_path / "settings.toml"))
+
+
+class MemoryKeyring(keyring.backend.KeyringBackend):
+    priority = 1
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.entries: dict[tuple[str, str], str] = {}
+
+    def get_password(self, service, username):
+        return self.entries.get((service, username))
+
+    def set_password(self, service, username, password):
+        self.entries[(service, username)] = password
+
+    def delete_password(self, service, username):
+        if (service, username) not in self.entries:
+            raise keyring.errors.PasswordDeleteError(username)
+        del self.entries[(service, username)]
+
+
+@pytest.fixture(autouse=True)
+def memory_keyring():
+    """Tests never read or write the developer's own keyring (nor look for it on D-Bus)."""
+    ring = MemoryKeyring()
+    keyring.set_keyring(ring)
+    return ring

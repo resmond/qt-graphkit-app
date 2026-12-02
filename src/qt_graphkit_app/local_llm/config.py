@@ -98,6 +98,17 @@ class LocalLLMConfig:
             context_tokens=int(context_tokens) if context_tokens is not None else None,
         )
 
+    def to_mapping(self) -> dict[str, Any]:
+        """The ``[llm.<name>]`` table for this config: the keys that differ from the defaults
+        (``from_mapping`` reads it back to an equal config)."""
+        defaults = LocalLLMConfig(self.name, self.url)
+        out: dict[str, Any] = {"url": self.url}
+        for key in sorted(KNOWN_KEYS - {"url"}):
+            value = getattr(self, key)
+            if value != getattr(defaults, key) and value is not None:
+                out[key] = value
+        return out
+
     def api_key(self) -> str | None:
         """The bearer token, from ``api_key_command`` when a request is sent (never stored)."""
         if not self.api_key_command:

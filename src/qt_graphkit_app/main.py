@@ -25,6 +25,9 @@ from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
 from qt_graphkit_app.claude_chat import ClaudeBackend
 from qt_graphkit_app.graph_tools import SYSTEM_PROMPT, graph_tools
 from qt_graphkit_app.local_llm import LocalLLMBackend, LocalLLMConfig
+from qt_graphkit_app.settings import keys
+from qt_graphkit_app.settings.dialog import SettingsDialog
+from qt_graphkit_app.settings.store import Settings, SettingsError, load_settings
 from qt_graphkit_app.sources import SourceEntry, load_llms, registry
 
 CONSOLE_HELP = (
@@ -34,16 +37,35 @@ CONSOLE_HELP = (
     "Names: gk, app_window, qt_graphkit, run, and the qt_graphkit.api types."
 )
 
+CLAUDE_HINT = (
+    "Claude: no API key, or the API refused it. Enter your key in Chat > Settings... "
+    "(or set ANTHROPIC_API_KEY), then send again."
+)
+
+
+def _keyring_key(entry: str) -> str | None:
+    return keys.get_key(entry)
+
 
 class MainWindow(QtWidgets.QMainWindow):
     def __init__(
         self,
         sources: dict[str, SourceEntry] | None = None,
         llms: dict[str, LocalLLMConfig] | None = None,
+        settings: Settings | None = None,
     ) -> None:
+        """``llms``: the local model servers in sources.toml; ``settings``: the user's settings
+        (default: their settings.toml), which add the servers entered in the Settings dialog."""
         super().__init__()
         self.sources = sources if sources is not None else registry()
-        self.llms = llms if llms is not None else load_llms()
+        self.file_llms = llms if llms is not None else load_llms()
+        settings_problem = ""
+        if settings is None:
+            try:
+                settings = load_settings()
+            except SettingsError as exc:
+                settings, settings_problem = Settings(), f"settings not read: {exc}"
+        self.settings = settings
         self.setWindowTitle(f"qt-graphkit app {qt_graphkit.__version__}")
         self.resize(1400, 900)
 
@@ -67,17 +89,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, dock)
 
         # Chat dock: the shared chat widget; the Chat menu picks its backend (plan: "Queued:
-        # chat windows in the app"): Claude (default), each [llm.<name>] in the local config,
-        # and the model-free echo backend.
-        self.chat_backends = {"claude": (lambda: ClaudeBackend(system=SYSTEM_PROMPT), "Claude")}
-        for name, cfg in self.llms.items():
-            self.chat_backends[f"llm:{name}"] = (
-                lambda c=cfg: LocalLLMBackend(c, system=SYSTEM_PROMPT),
-                cfg.title or f"Local LLM: {name}",
-            )
-        self.chat_backends["echo"] = (EchoBackend, "Echo (no model)")
-        self.chat_backend_name = "claude"
-        self.chat = ChatWidget(self.chat_backends["claude"][0](), ToolBox(graph_tools(self.gk)))
+        # chat windows in the app"): Claude, each local model server (sources.toml and
+        # Settings), and the model-free echo backend; Settings chooses the one at start.
+        self._make_chat_backends()
+        start = self.settings.start_chat
+        self.chat_backend_name = start if start in self.chat_backends else "claude"
+        self.chat = ChatWidget(
+            self.chat_backends[self.chat_backend_name][0](), ToolBox(graph_tools(self.gk))
+        )
         self.namespace["chat"] = self.chat
         chat_dock = QtWidgets.QDockWidget("Chat", self)
         chat_dock.setObjectName("chat-dock")
@@ -87,8 +106,50 @@ class MainWindow(QtWidgets.QMainWindow):
         self._build_menus()
         self.bindings = _qt.check_bindings()
         self.statusBar().showMessage(
-            "Qt bindings: " + ", ".join(f"{k}={v}" for k, v in self.bindings.items())
+            "Qt bindings: "
+            + ", ".join(f"{k}={v}" for k, v in self.bindings.items())
+            + (f"; {settings_problem}" if settings_problem else "")
         )
+
+    @property
+    def llms(self) -> dict[str, LocalLLMConfig]:
+        """Local model servers: sources.toml's, then the Settings dialog's (a name in both:
+        sources.toml's)."""
+        return self.file_llms | {
+            n: c for n, c in self.settings.llms.items() if n not in self.file_llms
+        }
+
+    def _make_chat_backends(self) -> None:
+        """``chat_backends``: name -> (factory, menu title); ``_backend_specs``: what each was
+        made from, to tell which ones a settings change touches."""
+        claude = self.settings.claude
+        self.chat_backends = {
+            "claude": (
+                lambda: ClaudeBackend(
+                    model=claude.model,
+                    effort=claude.effort,
+                    max_tokens=claude.max_tokens,
+                    system=SYSTEM_PROMPT,
+                    api_key=lambda: _keyring_key(keys.CLAUDE),
+                    no_key_hint=CLAUDE_HINT,
+                ),
+                f"Claude ({claude.model})",
+            )
+        }
+        self._backend_specs: dict[str, object] = {"claude": claude}
+        for name, cfg in self.llms.items():
+            from_settings = name not in self.file_llms
+            self.chat_backends[f"llm:{name}"] = (
+                lambda c=cfg, s=from_settings: LocalLLMBackend(
+                    c,
+                    system=SYSTEM_PROMPT,
+                    api_key=(lambda: _keyring_key(keys.llm_key(c.name))) if s else None,
+                ),
+                cfg.title or f"Local LLM: {name}",
+            )
+            self._backend_specs[f"llm:{name}"] = cfg
+        self.chat_backends["echo"] = (EchoBackend, "Echo (no model)")
+        self._backend_specs["echo"] = None
 
     def _build_menus(self) -> None:
         source_menu = self.menuBar().addMenu("&Source")
@@ -97,28 +158,38 @@ class MainWindow(QtWidgets.QMainWindow):
             act.triggered.connect(lambda _=False, n=name: self.open_source(n))
 
         view = self.menuBar().addMenu("&View")
-        for text, keys, slot in [
+        for text, shortcut, slot in [
             ("&Layout", "Ctrl+L", self.gk.layout),
             ("&Expand selected", "Ctrl+E", self.expand_selected),
             ("&Hide selected", "Delete", self.hide_selected),
         ]:
             act = view.addAction(text)
-            act.setShortcut(QtGui.QKeySequence(keys))
+            act.setShortcut(QtGui.QKeySequence(shortcut))
             act.triggered.connect(lambda _=False, s=slot: s())
 
         self.query_menu = self.menuBar().addMenu("&Query")
         self.query_menu.setEnabled(False)
 
-        chat_menu = self.menuBar().addMenu("&Chat")
-        group = QtGui.QActionGroup(self)
+        self.chat_menu = self.menuBar().addMenu("&Chat")
+        self._build_chat_menu()
+
+    def _build_chat_menu(self) -> None:
+        menu = self.chat_menu
+        menu.clear()
+        group = QtGui.QActionGroup(menu)
         self.chat_actions = {}
         for name, (_, title) in self.chat_backends.items():
-            act = chat_menu.addAction(title)
+            act = menu.addAction(title)
             act.setCheckable(True)
-            act.setChecked(name == "claude")
+            act.setChecked(name == self.chat_backend_name)
             group.addAction(act)
             act.triggered.connect(lambda _=False, n=name: self.use_chat_backend(n))
             self.chat_actions[name] = act
+        menu.addSeparator()
+        act = menu.addAction("&Settings...")
+        act.setShortcut(QtGui.QKeySequence("Ctrl+,"))
+        act.setMenuRole(QtGui.QAction.MenuRole.PreferencesRole)
+        act.triggered.connect(lambda _=False: self.open_settings())
 
     def _build_query_menu(self) -> None:
         """One action per named query of the open source; parameters asked for in a dialog."""
@@ -168,6 +239,29 @@ class MainWindow(QtWidgets.QMainWindow):
         self.chat.set_backend(self.chat_backends[name][0]())
         self.chat_backend_name = name
         self.chat_actions[name].setChecked(True)
+
+    def open_settings(self) -> bool:
+        """The Settings dialog; on OK, applies what changed (a chat whose settings or key
+        changed starts a new conversation)."""
+        dialog = SettingsDialog(self.settings, self.file_llms, self)
+        if not dialog.exec():
+            return False
+        self.apply_settings(dialog.settings, dialog.changed_keys)
+        return True
+
+    def apply_settings(self, settings: Settings, changed_keys: set[str] | frozenset = frozenset()):
+        old = dict(self._backend_specs)
+        self.settings = settings
+        self._make_chat_backends()
+        current = self.chat_backend_name
+        if current not in self.chat_backends:
+            current = "claude"
+        if current != self.chat_backend_name or (
+            current in changed_keys or old.get(current) != self._backend_specs[current]
+        ):
+            self.chat_backend_name = current
+            self.chat.set_backend(self.chat_backends[current][0]())
+        self._build_chat_menu()
 
     def ask_query(self, spec) -> bool:
         """Ask for a named query's parameters, then run it off the GUI thread."""

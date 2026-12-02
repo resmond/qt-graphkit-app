@@ -28,19 +28,26 @@ properties. Every action appears in the transcript and in the graph. The **Chat*
 between Claude (`claude-opus-5-5`, via the Anthropic Messages API) and a model-free echo backend
 (`/tools` lists the actions, `/call select {"node_ids": ["PartDesign::Pad"]}` calls one).
 
-Claude needs credentials, which the Anthropic SDK finds itself; nothing goes in the app's config:
+Each user supplies their own Claude API key (from platform.claude.com > API keys): enter it in
+**Chat > Settings...** (Ctrl+,), which keeps it in that user's keyring (KDE Wallet or GNOME
+Keyring via the Secret Service, the macOS Keychain, the Windows Credential Manager), never in a
+file; **Test key** checks it with a free request. Without a stored key the app falls back to the
+Anthropic SDK's own lookup (`ANTHROPIC_API_KEY`, or a profile from `ant auth login`). API use is
+billed to the Console organization the key belongs to, separately from any claude.ai or Claude
+Code subscription; don't export `ANTHROPIC_API_KEY` in your shell profile, as Claude Code would
+then bill to it too.
 
-```
-export ANTHROPIC_API_KEY=...          # or: ant auth login (stores a profile the SDK reads)
-uv run qt-graphkit-app --source codegraph
-```
+Settings also chooses Claude's model, effort and reply length, the chat open at start, and local
+model servers (below; a server's bearer token, if it needs one, goes in the keyring too). The
+choices are saved per user in `~/.config/qt-graphkit-app/settings.toml` (or
+`$QT_GRAPHKIT_APP_SETTINGS`), which the app writes; it holds no keys.
 
 Each message to Claude is a billed API request. A request Claude declines is retried on a fallback
 model the API chooses (server-side fallback); one that is still declined is shown and taken out of
 the conversation.
 
-A local model server joins the **Chat** menu with an `[llm.<name>]` table in the same local config
-(below). Any server with the OpenAI-compatible chat API works: llama.cpp's `llama-server` (run
+A local model server joins the **Chat** menu when added in **Settings > Local LLMs**, or with an
+`[llm.<name>]` table in the hand-written local config (below; a name may be in only one of them). Any server with the OpenAI-compatible chat API works: llama.cpp's `llama-server` (run
 with `--jinja` for tool calls), vLLM, LM Studio. The local model gets the same graph actions;
 set `tools = false` for a server or model without tool calling.
 
@@ -51,7 +58,7 @@ tools = true
 timeout = 900          # seconds to wait for a token (a big prompt can take minutes)
 ```
 
-For a server that listens only on its own machine, add `ssh_tunnel = "user@host"` (keys or an
+For a server that listens only on its own machine, set **SSH tunnel** (`ssh_tunnel = "user@host"`) (keys or an
 agent; no password prompt) and give `url` as seen from that machine (`http://127.0.0.1:8080/v1`):
 the app opens the tunnel when the model is first used and closes it on exit.
 

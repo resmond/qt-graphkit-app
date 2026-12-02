@@ -10,14 +10,16 @@ conversation cached (``cache_control``), and each tool's input streamed as it is
 (``eager_input_streaming``). The server then no longer checks tool input against the schema,
 so the app does (``chat.tools.check_args``) before a handler runs.
 
-Refusals: requests opt into server-side fallback (``fallbacks: "default"``), so a request the
-model declines is retried on Anthropic's recommended fallback model in the same stream. After a
-fallback, the reply is sent back without the declined attempt's thinking and tool-use blocks
-(``echo_content``), and only the tools the serving model asked for are run. A refusal that
-remains is shown, and the prompt is taken out of the conversation so it can be rephrased.
+Refusals: requests opt into server-side fallback (``fallbacks: "default"``; not on models that
+reject it, ``NO_FALLBACK``: Haiku), so a request the model declines is retried on Anthropic's
+recommended fallback model in the same stream. After a fallback, the reply is sent back without
+the declined attempt's thinking and tool-use blocks (``echo_content``), and only the tools the
+serving model asked for are run. A refusal that remains is shown, and the prompt is taken out of
+the conversation so it can be rephrased.
 
-Credentials come from the SDK's own lookup (``ANTHROPIC_API_KEY``, or a profile stored by
-``ant auth login``), never from the app's config.
+Credentials: ``api_key``, a callable the host passes (the app reads the user's keyring), read
+when the first request is sent; without one, or when it returns nothing, the SDK's own lookup
+(``ANTHROPIC_API_KEY``, or a profile stored by ``ant auth login``).
 """
 
 from __future__ import annotations
@@ -33,6 +35,7 @@ from qt_graphkit_app.chat.tools import Tools, ToolSpec
 
 DEFAULT_MODEL = "claude-opus-5-5"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
+NO_FALLBACK = ("claude-haiku-",)  # model prefixes that reject ``fallbacks`` (400)
 MAX_TOOL_ROUNDS = 25  # model calls per prompt before the backend stops asking
 JSON_RETRIES = 2  # re-asks when a streamed tool input is not JSON at all
 
@@ -82,12 +85,16 @@ class ClaudeBackend:
         max_tokens: int = 64000,
         system: str = SYSTEM,
         client_factory: Callable[[], Any] | None = None,
+        api_key: Callable[[], str | None] | None = None,
+        no_key_hint: str = NOT_SIGNED_IN,
     ) -> None:
         self.model = model
         self.effort = effort
         self.max_tokens = max_tokens
         self.system = system
-        self._client_factory = client_factory or anthropic.Anthropic
+        self._client_factory = client_factory or self._make_client
+        self._api_key = api_key
+        self.no_key_hint = no_key_hint  # shown when there is no key or the API refuses it
         self._client: Any = None
         self.messages: list[dict[str, Any]] = []  # the conversation, as the API takes it
 
@@ -106,7 +113,7 @@ class ClaudeBackend:
             yield from self._turns(tools, cancel, start)
         except anthropic.AuthenticationError:
             del self.messages[start:]
-            yield Failed(NOT_SIGNED_IN)
+            yield Failed(self.no_key_hint)
         except anthropic.PermissionDeniedError as exc:
             del self.messages[start:]
             yield Failed(f"Claude: not allowed ({exc.message})")
@@ -132,7 +139,7 @@ class ClaudeBackend:
             del self.messages[start:]
             if "authentication method" not in str(exc):
                 raise
-            yield Failed(NOT_SIGNED_IN)
+            yield Failed(self.no_key_hint)
         except BaseException:
             del self.messages[start:]  # keep the conversation valid for the next prompt
             raise
@@ -215,12 +222,24 @@ class ClaudeBackend:
             "messages": list(self.messages),
             "output_config": {"effort": self.effort},
             "cache_control": {"type": "ephemeral"},
-            "betas": [FALLBACK_BETA],
-            "fallbacks": "default",
         }
+        if self.uses_fallback:
+            params["betas"] = [FALLBACK_BETA]
+            params["fallbacks"] = "default"
         if specs:
             params["tools"] = [tool_param(s) for s in specs]
         return params
+
+    @property
+    def uses_fallback(self) -> bool:
+        return not self.model.startswith(NO_FALLBACK)
+
+    def _make_client(self) -> Any:
+        try:
+            key = self._api_key() if self._api_key is not None else None
+        except Exception as exc:  # noqa: BLE001 - e.g. a locked keyring; shown in the chat
+            raise anthropic.AnthropicError(f"cannot read the API key: {exc}") from None
+        return anthropic.Anthropic(api_key=key) if key else anthropic.Anthropic()
 
     def _get_client(self) -> Any:
         if self._client is None:
