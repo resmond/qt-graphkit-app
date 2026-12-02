@@ -36,7 +36,7 @@ from qt_graphkit_app.work_items.widget import WorkItemsWidget
 
 WORK_ITEM_WRITES = {"create_work_item", "save_work_item_version"}
 PAD = 8  # pixels between the window's left and right edges and the text beside them
-PROPERTIES_WIDTH = 260  # the property panel's starting width (its Value column readable)
+MIN_PROPERTIES_WIDTH = 200  # the property panel's Value column stays readable
 
 CONSOLE_HELP = (
     "qt-graphkit console. gk drives the graph above, e.g.:\n"
@@ -245,9 +245,21 @@ class MainWindow(QtWidgets.QMainWindow):
         super().showEvent(event)
         if self._first_show:  # sizes set before the window has a size are scaled down
             self._first_show = False
-            split = self.graph_widget.splitter
-            total = sum(split.sizes())
-            split.setSizes([PROPERTIES_WIDTH, max(total - PROPERTIES_WIDTH, 1)])
+            self.center_graph()
+
+    def center_graph(self) -> None:
+        """Give the property panel the chat dock's width, so the graph sits in the middle: the
+        space left of the graph equals the space right of it."""
+        split = self.graph_widget.splitter
+        total = sum(split.sizes())
+        width = max(self.chat_dock_widget.width() - PAD, MIN_PROPERTIES_WIDTH)
+        split.setSizes([width, max(total - width, 1)])
+        scene = self.graph_widget.sync.node_graph.widget
+        left = scene.mapTo(self, scene.rect().topLeft()).x()
+        right = self.width() - (left + scene.width())
+        if left != right:  # splitter handle and dock separator widths: correct once
+            width = max(width + right - left, MIN_PROPERTIES_WIDTH)
+            split.setSizes([width, max(total - width, 1)])
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt override
         self.chat.shutdown()

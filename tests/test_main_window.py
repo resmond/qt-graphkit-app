@@ -95,3 +95,7 @@ def test_bottom_docks_side_by_side_work_items_left(window, qtbot):
     assert not window.tabifiedDockWidgets(items)  # both visible, not tabs
     assert items.geometry().right() < console.geometry().left()  # work items on the left
     assert window.graph_widget.splitter.sizes()[0] >= 200  # the property panel is readable
+    scene = window.graph_widget.sync.node_graph.widget
+    left = scene.mapTo(window, scene.rect().topLeft()).x()
+    right = window.width() - (left + scene.width())
+    assert abs(left - right) <= 2  # the graph is centred: properties as wide as the chat
