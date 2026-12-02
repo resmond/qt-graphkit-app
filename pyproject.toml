@@ -153,7 +153,11 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "job_builder parts and tools have no Qt (scripts use them without a window)"
+name = "job_builder parts, tools and draft have no Qt (scripts use them without a window)"
 type = "forbidden"
-source_modules = ["qt_graphkit_app.job_builder.parts", "qt_graphkit_app.job_builder.tools"]
+source_modules = [
+    "qt_graphkit_app.job_builder.parts",
+    "qt_graphkit_app.job_builder.tools",
+    "qt_graphkit_app.job_builder.draft",
+]
 forbidden_modules = ["qt_graphkit", "qtpy", "PySide6", "pyqtgraph"]

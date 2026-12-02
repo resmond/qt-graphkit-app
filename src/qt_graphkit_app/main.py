@@ -32,10 +32,12 @@ from qt_graphkit_app.settings.dialog import SettingsDialog
 from qt_graphkit_app.settings.store import Settings, SettingsError, load_settings
 from qt_graphkit_app.sources import SourceEntry, load_llms, registry
 from qt_graphkit_app.job_builder import PartsCatalog, part_tools, project_places
+from qt_graphkit_app.job_builder.widget import JobBuilderWidget
 from qt_graphkit_app.work_items import WorkItemStore, find_directory, work_item_tools
 from qt_graphkit_app.work_items.widget import WorkItemsWidget
 
 WORK_ITEM_WRITES = {"create_work_item", "save_work_item_version"}
+PART_WRITES = {"save_part"}
 PAD = 8  # pixels between the window's left and right edges and the text beside them
 MIN_PROPERTIES_WIDTH = 200  # the property panel's Value column stays readable
 
@@ -109,6 +111,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.home: Path | None = None
         self.work_items = WorkItemsWidget(WorkItemStore(self.work_items_dir()), self.author)
         self.work_items.open_in_chat.connect(self.open_work_item_in_chat)
+        self.work_items.open_in_builder.connect(self.open_job_builder)
         self.work_items_dock = QtWidgets.QDockWidget("Work items", self)
         self.work_items_dock.setObjectName("work-items-dock")
         self.work_items_dock.setWidget(self.work_items)
@@ -132,7 +135,7 @@ class MainWindow(QtWidgets.QMainWindow):
         tools = (
             graph_tools(self.gk)
             + work_item_tools(lambda: self.work_items.store, self.author, made_with)
-            + part_tools(self.parts_catalog, self.author, made_with)
+            + part_tools(self._builder_catalog, self.author, made_with)
         )
         toolbox = ToolBox(tools)
         toolbox.called.connect(self._tool_called)
@@ -145,6 +148,26 @@ class MainWindow(QtWidgets.QMainWindow):
         self.chat.setContentsMargins(0, 0, PAD, 0)
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, chat_dock)
         self.chat_dock_widget = chat_dock
+
+        # Job builder: a tab beside the work items; a work item's Open in job builder fills it
+        self.job_builder = JobBuilderWidget(
+            self.parts_catalog,
+            lambda: self.work_items.store,
+            self.author,
+            made_with,
+            self._named_queries,
+            lambda name, params: self.run_query(name, **params),
+        )
+        self.job_builder.ask_claude.connect(self.ask_in_chat)
+        self.job_builder.saved.connect(
+            lambda _job, v: self.work_items.refresh(select=v.item_id, version=v.name)
+        )
+        self.job_builder.setContentsMargins(PAD, 0, 0, 0)
+        self.job_builder_dock = QtWidgets.QDockWidget("Job builder", self)
+        self.job_builder_dock.setObjectName("job-builder-dock")
+        self.job_builder_dock.setWidget(self.job_builder)
+        self.tabifyDockWidget(self.work_items_dock, self.job_builder_dock)
+        self.work_items_dock.raise_()
 
         self._build_menus()
         self.bindings = _qt.check_bindings()
@@ -222,6 +245,9 @@ class MainWindow(QtWidgets.QMainWindow):
         act.triggered.connect(lambda _=False: self.show_work_items())
         act = items.addAction("&New work item...")
         act.triggered.connect(lambda _=False: self.work_items.ask_new_item())
+        act = items.addAction("&Job builder")
+        act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+J"))
+        act.triggered.connect(lambda _=False: self.show_job_builder())
 
     def _build_chat_menu(self) -> None:
         menu = self.chat_menu
@@ -352,10 +378,39 @@ class MainWindow(QtWidgets.QMainWindow):
         places = project_places(self.work_items_dir(), item_id, self.settings.shared_parts_dir)
         return PartsCatalog(places)
 
+    def _builder_catalog(self) -> PartsCatalog:
+        """The catalog the chat tools see: with the work item open in the job builder."""
+        return self.parts_catalog(self.job_builder.draft.work_item or None)
+
+    def _named_queries(self) -> tuple:
+        explorer = self.graph_widget.explorer
+        return explorer.source.describe().queries if explorer is not None else ()
+
+    def open_job_builder(self, version) -> None:
+        """Start a job definition from a work item version in the job builder."""
+        self.job_builder.open(version)
+        self.show_job_builder()
+
+    def show_job_builder(self) -> None:
+        """Raise the builder and give it most of the bottom row (its steps, panel and the
+        parts catalog side by side); the console keeps a third."""
+        self.job_builder_dock.show()
+        self.job_builder_dock.raise_()
+        if self.console_dock.isVisible() and not self.job_builder_dock.isFloating():
+            width = self.width()
+            self.resizeDocks(
+                [self.job_builder_dock, self.console_dock],
+                [width * 2 // 3, width // 3],
+                Qt.Orientation.Horizontal,
+            )
+
     def _update_work_items_dir(self) -> None:
         root = self.work_items_dir()
         if root != self.work_items.store.root:
             self.work_items.set_store(WorkItemStore(root))
+        builder = getattr(self, "job_builder", None)
+        if builder is not None:  # Settings may change the places too (shared parts)
+            builder.reload_catalog()
 
     def show_work_items(self) -> None:
         self.work_items_dock.show()
@@ -364,18 +419,24 @@ class MainWindow(QtWidgets.QMainWindow):
     def open_work_item_in_chat(self, version) -> None:
         """Start a conversation about a work item version: a prompt (not sent) that asks the
         model to read it with its tool, so the file's text reaches the model as tool data."""
-        self.chat_dock_widget.show()
-        self.chat_dock_widget.raise_()
-        self.chat.prompt.setPlainText(
+        self.ask_in_chat(
             f'Let\'s work on the work item "{version.title}" ({version.item_id}, version '
             f"{version.name[:-3]}). Read it with read_work_item first, then help me develop "
             "it. When we have more, save it as a new version."
         )
+
+    def ask_in_chat(self, text: str) -> None:
+        """Put a prompt in the chat's box for the user to edit and send (never sent here)."""
+        self.chat_dock_widget.show()
+        self.chat_dock_widget.raise_()
+        self.chat.prompt.setPlainText(text)
         self.chat.prompt.setFocus()
 
     def _tool_called(self, name: str, _args, outcome) -> None:
         if name in WORK_ITEM_WRITES and not outcome.is_error:
             self.work_items.refresh()
+        if name in PART_WRITES and not outcome.is_error:
+            self.job_builder.reload_catalog()
 
     def ask_query(self, spec) -> bool:
         """Ask for a named query's parameters, then run it off the GUI thread."""

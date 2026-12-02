@@ -92,7 +92,8 @@ def test_bottom_docks_side_by_side_work_items_left(window, qtbot):
     items, console = window.work_items_dock, window.console_dock
     assert window.dockWidgetArea(items) == Qt.DockWidgetArea.BottomDockWidgetArea
     assert window.dockWidgetArea(console) == Qt.DockWidgetArea.BottomDockWidgetArea
-    assert not window.tabifiedDockWidgets(items)  # both visible, not tabs
+    assert console not in window.tabifiedDockWidgets(items)  # both visible, not tabs
+    assert window.tabifiedDockWidgets(items) == [window.job_builder_dock]  # a tab beside
     assert items.geometry().right() < console.geometry().left()  # work items on the left
     assert window.graph_widget.splitter.sizes()[0] >= 200  # the property panel is readable
     scene = window.graph_widget.sync.node_graph.widget

@@ -4,6 +4,7 @@ import json
 
 import pytest
 import yaml
+from qt_graphkit._qt import Qt
 
 from qt_graphkit_app.chat import DirectTools
 from qt_graphkit_app.job_builder import (
@@ -173,3 +174,136 @@ def test_window_catalog_follows_settings(qtbot, tmp_path):
     }
     out = w.chat.tools.call("list_parts", {})
     assert not out.is_error and json.loads(out.content)["parts"] == []
+
+
+# ---- draft and save --------------------------------------------------------------------
+from qt_graphkit_app.job_builder.draft import JobDraft, save_job  # noqa: E402
+from qt_graphkit_app.work_items import WorkItemStore  # noqa: E402
+
+
+@pytest.fixture
+def project(tmp_path):
+    """A work item, and a catalog with a prompt and an output schema."""
+    store = WorkItemStore(tmp_path / ".work-items")
+    v = store.create("Explain Pad's overrides", author="Ada", links=[{"kind": "query", "ref": "x"}])
+    catalog = PartsCatalog(project_places(store.root, v.item_id))
+    prompt = catalog.save("prompt", "explain", {"text": "Explain."}, "Explains one method.")
+    schema = catalog.save("output-schema", "finding", {"type": "object"}, "One finding.")
+    return store, v, catalog, prompt, schema
+
+
+def test_draft_steps_and_problems(project):
+    _store, v, _catalog, prompt, schema = project
+    d = JobDraft(v.item_id, v.name[:-3])
+    assert d.step_state("intent")[0] and not d.step_state("selection")[0]
+    assert set(d.problems()) == {
+        "no job name",
+        "no targets chosen",
+        "no prompt and no output schema",
+    }
+    d.name, d.source_query, d.source_params = "pad-overrides", "callers", {"symbol": "Pad"}
+    d.prompt, d.output_schema = prompt.ref, schema.ref
+    assert d.problems() == []
+    assert d.step_state("traversal") == (True, "none: each target on its own")
+    assert not d.step_state("dry-run")[0]  # waits for codegraph's runner
+    spec = d.to_spec()
+    assert spec["selection"] == {"source_query": {"name": "callers", "params": {"symbol": "Pad"}}}
+    assert spec["prompt"] == prompt.ref and "traversal_plan" not in spec
+    assert JobDraft.from_spec(d.name, spec) == d
+    assert "+ Selection: source query callers" in d.describe()
+
+
+def test_save_job_writes_the_job_and_a_linking_version(project):
+    store, v, catalog, prompt, schema = project
+    d = JobDraft(v.item_id, v.name[:-3], "pad-overrides", "callers", {"symbol": "Pad"})
+    d.prompt, d.output_schema = prompt.ref, schema.ref
+    job, v2 = save_job(d, catalog, store, "First try.", "Ada", {"backend": "test"})
+    assert job.origin == "work item" and job.kind == "job"
+    assert job.path.is_relative_to(store.root / v.item_id / "jobs" / "job" / "pad-overrides")
+    assert job.spec["work_item"] == {"id": v.item_id, "version": v.name[:-3]}
+    assert v2.number == 2 and v2.body == v.body and v2.meta["based_on"] == v.name[:-3]
+    assert v2.meta["links"] == [
+        {"kind": "query", "ref": "x"},
+        {"kind": "job", "ref": job.ref, "note": "job definition"},
+    ]
+    # saving again: a new job version, and the link moves to it
+    job2, v3 = save_job(d, catalog, store, "Second try.", "Ada")
+    assert job2.number == 2 and [x["ref"] for x in v3.meta["links"]] == ["x", job2.ref]
+
+
+def test_save_job_refuses_without_writing(project):
+    store, v, catalog, prompt, _schema = project
+    d = JobDraft(v.item_id, v.name[:-3], "pad-overrides", "callers")
+    d.prompt, d.output_schema = prompt.ref, "finding@v9-0000"
+    with pytest.raises(PartsError, match="no version v9-0000"):
+        save_job(d, catalog, store, "notes")
+    assert len(store.item(v.item_id).versions) == 1
+    assert not (store.root / v.item_id / "jobs" / "job").exists()
+
+
+# ---- the builder window ----------------------------------------------------------------
+def test_builder_opens_a_work_item_and_saves(qtbot, project):
+    from qt_graphkit.sources import QuerySpec
+
+    from qt_graphkit_app.job_builder.widget import JobBuilderWidget
+
+    store, v, catalog, prompt, schema = project
+    previews = []
+    w = JobBuilderWidget(
+        lambda item: PartsCatalog(project_places(store.root, item)),
+        lambda: store,
+        lambda: "Ada",
+        named_queries=lambda: (QuerySpec("callers", "Callers", ("symbol",)),),
+        preview=lambda name, params: previews.append((name, params)),
+    )
+    qtbot.addWidget(w)
+    assert not w.save_button.isEnabled() and not w.ask_button.isEnabled()
+    w.open(v)
+    assert w.intent.toPlainText() == v.body
+    assert w.steps.item(1).text().startswith("- 2.")  # selection missing
+
+    w.source_query.setCurrentIndex(1)
+    w.param_edits["symbol"].setText("Pad")
+    assert w.run_preview() and previews == [("callers", {"symbol": "Pad"})]
+
+    # a catalog part goes into its own step only
+    w.steps.setCurrentRow(4)  # Task
+    w.tree.setCurrentItem(_tree_item(w, "explain"))
+    assert w.use_selected_part() and w.draft.prompt == prompt.ref
+    w.steps.setCurrentRow(2)  # Traversal plan
+    w.tree.setCurrentItem(_tree_item(w, "finding"))
+    assert not w.use_selected_part() and "belongs in Task" in w.message.text()
+    w.pickers["output-schema"].set_ref(schema.ref)
+
+    w.name.setText("pad-overrides")
+    assert w.steps.item(1).text().startswith("+ 2.") and w.save_button.isEnabled()
+    assert "Explain Pad's overrides" in w.prompt_for_step("context")
+    with qtbot.waitSignal(w.saved) as sig:
+        assert w.save()
+    job, v2 = sig.args
+    assert job.spec["selection"]["source_query"]["params"] == {"symbol": "Pad"}
+    assert w.draft.work_item_version == v2.name[:-3]
+    assert w.message.text().startswith(f"Saved {job.ref}")
+
+
+def _tree_item(w, name):
+    found = w.tree.findItems(name, Qt.MatchFlag.MatchExactly | Qt.MatchFlag.MatchRecursive, 0)
+    assert found, name
+    return found[0]
+
+
+def test_window_opens_the_builder_from_work_items(qtbot, tmp_path):
+    from qt_graphkit_app.main import MainWindow
+    from qt_graphkit_app.settings.store import Settings
+
+    w = MainWindow(settings=Settings(work_items_dir=str(tmp_path / ".work-items")))
+    qtbot.addWidget(w)
+    w.open_source("demo")
+    v = w.work_items.new_item("Pad sweep", "Find what calls Pad.")
+    w.work_items.builder_button.click()
+    assert w.job_builder.version == v and w.job_builder.draft.work_item == v.item_id
+    assert w.job_builder.source_query.count() == 1  # the demo source has no named queries
+    assert not w.job_builder.preview_button.isEnabled()
+    assert w._builder_catalog().places["work item"] == tmp_path / ".work-items" / v.item_id / "jobs"
+    w.job_builder.ask_button.click()
+    assert "Pad sweep" in w.chat.prompt.toPlainText()

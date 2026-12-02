@@ -95,6 +95,7 @@ def _ok_cancel(dialog: QtWidgets.QDialog) -> QtWidgets.QDialogButtonBox:
 
 class WorkItemsWidget(QtWidgets.QWidget):
     open_in_chat = Signal(object)  # Version
+    open_in_builder = Signal(object)  # Version: start a job definition from it
     changed = Signal()  # a work item or version was written or imported
 
     def __init__(
@@ -122,6 +123,7 @@ class WorkItemsWidget(QtWidgets.QWidget):
         self.new_button = QtWidgets.QPushButton("New...")
         self.version_button = QtWidgets.QPushButton("New version...")
         self.chat_button = QtWidgets.QPushButton("Open in chat")
+        self.builder_button = QtWidgets.QPushButton("Open in job builder")
         self.export_button = QtWidgets.QPushButton("Export...")
         self.import_button = QtWidgets.QPushButton("Import...")
         self.refresh_button = QtWidgets.QPushButton("Refresh")
@@ -135,6 +137,7 @@ class WorkItemsWidget(QtWidgets.QWidget):
             self.new_button,
             self.version_button,
             self.chat_button,
+            self.builder_button,
             self.export_button,
             self.import_button,
             self.refresh_button,
@@ -153,6 +156,7 @@ class WorkItemsWidget(QtWidgets.QWidget):
         self.new_button.clicked.connect(self.ask_new_item)
         self.version_button.clicked.connect(self.ask_new_version)
         self.chat_button.clicked.connect(self._open_in_chat)
+        self.builder_button.clicked.connect(self._open_in_builder)
         self.export_button.clicked.connect(self.ask_export)
         self.import_button.clicked.connect(self.ask_import)
         self.refresh_button.clicked.connect(lambda: self.refresh())
@@ -215,7 +219,7 @@ class WorkItemsWidget(QtWidgets.QWidget):
     def _show_version(self) -> None:
         v = self.current_version()
         self.view.setPlainText(describe(v) if v else "")
-        for b in (self.version_button, self.chat_button, self.export_button):
+        for b in (self.version_button, self.chat_button, self.builder_button, self.export_button):
             b.setEnabled(v is not None)
 
     # ---- actions -------------------------------------------------------------------------
@@ -251,6 +255,11 @@ class WorkItemsWidget(QtWidgets.QWidget):
                     dialog.body.toPlainText(), dialog.title.text(), dialog.status.currentText()
                 )
             )
+
+    def _open_in_builder(self) -> None:
+        v = self.current_version()
+        if v is not None:
+            self.open_in_builder.emit(v)
 
     def _open_in_chat(self) -> None:
         v = self.current_version()

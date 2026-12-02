@@ -1,0 +1,228 @@
+"""A job definition while the job builder works on it (no Qt), and saving it.
+
+The builder's eight steps fill a ``JobDraft``; saving writes it as a ``job`` part beside its work
+item (``.work-items/<id>/jobs/job/<name>/``) and a new version of the work item that links it.
+
+The ``spec`` it writes is provisional until codegraph publishes the job definition's JSON Schema
+(its brief item 3): it names the parts by pinned reference (``name@v2-a91b``, brief items 5
+and 14), so a saved job always means the same parts::
+
+    work_item: {id: 2026-12-02-pad-callers-7f3a, version: v2-a91b}
+    selection:
+      source_query: {name: callers, params: {symbol: Pad}}   # the view's named query, or
+      query: callers-of-class@v2-a91b                         # a query part (Cypher)
+      parameter_set: freecad-pad@v1-0c4e
+    traversal_plan: up-then-down@v1-77d0
+    context_policy: two-classes-back@v1-1d2e
+    prompt: explain-override@v3-7c1e
+    output_schema: finding@v1-55aa
+    model: {thinking: false, max_tokens: 4096}
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field, fields
+from typing import Any
+
+from qt_graphkit_app.job_builder.parts import PartsCatalog, PartsError, PartVersion, parse_ref
+from qt_graphkit_app.work_items.store import Version, WorkItemStore
+
+STEPS = (
+    ("intent", "Intent"),
+    ("selection", "Selection"),
+    ("traversal", "Traversal plan"),
+    ("context", "Context policy"),
+    ("task", "Task"),
+    ("dry-run", "Dry run"),
+    ("pilot", "Pilot run"),
+    ("save", "Save and execute"),
+)
+RUNNER_WAITS = "needs codegraph's job runner (its brief items 1, 2 and 13), not there yet"
+
+# Which part kinds each step uses, and the field of the draft each one fills.
+STEP_PARTS: dict[str, tuple[tuple[str, str], ...]] = {
+    "selection": (("query", "query"), ("parameter-set", "parameter_set")),
+    "traversal": (("traversal-plan", "traversal_plan"),),
+    "context": (("context-policy", "context_policy"),),
+    "task": (("prompt", "prompt"), ("output-schema", "output_schema")),
+}
+
+QUESTIONS = {
+    "intent": "Read the work item and tell me, in a few lines, what the job has to find out and "
+    "what its results should look like.",
+    "selection": "Which nodes should the job run on? Suggest a named query of the source and its "
+    "parameters, or a query part from the catalog.",
+    "traversal": "Does the job need to walk the graph from each target (which edge, which "
+    "direction, in what order and passes)? Suggest a traversal plan part or say none is needed.",
+    "context": "What should each step see? Suggest a context policy: pinned parts, what to "
+    "include at each distance along the walk, and a token budget.",
+    "task": "Suggest the prompt and output schema parts, and whether thinking is worth its cost "
+    "for this job.",
+    "dry-run": "What should the dry run tell us about this job before it runs?",
+    "pilot": "Which 3 to 5 targets would make a good pilot run, and why?",
+    "save": "Review the whole job definition before I save it: is anything missing or risky?",
+}
+
+
+@dataclass
+class JobDraft:
+    work_item: str = ""
+    work_item_version: str = ""  # v<n>-<hex>
+    name: str = ""
+    source_query: str = ""  # a named query of the view's source, previewed in the view
+    source_params: dict[str, str] = field(default_factory=dict)
+    query: str = ""  # or a query part (pinned reference)
+    parameter_set: str = ""
+    traversal_plan: str = ""
+    context_policy: str = ""
+    prompt: str = ""
+    output_schema: str = ""
+    thinking: bool = False
+    max_tokens: int = 4096
+
+    def step_state(self, step: str) -> tuple[bool, str]:
+        """(ready, what is there or missing) for one step."""
+        if step == "intent":
+            ok = bool(self.work_item)
+            return (
+                ok,
+                f"work item {self.work_item} {self.work_item_version}" if ok else "no work item",
+            )
+        if step == "selection":
+            if self.source_query:
+                return True, f"source query {self.source_query}"
+            if self.query:
+                return True, f"query {self.query}"
+            return False, "no targets chosen"
+        if step == "traversal":
+            return True, self.traversal_plan or "none: each target on its own"
+        if step == "context":
+            return True, self.context_policy or "none: the job's context templates only"
+        if step == "task":
+            missing = [k for k in ("prompt", "output_schema") if not getattr(self, k)]
+            if missing:
+                return False, "no " + " and no ".join(m.replace("_", " ") for m in missing)
+            return True, f"{self.prompt}, {self.output_schema}"
+        if step in ("dry-run", "pilot"):
+            return False, RUNNER_WAITS
+        if step == "save":
+            problems = self.problems()
+            return not problems, "; ".join(problems) or f"ready to save as {self.name}"
+        raise KeyError(step)
+
+    def problems(self) -> list[str]:
+        """What stops the draft from being saved."""
+        out = []
+        if not self.name:
+            out.append("no job name")
+        for step in ("intent", "selection", "task"):
+            ok, why = self.step_state(step)
+            if not ok:
+                out.append(why)
+        return out
+
+    def to_spec(self) -> dict[str, Any]:
+        selection: dict[str, Any] = {}
+        if self.source_query:
+            selection["source_query"] = {
+                "name": self.source_query,
+                "params": dict(self.source_params),
+            }
+        if self.query:
+            selection["query"] = self.query
+        if self.parameter_set:
+            selection["parameter_set"] = self.parameter_set
+        spec: dict[str, Any] = {
+            "work_item": {"id": self.work_item, "version": self.work_item_version},
+            "selection": selection,
+        }
+        for key in ("traversal_plan", "context_policy", "prompt", "output_schema"):
+            if getattr(self, key):
+                spec[key] = getattr(self, key)
+        spec["model"] = {"thinking": self.thinking, "max_tokens": self.max_tokens}
+        return spec
+
+    @classmethod
+    def from_spec(cls, name: str, spec: Mapping[str, Any]) -> JobDraft:
+        wi = spec.get("work_item") or {}
+        sel = spec.get("selection") or {}
+        sq = sel.get("source_query") or {}
+        model = spec.get("model") or {}
+        return cls(
+            work_item=str(wi.get("id", "")),
+            work_item_version=str(wi.get("version", "")),
+            name=name,
+            source_query=str(sq.get("name", "")),
+            source_params={str(k): str(v) for k, v in (sq.get("params") or {}).items()},
+            query=str(sel.get("query", "")),
+            parameter_set=str(sel.get("parameter_set", "")),
+            traversal_plan=str(spec.get("traversal_plan", "")),
+            context_policy=str(spec.get("context_policy", "")),
+            prompt=str(spec.get("prompt", "")),
+            output_schema=str(spec.get("output_schema", "")),
+            thinking=bool(model.get("thinking", False)),
+            max_tokens=int(model.get("max_tokens", 4096)),
+        )
+
+    def describe(self) -> str:
+        """The draft as plain lines, one per step: for the chat and the save step."""
+        lines = [f"Job definition {self.name or '(no name yet)'}"]
+        for key, title in STEPS:
+            ok, what = self.step_state(key)
+            lines.append(f"{'+' if ok else '-'} {title}: {what}")
+        if self.source_params:
+            params = ", ".join(f"{k}={v}" for k, v in self.source_params.items())
+            lines.append(f"  source query parameters: {params}")
+        lines.append(f"  model: thinking {'on' if self.thinking else 'off'}, max {self.max_tokens}")
+        return "\n".join(lines)
+
+    def check_parts(self, catalog: PartsCatalog) -> list[str]:
+        """References that do not resolve in ``catalog``."""
+        out = []
+        for _step, pairs in STEP_PARTS.items():
+            for kind, attr in pairs:
+                ref = getattr(self, attr)
+                if not ref:
+                    continue
+                try:
+                    catalog.resolve(kind, ref)
+                except PartsError as exc:
+                    out.append(str(exc))
+        return out
+
+
+DRAFT_FIELDS = tuple(f.name for f in fields(JobDraft))
+
+
+def save_job(
+    draft: JobDraft,
+    catalog: PartsCatalog,
+    store: WorkItemStore,
+    notes: str,
+    author: str = "",
+    made_with: dict[str, str] | None = None,
+) -> tuple[PartVersion, Version]:
+    """Save the draft as a new version of its ``job`` part beside the work item, then a new
+    work item version (same body) that links it. Nothing is written if a check fails."""
+    problems = draft.problems() + draft.check_parts(catalog)
+    if problems:
+        raise PartsError("cannot save: " + "; ".join(problems))
+    parse_ref(draft.name)  # a plain part name
+    store.version(draft.work_item, draft.work_item_version or None)  # it exists
+    job = catalog.save(
+        "job", draft.name, draft.to_spec(), notes, "work item", author, made_with=made_with
+    )
+    latest = store.item(draft.work_item).latest
+    links = [x for x in latest.meta.get("links") or [] if isinstance(x, dict)]
+    links = [x for x in links if not (x.get("kind") == "job" and _name(x) == draft.name)]
+    links.append({"kind": "job", "ref": job.ref, "note": "job definition"})
+    extra: dict[str, Any] = {"links": links}
+    if made_with:
+        extra["made_with"] = made_with
+    version = store.add_version(draft.work_item, latest.body, author, latest.name[:-3], **extra)
+    return job, version
+
+
+def _name(link: Mapping[str, Any]) -> str:
+    return str(link.get("ref", "")).split("@", 1)[0]
