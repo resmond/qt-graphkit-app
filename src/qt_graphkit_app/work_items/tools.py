@@ -14,6 +14,7 @@ from typing import Any
 from qt_graphkit_app.chat.tools import ToolSpec, grouped
 from qt_graphkit_app.work_items.materials import (
     FORMATS,
+    LABEL_MAX,
     PAGE_LINES,
     TYPES,
     MaterialError,
@@ -66,6 +67,11 @@ def _obj(props: dict[str, Any], required: list[str]) -> dict[str, Any]:
     }
 
 
+LABEL = {
+    "type": "string",
+    "maxLength": LABEL_MAX,
+    "description": "A short name for lists and trees, e.g. 'repro: 3-child union'.",
+}
 ORIGIN_FIELDS = {
     "origin_file": {
         "type": "string",
@@ -253,6 +259,7 @@ def material_tools(
                 {
                     "material": m.id,
                     "title": m.title,
+                    "label": m.meta.get("label", ""),
                     "type": m.meta.get("type"),
                     "summary": m.meta.get("summary", ""),
                     "why": m.meta.get("why", ""),
@@ -276,7 +283,7 @@ def material_tools(
         limit: int = PAGE_LINES,
     ) -> dict[str, Any]:
         m = materials().material(id, material)
-        keep = ("title", "type", "origin", "rights", "why", "summary", "tags", "anchors")
+        keep = ("title", "label", "type", "origin", "rights", "why", "summary", "tags", "anchors")
         return {
             "note": MATERIAL_NOTE,
             "material": m.id,
@@ -302,6 +309,7 @@ def material_tools(
         lines: str = "",
         commit: str = "",
         origin_note: str = "",
+        label: str = "",
     ) -> dict[str, Any]:
         backend = made_with()
         origin = _origin(url, origin_file, lines, commit, origin_note)
@@ -319,8 +327,25 @@ def material_tools(
             anchors,
             author(),
             {"backend": backend} if backend else None,
+            label=label,
         )
         return {"material": m.id, "title": m.title, "shared": m.shared, "path": str(m.path)}
+
+    def annotate_materials(id: str, changes: list[dict[str, Any]]) -> dict[str, Any]:  # noqa: A002
+        """New provenance versions, one per material; the content never changes."""
+        mats = materials()
+        backend = made_with()
+        done = []
+        for change in changes:
+            change = dict(change)
+            mid = change.pop("material")
+            m = mats.annotate(
+                id, mid, author(), made_with={"backend": backend} if backend else None, **change
+            )
+            done.append(
+                {"material": m.id, "version": m.latest.name, "label": m.meta.get("label", "")}
+            )
+        return {"work_item": id, "annotated": done}
 
     def import_material(
         id: str,  # noqa: A002
@@ -334,9 +359,11 @@ def material_tools(
         origin_file: str = "",
         commit: str = "",
         origin_note: str = "",
+        label: str = "",
     ) -> dict[str, Any]:
         backend = made_with()
         meta: dict[str, Any] = {
+            "label": label,
             "summary": summary,
             "why": why,
             "rights": rights,
@@ -401,9 +428,43 @@ def material_tools(
                             "description": "e.g. 'excerpt; cite with the link'",
                         },
                         "anchors": ANCHORS,
+                        "label": LABEL,
                         **ORIGIN_FIELDS,
                     },
                     ["id", "title", "text", "type", "summary"],
+                ),
+                needs_approval=True,
+            ),
+            ToolSpec(
+                "annotate_materials",
+                "Improve the provenance of several materials at once (one approval): a short "
+                "label for lists, the summary, why it is kept, its type, tags or graph anchors. "
+                "Each change becomes a new provenance version; the content never changes. Read "
+                "a material (or at least list_materials) before labelling it.",
+                annotate_materials,
+                _obj(
+                    {
+                        "id": ITEM_ID,
+                        "changes": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "material": {"type": "string"},
+                                    "label": LABEL,
+                                    "summary": {"type": "string"},
+                                    "why": {"type": "string"},
+                                    "type": {"type": "string", "enum": list(TYPES)},
+                                    "tags": {"type": "array", "items": {"type": "string"}},
+                                    "anchors": ANCHORS,
+                                },
+                                "required": ["material"],
+                                "additionalProperties": False,
+                            },
+                        },
+                    },
+                    ["id", "changes"],
                 ),
                 needs_approval=True,
             ),
@@ -427,6 +488,7 @@ def material_tools(
                         "why": {"type": "string"},
                         "url": {"type": "string"},
                         "rights": {"type": "string"},
+                        "label": LABEL,
                         **{k: v for k, v in ORIGIN_FIELDS.items() if k != "lines"},
                     },
                     ["id", "path"],

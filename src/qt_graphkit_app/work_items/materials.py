@@ -32,6 +32,7 @@ A provenance version::
     version: 2
     based_on: v1-77d0
     title: Crash on Pad recompute
+    label: Pad recompute crash     # optional, at most LABEL_MAX characters
     type: log                      # TYPES
     origin: {url: https://..., note: ...}   # where it came from: url, file, lines, commit, command
     captured: 2026-12-03T10:02:11-06:00     # when the content was taken (v1's time)
@@ -78,7 +79,18 @@ from qt_graphkit_app.versioned import (
 from qt_graphkit_app.work_items.native import NATIVE, NativeError, check_native, text_view
 
 KIND = "material"
-TYPES = ("excerpt", "web-page", "literature", "log", "note", "feature-request", "code", "file")
+TYPES = (
+    "excerpt",
+    "web-page",
+    "literature",
+    "log",
+    "note",
+    "feature-request",
+    "code",
+    "test-case",  # a file that reproduces or checks a behaviour (.csg, .scad, .FCStd...)
+    "file",
+)
+LABEL_MAX = 40  # a material's short label, for trees and lists (the title stays complete)
 # Text formats a model reads natively; no PDF, images or HTML for now (decided 2026-12-03).
 FORMATS = (
     "md",
@@ -118,7 +130,7 @@ GITIGNORE_LINE = f"/*/{DIR_NAME}/{PRIVATE}/"
 PAGE_LINES = 200
 _VERSION_RE = version_re("yaml")
 _ID_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9-]+-[0-9a-f]{4}$")
-_CHANGEABLE = ("title", "type", "origin", "rights", "why", "summary", "tags", "anchors")
+_CHANGEABLE = ("title", "label", "type", "origin", "rights", "why", "summary", "tags", "anchors")
 
 
 class MaterialError(ValueError):
@@ -201,6 +213,13 @@ def check_text(text: str, where: str = "") -> str:
     if "\x00" in text:
         raise MaterialError(f"{where}: not text (it holds NUL bytes); only text formats for now")
     return text
+
+
+def check_label(label: str) -> str:
+    label = " ".join(str(label or "").split())
+    if len(label) > LABEL_MAX:
+        raise MaterialError(f"a label is at most {LABEL_MAX} characters: {label!r}")
+    return label
 
 
 def check_format(fmt: str, native: bool = False) -> str:
@@ -293,6 +312,7 @@ class Materials:
         author: str = "",
         made_with: dict[str, str] | None = None,
         shared: bool = False,
+        label: str = "",
     ) -> Material:
         """Keep ``text`` as a new material (private unless ``shared``). ``text`` is bytes for
         a native format (``native.NATIVE``)."""
@@ -301,6 +321,7 @@ class Materials:
             raise MaterialError("a material needs a title")
         if type not in TYPES:
             raise MaterialError(f"type is one of {', '.join(TYPES)}, not {type!r}")
+        label = check_label(label)
         fmt = check_format(fmt, native=isinstance(text, bytes))
         if isinstance(text, bytes):
             try:
@@ -329,6 +350,7 @@ class Materials:
             "work_item": item_id,
             "version": 1,
             "title": title,
+            **({"label": label} if label else {}),
             "type": type,
             "origin": dict(origin or {}),
             "captured": now(),
@@ -382,6 +404,8 @@ class Materials:
             raise MaterialError(f"cannot change {', '.join(wrong)} (only {', '.join(_CHANGEABLE)})")
         if "type" in changes and changes["type"] not in TYPES:
             raise MaterialError(f"type is one of {', '.join(TYPES)}")
+        if "label" in changes:
+            changes["label"] = check_label(changes["label"])
         return self._new_version(item_id, material_id, author, based_on, made_with, changes)
 
     def share(self, item_id: str, material_id: str, author: str = "") -> Material:

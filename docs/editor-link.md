@@ -59,6 +59,12 @@ absolute or leaves the repository is refused. `list_work_items` and `list_materi
 file paths (`paths`; `path` and `provenance_path`), so a client opens files without knowing
 the directory layout.
 
+**Labels and types.** A material may carry a short `label` (at most 40 characters) for trees
+and lists; the title stays complete. Test cases (.scad, .csg, .FCStd files that reproduce a
+behaviour) have their own type, `test-case`. `annotate_materials` changes the label, summary,
+why, type, tags or anchors of several materials in one call (one approval for an agent); each
+change is a new provenance version and the content never changes.
+
 **4. Host methods.**
 - `view.show {nodes: [id...]}` shows and selects graph nodes; returns `{shown}`.
 - `window.raise {}` brings the window to the front.

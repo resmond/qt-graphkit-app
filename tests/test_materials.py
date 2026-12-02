@@ -342,3 +342,44 @@ def test_repository_provenance_and_user_only_import(item, tmp_path):
     assert spec.needs_approval and spec.group == "materials-files"
     for engine in (tool_profiles.CLAUDE, tool_profiles.LOCAL, tool_profiles.ECHO):
         assert not tool_profiles.available(spec, engine, builder_open=True)  # no model gets it
+
+
+def test_labels_test_cases_and_annotate_materials(item):
+    from qt_graphkit_app import tool_profiles
+
+    mats, item_id = item
+    tools = DirectTools(material_tools(lambda: mats, lambda: "Ada"))
+    out = tools.call(
+        "add_material",
+        {
+            "id": item_id,
+            "title": "Issue #31390: importCSG fails with Null input shape on union",
+            "text": "union() { cube(1); sphere(1); cube(2); }\n",
+            "type": "test-case",
+            "summary": "three children",
+            "format": "scad",
+            "label": "  repro:   3-child union ",
+        },
+    )
+    assert not out.is_error, out.content
+    mid = json.loads(out.content)["material"]
+    entry = json.loads(tools.call("list_materials", {"id": item_id}).content)["materials"][0]
+    assert entry["label"] == "repro: 3-child union" and entry["type"] == "test-case"
+    long = tools.call(
+        "annotate_materials", {"id": item_id, "changes": [{"material": mid, "label": "x" * 41}]}
+    )
+    assert long.is_error and "at most 40" in long.content
+
+    before = mats.material(item_id, mid).content_path.read_bytes()
+    out = tools.call(
+        "annotate_materials",
+        {"id": item_id, "changes": [{"material": mid, "label": "nested union", "tags": ["scad"]}]},
+    )
+    assert not out.is_error, out.content
+    m = mats.material(item_id, mid)
+    assert len(m.versions) == 2 and m.meta["label"] == "nested union" and m.meta["tags"] == ["scad"]
+    assert m.meta["type"] == "test-case" and m.content_path.read_bytes() == before
+    read = json.loads(tools.call("read_material", {"id": item_id, "material": mid}).content)
+    assert read["provenance"]["label"] == "nested union"
+    spec = next(s for s in material_tools(lambda: mats) if s.name == "annotate_materials")
+    assert spec.needs_approval and tool_profiles.available(spec, tool_profiles.CLAUDE, False)

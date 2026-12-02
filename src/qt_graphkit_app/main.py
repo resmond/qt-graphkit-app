@@ -51,7 +51,7 @@ from qt_graphkit_app.work_items.widget import WorkItemsWidget
 
 WORK_ITEM_WRITES = {"create_work_item", "save_work_item_version"}
 PART_WRITES = {"save_part"}
-MATERIAL_WRITES = {"add_material", "import_material"}
+MATERIAL_WRITES = {"add_material", "import_material", "annotate_materials"}
 PAD = 8  # pixels between the window's left and right edges and the text beside them
 PREVIEW_SOURCES = (
     ("version", "Work item version"),
