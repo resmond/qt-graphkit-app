@@ -43,15 +43,14 @@ branches, are a tie: it is reported, not guessed.
 
 from __future__ import annotations
 
-import datetime as dt
-import os
 import re
-import secrets
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+from qt_graphkit_app.versioned import VERSION, newest, now, version_re, write_new
 
 KINDS = (
     "job",
@@ -68,17 +67,13 @@ WRITABLE = ("work item", "project")
 DIR_NAME = "jobs"
 
 _NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
-_VERSION_RE = re.compile(r"^v(\d+)-([0-9a-f]{4})\.yaml$")
-_REF_RE = re.compile(r"^([a-z0-9][a-z0-9-]{0,63})(?:@(v\d+-[0-9a-f]{4}))?$")
+_VERSION_RE = version_re("yaml")
+_REF_RE = re.compile(rf"^([a-z0-9][a-z0-9-]{{0,63}})(?:@({VERSION}))?$")
 _ENVELOPE = ("kind", "name", "version", "based_on", "author", "created", "notes", "made_with")
 
 
 class PartsError(ValueError):
     pass
-
-
-def _now() -> str:
-    return dt.datetime.now().astimezone().replace(microsecond=0).isoformat()
 
 
 def parse_ref(ref: str) -> tuple[str, str | None]:
@@ -140,8 +135,7 @@ class Part:
     @property
     def tie(self) -> list[PartVersion]:
         """The versions sharing the highest number, when there is more than one."""
-        top = max(v.number for v in self.versions)
-        same = [v for v in self.versions if v.number == top]
+        same = newest(self.versions, lambda v: v.number)
         return same if len(same) > 1 else []
 
     @property
@@ -281,22 +275,16 @@ class PartsCatalog:
             meta["based_on"] = base.version
         elif based_on:
             raise PartsError(f"no {kind} {name!r} in {origin} to base a version on")
-        meta |= {"author": author, "created": _now(), "notes": notes.strip() + "\n"}
+        meta |= {"author": author, "created": now(), "notes": notes.strip() + "\n"}
         if made_with:
             meta["made_with"] = made_with
         meta["spec"] = spec
-        d.mkdir(parents=True, exist_ok=True)
         text = yaml.safe_dump(meta, sort_keys=False, allow_unicode=True, width=100)
-        for _ in range(20):
-            path = d / f"v{meta['version']}-{secrets.token_hex(2)}.yaml"
-            try:
-                fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)  # never overwrite
-            except FileExistsError:
-                continue
-            with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                fh.write(text)
-            return self._read(kind, name, origin, path)
-        raise PartsError("could not pick a free version file name")
+        try:
+            path = write_new(d, meta["version"], "yaml", text)
+        except FileExistsError as exc:
+            raise PartsError(str(exc)) from None
+        return self._read(kind, name, origin, path)
 
 
 def _check_kind(kind: str) -> None:

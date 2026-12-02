@@ -37,21 +37,21 @@ Front matter follows the programme briefs' conventions (``id``, ``kind``, ``stat
 from __future__ import annotations
 
 import datetime as dt
-import os
 import re
-import secrets
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from qt_graphkit_app.versioned import now, slug, unique_id, version_re, write_exclusive, write_new
+
 KIND = "work-item"
 STATUSES = ("open", "in progress", "done", "dropped")
 DIR_NAME = ".work-items"
 EXPORT_MARK = "<!-- work-item file: {} -->"
 _EXPORT_RE = re.compile(r"^<!-- work-item file: ([^ /\\]+\.md) -->$", re.M)
-_VERSION_RE = re.compile(r"^v(\d+)-([0-9a-f]{4})\.md$")
+_VERSION_RE = version_re("md")
 _ID_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9-]+-[0-9a-f]{4}$")
 _LIST_FIELDS = ("relates_to", "links", "anchors")
 
@@ -67,15 +67,6 @@ TEMPLATE = """\
 
 class WorkItemError(ValueError):
     pass
-
-
-def slug(title: str, limit: int = 40) -> str:
-    words = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
-    return words[:limit].rstrip("-") or "item"
-
-
-def _now() -> str:
-    return dt.datetime.now().astimezone().replace(microsecond=0).isoformat()
 
 
 @dataclass(frozen=True)
@@ -243,16 +234,10 @@ class WorkItemStore:
         title = title.strip()
         if not title:
             raise WorkItemError("a work item needs a title")
-        today = dt.date.today().isoformat()
-        for _ in range(20):
-            item_id = f"{today}-{slug(title)}-{secrets.token_hex(2)}"
-            try:
-                (self.root / item_id).mkdir(parents=True)
-                break
-            except FileExistsError:
-                continue
-        else:
-            raise WorkItemError("could not pick a free work item id")
+        try:
+            item_id = unique_id(self.root, f"{dt.date.today().isoformat()}-{slug(title)}")
+        except FileExistsError:
+            raise WorkItemError("could not pick a free work item id") from None
         text = body if body is not None else TEMPLATE.format(intent="")
         return self._write(item_id, 1, None, title, text, author, meta)
 
@@ -301,20 +286,16 @@ class WorkItemStore:
         meta: dict[str, Any] = {"id": item_id, "kind": KIND, "version": number}
         if based_on:
             meta["based_on"] = based_on
-        meta |= {"title": title, "status": status, "author": author, "created": _now()}
+        meta |= {"title": title, "status": status, "author": author, "created": now()}
         for key in _LIST_FIELDS:
             meta[key] = list(extra.get(key) or [])
         if extra.get("made_with"):
             meta["made_with"] = extra["made_with"]
-        return self._write_file(item_id, f"v{number}-{secrets.token_hex(2)}.md", render(meta, body))
+        path = write_new(self._dir(item_id), number, "md", render(meta, body))
+        return self._read(item_id, path)
 
     def _write_file(self, item_id: str, name: str, text: str) -> Version:
-        path = self._dir(item_id) / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)  # never overwrite
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write(text)
-        return self._read(item_id, path)
+        return self._read(item_id, write_exclusive(self._dir(item_id) / name, text))
 
     # ---- one file to send ----------------------------------------------------------------
     def export(self, item_id: str) -> str:

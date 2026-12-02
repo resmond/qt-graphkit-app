@@ -161,3 +161,18 @@ source_modules = [
     "qt_graphkit_app.job_builder.draft",
 ]
 forbidden_modules = ["qt_graphkit", "qtpy", "PySide6", "pyqtgraph"]
+
+[[tool.importlinter.contracts]]
+name = "versioned files have no Qt and no app modules (shared by work items, parts, materials)"
+type = "forbidden"
+source_modules = ["qt_graphkit_app.versioned"]
+forbidden_modules = [
+    "qt_graphkit",
+    "qtpy",
+    "PySide6",
+    "pyqtgraph",
+    "qt_graphkit_app.main",
+    "qt_graphkit_app.work_items",
+    "qt_graphkit_app.job_builder",
+    "qt_graphkit_app.chat",
+]
