@@ -33,10 +33,13 @@ class ToolBox(QtCore.QObject):
         specs: Iterable[ToolSpec] = (),
         approver: Approver | None = None,
         parent: QtCore.QObject | None = None,
+        available: Callable[[ToolSpec], bool] | None = None,
     ) -> None:
+        """``available``: which tools are offered now (a tool profile); default all."""
         super().__init__(parent)
         self._specs = {s.name: s for s in specs}
         self.approver = approver
+        self.available = available
         self._pending: set[Future] = set()
         self._lock = threading.Lock()
         self._closed = False
@@ -44,7 +47,15 @@ class ToolBox(QtCore.QObject):
 
     @property
     def specs(self) -> Sequence[ToolSpec]:
+        """The tools offered now (the profile); ``all_specs`` has every one."""
+        return tuple(s for s in self._specs.values() if self._offered(s))
+
+    @property
+    def all_specs(self) -> Sequence[ToolSpec]:
         return tuple(self._specs.values())
+
+    def _offered(self, spec: ToolSpec) -> bool:
+        return self.available is None or self.available(spec)
 
     def add(self, spec: ToolSpec) -> None:
         self._specs[spec.name] = spec
@@ -86,6 +97,8 @@ class ToolBox(QtCore.QObject):
         spec = self._specs.get(name)
         if spec is None:
             outcome = ToolOutcome(f"unknown tool {name!r}", is_error=True)
+        elif not self._offered(spec):
+            outcome = ToolOutcome(f"{name} is not offered to this chat now", is_error=True)
         elif spec.needs_approval and not (self.approver and self.approver(spec, args)):
             outcome = ToolOutcome("the user did not approve this call", is_error=True)
         else:

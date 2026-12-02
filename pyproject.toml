@@ -176,3 +176,9 @@ forbidden_modules = [
     "qt_graphkit_app.job_builder",
     "qt_graphkit_app.chat",
 ]
+
+[[tool.importlinter.contracts]]
+name = "tool profiles have no Qt"
+type = "forbidden"
+source_modules = ["qt_graphkit_app.tool_profiles"]
+forbidden_modules = ["qt_graphkit", "qtpy", "PySide6", "pyqtgraph"]

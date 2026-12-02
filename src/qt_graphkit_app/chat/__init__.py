@@ -27,7 +27,14 @@ from qt_graphkit_app.chat.backend import (
     TextDelta,
 )
 from qt_graphkit_app.chat.echo import EchoBackend
-from qt_graphkit_app.chat.tools import DirectTools, ToolOutcome, Tools, ToolSpec, check_args
+from qt_graphkit_app.chat.tools import (
+    DirectTools,
+    ToolOutcome,
+    Tools,
+    ToolSpec,
+    check_args,
+    grouped,
+)
 
 if TYPE_CHECKING:
     from qt_graphkit_app.chat.bridge import ToolBox
@@ -66,4 +73,5 @@ __all__ = [
     "ToolSpec",
     "Tools",
     "check_args",
+    "grouped",
 ]

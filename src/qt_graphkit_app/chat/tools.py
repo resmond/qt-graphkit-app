@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import Any, Protocol
 
@@ -22,7 +22,9 @@ class ToolSpec:
     """One action a model may trigger.
 
     ``schema`` is the JSON Schema of the arguments (an object). ``needs_approval`` marks
-    tools that change something or run code: the app asks the user before each call.
+    tools that change something or run code: the app asks the user before each call. ``group``
+    names the family a tool belongs to (``graph``, ``work-items``...), which tool profiles use
+    to choose what each engine is offered.
     """
 
     name: str
@@ -30,6 +32,12 @@ class ToolSpec:
     handler: Callable[..., Any]
     schema: Mapping[str, Any] = field(default=NO_ARGS)
     needs_approval: bool = False
+    group: str = ""
+
+
+def grouped(group: str, specs: Iterable[ToolSpec]) -> list[ToolSpec]:
+    """``specs`` marked as one group."""
+    return [replace(s, group=group) for s in specs]
 
 
 @dataclass(frozen=True)

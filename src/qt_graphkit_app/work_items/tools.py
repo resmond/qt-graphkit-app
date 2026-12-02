@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from qt_graphkit_app.chat.tools import ToolSpec
+from qt_graphkit_app.chat.tools import ToolSpec, grouped
 from qt_graphkit_app.work_items.store import STATUSES, Version, WorkItemStore
 
 DATA_NOTE = (
@@ -126,55 +126,59 @@ def work_item_tools(
         backend = made_with()
         return {"backend": backend} if backend else None
 
-    return [
-        ToolSpec(
-            "list_work_items",
-            "The work items in the project's work items directory: id, title, status and "
-            "versions, most recently changed first.",
-            list_work_items,
-            _obj({"status": {"type": "string", "enum": list(STATUSES)}}, []),
-        ),
-        ToolSpec(
-            "read_work_item",
-            "One version of a work item (default: the latest): its front matter and Markdown body.",
-            read_work_item,
-            _obj({"id": ITEM_ID, "version": {"type": "string"}}, ["id"]),
-        ),
-        ToolSpec(
-            "create_work_item",
-            "Start a new work item from an intent and its background. The user approves it.",
-            create_work_item,
-            _obj(
-                {
-                    "title": {"type": "string"},
-                    "intent": {"type": "string"},
-                    "background": {"type": "string"},
-                },
-                ["title", "intent"],
+    return grouped(
+        "work-items",
+        [
+            ToolSpec(
+                "list_work_items",
+                "The work items in the project's work items directory: id, title, status and "
+                "versions, most recently changed first.",
+                list_work_items,
+                _obj({"status": {"type": "string", "enum": list(STATUSES)}}, []),
             ),
-            needs_approval=True,
-        ),
-        ToolSpec(
-            "save_work_item_version",
-            "Save a new version of a work item: the whole Markdown body as it should now read "
-            "(intent, background, what was worked out, what is still open), developed from "
-            "based_on (default: the latest). Earlier versions are kept. The user approves it.",
-            save_work_item_version,
-            _obj(
-                {
-                    "id": ITEM_ID,
-                    "body": {"type": "string"},
-                    "based_on": {"type": "string"},
-                    "title": {"type": "string"},
-                    "status": {"type": "string", "enum": list(STATUSES)},
-                    "links": LINKS,
-                    "anchors": ANCHORS,
-                },
-                ["id", "body"],
+            ToolSpec(
+                "read_work_item",
+                "One version of a work item (default: the latest): its front matter and "
+                "Markdown body.",
+                read_work_item,
+                _obj({"id": ITEM_ID, "version": {"type": "string"}}, ["id"]),
             ),
-            needs_approval=True,
-        ),
-    ]
+            ToolSpec(
+                "create_work_item",
+                "Start a new work item from an intent and its background. The user approves it.",
+                create_work_item,
+                _obj(
+                    {
+                        "title": {"type": "string"},
+                        "intent": {"type": "string"},
+                        "background": {"type": "string"},
+                    },
+                    ["title", "intent"],
+                ),
+                needs_approval=True,
+            ),
+            ToolSpec(
+                "save_work_item_version",
+                "Save a new version of a work item: the whole Markdown body as it should now read "
+                "(intent, background, what was worked out, what is still open), developed from "
+                "based_on (default: the latest). Earlier versions are kept. The user approves it.",
+                save_work_item_version,
+                _obj(
+                    {
+                        "id": ITEM_ID,
+                        "body": {"type": "string"},
+                        "based_on": {"type": "string"},
+                        "title": {"type": "string"},
+                        "status": {"type": "string", "enum": list(STATUSES)},
+                        "links": LINKS,
+                        "anchors": ANCHORS,
+                    },
+                    ["id", "body"],
+                ),
+                needs_approval=True,
+            ),
+        ],
+    )
 
 
 def _plain(value: Any) -> Any:

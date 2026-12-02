@@ -412,7 +412,7 @@ def test_chat_fills_the_builder_window(qtbot, tmp_path):
     qtbot.addWidget(w)
     w.open_source("demo")
     out = w.chat.tools.call("read_job_draft", {})
-    assert out.is_error and "No work item is open" in out.content
+    assert out.is_error and "not offered" in out.content  # no work item in the builder
 
     v = w.work_items.new_item("Pad sweep", "Find what calls Pad.")
     w.work_items.builder_button.click()

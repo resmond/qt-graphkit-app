@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from qt_graphkit_app.chat.tools import ToolSpec
+from qt_graphkit_app.chat.tools import ToolSpec, grouped
 from qt_graphkit_app.job_builder.draft import (
     STEP_FIELDS,
     STEP_PARTS,
@@ -113,49 +113,52 @@ def part_tools(
         )
         return {"kind": v.kind, "ref": v.ref, "origin": v.origin, "path": str(v.path)}
 
-    return [
-        ToolSpec(
-            "list_parts",
-            "The parts catalog: reusable parts of job definitions (named queries, parameter "
-            "sets, context templates, traversal plans, context policies, prompts, output "
-            "schemas, whole job definitions), each with its versions and what it is for. "
-            "Places, nearest first: the work item's own, the project's, the shared ones.",
-            list_parts,
-            _obj({"kind": KIND}, []),
-        ),
-        ToolSpec(
-            "read_part",
-            "One version of a part: its notes (what it is for, what was learned) and its spec. "
-            "ref is a name (the latest version) or name@v<n>-<hex>.",
-            read_part,
-            _obj({"kind": KIND, "ref": {"type": "string"}}, ["kind", "ref"]),
-        ),
-        ToolSpec(
-            "save_part",
-            "Save a new version of a part, or a new part (v1). notes say what it is for and "
-            "what was learned; spec is the part in codegraph's job format. Earlier versions are "
-            "kept. The user approves it.",
-            save_part,
-            _obj(
-                {
-                    "kind": KIND,
-                    "name": {
-                        "type": "string",
-                        "description": "Lower case letters, digits and dashes.",
-                    },
-                    "notes": {"type": "string"},
-                    "spec": {"type": "object"},
-                    "where": {"type": "string", "enum": list(WRITABLE)},
-                    "based_on": {
-                        "type": "string",
-                        "description": "A version of this part, v<n>-<hex> (default: latest).",
-                    },
-                },
-                ["kind", "name", "notes", "spec"],
+    return grouped(
+        "parts",
+        [
+            ToolSpec(
+                "list_parts",
+                "The parts catalog: reusable parts of job definitions (named queries, parameter "
+                "sets, context templates, traversal plans, context policies, prompts, output "
+                "schemas, whole job definitions), each with its versions and what it is for. "
+                "Places, nearest first: the work item's own, the project's, the shared ones.",
+                list_parts,
+                _obj({"kind": KIND}, []),
             ),
-            needs_approval=True,
-        ),
-    ]
+            ToolSpec(
+                "read_part",
+                "One version of a part: its notes (what it is for, what was learned) and its spec. "
+                "ref is a name (the latest version) or name@v<n>-<hex>.",
+                read_part,
+                _obj({"kind": KIND, "ref": {"type": "string"}}, ["kind", "ref"]),
+            ),
+            ToolSpec(
+                "save_part",
+                "Save a new version of a part, or a new part (v1). notes say what it is for "
+                "and what was learned; spec is the part in codegraph's job format. Earlier "
+                "versions are kept. The user approves it.",
+                save_part,
+                _obj(
+                    {
+                        "kind": KIND,
+                        "name": {
+                            "type": "string",
+                            "description": "Lower case letters, digits and dashes.",
+                        },
+                        "notes": {"type": "string"},
+                        "spec": {"type": "object"},
+                        "where": {"type": "string", "enum": list(WRITABLE)},
+                        "based_on": {
+                            "type": "string",
+                            "description": "A version of this part, v<n>-<hex> (default: latest).",
+                        },
+                    },
+                    ["kind", "name", "notes", "spec"],
+                ),
+                needs_approval=True,
+            ),
+        ],
+    )
 
 
 NO_DRAFT = (
@@ -231,52 +234,55 @@ def draft_tools(
             "problems": new.problems(),
         }
 
-    return [
-        ToolSpec(
-            "read_job_draft",
-            "The job definition open in the job builder: each step's state, the values filled "
-            "in so far, which part kinds each step takes, and the view source's named queries.",
-            read_job_draft,
-            _obj({}, []),
-        ),
-        ToolSpec(
-            "fill_job_step",
-            "Fill in one step of the job builder's draft; the user sees it in the builder and "
-            "saves the job themselves. Give only the fields to change. Steps and fields: "
-            "selection (source_query and source_params: one of the source's named queries; or "
-            "query and parameter_set parts), traversal (traversal_plan), context "
-            "(context_policy), task (prompt, output_schema, thinking, max_tokens); name and "
-            "notes at any step. Parts must exist in the catalog (save_part first).",
-            fill_job_step,
-            _obj(
-                {
-                    "step": {"type": "string", "enum": list(STEP_FIELDS)},
-                    "name": {
-                        "type": "string",
-                        "description": "The job's name: lower case, digits and dashes.",
-                    },
-                    "notes": {
-                        "type": "string",
-                        "description": "What the job is for, saved with it.",
-                    },
-                    "source_query": {
-                        "type": "string",
-                        "description": "A named query of the source; empty clears.",
-                    },
-                    "source_params": {
-                        "type": "object",
-                        "description": "That query's parameters, as strings.",
-                    },
-                    "query": PART_REF,
-                    "parameter_set": PART_REF,
-                    "traversal_plan": PART_REF,
-                    "context_policy": PART_REF,
-                    "prompt": PART_REF,
-                    "output_schema": PART_REF,
-                    "thinking": {"type": "boolean"},
-                    "max_tokens": {"type": "integer", "minimum": 256},
-                },
-                ["step"],
+    return grouped(
+        "job-draft",
+        [
+            ToolSpec(
+                "read_job_draft",
+                "The job definition open in the job builder: each step's state, the values filled "
+                "in so far, which part kinds each step takes, and the view source's named queries.",
+                read_job_draft,
+                _obj({}, []),
             ),
-        ),
-    ]
+            ToolSpec(
+                "fill_job_step",
+                "Fill in one step of the job builder's draft; the user sees it in the builder and "
+                "saves the job themselves. Give only the fields to change. Steps and fields: "
+                "selection (source_query and source_params: one of the source's named queries; or "
+                "query and parameter_set parts), traversal (traversal_plan), context "
+                "(context_policy), task (prompt, output_schema, thinking, max_tokens); name and "
+                "notes at any step. Parts must exist in the catalog (save_part first).",
+                fill_job_step,
+                _obj(
+                    {
+                        "step": {"type": "string", "enum": list(STEP_FIELDS)},
+                        "name": {
+                            "type": "string",
+                            "description": "The job's name: lower case, digits and dashes.",
+                        },
+                        "notes": {
+                            "type": "string",
+                            "description": "What the job is for, saved with it.",
+                        },
+                        "source_query": {
+                            "type": "string",
+                            "description": "A named query of the source; empty clears.",
+                        },
+                        "source_params": {
+                            "type": "object",
+                            "description": "That query's parameters, as strings.",
+                        },
+                        "query": PART_REF,
+                        "parameter_set": PART_REF,
+                        "traversal_plan": PART_REF,
+                        "context_policy": PART_REF,
+                        "prompt": PART_REF,
+                        "output_schema": PART_REF,
+                        "thinking": {"type": "boolean"},
+                        "max_tokens": {"type": "integer", "minimum": 256},
+                    },
+                    ["step"],
+                ),
+            ),
+        ],
+    )

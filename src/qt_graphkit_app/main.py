@@ -22,6 +22,7 @@ from qt_graphkit.widgets import GraphWidget
 
 from pyqtgraph.console import ConsoleWidget
 
+from qt_graphkit_app import tool_profiles
 from qt_graphkit_app.appearance import apply_theme
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
 from qt_graphkit_app.claude_chat import ClaudeBackend
@@ -144,7 +145,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 self._named_queries,
             )
         )
-        toolbox = ToolBox(tools)
+        toolbox = ToolBox(tools, available=self._tool_offered)
         toolbox.called.connect(self._tool_called)
         self.chat = ChatWidget(self.chat_backends[self.chat_backend_name][0](), toolbox)
         self.chat_dock_widget = None
@@ -388,6 +389,12 @@ class MainWindow(QtWidgets.QMainWindow):
     def _builder_catalog(self) -> PartsCatalog:
         """The catalog the chat tools see: with the work item open in the job builder."""
         return self.parts_catalog(self.job_builder.draft.work_item or None)
+
+    def _tool_offered(self, spec) -> bool:
+        """The tool profile of the chat in use (tool_profiles)."""
+        builder = getattr(self, "job_builder", None)
+        open_ = builder is not None and builder.version is not None
+        return tool_profiles.available(spec, tool_profiles.engine_of(self.chat_backend_name), open_)
 
     def _fill_from_chat(self, draft, step: str) -> None:
         self.job_builder.set_draft(draft, step)

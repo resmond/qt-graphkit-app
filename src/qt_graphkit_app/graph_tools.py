@@ -12,7 +12,7 @@ from typing import Any
 
 from qt_graphkit.api import Graphkit
 
-from qt_graphkit_app.chat import ToolSpec
+from qt_graphkit_app.chat import ToolSpec, grouped
 
 SYSTEM_PROMPT = """\
 You are the assistant inside qt-graphkit, a desktop graph browser. The user sees a graph view \
@@ -91,45 +91,48 @@ def graph_tools(gk: Graphkit) -> list[ToolSpec]:
     def query(name: str, params: dict[str, Any] | None = None) -> list[str]:
         return gk.query(name, **(params or {}))
 
-    return [
-        ToolSpec(
-            "describe_view",
-            "What the graph view shows now: the open source, its named queries, the shown "
-            "nodes (up to limit) and the selection.",
-            describe_view,
-            _obj({"limit": {"type": "integer", "minimum": 1}}, []),
-        ),
-        ToolSpec(
-            "show",
-            "Show a node and its neighbours, replacing what is shown.",
-            show,
-            _obj({"node_id": NODE_ID}, ["node_id"]),
-        ),
-        ToolSpec(
-            "expand",
-            "Add the next batch of a shown node's neighbours.",
-            expand,
-            _obj({"node_id": NODE_ID}, ["node_id"]),
-        ),
-        ToolSpec(
-            "select",
-            "Select these nodes in the view (the user sees them highlighted).",
-            select,
-            _obj({"node_ids": {"type": "array", "items": NODE_ID}}, ["node_ids"]),
-        ),
-        ToolSpec(
-            "node",
-            "A shown node's type, label and properties.",
-            node,
-            _obj({"node_id": NODE_ID}, ["node_id"]),
-        ),
-        ToolSpec(
-            "query",
-            "Run one of the source's named queries (see describe_view) and show the result.",
-            query,
-            _obj(
-                {"name": {"type": "string"}, "params": {"type": "object"}},
-                ["name"],
+    return grouped(
+        "graph",
+        [
+            ToolSpec(
+                "describe_view",
+                "What the graph view shows now: the open source, its named queries, the shown "
+                "nodes (up to limit) and the selection.",
+                describe_view,
+                _obj({"limit": {"type": "integer", "minimum": 1}}, []),
             ),
-        ),
-    ]
+            ToolSpec(
+                "show",
+                "Show a node and its neighbours, replacing what is shown.",
+                show,
+                _obj({"node_id": NODE_ID}, ["node_id"]),
+            ),
+            ToolSpec(
+                "expand",
+                "Add the next batch of a shown node's neighbours.",
+                expand,
+                _obj({"node_id": NODE_ID}, ["node_id"]),
+            ),
+            ToolSpec(
+                "select",
+                "Select these nodes in the view (the user sees them highlighted).",
+                select,
+                _obj({"node_ids": {"type": "array", "items": NODE_ID}}, ["node_ids"]),
+            ),
+            ToolSpec(
+                "node",
+                "A shown node's type, label and properties.",
+                node,
+                _obj({"node_id": NODE_ID}, ["node_id"]),
+            ),
+            ToolSpec(
+                "query",
+                "Run one of the source's named queries (see describe_view) and show the result.",
+                query,
+                _obj(
+                    {"name": {"type": "string"}, "params": {"type": "object"}},
+                    ["name"],
+                ),
+            ),
+        ],
+    )
