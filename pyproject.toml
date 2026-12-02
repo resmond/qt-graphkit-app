@@ -136,7 +136,11 @@ forbidden_modules = [
 [[tool.importlinter.contracts]]
 name = "work_items store and tools have no Qt (scripts use them without a window)"
 type = "forbidden"
-source_modules = ["qt_graphkit_app.work_items.store", "qt_graphkit_app.work_items.tools"]
+source_modules = [
+    "qt_graphkit_app.work_items.store",
+    "qt_graphkit_app.work_items.tools",
+    "qt_graphkit_app.work_items.materials",
+]
 forbidden_modules = ["qt_graphkit", "qtpy", "PySide6", "pyqtgraph"]
 
 [[tool.importlinter.contracts]]

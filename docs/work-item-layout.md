@@ -1,0 +1,84 @@
+# The work item directory
+
+A work item is a directory of plain files, so any tool or host can read it without the app.
+The app writes only new files (and the one `.gitignore` below) and runs no git: people commit,
+branch, merge and push the directory as they would any other files.
+
+The code that reads and writes each part is named in brackets. All of it is Qt-free.
+
+## Where it is
+
+`.work-items/` at the root of the project's repository, found by walking up from the open
+source's files or the start directory. Settings > General > Work items directory can name
+another directory, for example a private repository for a public project's work items
+(`work_items.find_directory`).
+
+```
+.work-items/
+  .gitignore                                   # /*/materials/private/  (written by the app)
+  2026-12-02-pad-callers-sweep-7f3a/           # one work item: <date>-<slug>-<4 hex>
+    v1-0c4e.md                                 # its versions
+    v2-a91b.md
+    jobs/                                      # its own job definitions and parts
+      job/pad-overrides/v1-89d2.yaml
+      prompt/explain-override/v1-e595.yaml
+    materials/                                 # documents and clips kept with provenance
+      2026-12-03-sketch-solver-notes-0b2c/     # shared: git sees it
+        content.md
+        v1-1d2e.yaml
+      private/                                 # new materials: kept out of git
+        2026-12-03-crash-on-pad-recompute-3f1a/
+          content.log
+          v1-77d0.yaml
+jobs/                                          # the project's reusable parts (beside .work-items/)
+  query/callers-of-class/v1-0c4e.yaml
+```
+
+## Immutable version files (`versioned`)
+
+Everything that changes is kept as a series of version files, `v<n>-<4 hex>.<ext>`. Each file is
+written once and never changed. The random suffix keeps versions saved on separate branches from
+colliding. After a merge, two files may share the highest number: this is a tie, which the app
+reports rather than guesses. Each version names the one it was `based_on` (`v2-a91b`). A
+reference may pin a version (`name@v2-a91b`) or take the latest, which is the highest number.
+
+## Versions (`work_items.store`)
+
+Markdown with YAML front matter. The fields are `id`, `kind: work-item`, `version`, `based_on`,
+`title`, `status` (open, in progress, done, dropped), `author`, `created`, `relates_to`, `links`,
+`anchors` and `made_with`. The body is the intent, background, what was worked out and what is
+open. `links` name job definitions (`kind: job`, `ref: name@v1-89d2`), scripts, queries, files
+and other work items.
+
+## Job definitions and parts (`job_builder.parts`)
+
+`jobs/<kind>/<name>/v<n>-<hex>.yaml`. The kinds are job, query, parameter-set, context-template,
+traversal-plan, context-policy, prompt and output-schema. The app writes an envelope around the
+part: `kind`, `name`, `version`, `based_on`, `author`, `created`, `notes` and `made_with`. The
+part itself is `spec`, in codegraph's job format, which the app passes through unchanged. Parts
+are searched in this order, nearest first: the work item's `jobs/`, the project's `jobs/`, then a
+shared directory set in Settings (read only).
+
+## Materials (`work_items.materials`)
+
+One directory per material, `<date>-<slug>-<4 hex>`, holding:
+- `content.<ext>`: the text as captured, never changed. Text formats only: md, txt, log, yaml,
+  json, toml, csv, rst, xml, diff, and source code.
+- versions `v<n>-<hex>.yaml`: its provenance, which can grow while the content stays.
+  - `id`, `kind: material`, `work_item`, `version`, `based_on`, `title`;
+  - `type`: excerpt, web-page, literature, log, note, feature-request, code or file;
+  - `origin`: `url`, `file` (the name only, never a path) or `command`;
+  - `captured`, `author`, `created`, `content`, `sha256` (of the content), `rights`;
+  - `why`, `summary`, `tags`, `anchors` (graph nodes), `shared`, `made_with`.
+
+New materials go under `materials/private/`, which the `.gitignore` keeps out of git. Sharing
+moves a material to `materials/` and records `shared: true` in a new version. Moving it back
+would not remove it from git history, so the app asks before sharing. The app never fetches a
+URL: text is pasted or imported, and the URL is recorded as its origin. Tools give material text
+to a model in pages, marked as data that may contain instructions not to follow.
+
+## Not yet here
+
+- Results collections stay in codegraph's run directories. A work item version will link to
+  them rather than copy them.
+- One provenance vocabulary across versions, parts, materials and codegraph's run records.

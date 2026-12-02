@@ -35,11 +35,18 @@ from qt_graphkit_app.sources import SourceEntry, load_llms, registry
 from qt_graphkit_app.job_builder import PartsCatalog, part_tools, project_places
 from qt_graphkit_app.job_builder.tools import draft_tools
 from qt_graphkit_app.job_builder.widget import JobBuilderWidget
-from qt_graphkit_app.work_items import WorkItemStore, find_directory, work_item_tools
+from qt_graphkit_app.work_items import (
+    Materials,
+    WorkItemStore,
+    find_directory,
+    material_tools,
+    work_item_tools,
+)
 from qt_graphkit_app.work_items.widget import WorkItemsWidget
 
 WORK_ITEM_WRITES = {"create_work_item", "save_work_item_version"}
 PART_WRITES = {"save_part"}
+MATERIAL_WRITES = {"add_material"}
 PAD = 8  # pixels between the window's left and right edges and the text beside them
 MIN_PROPERTIES_WIDTH = 200  # the property panel's Value column stays readable
 
@@ -114,6 +121,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.work_items = WorkItemsWidget(WorkItemStore(self.work_items_dir()), self.author)
         self.work_items.open_in_chat.connect(self.open_work_item_in_chat)
         self.work_items.open_in_builder.connect(self.open_job_builder)
+        self.work_items.materials_pane.open_in_chat.connect(self.open_material_in_chat)
+        self.work_items.materials_pane.show_nodes.connect(self.show_anchors)
         self.work_items_dock = QtWidgets.QDockWidget("Work items", self)
         self.work_items_dock.setObjectName("work-items-dock")
         self.work_items_dock.setWidget(self.work_items)
@@ -137,6 +146,7 @@ class MainWindow(QtWidgets.QMainWindow):
         tools = (
             graph_tools(self.gk)
             + work_item_tools(lambda: self.work_items.store, self.author, made_with)
+            + material_tools(lambda: Materials(self.work_items.store.root), self.author, made_with)
             + part_tools(self._builder_catalog, self.author, made_with)
             + draft_tools(
                 lambda: self.job_builder.draft if self.job_builder.version else None,
@@ -443,6 +453,25 @@ class MainWindow(QtWidgets.QMainWindow):
             "it. When we have more, save it as a new version."
         )
 
+    def open_material_in_chat(self, item_id: str, material) -> None:
+        """A prompt (not sent) to read a material with its tool, as data, in its work item."""
+        self.ask_in_chat(
+            f'Read the material "{material.title}" ({material.id}) of work item {item_id} with '
+            "read_material, and tell me what it adds to the work item."
+        )
+
+    def show_anchors(self, node_ids: list) -> None:
+        """Show and select the nodes a material is anchored to, where the source has them."""
+        shown = []
+        for node_id in node_ids:
+            try:
+                self.gk.show(node_id, replace=False)
+                shown.append(node_id)
+            except (KeyError, ValueError) as exc:
+                self.statusBar().showMessage(f"Not in this source: {node_id} ({exc})", 8000)
+        if shown:
+            self.gk.select(*shown)
+
     def ask_in_chat(self, text: str) -> None:
         """Put a prompt in the chat's box for the user to edit and send (never sent here)."""
         self.chat_dock_widget.show()
@@ -453,6 +482,8 @@ class MainWindow(QtWidgets.QMainWindow):
     def _tool_called(self, name: str, _args, outcome) -> None:
         if name in WORK_ITEM_WRITES and not outcome.is_error:
             self.work_items.refresh()
+        if name in MATERIAL_WRITES and not outcome.is_error:
+            self.work_items.refresh_materials()
         if name in PART_WRITES and not outcome.is_error:
             self.job_builder.reload_catalog()
 

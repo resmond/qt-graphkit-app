@@ -15,6 +15,8 @@ from pathlib import Path
 
 from qt_graphkit._qt import QtWidgets, Signal
 
+from qt_graphkit_app.work_items.materials import Materials
+from qt_graphkit_app.work_items.materials_widget import MaterialsPane
 from qt_graphkit_app.work_items.store import (
     STATUSES,
     TEMPLATE,
@@ -119,6 +121,11 @@ class WorkItemsWidget(QtWidgets.QWidget):
         self.versions_box = QtWidgets.QComboBox()
         self.view = QtWidgets.QPlainTextEdit()
         self.view.setReadOnly(True)
+        self.materials_pane = MaterialsPane(lambda: Materials(self.store.root), author)
+        self.materials_pane.changed.connect(self._materials_changed)
+        self.tabs = QtWidgets.QTabWidget()
+        self.tabs.addTab(self.view, "Version")
+        self.tabs.addTab(self.materials_pane, "Materials")
 
         self.new_button = QtWidgets.QPushButton("New...")
         self.version_button = QtWidgets.QPushButton("New version...")
@@ -147,7 +154,7 @@ class WorkItemsWidget(QtWidgets.QWidget):
         layout = QtWidgets.QVBoxLayout(self)
         layout.addWidget(self.where)
         layout.addLayout(pick)
-        layout.addWidget(self.view, 1)
+        layout.addWidget(self.tabs, 1)
         layout.addLayout(buttons)
 
         self.status_filter.currentIndexChanged.connect(lambda _: self.refresh())
@@ -165,6 +172,7 @@ class WorkItemsWidget(QtWidgets.QWidget):
     # ---- what is shown -------------------------------------------------------------------
     def set_store(self, store: WorkItemStore) -> None:
         self.store = store
+        self.materials_pane.item_id = None  # read again from the new directory
         self.refresh()
 
     def refresh(self, select: str | None = None, version: str | None = None) -> None:
@@ -219,8 +227,24 @@ class WorkItemsWidget(QtWidgets.QWidget):
     def _show_version(self) -> None:
         v = self.current_version()
         self.view.setPlainText(describe(v) if v else "")
+        item_id = v.item_id if v else None
+        if item_id != self.materials_pane.item_id:
+            self.materials_pane.set_item(item_id)
+        self._count_materials()
         for b in (self.version_button, self.chat_button, self.builder_button, self.export_button):
             b.setEnabled(v is not None)
+
+    def _count_materials(self) -> None:
+        n = self.materials_pane.list.count()
+        self.tabs.setTabText(1, f"Materials ({n})" if n else "Materials")
+
+    def _materials_changed(self) -> None:
+        self._count_materials()
+        self.changed.emit()
+
+    def refresh_materials(self) -> None:
+        self.materials_pane.refresh()
+        self._count_materials()
 
     # ---- actions -------------------------------------------------------------------------
     def new_item(self, title: str, intent: str) -> Version:

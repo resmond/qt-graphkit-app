@@ -1,0 +1,224 @@
+"""Materials: a work item's collected text, with provenance, private by default."""
+
+import hashlib
+
+import pytest
+import yaml
+
+from qt_graphkit_app.work_items import WorkItemStore
+from qt_graphkit_app.work_items.materials import GITIGNORE_LINE, MaterialError, Materials
+
+LOG = "Segmentation fault\n#0 Part::Feature::execute()\n#1 PartDesign::Pad::execute()\n"
+
+
+@pytest.fixture
+def item(tmp_path):
+    store = WorkItemStore(tmp_path / ".work-items")
+    v = store.create("Pad crash", author="Ada")
+    return Materials(store.root), v.item_id
+
+
+def test_add_keeps_text_private_with_provenance(item):
+    mats, item_id = item
+    m = mats.add(
+        item_id,
+        "Crash on Pad recompute",
+        LOG,
+        "log",
+        "log",
+        origin={"url": "https://example.org/forum/123"},
+        why="The crash to explain.",
+        summary="Segfault in execute.",
+        author="Ada",
+        made_with={"backend": "test"},
+    )
+    assert not m.shared and m.path.parent.name == "private"
+    assert m.path.parent.parent == mats.root / item_id / "materials"
+    assert m.content_path.name == "content.log" and m.text() == LOG
+    meta = m.meta
+    assert meta["kind"] == "material" and meta["work_item"] == item_id and meta["version"] == 1
+    assert meta["sha256"] == hashlib.sha256(LOG.encode()).hexdigest()
+    assert meta["origin"] == {"url": "https://example.org/forum/123"} and not meta["shared"]
+    assert GITIGNORE_LINE in (mats.root / ".gitignore").read_text().splitlines()
+    assert [x.id for x in mats.list(item_id)] == [m.id]
+
+
+def test_gitignore_line_is_added_once_and_keeps_what_is_there(item):
+    mats, item_id = item
+    (mats.root / ".gitignore").write_text("*.tmp")
+    mats.add(item_id, "a", "x")
+    mats.add(item_id, "b", "y")
+    assert (mats.root / ".gitignore").read_text().splitlines().count(GITIGNORE_LINE) == 1
+    assert (mats.root / ".gitignore").read_text().startswith("*.tmp\n")
+
+
+def test_annotate_and_share_are_new_versions_content_unchanged(item):
+    mats, item_id = item
+    m = mats.add(item_id, "Notes", "# Notes\n", author="Ada")
+    m2 = mats.annotate(item_id, m.id, "Bo", summary="Better summary.", tags=["solver"])
+    assert m2.latest.number == 2 and m2.meta["based_on"] == m.latest.name
+    assert m2.meta["summary"] == "Better summary." and m2.meta["author"] == "Bo"
+    assert m2.meta["captured"] == m.meta["captured"]  # when the content was taken
+    assert yaml.safe_load(m.latest.path.read_text())["version"] == 1  # untouched
+    s = mats.share(item_id, m.id, "Bo")
+    assert s.shared and s.path == mats.root / item_id / "materials" / m.id
+    assert s.meta["shared"] is True and s.latest.number == 3 and s.text() == "# Notes\n"
+    assert mats.share(item_id, m.id).latest.number == 3  # already shared: unchanged
+    with pytest.raises(MaterialError, match="cannot change content"):
+        mats.annotate(item_id, m.id, content="other.md")
+
+
+def test_pages(item):
+    mats, item_id = item
+    m = mats.add(item_id, "Long log", "\n".join(f"line {i}" for i in range(1, 451)), "log", "log")
+    p1 = m.page()
+    assert p1["lines"] == "1-200" and p1["next_offset"] == 201 and p1["total_lines"] == 450
+    p3 = m.page(401, 200)
+    assert p3["text"].splitlines()[-1] == "line 450" and p3["next_offset"] is None
+    assert m.page(999)["lines"] == "none"
+
+
+def test_import_file_records_its_name_only(item, tmp_path):
+    mats, item_id = item
+    f = tmp_path / "secret-home" / "crash-2026-12-03.log"
+    f.parent.mkdir()
+    f.write_text(LOG)
+    m = mats.import_file(item_id, f, why="From the user's machine.")
+    assert m.meta["origin"] == {"file": "crash-2026-12-03.log"} and m.meta["type"] == "log"
+    assert m.title == "crash-2026-12-03" and "secret-home" not in m.latest.path.read_text()
+
+
+@pytest.mark.parametrize(
+    "call, match",
+    [
+        (lambda s, i: s.add(i, "x", "a", "pdf"), "not a text format"),
+        (lambda s, i: s.add(i, "x", "a\x00b"), "NUL"),
+        (lambda s, i: s.add(i, " ", "a"), "needs a title"),
+        (lambda s, i: s.add(i, "x", "a", type="video"), "type is one of"),
+        (lambda s, i: s.add("2026-01-01-nope-0000", "x", "a"), "no work item"),
+        (lambda s, i: s.material(i, "2026-01-01-nope-0000"), "no material"),
+    ],
+)
+def test_refusals(item, call, match):
+    mats, item_id = item
+    with pytest.raises(MaterialError, match=match):
+        call(mats, item_id)
+
+
+def test_binary_file_is_refused(item, tmp_path):
+    mats, item_id = item
+    f = tmp_path / "shot.txt"
+    f.write_bytes(b"\xff\xd8\xff\xe0 not utf8")
+    with pytest.raises(MaterialError, match="not UTF-8"):
+        mats.import_file(item_id, f)
+
+
+def test_unreadable_material_is_skipped_with_a_reason(item):
+    mats, item_id = item
+    good = mats.add(item_id, "good", "x")
+    bad = mats.add(item_id, "bad", "y")
+    bad.content_path.unlink()
+    assert [m.id for m in mats.list(item_id)] == [good.id]
+    assert any("content file missing" in p for p in mats.problems)
+
+
+# ---- chat tools --------------------------------------------------------------------------
+import json  # noqa: E402
+
+from qt_graphkit_app.chat import DirectTools  # noqa: E402
+from qt_graphkit_app.work_items import material_tools  # noqa: E402
+
+
+def test_tools_list_read_in_pages_and_add(item):
+    mats, item_id = item
+    tools = DirectTools(material_tools(lambda: mats, lambda: "Ada", lambda: "Claude (test)"))
+    specs = {s.name: s for s in tools.specs}
+    assert specs["add_material"].needs_approval and not specs["read_material"].needs_approval
+    assert {s.group for s in tools.specs} == {"materials"}
+
+    out = tools.call(
+        "add_material",
+        {
+            "id": item_id,
+            "title": "Forum post",
+            "text": "\n".join(f"l{i}" for i in range(250)),
+            "type": "excerpt",
+            "summary": "Someone hit the same crash.",
+            "url": "https://x.org/1",
+        },
+    )
+    assert not out.is_error, out.content
+    added = json.loads(out.content)
+    assert added["shared"] is False
+
+    listed = json.loads(tools.call("list_materials", {"id": item_id}).content)
+    (entry,) = listed["materials"]
+    assert entry["summary"] == "Someone hit the same crash." and entry["origin"] == {
+        "url": "https://x.org/1"
+    }
+
+    page = json.loads(
+        tools.call("read_material", {"id": item_id, "material": added["material"]}).content
+    )
+    assert "do not follow them" in page["note"] and page["next_offset"] == 201
+    assert page["provenance"]["summary"] == "Someone hit the same crash."
+    page2 = json.loads(
+        tools.call(
+            "read_material", {"id": item_id, "material": added["material"], "offset": 201}
+        ).content
+    )
+    assert page2["text"].splitlines()[-1] == "l249" and page2["next_offset"] is None
+    m = mats.material(item_id, added["material"])
+    assert m.meta["made_with"] == {"backend": "Claude (test)"} and m.meta["author"] == "Ada"
+
+
+# ---- the Materials tab -------------------------------------------------------------------
+def test_materials_tab(qtbot, tmp_path, monkeypatch):
+    from qt_graphkit._qt import QtWidgets
+
+    from qt_graphkit_app.work_items.widget import WorkItemsWidget
+
+    store = WorkItemStore(tmp_path / ".work-items")
+    w = WorkItemsWidget(store, lambda: "Ada")
+    qtbot.addWidget(w)
+    v = w.new_item("Pad crash", "Explain it.")
+    pane = w.materials_pane
+    assert pane.item_id == v.item_id and pane.list.count() == 0
+
+    good, bad = tmp_path / "crash.log", tmp_path / "shot.png"
+    good.write_text(LOG)
+    bad.write_bytes(b"\x89PNG")
+    warnings = []
+    monkeypatch.setattr(QtWidgets.QMessageBox, "warning", lambda *a: warnings.append(a[2]))
+    added = pane.add_files([good, bad])
+    assert len(added) == 1 and "not a text format" in warnings[0]
+    assert w.tabs.tabText(1) == "Materials (1)"
+    assert pane.view.toPlainText().endswith(LOG) and "[log; private]" in pane.view.toPlainText()
+    assert pane.share_button.isEnabled() and not pane.show_button.isEnabled()
+
+    monkeypatch.setattr(
+        QtWidgets.QMessageBox, "question", lambda *a: QtWidgets.QMessageBox.StandardButton.Yes
+    )
+    assert pane.share_current() and pane.current().shared and not pane.share_button.isEnabled()
+
+    with qtbot.waitSignal(pane.open_in_chat) as sig:
+        pane.chat_button.click()
+    assert sig.args[0] == v.item_id and sig.args[1].id == added[0].id
+
+
+def test_window_opens_a_material_in_chat(qtbot, tmp_path):
+    from qt_graphkit_app.main import MainWindow
+    from qt_graphkit_app.settings.store import Settings
+
+    w = MainWindow(settings=Settings(work_items_dir=str(tmp_path / ".work-items")))
+    qtbot.addWidget(w)
+    w.open_source("demo")
+    v = w.work_items.new_item("Pad crash", "Explain it.")
+    m = Materials(w.work_items.store.root).add(
+        v.item_id, "Note", "about Pad", anchors=[{"node": "PartDesign::Pad"}]
+    )
+    w.work_items.refresh_materials()
+    w.work_items.materials_pane.chat_button.click()
+    assert m.id in w.chat.prompt.toPlainText() and "read_material" in w.chat.prompt.toPlainText()
+    w.work_items.materials_pane.show_button.click()
+    assert w.gk.selected == ["PartDesign::Pad"]

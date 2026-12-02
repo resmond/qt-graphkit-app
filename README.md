@@ -87,6 +87,22 @@ author name written into versions. The app does no git: commit, branch, merge an
 directory as you would any other files; versions saved on separate branches merge side by side.
 **Export** and **Import** move one work item as a single file, to send outside git.
 
+Each work item collects **materials** in its **Materials** tab: documents and clips kept with
+their provenance, such as an excerpt of a blog post about an error, a feature request, a clip
+from literature, or a crash log. They are text only (Markdown, plain text, logs, YAML, JSON,
+source code...). **Add file** (or drop files on the tab) and **Paste** keep a material,
+**private** by default, under `materials/private/`, which the app keeps out of git with a
+`.gitignore`. **Share** moves it out, once you have checked it holds nothing private. **Edit
+notes** saves a new provenance version; the text never changes. **Open in chat** has the chat
+read it, and **Show in view** shows the graph nodes it is anchored to. The chats list and read
+materials in pages, and add one only with your approval. The app never fetches a URL: paste the
+text and record the URL as its origin. The directory layout is in
+[docs/work-item-layout.md](docs/work-item-layout.md).
+
+The **local chat** is offered only the read-only tools (graph, work items, parts, materials: 12),
+which keeps its prompt short; Claude is offered every tool, and the job draft tools while a work
+item is open in the job builder.
+
 The **parts catalog** (the first piece of the job builder) holds reusable parts of job
 definitions: named queries, parameter sets, context templates, traversal plans, context
 policies, prompts, output schemas and whole job definitions. Each is a directory of immutable
