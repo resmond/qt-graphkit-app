@@ -8,8 +8,14 @@ socket and first calls ``rpc.hello`` with the token from the discovery file. The
   as a chat sees it;
 - host methods (``view.show``...), added by the app.
 
-``initiator`` is ``user`` (the person acted in the editor: no approval dialog) or ``agent`` (a
-model asked: the agent's tool profile, and the app's approval for tools that need it).
+``initiator`` says who asked:
+- ``user``: the person acted in the editor. Every tool, no approval dialog.
+- ``agent``: a model asked. The agent's tool profile, and the app's approval dialog for tools
+  that need it.
+- ``host-agent``: a model asked through a host that has already asked the person before each
+  tool call (Claude Code's permission prompt, through the MCP bridge ``rpc.mcp``). The agent's
+  tool profile, approved once, in the host. This adds no trust: a process with the token can
+  already call as ``user``.
 
 The app sends notifications (no ``id``): ``workItems.changed``, ``selection.changed``...
 
@@ -28,7 +34,7 @@ from typing import Any
 from qt_graphkit_app.chat.tools import ToolOutcome, ToolSpec, run_handler
 
 PROTOCOL = 1
-INITIATORS = ("user", "agent")
+INITIATORS = ("user", "agent", "host-agent")
 MAX_LINE = 16_000_000  # bytes; a material's text is the largest thing sent
 
 # JSON-RPC error codes (the standard ones, then this protocol's)

@@ -184,3 +184,98 @@ def test_settings_editor_link_round_trip():
     assert s.editor_link and Settings.from_mapping(s.to_mapping()).editor_link
     with pytest.raises(SettingsError):
         Settings.from_mapping({"editor_link": "yes"})
+
+
+def test_host_agent_is_approved_once_in_its_host():
+    calls = []
+    d = _dispatcher(approve=False, calls=calls)
+    s = _hello(d)
+    names = [t["name"] for t in _ask(d, s, "tools.list", initiator="host-agent")["result"]]
+    assert names == ["echo", "write"]  # the agent's profile, not the user's
+    out = _ask(d, s, "tools.call", name="write", args={}, initiator="host-agent")["result"]
+    assert out == {"content": "written", "is_error": False}  # no app dialog: the host asked
+    out = _ask(d, s, "tools.call", name="write", args={}, initiator="agent")["result"]
+    assert out["is_error"]  # a model through this link without a host: the app asks
+
+
+def test_editor_focus():
+    from qt_graphkit_app.rpc.focus import EditorFocus
+
+    f = EditorFocus()
+    assert f.spec().handler()["selected"] is None
+    f.set({"work_item": "2026-12-02-x-0000", "material": "m1", "colour": "red"})
+    got = f.spec().handler()["selected"]
+    assert got["work_item"] == "2026-12-02-x-0000" and got["material"] == "m1"
+    assert "colour" not in got and got["at"]
+
+
+def _serve(sock_path, d, stop):
+    """A tiny threaded socket server for the dispatcher (the app's LinkServer without Qt)."""
+    import socket
+
+    srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    srv.bind(sock_path)
+    srv.listen()
+    srv.settimeout(0.2)
+
+    def conn(c):
+        session = Session()
+        with c, c.makefile("rwb") as f:
+            for line in f:
+                reply = d.handle(session, line)
+                if reply is not None:
+                    f.write(reply.encode() + b"\n")
+                    f.flush()
+
+    while not stop.is_set():
+        try:
+            c, _ = srv.accept()
+        except OSError:
+            continue
+        threading.Thread(target=conn, args=(c,), daemon=True).start()
+    srv.close()
+
+
+def test_mcp_bridge(tmp_path, monkeypatch):
+    import io
+
+    from qt_graphkit_app.rpc.mcp import Bridge
+
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run"))
+    repo = tmp_path / "repo"
+    (repo / ".work-items").mkdir(parents=True)
+    out = io.StringIO()
+    bridge = Bridge(repo, out)
+
+    def ask(rid, method, **params):
+        return bridge.handle({"jsonrpc": "2.0", "id": rid, "method": method, "params": params})
+
+    init = ask(1, "initialize", protocolVersion="2025-06-18")["result"]
+    assert init["protocolVersion"] == "2025-06-18" and init["capabilities"]["tools"]["listChanged"]
+    assert bridge.handle({"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
+    # no app yet: one tool that says so
+    assert [t["name"] for t in ask(2, "tools/list")["result"]["tools"]] == ["graphkit_status"]
+    status = ask(3, "tools/call", name="graphkit_status", arguments={})["result"]
+    assert status["isError"] and "No qt-graphkit-app" in status["content"][0]["text"]
+
+    calls = []
+    d = _dispatcher(approve=False, calls=calls)
+    sock = str(tmp_path / "run" / "app.sock")
+    discovery.write(os.getpid(), sock, TOKEN, PROTOCOL, str(repo / ".work-items"))
+    stop = threading.Event()
+    server = threading.Thread(target=_serve, args=(sock, d, stop), daemon=True)
+    server.start()
+    try:
+        tools = ask(4, "tools/list")["result"]["tools"]
+        assert [t["name"] for t in tools] == ["echo", "write"]
+        assert tools[0]["inputSchema"]["required"] == ["text"]
+        echo = ask(5, "tools/call", name="echo", arguments={"text": "hi"})["result"]
+        assert not echo["isError"] and json.loads(echo["content"][0]["text"]) == {"said": "hi"}
+        write = ask(6, "tools/call", name="write", arguments={})["result"]
+        assert write == {"content": [{"type": "text", "text": "written"}], "isError": False}
+        assert [c[3] for c in calls] == ["host-agent", "host-agent"]
+        assert ask(7, "nothing/here")["error"]["code"] == -32601
+    finally:
+        stop.set()
+        server.join(2)
+        bridge._drop()

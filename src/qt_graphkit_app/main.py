@@ -26,6 +26,7 @@ from qt_graphkit.widgets import GraphWidget
 from pyqtgraph.console import ConsoleWidget
 
 from qt_graphkit_app import tool_profiles
+from qt_graphkit_app.rpc.focus import EditorFocus
 from qt_graphkit_app.appearance import apply_theme
 from qt_graphkit_app.preview import PreviewPane
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
@@ -179,6 +180,7 @@ class MainWindow(QtWidgets.QMainWindow):
         toolbox.called.connect(self._tool_called)
         self.toolbox = toolbox
         self.link = None  # the editor link (rpc.server.LinkServer), when turned on
+        self.editor_focus = EditorFocus()  # what the editor has selected (rpc.focus)
         self.chat = ChatWidget(self.chat_backends[self.chat_backend_name][0](), toolbox)
         self.chat_dock_widget = None
         self.namespace["chat"] = self.chat
@@ -750,7 +752,7 @@ class MainWindow(QtWidgets.QMainWindow):
         elif self.link is None:
             dispatcher = Dispatcher(
                 LinkServer.new_token(),
-                lambda: self.toolbox.all_specs,
+                lambda: [*self.toolbox.all_specs, self.editor_focus.spec()],
                 self._link_offered,
                 approver=lambda spec, args: bool(
                     self.toolbox.approver and self.toolbox.approver(spec, args)
@@ -760,6 +762,7 @@ class MainWindow(QtWidgets.QMainWindow):
             )
             dispatcher.add_method("view.show", self._link_show)
             dispatcher.add_method("window.raise", self._link_raise)
+            dispatcher.add_method("editor.focus", self.editor_focus.set)
             link = LinkServer(dispatcher, str(self.work_items_dir()), self)
             try:
                 name = link.start()
@@ -775,7 +778,8 @@ class MainWindow(QtWidgets.QMainWindow):
             self.link_action.blockSignals(False)
 
     def _link_offered(self, spec, initiator: str) -> bool:
-        """The person acting in the editor gets every tool; a model, Claude's profile."""
+        """The person acting in the editor gets every tool; a model (asked in the app or in its
+        host, ``agent`` or ``host-agent``), Claude's profile."""
         if initiator == "user":
             return True
         open_ = self.job_builder.version is not None

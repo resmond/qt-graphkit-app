@@ -46,8 +46,11 @@ carry an `id`; notifications do not.
 
 **3. The initiator says who asked.**
 - `user`: the person acted in the editor. They get every tool, and no approval is asked.
-- `agent`: a model asked, for example through the MCP shim. It gets Claude's tool profile, and
-  tools that change something open the app's approval dialog.
+- `agent`: a model asked. It gets Claude's tool profile, and tools that change something open
+  the app's approval dialog.
+- `host-agent`: a model asked through a host that has already asked the person before the
+  call: Claude Code, through the MCP bridge below. Claude's tool profile, approved once, in
+  Claude Code. This adds no trust: whoever holds the token can already call as `user`.
 - If `initiator` is missing, `agent` is assumed.
 - Some tools are offered **only to the user**: `import_material` reads a file from disk, so no
   model gets it, in the app's chats or over the link.
@@ -68,6 +71,9 @@ change is a new provenance version and the content never changes.
 **4. Host methods.**
 - `view.show {nodes: [id...]}` shows and selects graph nodes; returns `{shown}`.
 - `window.raise {}` brings the window to the front.
+- `editor.focus {work_item, material, target, file, kind, title, path}` says what the person
+  has selected in the editor. The tool `editor_focus` (offered over the link only) gives it to
+  a model, so "look at the selected material" works without pushing anything into a chat.
 
 **5. Notifications from the app.**
 - `workItems.changed {tool}`: a work item or material was written, by any chat or client.
@@ -75,6 +81,27 @@ change is a new provenance version and the content never changes.
 
 **Errors** use the JSON-RPC codes: `-32700` not JSON, `-32600` not a request, `-32601` no such
 method, `-32602` bad parameters, `-32603` internal error.
+
+## From Claude Code: the MCP bridge
+
+`qt-graphkit-mcp` is a stdio MCP server that passes Claude Code's tool calls to the app open on
+a repository, as `host-agent`. Register it once per repository (local scope: nothing is written
+into the repository):
+
+```sh
+cd ~/src/FreeCAD
+claude mcp add -s local graphkit -- ~/src/qt-graphkit-app/.venv/bin/qt-graphkit-mcp --directory ~/src/FreeCAD
+```
+
+The app may start after Claude Code or restart: until it is found the bridge offers one tool,
+`graphkit_status`, and it tells Claude Code when the app's tools appear. Work item and
+material files are written only through the tools; a deny rule in the repository's
+`.claude/settings.local.json` keeps Claude Code from editing them directly:
+
+```json
+{"permissions": {"deny": ["Edit(//home/you/src/FreeCAD/.work-items/**)",
+                          "Write(//home/you/src/FreeCAD/.work-items/**)"]}}
+```
 
 ## From Python
 
@@ -87,5 +114,5 @@ with Client.for_directory(Path.cwd()) as c:  # the app open on this repository
     print(c.tool("list_work_items", {}, initiator="user")["content"])
 ```
 
-The protocol, discovery and client have no Qt in them, which import-linter enforces. They will
+The protocol, discovery, client, focus and bridge have no Qt in them, which import-linter enforces. They will
 move into graphkit-core.
