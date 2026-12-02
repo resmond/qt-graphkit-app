@@ -152,6 +152,12 @@ console with `run(...)` or from the command line:
 uv run qt-graphkit-app --source demo --script examples/expand_callers.py
 ```
 
+**Editor link** (**Work items > Editor link**, `--editor-link`, or `editor_link = true` in the
+settings): a local socket, reachable by your user only, where an editor (the planned VS Code
+extension), a script or an agent calls this window's tools over JSON-RPC. What the person does
+in the editor needs no approval; what a model asks for goes through the app's approval dialog.
+Protocol and a Python client: `docs/editor-link.md`.
+
 ## Sources in your local config
 
 Databases are listed in `~/.config/qt-graphkit-app/sources.toml` (or `$QT_GRAPHKIT_APP_CONFIG`,

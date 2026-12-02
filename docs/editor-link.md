@@ -1,0 +1,76 @@
+# The editor link
+
+A running qt-graphkit-app can let an editor (the planned `qt-graphkit-vscode` extension), a
+script or an agent use the window's tools: work items, materials, parts, the job draft and the
+graph. Decision: qt-graphkit `docs/decisions.md` D18.
+
+The link is off by default. Turn it on with **Work items > Editor link**, `--editor-link` at
+start, or `editor_link = true` in the settings file. Only your user can reach it: the socket
+and its discovery file are in your runtime directory.
+
+## Finding a running app
+
+Each app with the link open writes `$XDG_RUNTIME_DIR/qt-graphkit-app/<pid>.json` (mode 0600, in
+a 0700 directory):
+
+```json
+{"pid": 4242, "socket": "/run/user/1000/qt-graphkit-app/4242.sock",
+ "token": "...", "protocol": 1, "work_items_dir": "/home/ada/src/FreeCAD/.work-items"}
+```
+
+A client:
+1. lists these files;
+2. drops those whose process is gone;
+3. picks the one whose `work_items_dir` is inside the repository it has open.
+
+The app removes its file when the link closes, and clears out files of apps that were killed
+when it starts.
+
+## Messages
+
+JSON-RPC 2.0 over the socket, one JSON message per line (UTF-8, `\n` after each). Requests
+carry an `id`; notifications do not.
+
+**1. `rpc.hello` first, with the token.**
+- Request: `{token, client, protocol: 1}`.
+- Reply: `{protocol, app, pid, work_items_dir, work_item, source, methods}`.
+- Every other call before it fails with error `-32001`. A different protocol version fails
+  with `-32002`, whose `data.protocol` gives the app's version.
+
+**2. The tools: the same ones the app's chats use.**
+- `tools.list {initiator}` returns `[{name, description, schema, needs_approval, group}]`.
+  `schema` is the JSON Schema of the arguments.
+- `tools.call {name, args, initiator}` returns `{content, is_error}`. `content` is the result
+  as text, usually JSON, exactly as a chat sees it. A refused or failed call is a result with
+  `is_error: true`, not a protocol error.
+
+**3. The initiator says who asked.**
+- `user`: the person acted in the editor. They get every tool, and no approval is asked.
+- `agent`: a model asked, for example through the MCP shim. It gets Claude's tool profile, and
+  tools that change something open the app's approval dialog.
+- If `initiator` is missing, `agent` is assumed.
+
+**4. Host methods.**
+- `view.show {nodes: [id...]}` shows and selects graph nodes; returns `{shown}`.
+- `window.raise {}` brings the window to the front.
+
+**5. Notifications from the app.**
+- `workItems.changed {tool}`: a work item or material was written, by any chat or client.
+  Read again what you show.
+
+**Errors** use the JSON-RPC codes: `-32700` not JSON, `-32600` not a request, `-32601` no such
+method, `-32602` bad parameters, `-32603` internal error.
+
+## From Python
+
+```python
+from pathlib import Path
+from qt_graphkit_app.rpc.client import Client
+
+with Client.for_directory(Path.cwd()) as c:          # the app open on this repository
+    print(c.hello["work_items_dir"])
+    print(c.tool("list_work_items", {}, initiator="user")["content"])
+```
+
+The protocol, discovery and client have no Qt in them, which import-linter enforces. They will
+move into graphkit-core.

@@ -9,6 +9,7 @@ holds choices, never keys (``settings.keys`` keeps those in the user's keyring):
     theme = "light"                   # or "dark"
     work_items_dir = ""               # default: .work-items/ at the repository root (see below)
     shared_parts_dir = ""             # the job builder's shared parts (codegraph's), if any
+    editor_link = false               # open the editor link (VS Code, scripts) at start
 
     [claude]
     model = "claude-opus-5-5"
@@ -68,6 +69,7 @@ class Settings:
     work_items_dir: str = ""  # empty: found from the repository root (work_items.find_directory)
     theme: str = "light"
     shared_parts_dir: str = ""  # empty: no shared parts on the job builder's search path
+    editor_link: bool = False  # open the editor link (D18) at start
 
     @classmethod
     def from_mapping(cls, data: dict[str, Any]) -> Settings:
@@ -81,6 +83,7 @@ class Settings:
                 "work_items_dir",
                 "theme",
                 "shared_parts_dir",
+                "editor_link",
             }
         )
         if unknown:
@@ -98,6 +101,9 @@ class Settings:
         max_tokens = claude.get("max_tokens", 64000)
         if not isinstance(max_tokens, int) or max_tokens < 1:
             raise SettingsError("[claude]: max_tokens is a positive whole number")
+        editor_link = data.get("editor_link", False)
+        if not isinstance(editor_link, bool):
+            raise SettingsError("editor_link is true or false")
         try:
             llms = {
                 name: LocalLLMConfig.from_mapping(name, cfg)
@@ -113,6 +119,7 @@ class Settings:
             str(data.get("work_items_dir", "")),
             theme,
             str(data.get("shared_parts_dir", "")),
+            editor_link,
         )
 
     def to_mapping(self) -> dict[str, Any]:
@@ -122,6 +129,7 @@ class Settings:
             "work_items_dir": self.work_items_dir,
             "theme": self.theme,
             "shared_parts_dir": self.shared_parts_dir,
+            "editor_link": self.editor_link,
             "claude": {
                 "model": self.claude.model,
                 "effort": self.claude.effort,

@@ -12,6 +12,7 @@ import argparse
 import difflib
 import getpass
 import json
+import os
 import runpy
 import sys
 from pathlib import Path
@@ -176,6 +177,8 @@ class MainWindow(QtWidgets.QMainWindow):
         )
         toolbox = ToolBox(tools, available=self._tool_offered)
         toolbox.called.connect(self._tool_called)
+        self.toolbox = toolbox
+        self.link = None  # the editor link (rpc.server.LinkServer), when turned on
         self.chat = ChatWidget(self.chat_backends[self.chat_backend_name][0](), toolbox)
         self.chat_dock_widget = None
         self.namespace["chat"] = self.chat
@@ -321,6 +324,13 @@ class MainWindow(QtWidgets.QMainWindow):
         act = items.addAction("&Job builder")
         act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+J"))
         act.triggered.connect(lambda _=False: self.show_job_builder())
+        items.addSeparator()
+        self.link_action = items.addAction("&Editor link (VS Code, scripts)")
+        self.link_action.setCheckable(True)
+        self.link_action.setToolTip(
+            "Let an editor on this machine (your user only) use this window's tools"
+        )
+        self.link_action.toggled.connect(self.set_editor_link)
 
     def _build_chat_menu(self) -> None:
         menu = self.chat_menu
@@ -398,6 +408,7 @@ class MainWindow(QtWidgets.QMainWindow):
             set_width(width + left - right)
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt override
+        self.set_editor_link(False)
         self.chat.shutdown()
         super().closeEvent(event)
 
@@ -725,9 +736,83 @@ class MainWindow(QtWidgets.QMainWindow):
         self.chat.prompt.setPlainText(text)
         self.chat.prompt.setFocus()
 
+    # ---- the editor link (D18) ---------------------------------------------------------
+    def set_editor_link(self, on: bool) -> None:
+        """Open or close the editor link: a local socket (this user only) where an editor,
+        a script or the MCP shim calls this window's tools (rpc.protocol)."""
+        from qt_graphkit_app.rpc.protocol import Dispatcher
+        from qt_graphkit_app.rpc.server import LinkServer
+
+        if not on:
+            if self.link is not None:
+                self.link.stop()
+                self.link = None
+        elif self.link is None:
+            dispatcher = Dispatcher(
+                LinkServer.new_token(),
+                lambda: self.toolbox.all_specs,
+                self._link_offered,
+                approver=lambda spec, args: bool(
+                    self.toolbox.approver and self.toolbox.approver(spec, args)
+                ),
+                info=self._link_info,
+                called=self._link_called,
+            )
+            dispatcher.add_method("view.show", self._link_show)
+            dispatcher.add_method("window.raise", self._link_raise)
+            link = LinkServer(dispatcher, str(self.work_items_dir()), self)
+            try:
+                name = link.start()
+            except OSError as exc:
+                self.statusBar().showMessage(str(exc), 10000)
+                on = False
+            else:
+                self.link = link
+                self.statusBar().showMessage(f"Editor link open: {name}", 8000)
+        if self.link_action.isChecked() != on:
+            self.link_action.blockSignals(True)
+            self.link_action.setChecked(on)
+            self.link_action.blockSignals(False)
+
+    def _link_offered(self, spec, initiator: str) -> bool:
+        """The person acting in the editor gets every tool; a model, Claude's profile."""
+        if initiator == "user":
+            return True
+        open_ = self.job_builder.version is not None
+        return tool_profiles.available(spec, tool_profiles.CLAUDE, open_)
+
+    def _link_info(self) -> dict:
+        return {
+            "app": "qt-graphkit-app",
+            "pid": os.getpid(),
+            "work_items_dir": str(self.work_items_dir()),
+            "work_item": self.work_items.current_item_id(),
+            "source": self.source_name,
+        }
+
+    def _link_called(self, name: str, args, outcome, _initiator: str) -> None:
+        self.toolbox.called.emit(name, args, outcome)  # as if the chat had called it
+
+    def _link_show(self, params) -> dict:
+        nodes = [str(n) for n in params.get("nodes", [])]
+        self.show_anchors(nodes)
+        return {"shown": nodes}
+
+    def _link_raise(self, _params) -> dict:
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
+        return {"ok": True}
+
+    def notify_link(self, method: str, params: dict | None = None) -> None:
+        if self.link is not None:
+            self.link.notify(method, params)
+
     def _tool_called(self, name: str, _args, outcome) -> None:
         if name in WORK_ITEM_WRITES and not outcome.is_error:
             self.work_items.refresh(select=_written_item(outcome.content))  # open what it wrote
+        if name in WORK_ITEM_WRITES | MATERIAL_WRITES and not outcome.is_error:
+            self.notify_link("workItems.changed", {"tool": name})
         if name in MATERIAL_WRITES and not outcome.is_error:
             self.work_items.refresh_materials()
         if name in PART_WRITES and not outcome.is_error:
@@ -758,6 +843,15 @@ class MainWindow(QtWidgets.QMainWindow):
         return runpy.run_path(str(path), init_globals=dict(self.namespace))
 
 
+def _written_item(content: str) -> str | None:
+    """The work item id in a work item tool's result, or None if it names none."""
+    try:
+        data = json.loads(content)
+    except ValueError:
+        return None
+    return data.get("id") if isinstance(data, dict) else None
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(
         prog="qt-graphkit-app",
@@ -767,6 +861,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--source", help="source to open at start (demo, or one in the config)")
     ap.add_argument("--config", type=Path, help="sources config (default: see sources.py)")
     ap.add_argument("--script", help="Python script to run once the window is up (names: gk ...)")
+    ap.add_argument(
+        "--editor-link",
+        action="store_true",
+        help="open the editor link (a local socket for VS Code and scripts) at start",
+    )
     return ap.parse_args(argv)
 
 
@@ -777,6 +876,8 @@ def build_window(args: argparse.Namespace) -> MainWindow:
     window = MainWindow(sources, load_llms(args.config))
     if args.source:
         window.open_source(args.source)
+    if args.editor_link or window.settings.editor_link:
+        window.set_editor_link(True)
     if args.script:
         window.run_script(args.script)
     return window
@@ -792,12 +893,3 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
-
-def _written_item(content: str) -> str | None:
-    """The work item id in a work item tool's result, or None if it names none."""
-    try:
-        data = json.loads(content)
-    except ValueError:
-        return None
-    return data.get("id") if isinstance(data, dict) else None
