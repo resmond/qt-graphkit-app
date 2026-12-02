@@ -10,6 +10,16 @@ One ``[llm.<name>]`` table per model in the app's local config file (see ``sourc
     max_tokens = 8192                  # per reply (optional; default: the server's)
     # api_key_command = "pass show llm" # prints a bearer token, read when a request is sent
 
+A server that listens only on its own machine is reached through an ssh tunnel the app opens
+when the model is first used (``local_llm.tunnel``); ``url`` is then the address as seen from
+the ssh destination::
+
+    [llm.remote]
+    url = "http://127.0.0.1:8080/v1"
+    ssh_tunnel = "user@gpu-box.local"  # ssh destination (keys or an agent; no password prompt)
+    # ssh_command = "ssh -F ~/.ssh/other_config"   # optional
+    # context_tokens = 32768           # default: the server's (llama.cpp /props), else no trim
+
 A key in the file itself is refused, as passwords are for Neo4j sources.
 """
 
@@ -22,7 +32,18 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
-KNOWN_KEYS = {"url", "model", "tools", "timeout", "max_tokens", "api_key_command", "title"}
+KNOWN_KEYS = {
+    "url",
+    "model",
+    "tools",
+    "timeout",
+    "max_tokens",
+    "api_key_command",
+    "title",
+    "ssh_tunnel",
+    "ssh_command",
+    "context_tokens",
+}
 
 
 class LLMConfigError(ValueError):
@@ -39,6 +60,9 @@ class LocalLLMConfig:
     max_tokens: int | None = None
     api_key_command: str | None = None
     title: str = ""
+    ssh_tunnel: str | None = None  # ssh destination; url is then as seen from there
+    ssh_command: str = "ssh"
+    context_tokens: int | None = None  # the server's context size, if /props cannot tell
 
     @classmethod
     def from_mapping(cls, name: str, cfg: Mapping[str, Any]) -> LocalLLMConfig:
@@ -55,6 +79,11 @@ class LocalLLMConfig:
         if parts.scheme not in ("http", "https") or not parts.hostname:
             raise LLMConfigError(f"{where}: url must be http(s)://host[:port]/path, got {url!r}")
         max_tokens = cfg.get("max_tokens")
+        context_tokens = cfg.get("context_tokens")
+        if cfg.get("ssh_tunnel") and parts.scheme != "http":
+            raise LLMConfigError(
+                f"{where}: with ssh_tunnel, url must be http:// (the tunnel is local)"
+            )
         return cls(
             name=name,
             url=url.rstrip("/"),
@@ -64,6 +93,9 @@ class LocalLLMConfig:
             max_tokens=int(max_tokens) if max_tokens is not None else None,
             api_key_command=cfg.get("api_key_command"),
             title=str(cfg.get("title", "")),
+            ssh_tunnel=cfg.get("ssh_tunnel") or None,
+            ssh_command=str(cfg.get("ssh_command", "ssh")),
+            context_tokens=int(context_tokens) if context_tokens is not None else None,
         )
 
     def api_key(self) -> str | None:

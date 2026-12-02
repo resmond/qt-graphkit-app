@@ -51,9 +51,16 @@ tools = true
 timeout = 900          # seconds to wait for a token (a big prompt can take minutes)
 ```
 
-For a server that listens only on its own machine, forward its port first
-(`ssh -N -L 8080:127.0.0.1:8080 <host>`). A thinking model's reasoning is not shown, only
-"(thinking...)"; Stop works even while the server is still reading the prompt.
+For a server that listens only on its own machine, add `ssh_tunnel = "user@host"` (keys or an
+agent; no password prompt) and give `url` as seen from that machine (`http://127.0.0.1:8080/v1`):
+the app opens the tunnel when the model is first used and closes it on exit.
+
+Where the server tells (llama.cpp's `/slots` and `/props`), the chat waits while the server is
+busy with another request (e.g. an analysis job on a one-slot server), and keeps the conversation
+within about 3/4 of the model's context by dropping the oldest exchanges, saying so in the
+transcript (`context_tokens = ...` sets the size for a server that does not report it). A thinking
+model's reasoning is not shown, only "(thinking...)"; Stop works while the server is busy or still
+reading the prompt.
 
 Double-click a node to bring in its next batch of neighbours. Example scripts run from the
 console with `run(...)` or from the command line:

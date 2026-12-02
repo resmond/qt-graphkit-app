@@ -1,14 +1,17 @@
 """local_llm: config, and the backend against a scripted OpenAI-compatible server on loopback."""
 
 import json
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 import pytest
 
 from qt_graphkit_app.chat import DirectTools, Failed, Finished, Notice, TextDelta, ToolSpec
 from qt_graphkit_app.local_llm import LLMConfigError, LocalLLMBackend, LocalLLMConfig
+from qt_graphkit_app.local_llm import backend as llm_backend
 from qt_graphkit_app.sources import ConfigError, load_llms
 
 ADD_SCHEMA = {
@@ -36,8 +39,12 @@ def delta(content=None, reasoning=None, tool_calls=None, finish=None):
 
 
 class Server:
-    def __init__(self, *replies):
+    """Scripted POST replies; GET endpoints from ``gets`` (path -> list of JSON bodies, the last
+    one repeated; a missing path is a 404, as on servers without llama.cpp's extras)."""
+
+    def __init__(self, *replies, gets=None):
         self.replies = list(replies)
+        self.gets = {k: list(v) for k, v in (gets or {}).items()}
         self.requests = []
         self.stop = threading.Event()
         outer = self
@@ -45,6 +52,19 @@ class Server:
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *args):
                 pass
+
+            def do_GET(self):  # noqa: N802 - http.server API
+                bodies = outer.gets.get(self.path)
+                if not bodies:
+                    self.send_response(404)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                body = json.dumps(bodies.pop(0) if len(bodies) > 1 else bodies[0]).encode()
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
 
             def do_POST(self):  # noqa: N802 - http.server API
                 length = int(self.headers["Content-Length"])
@@ -91,8 +111,8 @@ class Server:
 def serve():
     servers = []
 
-    def start(*replies, **cfg):
-        s = Server(*replies)
+    def start(*replies, gets=None, **cfg):
+        s = Server(*replies, gets=gets)
         servers.append(s)
         config = LocalLLMConfig.from_mapping("test", {"url": s.url, **cfg})
         return LocalLLMBackend(config, system="SYS"), s
@@ -271,3 +291,77 @@ def test_window_lists_local_llms_in_the_chat_menu(qtbot):
     w.use_chat_backend("llm:local")
     assert w.chat.session.backend.title == "Local LLM (local)"
     assert w.chat.session.backend.system.startswith("You are the assistant inside qt-graphkit")
+
+
+# ---- ssh tunnel, busy slots, context ---------------------------------------------------
+FAKE_SSH = f"{sys.executable} {Path(__file__).with_name('fake_ssh.py')}"
+
+
+def test_ssh_tunnel_opens_on_first_use_and_closes(serve):
+    b, server = serve(
+        sse(delta("one"), delta(finish="stop")),
+        sse(delta("two"), delta(finish="stop")),
+        ssh_tunnel="gpu-box",
+        ssh_command=FAKE_SSH,
+    )
+    events = run(b, "hi")
+    assert events[0] == Notice("(opening an ssh tunnel to gpu-box)")
+    assert events[-1] == Finished("done") and TextDelta("one") in events
+    assert b._tunnel.is_open
+    assert run(b, "again")[0] == TextDelta("two")  # the open tunnel is reused
+    proc = b._tunnel._proc
+    b.close()
+    assert not b._tunnel.is_open and proc.poll() is not None
+
+
+def test_a_failed_tunnel_fails_the_prompt(serve):
+    b, _ = serve(ssh_tunnel="fail", ssh_command=FAKE_SSH)
+    events = run(b, "hi")
+    assert isinstance(events[-1], Failed) and "Connection refused" in events[-1].message
+    assert b.messages == []
+
+
+def test_ssh_tunnel_needs_plain_http():
+    with pytest.raises(LLMConfigError, match="http://"):
+        LocalLLMConfig.from_mapping("x", {"url": "https://h/v1", "ssh_tunnel": "box"})
+
+
+def test_waits_while_the_server_is_busy(serve, monkeypatch):
+    monkeypatch.setattr(llm_backend, "SLOT_POLL", 0.05)
+    busy, free = [{"id": 0, "is_processing": True}], [{"id": 0, "is_processing": False}]
+    b, server = serve(sse(delta("ok"), delta(finish="stop")), gets={"/slots": [busy, busy, free]})
+    events = run(b, "hi")
+    assert events[0] == Notice("(server busy with another request: waiting for it to finish)")
+    assert events.count(events[0]) == 1 and events[-1] == Finished("done")
+
+
+def test_stop_while_waiting_for_a_busy_server(serve, monkeypatch):
+    monkeypatch.setattr(llm_backend, "SLOT_POLL", 0.05)
+    b, server = serve(gets={"/slots": [[{"id": 0, "is_processing": True}]]})
+    cancel = threading.Event()
+    threading.Timer(0.3, cancel.set).start()
+    events = run(b, "hi", cancel=cancel)
+    assert events[-1] == Finished("stopped")
+    assert server.requests == []  # nothing was sent
+
+
+def test_old_exchanges_are_trimmed_to_fit_the_context(serve):
+    long = "x" * 3000  # ~1000 estimated tokens per prompt; JSON overhead is small beside it
+    replies = [sse(delta(f"r{i}"), delta(finish="stop")) for i in range(4)]
+    props = {"default_generation_settings": {"n_ctx": 4500}}  # budget: 3/4, ~3375 tokens
+    b, server = serve(*replies, gets={"/props": [props]})
+    for i in range(3):  # three prompts fit (~3100 estimated tokens)
+        assert not any(isinstance(e, Notice) for e in run(b, f"{i} {long}"))
+    events = run(b, f"3 {long}")  # a fourth does not: the oldest exchange goes
+    assert Notice("(trimmed the 1 oldest exchange to fit the model's 4500-token context)") in events
+    sent = [
+        m["content"][:1] for m in server.requests[-1]["body"]["messages"] if m["role"] == "user"
+    ]
+    assert sent == ["1", "2", "3"]
+
+
+def test_context_tokens_from_the_config_without_props(serve):
+    b, _ = serve(context_tokens=1234)
+    assert b.context_limit() == 1234
+    b2, _ = serve()  # no /props: no limit known, nothing trimmed
+    assert b2.context_limit() is None

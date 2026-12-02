@@ -10,6 +10,17 @@ not shown, only a "(thinking...)" line, and is not sent back. Sampling is left t
 (its command line follows the model card). Stop works while the server is still reading the
 prompt: a watcher thread shuts the socket, so the worker does not wait for the next token.
 
+Before each request, where the server tells (llama.cpp's ``/slots`` and ``/props``; other servers
+are simply not asked):
+
+- the backend waits while the server's request slots are all busy (e.g. an unattended analysis
+  job on a one-slot server), with a "(server busy...)" line; Stop works while it waits;
+- the conversation is kept within about 3/4 of the server's context: the oldest whole exchanges
+  (a prompt and everything up to the next) are dropped first, with a "(trimmed ...)" line.
+
+With ``ssh_tunnel`` set, the backend opens an ssh tunnel when it is first used and closes it in
+``close()`` (the chat session calls it when the window closes or the backend is replaced).
+
 The conversation stays valid after a failure or a stop: a failed prompt is taken out, and every
 tool call the model made is answered before the next request.
 """
@@ -27,8 +38,12 @@ from urllib.parse import urlsplit
 from qt_graphkit_app.chat.backend import ChatEvent, Failed, Finished, Notice, TextDelta
 from qt_graphkit_app.chat.tools import Tools, ToolSpec
 from qt_graphkit_app.local_llm.config import LocalLLMConfig
+from qt_graphkit_app.local_llm.tunnel import SshTunnel, TunnelError
 
 MAX_TOOL_ROUNDS = 25
+CONTEXT_SHARE = 0.75  # of the server's context, for the conversation (the rest: the reply)
+CHARS_PER_TOKEN = 3.0  # a deliberately low estimate, so trimming starts early rather than late
+SLOT_POLL = 2.0  # seconds between checks while the server is busy
 SYSTEM = "You are an assistant inside a desktop app. Use the tools offered when they help."
 
 
@@ -56,6 +71,15 @@ class LocalLLMBackend:
         self.config = config
         self.system = system
         self.messages: list[dict[str, Any]] = []  # without the system message
+        url = urlsplit(config.url)
+        self._url = url
+        self._root = url.path[: -len("/v1")] if url.path.endswith("/v1") else url.path
+        self._tunnel = (
+            SshTunnel(config.ssh_tunnel, url.hostname, url.port or 80, config.ssh_command)
+            if config.ssh_tunnel
+            else None
+        )
+        self._context: int | None | bool = None  # tokens; False once the server cannot tell
 
     @property
     def title(self) -> str:
@@ -63,6 +87,11 @@ class LocalLLMBackend:
 
     def reset(self) -> None:
         self.messages.clear()
+
+    def close(self) -> None:
+        """Close the ssh tunnel, if one is open (it reopens on the next prompt)."""
+        if self._tunnel is not None:
+            self._tunnel.close()
 
     # ---- one prompt --------------------------------------------------------------------
     def send(self, prompt: str, tools: Tools, cancel: threading.Event) -> Iterator[ChatEvent]:
@@ -80,6 +109,7 @@ class LocalLLMBackend:
     def _turns(self, tools: Tools, cancel: threading.Event) -> Iterator[ChatEvent]:
         for _ in range(MAX_TOOL_ROUNDS):
             try:
+                yield from self._prepare(tools, cancel)
                 reply = yield from self._stream_once(tools, cancel)
             except Stopped:
                 yield Finished("stopped")
@@ -107,6 +137,102 @@ class LocalLLMBackend:
                 return
         yield Notice(f"(stopped after {MAX_TOOL_ROUNDS} model calls for one prompt)")
         yield Finished("max_tool_rounds")
+
+    # ---- before each request -----------------------------------------------------------
+    def _connection(self, timeout: float) -> http.client.HTTPConnection:
+        if self._tunnel is not None:
+            if self._tunnel.local_port is None:
+                raise LocalLLMError("the ssh tunnel is not open")
+            return http.client.HTTPConnection("127.0.0.1", self._tunnel.local_port, timeout=timeout)
+        cls = (
+            http.client.HTTPSConnection
+            if self._url.scheme == "https"
+            else http.client.HTTPConnection
+        )
+        return cls(self._url.hostname, self._url.port, timeout=timeout)
+
+    def _prepare(self, tools: Tools, cancel: threading.Event) -> Iterator[ChatEvent]:
+        if self._tunnel is not None and not self._tunnel.is_open:
+            yield Notice(f"(opening an ssh tunnel to {self.config.ssh_tunnel})")
+            try:
+                self._tunnel.open(cancel.is_set)
+            except TunnelError as exc:
+                if cancel.is_set():
+                    raise Stopped from None
+                raise LocalLLMError(str(exc)) from None
+        yield from self._wait_for_slot(cancel)
+        yield from self._trim(tools)
+
+    def _get_json(self, path: str) -> Any:
+        """GET a server endpoint; None if it is missing or fails (servers differ)."""
+        conn = self._connection(5)
+        try:
+            conn.request("GET", self._root + path, headers={"Accept": "application/json"})
+            resp = conn.getresponse()
+            if resp.status != 200:
+                return None
+            return json.loads(resp.read())
+        except (OSError, http.client.HTTPException, ValueError):
+            return None
+        finally:
+            conn.close()
+
+    def _wait_for_slot(self, cancel: threading.Event) -> Iterator[ChatEvent]:
+        told = False
+        while True:
+            slots = self._get_json("/slots")
+            busy = (
+                isinstance(slots, list)
+                and slots
+                and all(isinstance(x, dict) and x.get("is_processing") for x in slots)
+            )
+            if not busy:
+                return
+            if not told:
+                told = True
+                yield Notice("(server busy with another request: waiting for it to finish)")
+            if cancel.wait(SLOT_POLL):
+                raise Stopped
+
+    def context_limit(self) -> int | None:
+        """The server's context size in tokens: the config's, else llama.cpp's /props."""
+        if self.config.context_tokens:
+            return self.config.context_tokens
+        if self._context is None:
+            props = self._get_json("/props")
+            n_ctx = None
+            if isinstance(props, dict):
+                n_ctx = (props.get("default_generation_settings") or {}).get("n_ctx")
+            self._context = int(n_ctx) if isinstance(n_ctx, int) and n_ctx > 0 else False
+        return self._context or None
+
+    def _estimate(self, tools: Tools) -> int:
+        body = self._request_body(tools)
+        return int(len(json.dumps(body["messages"])) / CHARS_PER_TOKEN) + int(
+            len(json.dumps(body.get("tools", []))) / CHARS_PER_TOKEN
+        )
+
+    def _trim(self, tools: Tools) -> Iterator[ChatEvent]:
+        limit = self.context_limit()
+        if not limit:
+            return
+        budget = int(limit * CONTEXT_SHARE)
+        dropped = 0
+        while self._estimate(tools) > budget:
+            prompts = [
+                i
+                for i, m in enumerate(self.messages)
+                if m["role"] == "user" and isinstance(m["content"], str)
+            ]
+            if len(prompts) < 2:
+                break  # only the current exchange is left: the server decides
+            del self.messages[: prompts[1]]
+            dropped += 1
+        if dropped:
+            yield Notice(
+                f"(trimmed the {dropped} oldest exchange{'s' if dropped > 1 else ''} "
+                f"to fit the model's {limit}-token context)"
+            )
 
     def _run_call(self, tools: Tools, call: dict[str, Any]) -> str:
         fn = call["function"]
@@ -138,11 +264,8 @@ class LocalLLMBackend:
     def _stream_once(self, tools: Tools, cancel: threading.Event):
         """Stream one reply; returns (text, tool_calls, finish_reason). Raises Stopped."""
         cfg = self.config
-        url = urlsplit(cfg.url)
-        conn_cls = (
-            http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
-        )
-        conn = conn_cls(url.hostname, url.port, timeout=cfg.timeout)
+        url = self._url
+        conn = self._connection(cfg.timeout)
         headers = {"Content-Type": "application/json", "Accept": "text/event-stream"}
         try:
             key = cfg.api_key()

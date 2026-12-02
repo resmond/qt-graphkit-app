@@ -59,11 +59,19 @@ class ChatSession(QtCore.QObject):
         # the backend's history is changed on the worker thread, after any running reply
         self._pool.submit(self.backend.reset)
 
+    def replace_backend(self, backend: ChatBackend) -> None:
+        """Talk to ``backend`` from now on; the old one is reset and closed (after any reply
+        still running stops)."""
+        self.reset()
+        old, self.backend = self.backend, backend
+        self._pool.submit(_close, old)
+
     def shutdown(self) -> None:
-        """Stop and release the worker thread (the window is closing)."""
+        """Stop, close the backend and release the worker thread (the window is closing)."""
         self._cancel.set()
         self._generation += 1
         self._pool.shutdown(wait=False, cancel_futures=True)
+        _close(self.backend)
 
     # ---- worker thread -----------------------------------------------------------------
     def _work(self, prompt: str, cancel: threading.Event, generation: int) -> None:
@@ -94,3 +102,10 @@ class ChatSession(QtCore.QObject):
         if busy != self._busy:
             self._busy = busy
             self.busy_changed.emit(busy)
+
+
+def _close(backend: ChatBackend) -> None:
+    """``backend.close()`` where a backend has one (e.g. an ssh tunnel to shut)."""
+    close = getattr(backend, "close", None)
+    if callable(close):
+        close()

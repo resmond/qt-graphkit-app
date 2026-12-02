@@ -94,8 +94,7 @@ class ChatWidget(QtWidgets.QWidget):
 
     def set_backend(self, backend: ChatBackend) -> None:
         """Talk to ``backend`` from now on; the old conversation is forgotten."""
-        self.session.reset()
-        self.session.backend = backend
+        self.session.replace_backend(backend)
         self._on_busy(False)
         self._block("", f"(now talking to {backend.title})", "#888")
         self._in_reply = False

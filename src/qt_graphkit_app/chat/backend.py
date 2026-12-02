@@ -58,3 +58,7 @@ class ChatBackend(Protocol):
     def reset(self) -> None:
         """Forget the conversation."""
         ...
+
+    # Optional: ``close()``, called when the backend is replaced or the window closes, for
+    # what a backend holds open (the local LLM's ssh tunnel). Not part of the protocol, so a
+    # backend without one needs nothing.
