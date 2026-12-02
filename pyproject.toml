@@ -18,6 +18,7 @@ dependencies = [
     "anthropic>=2.16.0",
     "keyring>=25",
     "tomli-w>=1.0",
+    "pyyaml>=6",
 ]
 
 [project.scripts]
@@ -117,4 +118,23 @@ forbidden_modules = [
 name = "settings store and keys have no Qt (scripts and tests read them without a window)"
 type = "forbidden"
 source_modules = ["qt_graphkit_app.settings.store", "qt_graphkit_app.settings.keys"]
+forbidden_modules = ["qt_graphkit", "qtpy", "PySide6", "pyqtgraph"]
+
+[[tool.importlinter.contracts]]
+name = "work_items stays movable: no window, no source config, no other chat modules"
+type = "forbidden"
+source_modules = ["qt_graphkit_app.work_items"]
+forbidden_modules = [
+    "qt_graphkit_app.main",
+    "qt_graphkit_app.sources",
+    "qt_graphkit_app.settings",
+    "qt_graphkit_app.graph_tools",
+    "qt_graphkit_app.claude_chat",
+    "qt_graphkit_app.local_llm",
+]
+
+[[tool.importlinter.contracts]]
+name = "work_items store and tools have no Qt (scripts use them without a window)"
+type = "forbidden"
+source_modules = ["qt_graphkit_app.work_items.store", "qt_graphkit_app.work_items.tools"]
 forbidden_modules = ["qt_graphkit", "qtpy", "PySide6", "pyqtgraph"]
