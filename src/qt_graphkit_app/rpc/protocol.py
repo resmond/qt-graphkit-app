@@ -97,6 +97,7 @@ class Dispatcher:
         approver: Approver | None = None,
         info: Callable[[], Mapping[str, Any]] | None = None,
         called: Called | None = None,
+        calling: Callable[[str, str], None] | None = None,
     ) -> None:
         self.token = token
         self.specs = specs
@@ -104,6 +105,7 @@ class Dispatcher:
         self.approver = approver
         self.info = info or (lambda: {})
         self.called = called
+        self.calling = calling  # (name, initiator), just before a tool runs
         self.methods: dict[str, Method] = {}
 
     def add_method(self, name: str, method: Method) -> None:
@@ -182,6 +184,8 @@ class Dispatcher:
         ):
             outcome = ToolOutcome("the user did not approve this call", is_error=True)
         else:
+            if self.calling:
+                self.calling(name, initiator)
             outcome = run_handler(spec, args)
         if self.called:
             self.called(name, args, outcome, initiator)

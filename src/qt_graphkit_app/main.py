@@ -27,6 +27,9 @@ from pyqtgraph.console import ConsoleWidget
 
 from qt_graphkit_app import tool_profiles
 from qt_graphkit_app.rpc.focus import EditorFocus
+from qt_graphkit_app.viewer.model import Views
+from qt_graphkit_app.viewer.tools import view_tools
+from qt_graphkit_app.viewer.widget import ViewerWidget
 from qt_graphkit_app.appearance import apply_theme
 from qt_graphkit_app.preview import PreviewPane
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
@@ -153,6 +156,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._center_timer.setInterval(30)
         self._center_timer.timeout.connect(self.center_graph)
         self.work_items_dock.installEventFilter(self)
+        self.work_items_dock.visibilityChanged.connect(lambda _: self._center_timer.start())
 
         # Chat dock: the shared chat widget; the Chat menu picks its backend (plan: "Queued:
         # chat windows in the app"): Claude, each local model server (sources.toml and
@@ -162,13 +166,23 @@ class MainWindow(QtWidgets.QMainWindow):
         self.chat_backend_name = start if start in self.chat_backends else "claude"
 
         def made_with() -> str:
-            return self.chat.session.backend.title
+            """Who drafted what a tool writes: the app's chat, or who called over the link."""
+            caller = self._link_caller
+            if caller is None:
+                return self.chat.session.backend.title
+            return {"host-agent": "Claude Code (MCP bridge)", "agent": "a model (editor link)"}.get(
+                caller, ""
+            )  # the person, acting in the editor: no model
+
+        self._link_caller: str | None = None  # the initiator of the link call running now
+        self.views = Views(self.work_items_dir)
 
         tools = (
             graph_tools(self.gk)
             + work_item_tools(lambda: self.work_items.store, self.author, made_with)
             + material_tools(lambda: Materials(self.work_items.store.root), self.author, made_with)
             + part_tools(self._builder_catalog, self.author, made_with)
+            + view_tools(lambda: self.views, self.author, made_with)
             + draft_tools(
                 lambda: self.job_builder.draft if self.job_builder.version else None,
                 self._fill_from_chat,
@@ -189,9 +203,18 @@ class MainWindow(QtWidgets.QMainWindow):
         chat_dock.setWidget(self.chat)
         self.chat.setContentsMargins(PAD, 0, 0, 0)
         self.chat_dock_widget = chat_dock
-        # the bottom row, full width: the chat on the left, the console on the right
-        self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, chat_dock)
-        self.splitDockWidget(chat_dock, self.console_dock, Qt.Orientation.Horizontal)
+
+        # The viewer: pages Claude publishes (viewer.model), formatted or as Cypher text
+        self.viewer = ViewerWidget(self.views)
+        self.viewer.setContentsMargins(PAD, 0, 0, 0)
+        self.viewer_dock = QtWidgets.QDockWidget("Cypher viewer", self)
+        self.viewer_dock.setObjectName("viewer-dock")
+        self.viewer_dock.setWidget(self.viewer)
+        # the bottom row, full width: the viewer (the chat in a tab behind it) on the left, the
+        # console on the right
+        self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self.viewer_dock)
+        self.splitDockWidget(self.viewer_dock, self.console_dock, Qt.Orientation.Horizontal)
+        self.gk.on_selection(self._selection_for_viewer)
 
         # Job builder: opens as a third column between the chat and the console (hidden until
         # a work item is opened in it); a work item's Open in job builder fills it
@@ -210,8 +233,15 @@ class MainWindow(QtWidgets.QMainWindow):
         self.job_builder_dock = QtWidgets.QDockWidget("Job builder", self)
         self.job_builder_dock.setObjectName("job-builder-dock")
         self.job_builder_dock.setWidget(self.job_builder)
-        self.splitDockWidget(chat_dock, self.job_builder_dock, Qt.Orientation.Horizontal)
+        self.splitDockWidget(self.viewer_dock, self.job_builder_dock, Qt.Orientation.Horizontal)
         self.job_builder_dock.hide()
+        # the chat in a tab behind the viewer (after the builder's split, which would otherwise
+        # join the tabs)
+        self.tabifyDockWidget(self.viewer_dock, chat_dock)
+        self.viewer_dock.raise_()
+        if not self.settings.classic_panels:  # VS Code has them now: shown on demand only
+            self.work_items_dock.hide()
+            chat_dock.hide()
         for dock in (self.job_builder_dock, self.console_dock):
             dock.visibilityChanged.connect(self._bottom_changed)  # bound: dropped with the window
 
@@ -368,8 +398,9 @@ class MainWindow(QtWidgets.QMainWindow):
         work items about a quarter of the width (the property panel matches it on show)."""
         width, height = self.width(), self.height()
         self.divide_bottom()
-        self.resizeDocks([self.chat_dock_widget], [height * 2 // 5], Qt.Orientation.Vertical)
-        self.resizeDocks([self.work_items_dock], [width * 2 // 7], Qt.Orientation.Horizontal)
+        self.resizeDocks([self.viewer_dock], [height * 2 // 5], Qt.Orientation.Vertical)
+        if self.work_items_dock.isVisibleTo(self):
+            self.resizeDocks([self.work_items_dock], [width * 2 // 7], Qt.Orientation.Horizontal)
 
     def eventFilter(self, obj, event) -> bool:  # noqa: N802 - Qt override
         if (
@@ -402,6 +433,9 @@ class MainWindow(QtWidgets.QMainWindow):
             split.setSizes(sizes)
             return width
 
+        if not self.work_items_dock.isVisibleTo(self) or self.work_items_dock.isFloating():
+            set_width(max(self.width() // 5, MIN_PROPERTIES_WIDTH))  # nothing on the left
+            return
         width = set_width(self.work_items_dock.width() - PAD)
         scene = self.graph_widget.sync.node_graph.widget
         left = scene.mapTo(self, scene.rect().topLeft()).x()
@@ -522,14 +556,17 @@ class MainWindow(QtWidgets.QMainWindow):
     # ---- the bottom row ----------------------------------------------------------------
     def bottom_docks(self) -> list[QtWidgets.QDockWidget]:
         """The docks shown side by side in the bottom row, left to right."""
-        docks = [self.chat_dock_widget, self.job_builder_dock, self.console_dock]
-        return [
-            d
-            for d in docks
-            if d.isVisibleTo(self)
-            and not d.isFloating()
-            and self.dockWidgetArea(d) == Qt.DockWidgetArea.BottomDockWidgetArea
-        ]
+        docks = [self.viewer_dock, self.chat_dock_widget, self.job_builder_dock, self.console_dock]
+        found: list[QtWidgets.QDockWidget] = []
+        for d in docks:
+            if (
+                d.isVisibleTo(self)
+                and not d.isFloating()
+                and self.dockWidgetArea(d) == Qt.DockWidgetArea.BottomDockWidgetArea
+                and not set(self.tabifiedDockWidgets(d)) & set(found)  # a tab group counts once
+            ):
+                found.append(d)
+        return found
 
     def divide_bottom(self) -> None:
         """Share the bottom row evenly: halves for two docks, thirds with the job builder (a
@@ -759,6 +796,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 ),
                 info=self._link_info,
                 called=self._link_called,
+                calling=self._link_calling,
             )
             dispatcher.add_method("view.show", self._link_show)
             dispatcher.add_method("window.raise", self._link_raise)
@@ -794,7 +832,11 @@ class MainWindow(QtWidgets.QMainWindow):
             "source": self.source_name,
         }
 
+    def _link_calling(self, _name: str, initiator: str) -> None:
+        self._link_caller = initiator  # made_with() says who drafted what the tool writes
+
     def _link_called(self, name: str, args, outcome, _initiator: str) -> None:
+        self._link_caller = None
         self.toolbox.called.emit(name, args, outcome)  # as if the chat had called it
 
     def _link_show(self, params) -> dict:
@@ -813,6 +855,10 @@ class MainWindow(QtWidgets.QMainWindow):
             self.link.notify(method, params)
 
     def _tool_called(self, name: str, _args, outcome) -> None:
+        if name == "publish_view" and not outcome.is_error:
+            self.viewer.refresh()
+            self.viewer_dock.show()
+            self.viewer_dock.raise_()
         if name in WORK_ITEM_WRITES and not outcome.is_error:
             self.work_items.refresh(select=_written_item(outcome.content))  # open what it wrote
         if name in WORK_ITEM_WRITES | MATERIAL_WRITES and not outcome.is_error:
@@ -833,7 +879,13 @@ class MainWindow(QtWidgets.QMainWindow):
         return self.run_query(spec.name, **params)
 
     def run_query(self, name: str, **params) -> bool:
+        self.views.record("query", query=name, params=params)
         return self.graph_widget.load_async(named=name, params=params)
+
+    def _selection_for_viewer(self, node_ids: list[str]) -> None:
+        if node_ids:
+            self.views.record("selection", nodes=list(node_ids[:20]), count=len(node_ids))
+        self.viewer._show_status()
 
     def expand_selected(self) -> None:
         for node_id in self.gk.selected:

@@ -77,15 +77,39 @@ def test_command_line_source_and_script(qtbot, capsys):
         build_window(parse_args(["--source", "nope"]))
 
 
-def test_layout_work_items_left_properties_right_chat_and_console_below(window, qtbot):
+@pytest.fixture
+def classic(qtbot):
+    """The window with the Work items and Chat panels shown at start (classic_panels)."""
+    from qt_graphkit_app.settings.store import Settings
+
+    w = MainWindow(settings=Settings(classic_panels=True))
+    qtbot.addWidget(w)
+    return w
+
+
+def test_default_layout_viewer_and_console_below_no_work_items(window, qtbot):
+    assert window.work_items_dock.isHidden() and window.chat_dock_widget.isHidden()
+    window.show()
+    qtbot.waitExposed(window)
+    viewer, console = window.viewer_dock, window.console_dock
+    assert window.bottom_docks() == [viewer, console]
+    assert viewer.geometry().right() < console.geometry().left()  # the viewer on the left
+    assert window.graph_widget.properties.width() >= 200
+    window.show_work_items()  # still there, on demand
+    qtbot.waitUntil(lambda: window.work_items_dock.isVisible())
+
+
+def test_layout_work_items_left_properties_right_chat_and_console_below(classic, qtbot):
+    window = classic
     split = window.graph_widget.splitter
     assert split.widget(0) is window.graph_widget.sync.node_graph.widget
     assert split.widget(1) is window.graph_widget.properties  # top right
     area = window.dockWidgetArea
-    items, chat, console = window.work_items_dock, window.chat_dock_widget, window.console_dock
+    items, chat, console = window.work_items_dock, window.viewer_dock, window.console_dock
     assert area(items) == Qt.DockWidgetArea.LeftDockWidgetArea  # top left
     assert area(chat) == area(console) == Qt.DockWidgetArea.BottomDockWidgetArea
-    assert not window.tabifiedDockWidgets(console) and not window.tabifiedDockWidgets(chat)
+    assert not window.tabifiedDockWidgets(console)
+    assert window.tabifiedDockWidgets(chat) == [window.chat_dock_widget]  # a tab behind
     assert window.job_builder_dock.isHidden()  # until a work item is opened in it
 
     window.show()
@@ -104,9 +128,10 @@ def _sides(window):
     return left, window.width() - (left + scene.width())
 
 
-def test_graph_stays_centred_when_the_window_is_resized(window, qtbot):
+def test_graph_stays_centred_when_the_window_is_resized(classic, qtbot):
     """A window manager maximises or restores the window after it is shown: the property panel
     keeps the work items dock's width instead of growing with the window."""
+    window = classic
     window.show()
     qtbot.waitExposed(window)
     qtbot.waitUntil(lambda: _sides(window)[0] == _sides(window)[1])
@@ -129,7 +154,9 @@ def _widths(window):
 def shown(qtbot, tmp_path):
     from qt_graphkit_app.settings.store import Settings
 
-    w = MainWindow(settings=Settings(work_items_dir=str(tmp_path / ".work-items")))
+    w = MainWindow(
+        settings=Settings(work_items_dir=str(tmp_path / ".work-items"), classic_panels=True)
+    )
     qtbot.addWidget(w)
     w.resize(2100, 1000)  # wide enough for the builder's third
     w.open_source("demo")
@@ -154,7 +181,7 @@ def test_job_builder_makes_the_bottom_row_thirds(shown, qtbot):
     w = shown
     v = w.work_items.new_item("Pad", "Why.")
     w.open_job_builder(v)
-    chat, builder, console = w.chat_dock_widget, w.job_builder_dock, w.console_dock
+    chat, builder, console = w.viewer_dock, w.job_builder_dock, w.console_dock
     qtbot.waitUntil(lambda: len(w.bottom_docks()) == 3)
     assert w.bottom_docks() == [chat, builder, console]
     qtbot.waitUntil(lambda: max(_widths(w)) - min(_widths(w)) <= 8)  # thirds
@@ -168,11 +195,11 @@ def test_console_can_be_closed_and_opened(shown, qtbot):
     w = shown
     assert w.console_action.isChecked() and w.console_toggle.defaultAction() is w.console_action
     w.console_action.trigger()
-    qtbot.waitUntil(lambda: w.bottom_docks() == [w.chat_dock_widget])
+    qtbot.waitUntil(lambda: w.bottom_docks() == [w.viewer_dock])
     assert not w.console_action.isChecked()
     v = w.work_items.new_item("Pad", "Why.")
     w.open_job_builder(v)
-    qtbot.waitUntil(lambda: w.bottom_docks() == [w.chat_dock_widget, w.job_builder_dock])
+    qtbot.waitUntil(lambda: w.bottom_docks() == [w.viewer_dock, w.job_builder_dock])
     qtbot.waitUntil(lambda: abs(_widths(w)[0] - _widths(w)[1]) <= 8)  # halves
     w.console_action.trigger()
     qtbot.waitUntil(lambda: len(w.bottom_docks()) == 3)

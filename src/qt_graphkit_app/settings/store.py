@@ -10,6 +10,7 @@ holds choices, never keys (``settings.keys`` keeps those in the user's keyring):
     work_items_dir = ""               # default: .work-items/ at the repository root (see below)
     shared_parts_dir = ""             # the job builder's shared parts (codegraph's), if any
     editor_link = false               # open the editor link (VS Code, scripts) at start
+    classic_panels = false            # show the Work items and Chat panels at start
 
     [claude]
     model = "claude-opus-5-5"
@@ -70,6 +71,7 @@ class Settings:
     theme: str = "light"
     shared_parts_dir: str = ""  # empty: no shared parts on the job builder's search path
     editor_link: bool = False  # open the editor link (D18) at start
+    classic_panels: bool = False  # show the Work items and Chat panels at start (VS Code has them)
 
     @classmethod
     def from_mapping(cls, data: dict[str, Any]) -> Settings:
@@ -84,6 +86,7 @@ class Settings:
                 "theme",
                 "shared_parts_dir",
                 "editor_link",
+                "classic_panels",
             }
         )
         if unknown:
@@ -104,6 +107,9 @@ class Settings:
         editor_link = data.get("editor_link", False)
         if not isinstance(editor_link, bool):
             raise SettingsError("editor_link is true or false")
+        classic_panels = data.get("classic_panels", False)
+        if not isinstance(classic_panels, bool):
+            raise SettingsError("classic_panels is true or false")
         try:
             llms = {
                 name: LocalLLMConfig.from_mapping(name, cfg)
@@ -120,6 +126,7 @@ class Settings:
             theme,
             str(data.get("shared_parts_dir", "")),
             editor_link,
+            classic_panels,
         )
 
     def to_mapping(self) -> dict[str, Any]:
@@ -130,6 +137,7 @@ class Settings:
             "theme": self.theme,
             "shared_parts_dir": self.shared_parts_dir,
             "editor_link": self.editor_link,
+            "classic_panels": self.classic_panels,
             "claude": {
                 "model": self.claude.model,
                 "effort": self.claude.effort,

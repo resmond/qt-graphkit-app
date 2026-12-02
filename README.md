@@ -22,10 +22,21 @@ gk.on_selection(print)
 run('examples/type_hierarchy.py')
 ```
 
-The window: **Work items** top left, the graph in the middle, the property panel top right,
-and along the bottom the **Chat** (left) and the **Console** (right), half each. The graph stays
-centred: the property panel is as wide as the work items. Opening the job builder makes the
-bottom row thirds (chat, builder, console). **View > Console** (Ctrl+`, or the Console button at
+The window: the graph in the middle, the property panel top right, and along the bottom the
+**Cypher viewer** (left) and the **Console** (right), half each. Work items and materials are
+kept in the editor now (qt-graphkit-vscode), so the **Work items** and **Chat** panels are
+hidden at start: **Work items > Show work items** brings the first back (the graph is then
+centred, the property panel as wide as the work items), and the chat opens in a tab behind the
+viewer when something asks for it. `classic_panels = true` in the settings shows both at start.
+Opening the job builder makes the bottom row thirds (viewer, builder, console).
+
+The **Cypher viewer** shows a page Claude publishes as it works on a query (`publish_view`):
+the question, the Cypher, its parameters, what it returns, the schema it relies on, what to try
+next. **Cypher text** switches to the query alone, as plain text you can edit. Claude reads
+back (`read_view`) your edits and what you did since: the nodes you selected in the graph, the
+queries you ran, the mode you chose, and answers them in its next page. Each page is a new
+version (in the work item's `views/` when Claude names one, else a cache directory); older ones
+are in the drop-down, read only. Links in a page are not followed. **View > Console** (Ctrl+`, or the Console button at
 the right of the status bar) hides and shows the console; the row is shared again either way.
 The console's **Console / Preview** buttons flip it to a read-only preview (View > Preview,
 Ctrl+Shift+P) of the work item version, the selected material, the job draft as the YAML it would

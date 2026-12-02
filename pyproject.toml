@@ -208,3 +208,16 @@ forbidden_modules = [
     "qt_graphkit_app.settings",
     "qt_graphkit_app.rpc.server",
 ]
+
+[[tool.importlinter.contracts]]
+name = "viewer pages and their tools: no Qt, no app glue"
+type = "forbidden"
+source_modules = ["qt_graphkit_app.viewer.model", "qt_graphkit_app.viewer.tools"]
+forbidden_modules = [
+    "qt_graphkit",
+    "qtpy",
+    "PySide6",
+    "pyqtgraph",
+    "qt_graphkit_app.main",
+    "qt_graphkit_app.viewer.widget",
+]
