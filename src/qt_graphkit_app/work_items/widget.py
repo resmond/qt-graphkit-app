@@ -1,7 +1,8 @@
 """``WorkItemsWidget``: the work items list, each one's versions, and what to do with them.
 
 Two drop-downs: the work items (filtered by status), then the selected one's versions. The
-version is shown as plain text (front matter and body), never rendered. New and New version
+version is shown as plain text, never rendered: the body first, then a short summary of its
+front matter (``describe``). New and New version
 write new files; Open in chat asks the host to start a conversation about the version
 (``open_in_chat``); Export and Import move one work item as a single file. No git: the user
 commits the directory as they see fit.
@@ -23,6 +24,26 @@ from qt_graphkit_app.work_items.store import (
 )
 
 ALL = "all"
+
+
+def describe(v: Version) -> str:
+    """A version for reading: its body, then one line per front matter group."""
+    m = v.meta
+    head = [v.label, v.status]
+    if m.get("based_on"):
+        head.append(f"based on {m['based_on']}")
+    if m.get("made_with"):
+        head.append(f"drafted with {m['made_with'].get('backend', '?')}")
+    lines = [" | ".join(head), f"id: {v.item_id}"]
+    links = [f"{x.get('kind')} {x.get('ref')}" for x in m.get("links") or [] if isinstance(x, dict)]
+    if links:
+        lines.append("links: " + "; ".join(links))
+    anchors = [str(x.get("node")) for x in m.get("anchors") or [] if isinstance(x, dict)]
+    if anchors:
+        lines.append("anchors: " + "; ".join(anchors))
+    if m.get("relates_to"):
+        lines.append("relates to: " + "; ".join(map(str, m["relates_to"])))
+    return f"{v.body.rstrip()}\n\n{'-' * 60}\n" + "\n".join(lines) + "\n"
 
 
 class NewItemDialog(QtWidgets.QDialog):
@@ -193,7 +214,7 @@ class WorkItemsWidget(QtWidgets.QWidget):
 
     def _show_version(self) -> None:
         v = self.current_version()
-        self.view.setPlainText(v.text() if v else "")
+        self.view.setPlainText(describe(v) if v else "")
         for b in (self.version_button, self.chat_button, self.export_button):
             b.setEnabled(v is not None)
 

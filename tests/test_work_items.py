@@ -201,7 +201,9 @@ def test_widget_lists_items_and_their_versions(widget, store):
     )
     v1 = widget.new_item("Pad callers", "Who calls Pad?")
     assert widget.current_item_id() == v1.item_id
-    assert "Who calls Pad?" in widget.view.toPlainText()
+    shown = widget.view.toPlainText()
+    assert shown.startswith("## Intent\nWho calls Pad?")  # the body first
+    assert f"id: {v1.item_id}" in shown and "v1 (" in shown and "kind:" not in shown
     assert v1.meta["author"] == "Ada"
     v2 = widget.new_version("better\n", "Pad callers sweep", "in progress")
     assert v2.meta["based_on"] == v1.name[:-3]
