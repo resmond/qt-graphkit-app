@@ -37,7 +37,8 @@ billed to the Console organization the key belongs to, separately from any claud
 Code subscription; don't export `ANTHROPIC_API_KEY` in your shell profile, as Claude Code would
 then bill to it too.
 
-Settings also chooses Claude's model, effort and reply length, the chat open at start, and local
+Settings also chooses light or dark (dark is Qt's Fusion style with a dark palette), Claude's
+model, effort and reply length, the chat open at start, and local
 model servers (below; a server's bearer token, if it needs one, goes in the keyring too). The
 choices are saved per user in `~/.config/qt-graphkit-app/settings.toml` (or
 `$QT_GRAPHKIT_APP_SETTINGS`), which the app writes; it holds no keys.

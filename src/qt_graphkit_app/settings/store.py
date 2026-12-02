@@ -6,6 +6,7 @@ holds choices, never keys (``settings.keys`` keeps those in the user's keyring):
 
     start_chat = "claude"             # the chat at start: "claude", "llm:<name>" or "echo"
     author = "Ada Lovelace"           # your name, written in the work item versions you save
+    theme = "light"                   # or "dark"
     work_items_dir = ""               # default: .work-items/ at the repository root (see below)
 
     [claude]
@@ -33,6 +34,7 @@ import tomli_w
 
 from qt_graphkit_app.local_llm import LLMConfigError, LocalLLMConfig
 
+THEMES = ("light", "dark")
 CLAUDE_MODELS = ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2")
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
@@ -63,16 +65,22 @@ class Settings:
     llms: dict[str, LocalLLMConfig] = field(default_factory=dict)
     author: str = ""
     work_items_dir: str = ""  # empty: found from the repository root (work_items.find_directory)
+    theme: str = "light"
 
     @classmethod
     def from_mapping(cls, data: dict[str, Any]) -> Settings:
-        unknown = sorted(set(data) - {"start_chat", "claude", "llm", "author", "work_items_dir"})
+        unknown = sorted(
+            set(data) - {"start_chat", "claude", "llm", "author", "work_items_dir", "theme"}
+        )
         if unknown:
             raise SettingsError(f"unknown settings {unknown}")
         claude = dict(data.get("claude", {}))
         bad = sorted(set(claude) - {"model", "effort", "max_tokens"})
         if bad:
             raise SettingsError(f"[claude]: unknown keys {bad}")
+        theme = data.get("theme", "light")
+        if theme not in THEMES:
+            raise SettingsError(f"theme is one of {', '.join(THEMES)}")
         effort = claude.get("effort", "medium")
         if effort not in EFFORTS:
             raise SettingsError(f"[claude]: effort is one of {', '.join(EFFORTS)}")
@@ -92,6 +100,7 @@ class Settings:
             llms,
             str(data.get("author", "")),
             str(data.get("work_items_dir", "")),
+            theme,
         )
 
     def to_mapping(self) -> dict[str, Any]:
@@ -99,6 +108,7 @@ class Settings:
             "start_chat": self.start_chat,
             "author": self.author,
             "work_items_dir": self.work_items_dir,
+            "theme": self.theme,
             "claude": {
                 "model": self.claude.model,
                 "effort": self.claude.effort,

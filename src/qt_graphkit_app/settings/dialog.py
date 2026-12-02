@@ -21,6 +21,7 @@ from qt_graphkit_app.settings import keys
 from qt_graphkit_app.settings.store import (
     CLAUDE_MODELS,
     EFFORTS,
+    THEMES,
     ClaudeSettings,
     Settings,
     SettingsError,
@@ -396,6 +397,11 @@ class SettingsDialog(QtWidgets.QDialog):
         self.start_chat.setEditable(False)
         form.addRow("Chat at start:", self.start_chat)
         self._fill_start_chat(settings.start_chat)
+        self.theme = QtWidgets.QComboBox()
+        for name in THEMES:
+            self.theme.addItem(name.capitalize(), name)
+        self.theme.setCurrentIndex(max(self.theme.findData(settings.theme), 0))
+        form.addRow("Appearance:", self.theme)
         self.author = QtWidgets.QLineEdit(settings.author)
         self.author.setPlaceholderText("written in the work item versions you save")
         form.addRow("Your name:", self.author)
@@ -464,6 +470,7 @@ class SettingsDialog(QtWidgets.QDialog):
             llms,
             self.author.text().strip(),
             self.work_items_dir.text().strip(),
+            self.theme.currentData(),
         )
 
     def key_changes(self) -> list[tuple[str, str, str | None]]:

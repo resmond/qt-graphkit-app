@@ -22,6 +22,7 @@ from qt_graphkit.widgets import GraphWidget
 
 from pyqtgraph.console import ConsoleWidget
 
+from qt_graphkit_app.appearance import apply_theme
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
 from qt_graphkit_app.claude_chat import ClaudeBackend
 from qt_graphkit_app.graph_tools import SYSTEM_PROMPT, graph_tools
@@ -73,6 +74,7 @@ class MainWindow(QtWidgets.QMainWindow):
             except SettingsError as exc:
                 settings, settings_problem = Settings(), f"settings not read: {exc}"
         self.settings = settings
+        apply_theme(settings.theme)
         self.setWindowTitle(f"qt-graphkit app {qt_graphkit.__version__}")
         self.resize(1400, 900)
 
@@ -299,6 +301,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def apply_settings(self, settings: Settings, changed_keys: set[str] | frozenset = frozenset()):
         old = dict(self._backend_specs)
         self.settings = settings
+        apply_theme(settings.theme)
         self._make_chat_backends()
         current = self.chat_backend_name
         if current not in self.chat_backends:

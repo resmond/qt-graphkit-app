@@ -314,3 +314,35 @@ def test_author_and_work_items_directory_round_trip(qtbot):
     d.author.setText("Ada L")
     d.accept()
     assert load_settings().author == "Ada L"
+
+
+def test_theme_setting_switches_dark_and_back(qtbot):
+    from qt_graphkit._qt import QtGui, QtWidgets
+
+    from qt_graphkit_app.main import MainWindow
+
+    app = QtWidgets.QApplication.instance()
+    window_role = QtGui.QPalette.ColorRole.Window
+    start_style, start_colour = app.style().name(), app.palette().color(window_role)
+    w = MainWindow(sources={}, llms={}, settings=Settings())
+    qtbot.addWidget(w)
+    try:
+        d = dialog(qtbot, w.settings)
+        assert d.theme.currentData() == "light"
+        d.theme.setCurrentIndex(d.theme.findData("dark"))
+        d.accept()
+        assert load_settings().theme == "dark"
+        w.apply_settings(d.settings)
+        assert app.style().name().lower() == "fusion"
+        assert app.palette().color(window_role).lightness() < 100
+        w.apply_settings(Settings(theme="light"))
+        assert app.style().name() == start_style
+        assert app.palette().color(window_role) == start_colour
+    finally:
+        w.apply_settings(Settings())
+
+
+def test_unknown_theme_is_refused():
+    settings_path().write_text('theme = "purple"')
+    with pytest.raises(SettingsError, match="theme"):
+        load_settings()
