@@ -271,16 +271,18 @@ def save_job(
     notes: str,
     author: str = "",
     made_with: dict[str, str] | None = None,
+    based_on: str | None = None,
 ) -> tuple[PartVersion, Version]:
     """Save the draft as a new version of its ``job`` part beside the work item, then a new
-    work item version (same body) that links it. Nothing is written if a check fails."""
+    work item version (same body) that links it. ``based_on``: the job version it was reopened
+    from (default: the latest). Nothing is written if a check fails."""
     problems = draft.problems() + draft.check_parts(catalog)
     if problems:
         raise PartsError("cannot save: " + "; ".join(problems))
     parse_ref(draft.name)  # a plain part name
     store.version(draft.work_item, draft.work_item_version or None)  # it exists
     job = catalog.save(
-        "job", draft.name, draft.to_spec(), notes, "work item", author, made_with=made_with
+        "job", draft.name, draft.to_spec(), notes, "work item", author, based_on, made_with
     )
     latest = store.item(draft.work_item).latest
     links = [x for x in latest.meta.get("links") or [] if isinstance(x, dict)]
@@ -291,6 +293,33 @@ def save_job(
         extra["made_with"] = made_with
     version = store.add_version(draft.work_item, latest.body, author, latest.name[:-3], **extra)
     return job, version
+
+
+def draft_from_job(job: PartVersion, version: Version) -> JobDraft:
+    """A saved job definition as a draft on the work item version open in the builder (a job
+    from another work item or the project's parts is reused for this one)."""
+    if not isinstance(job.spec, Mapping):
+        raise PartsError(f"{job.ref}: its spec is not a mapping")
+    try:
+        draft = JobDraft.from_spec(job.name, job.spec)
+    except (TypeError, ValueError, AttributeError) as exc:
+        raise PartsError(f"{job.ref}: cannot read its spec: {exc}") from None
+    return replace(
+        draft,
+        work_item=version.item_id,
+        work_item_version=version.name[:-3],
+        notes=job.notes.strip(),
+    )
+
+
+def linked_job(version: Version) -> str | None:
+    """The job a work item version links last (``name@v<n>-<hex>``), if any."""
+    jobs = [
+        str(x.get("ref", ""))
+        for x in version.meta.get("links") or []
+        if isinstance(x, dict) and x.get("kind") == "job" and x.get("ref")
+    ]
+    return jobs[-1] if jobs else None
 
 
 def _name(link: Mapping[str, Any]) -> str:

@@ -12,6 +12,7 @@ part's trial, the dry run and pilot runs wait for codegraph's runner (``RUNNER_W
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from qt_graphkit._qt import Qt, QtWidgets, Signal
@@ -22,6 +23,8 @@ from qt_graphkit_app.job_builder.draft import (
     STEP_PARTS,
     STEPS,
     JobDraft,
+    draft_from_job,
+    linked_job,
     save_job,
 )
 from qt_graphkit_app.job_builder.parts import KINDS, Part, PartsCatalog, PartsError
@@ -45,7 +48,9 @@ class PartPicker(QtWidgets.QWidget):
 
     changed = Signal()
 
-    def __init__(self, kind: str, parent: QtWidgets.QWidget | None = None) -> None:
+    def __init__(
+        self, kind: str, parent: QtWidgets.QWidget | None = None, show_notes: bool = True
+    ) -> None:
         super().__init__(parent)
         self.kind = kind
         self.parts: dict[str, Part] = {}
@@ -67,6 +72,7 @@ class PartPicker(QtWidgets.QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(row)
         layout.addWidget(self.notes)
+        self.notes.setVisible(show_notes)
         self.names.currentIndexChanged.connect(lambda _: self._fill_versions())
         self.versions.currentIndexChanged.connect(lambda _: self._version_changed())
         self.set_parts([])
@@ -155,6 +161,7 @@ class JobBuilderWidget(QtWidgets.QWidget):
         self.version: Version | None = None
         self.catalog = catalog_for(None)
         self.pickers: dict[str, PartPicker] = {}
+        self.job_base: tuple[str, str] | None = None  # (name, version) a reopened job came from
         self._loading = True  # panels being built or filled: the draft is not read from them
 
         self.heading = QtWidgets.QLabel("Open a work item in the job builder (Work items window)")
@@ -189,12 +196,23 @@ class JobBuilderWidget(QtWidgets.QWidget):
         split.setStretchFactor(2, 2)
         self.splitter = split
 
+        self.saved_jobs = PartPicker("job", show_notes=False)
+        self.saved_jobs.changed.connect(self._saved_job_changed)
+        self.open_job_button = QtWidgets.QPushButton("Open")
+        self.open_job_button.setToolTip("Load this saved job definition into the steps")
+        self.open_job_button.clicked.connect(lambda: self.open_job())
         top = QtWidgets.QHBoxLayout()
         top.addWidget(self.heading, 3)
         top.addWidget(QtWidgets.QLabel("Job:"))
         top.addWidget(self.name, 2)
+        reopen = QtWidgets.QHBoxLayout()
+        reopen.addStretch(1)
+        reopen.addWidget(QtWidgets.QLabel("Saved job:"))
+        reopen.addWidget(self.saved_jobs, 3)
+        reopen.addWidget(self.open_job_button)
         layout = QtWidgets.QVBoxLayout(self)
         layout.addLayout(top)
+        layout.addLayout(reopen)
         layout.addWidget(split, 1)
 
         self.steps.currentRowChanged.connect(self.stack.setCurrentIndex)
@@ -320,7 +338,44 @@ class JobBuilderWidget(QtWidgets.QWidget):
         self.version = version
         self.intent.setPlainText(version.body)
         self._show_heading()
+        self.job_base = None
         self.set_draft(draft or JobDraft(version.item_id, version.name[:-3]), "intent")
+        ref = linked_job(version) if draft is None else None
+        if ref:  # the job this version links: carry on with it
+            self.open_job(ref, step="intent")
+
+    def open_job(self, ref: str | None = None, step: str = "save") -> bool:
+        """Load a saved job definition (default: the one picked under Saved job) into the
+        steps, for the work item open here. Saving it again makes its next version."""
+        if self.version is None:
+            return False
+        ref = ref or self.saved_jobs.ref()
+        if not ref:
+            self._say("Pick a saved job first.")
+            return False
+        try:
+            job = self.catalog.resolve("job", ref)
+            draft = draft_from_job(job, self.version)
+        except PartsError as exc:
+            self._say(f"Cannot open {ref}: {exc}")
+            return False
+        self.job_base = (job.name, job.version) if job.origin == "work item" else None
+        self.set_draft(draft, step)
+        self.saved_jobs.set_ref(job.ref)
+        source = job.spec.get("work_item", {}).get("id") if isinstance(job.spec, dict) else None
+        note = ""
+        if source and source != self.version.item_id:
+            note = f" (made for work item {source}; reused here)"
+        elif job.origin != "work item":
+            note = f" (from the {job.origin} parts; saving makes a copy beside this work item)"
+        missing = draft.check_parts(self.catalog)
+        if missing:
+            note += ". Not found: " + "; ".join(missing)
+        self._say(f"Opened {job.ref}{note}.")
+        return True
+
+    def _saved_job_changed(self) -> None:
+        self.open_job_button.setEnabled(self.version is not None and bool(self.saved_jobs.ref()))
 
     def set_draft(self, draft: JobDraft, step: str | None = None) -> None:
         """Show ``draft`` in the panels (the chat's fill_job_step comes here), at ``step``."""
@@ -348,6 +403,7 @@ class JobBuilderWidget(QtWidgets.QWidget):
         parts = self.catalog.parts()
         for picker in self.pickers.values():
             picker.set_parts(parts)
+        self.saved_jobs.set_parts(parts)
         self.places.setText("Places, nearest first: " + ", ".join(self.catalog.places))
         tip = "\n".join(f"{o}: {d}" for o, d in self.catalog.places.items())
         self.tree.clear()
@@ -412,8 +468,14 @@ class JobBuilderWidget(QtWidgets.QWidget):
         self.source_query.blockSignals(True)
         self.source_query.clear()
         self.source_query.addItem(NONE, None)
-        for spec in self.named_queries():
+        offered = list(self.named_queries())
+        for spec in offered:
             self.source_query.addItem(spec.title or spec.name, spec)
+        wanted = self.draft.source_query
+        if wanted and wanted not in {q.name for q in offered}:
+            # a reopened job's query that the open source does not offer: kept, not previewed
+            stand_in = _Missing(wanted, tuple(self.draft.source_params))
+            self.source_query.addItem(f"{wanted}  [not in this source]", stand_in)
         count = self.source_query.count()
         names = [s.name if s else "" for s in map(self.source_query.itemData, range(count))]
         index = names.index(self.draft.source_query) if self.draft.source_query in names else 0
@@ -433,7 +495,9 @@ class JobBuilderWidget(QtWidgets.QWidget):
             self.params_form.addRow(f"{p}:", edit)
         if spec is not None and spec.doc:
             self.source_query.setToolTip(spec.doc)
-        self.preview_button.setEnabled(spec is not None and self.preview is not None)
+        self.preview_button.setEnabled(
+            spec is not None and self.preview is not None and not isinstance(spec, _Missing)
+        )
         self._changed()
 
     def run_preview(self) -> bool:
@@ -494,20 +558,33 @@ class JobBuilderWidget(QtWidgets.QWidget):
                 self.draft.notes or f"Job for {self.version.title}.",
                 self.author(),
                 {"backend": backend} if backend else None,
+                self.job_base[1] if self.job_base and self.job_base[0] == self.draft.name else None,
             )
         except (PartsError, WorkItemError) as exc:
             self._say(str(exc))
             return False
         self.version = version
         self.draft.work_item_version = version.name[:-3]
+        self.job_base = (job.name, job.version)
         self._show_heading()
         self.reload_catalog()
+        self.saved_jobs.set_ref(job.ref)
         self._say(f"Saved {job.ref}; work item version {version.label} links it.")
         self.saved.emit(job, version)
         return True
 
     def _say(self, text: str) -> None:
         self.message.setText(text)
+
+
+@dataclass(frozen=True)
+class _Missing:
+    """A source query a job names but the open source does not offer (shaped as QuerySpec)."""
+
+    name: str
+    params: tuple[str, ...] = ()
+    title: str = ""
+    doc: str = "The source open in the view does not offer this query."
 
 
 def _note(text: str) -> QtWidgets.QLabel:

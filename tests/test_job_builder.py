@@ -427,3 +427,110 @@ def test_chat_fills_the_builder_window(qtbot, tmp_path):
     assert b.pickers["prompt"].ref().startswith("explain@v1-") and b.thinking.isChecked()
     assert b.notes.toPlainText() == "First go." and b.draft.notes == "First go."
     assert b.draft.work_item == v.item_id
+
+
+# ---- reopening a saved job ---------------------------------------------------------------
+def _builder(qtbot, store):
+    from qt_graphkit_app.job_builder.widget import JobBuilderWidget
+
+    w = JobBuilderWidget(
+        lambda item: PartsCatalog(project_places(store.root, item)),
+        lambda: store,
+        named_queries=lambda: (CALLERS,),
+    )
+    qtbot.addWidget(w)
+    return w
+
+
+def _saved(qtbot, project):
+    store, v, catalog, prompt, schema = project
+    d = JobDraft(v.item_id, v.name[:-3], "pad-overrides", "callers", {"symbol": "Pad"})
+    d.prompt, d.output_schema, d.thinking = prompt.ref, schema.ref, True
+    job, v2 = save_job(d, catalog, store, "First try.")
+    return job, v2
+
+
+def test_opening_a_work_item_reloads_its_linked_job(qtbot, project):
+    store = project[0]
+    job, v2 = _saved(qtbot, project)
+    w = _builder(qtbot, store)
+    w.open(v2)
+    d = w.draft
+    assert (d.name, d.source_query, d.source_params) == (
+        "pad-overrides",
+        "callers",
+        {"symbol": "Pad"},
+    )
+    assert d.prompt == project[3].ref and d.thinking and d.notes == "First try."
+    assert d.work_item_version == v2.name[:-3] and w.steps.currentRow() == 0
+    assert w.job_base == ("pad-overrides", job.version)
+    assert w.saved_jobs.ref() == job.ref and w.message.text().startswith(f"Opened {job.ref}")
+    # saving again continues the job's versions
+    w.max_tokens.setValue(8192)
+    assert w.save()
+    job2 = project[2].resolve("job", "pad-overrides")
+    assert job2.number == 2 and job2.meta["based_on"] == job.version
+    assert job2.spec["model"]["max_tokens"] == 8192
+
+
+def test_reopening_an_older_version_bases_the_next_on_it(qtbot, project):
+    store, v, catalog, *_ = project
+    job1, _ = _saved(qtbot, project)
+    w = _builder(qtbot, store)
+    w.open(store.item(v.item_id).latest)
+    w.thinking.setChecked(False)
+    assert w.save()  # v2, based on v1
+    w.saved_jobs.set_ref(job1.ref)
+    assert w.open_job() and w.steps.currentRow() == 7  # shows the summary
+    assert w.draft.thinking and w.job_base == ("pad-overrides", job1.version)
+    assert w.save()
+    v3 = catalog.resolve("job", "pad-overrides")
+    assert v3.number == 3 and v3.meta["based_on"] == job1.version
+
+
+def test_a_project_job_is_reused_for_this_work_item(qtbot, project):
+    store, v, catalog, prompt, schema = project
+    spec = JobDraft("2026-01-01-other-0000", "v1-0000", "shared-job", "callers").to_spec()
+    spec["prompt"], spec["output_schema"] = prompt.ref, schema.ref
+    catalog.save("job", "shared-job", spec, "A project job.", origin="project")
+    w = _builder(qtbot, store)
+    w.open(v)
+    assert w.draft.name == ""  # v links no job
+    w.saved_jobs.set_ref(catalog.resolve("job", "shared-job").ref)
+    assert w.open_job()
+    assert w.draft.work_item == v.item_id and w.job_base is None
+    assert "made for work item 2026-01-01-other-0000" in w.message.text()
+    assert w.save()
+    copy = catalog.part("job", "shared-job", "work item").latest
+    assert copy.number == 1 and copy.spec["work_item"]["id"] == v.item_id
+
+
+def test_a_job_that_cannot_be_read_is_reported(qtbot, project):
+    store, v, catalog, *_ = project
+    catalog.save("job", "broken", ["not", "a", "mapping"], "Broken.", origin="project")
+    w = _builder(qtbot, store)
+    w.open(v)
+    assert not w.open_job("broken")
+    assert "spec is not a mapping" in w.message.text()
+    assert not w.open_job("missing") and "no job 'missing'" in w.message.text()
+
+
+def test_a_reopened_source_query_the_source_lacks_is_kept(qtbot, project):
+    from qt_graphkit_app.job_builder.widget import JobBuilderWidget
+
+    store = project[0]
+    _job, v2 = _saved(qtbot, project)
+    w = JobBuilderWidget(
+        lambda item: PartsCatalog(project_places(store.root, item)),
+        lambda: store,
+        named_queries=lambda: (),  # this source has no "callers"
+        preview=lambda *_: None,
+    )
+    qtbot.addWidget(w)
+    w.open(v2)
+    assert (w.draft.source_query, w.draft.source_params) == ("callers", {"symbol": "Pad"})
+    assert "not in this source" in w.source_query.currentText()
+    assert not w.preview_button.isEnabled() and w.param_edits["symbol"].text() == "Pad"
+    assert w.save()
+    job = project[2].resolve("job", "pad-overrides")
+    assert job.spec["selection"]["source_query"] == {"name": "callers", "params": {"symbol": "Pad"}}

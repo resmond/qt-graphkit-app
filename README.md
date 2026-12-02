@@ -108,6 +108,13 @@ version; nothing is written until you press Save. **Save job definition** writes
 (`.work-items/<id>/jobs/job/<name>/`) and a new work item version that links it. The dry run,
 pilot runs, Run now and Queue sweep wait for codegraph's job runner.
 
+Opening a work item in the builder reloads the job its version last linked, so work carries on
+where it was saved. **Saved job** picks any job definition in the catalog (any version) and
+**Open** loads it into the steps; saving it again makes its next version, based on the one you
+opened. A job from another work item or from the project's `jobs/` is reused for the open work
+item and saved as a copy beside it. A source query the open source does not offer is kept, marked
+"not in this source", and not previewed.
+
 Double-click a node to bring in its next batch of neighbours. Example scripts run from the
 console with `run(...)` or from the command line:
 
