@@ -1,0 +1,63 @@
+{
+  // Debug configurations for qt-graphkit-app. Breakpoints work in this repo, in ../qt-graphkit
+  // (editable install) and in the query worker thread (ThreadPoolExecutor "graphkit-query").
+  // justMyCode is off so you can also step into NodeGraphQt and the neo4j driver.
+  "version": "0.2.0",
+  "inputs": [
+    {
+      "id": "source",
+      "type": "promptString",
+      "description": "Source to open: demo, or a name from ~/.config/qt-graphkit-app/sources.toml",
+      "default": "demo"
+    }
+  ],
+  "configurations": [
+    {
+      "name": "App: demo source",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "qt_graphkit_app.main",
+      "args": ["--source", "demo"],
+      "cwd": "${workspaceFolder}",
+      "justMyCode": false
+    },
+    {
+      "name": "App: choose source…",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "qt_graphkit_app.main",
+      "args": ["--source", "${input:source}"],
+      "cwd": "${workspaceFolder}",
+      "justMyCode": false
+    },
+    {
+      "name": "App: demo + current example script",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "qt_graphkit_app.main",
+      "args": ["--source", "demo", "--script", "${file}"],
+      "cwd": "${workspaceFolder}",
+      "justMyCode": false
+    },
+    {
+      "name": "Tests: all (offscreen)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-q"],
+      "cwd": "${workspaceFolder}",
+      "env": { "QT_QPA_PLATFORM": "offscreen" },
+      "justMyCode": false
+    },
+    {
+      "name": "Tests: current file",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-q", "${file}"],
+      "cwd": "${workspaceFolder}",
+      "env": { "QT_QPA_PLATFORM": "offscreen" },
+      "justMyCode": false
+    }
+  ]
+}
