@@ -1,11 +1,12 @@
-"""``WorkItemsWidget``: the work items list, each one's versions, and what to do with them.
+"""``WorkItemsWidget``: the work items list, each one's charter and iterations, and what to do
+with them.
 
-Two drop-downs: the work items (filtered by status), then the selected one's versions. The
-version is shown as plain text, never rendered: the body first, then a short summary of its
-front matter (``describe``). New and New version
-write new files; Open in chat asks the host to start a conversation about the version
-(``open_in_chat``); Export and Import move one work item as a single file. No git: the user
-commits the directory as they see fit.
+Two drop-downs: the work items (filtered by status), then the selected one's files: its
+iterations, newest first, then its charter versions. A file is shown as plain text, never
+rendered: the body first, then a short summary of its front matter (``describe``). New, New
+iteration and Revise charter write new files; Open in chat asks the host to start a
+conversation about the work item (``open_in_chat``); Export and Import move one work item as a
+single file. No git: the user commits the directory as they see fit.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from qt_graphkit._qt import QtWidgets, Signal
 from qt_graphkit_app.work_items.materials import Materials
 from qt_graphkit_app.work_items.materials_widget import MaterialsPane
 from qt_graphkit_app.work_items.store import (
+    ITERATION_TEMPLATE,
     STATUSES,
     TEMPLATE,
     Version,
@@ -30,9 +32,9 @@ NO_ITEM = "--- Select Item ---"  # first in the list: no work item, the window c
 
 
 def describe(v: Version) -> str:
-    """A version for reading: its body, then one line per front matter group."""
+    """A file for reading: its body, then one line per front matter group."""
     m = v.meta
-    head = [v.label, v.status]
+    head = [v.label] if v.is_charter else [v.label, v.status, f"against {m.get('charter')}"]
     if m.get("based_on"):
         head.append(f"based on {m['based_on']}")
     if m.get("made_with"):
@@ -66,22 +68,33 @@ class NewItemDialog(QtWidgets.QDialog):
         form.addRow(_ok_cancel(self))
 
 
-class VersionDialog(QtWidgets.QDialog):
-    """Edit a copy of a version; OK saves it as a new version."""
+class FileDialog(QtWidgets.QDialog):
+    """Edit the text of a new iteration (with its status) or charter version (with its title);
+    OK saves it as a new file."""
 
-    def __init__(self, base: Version, parent: QtWidgets.QWidget | None = None) -> None:
+    def __init__(
+        self,
+        heading: str,
+        body: str,
+        based_on: str,
+        status: str | None = None,
+        title: str | None = None,
+        parent: QtWidgets.QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
-        self.setWindowTitle(f"New version of {base.title or base.item_id}")
+        self.setWindowTitle(heading)
         self.resize(720, 560)
-        self.title = QtWidgets.QLineEdit(base.title)
+        form = QtWidgets.QFormLayout(self)
+        self.title = QtWidgets.QLineEdit(title or "")
         self.status = QtWidgets.QComboBox()
         self.status.addItems(STATUSES)
-        self.status.setCurrentText(base.status)
-        self.body = QtWidgets.QPlainTextEdit(base.body)
-        form = QtWidgets.QFormLayout(self)
-        form.addRow("Title:", self.title)
-        form.addRow("Status:", self.status)
-        form.addRow(QtWidgets.QLabel(f"Based on {base.label}"))
+        if title is not None:
+            form.addRow("Title:", self.title)
+        if status is not None:
+            self.status.setCurrentText(status)
+            form.addRow("Status:", self.status)
+        self.body = QtWidgets.QPlainTextEdit(body)
+        form.addRow(QtWidgets.QLabel(based_on))
         form.addRow(self.body)
         form.addRow(_ok_cancel(self))
 
@@ -139,11 +152,12 @@ class WorkItemsWidget(QtWidgets.QWidget):
         self.materials_pane = MaterialsPane(lambda: Materials(self.store.root), author)
         self.materials_pane.changed.connect(self._materials_changed)
         self.tabs = QtWidgets.QTabWidget()
-        self.tabs.addTab(self.view, "Version")
+        self.tabs.addTab(self.view, "Work item")
         self.tabs.addTab(self.materials_pane, "Materials")
 
         self.new_button = QtWidgets.QPushButton("New...")
-        self.version_button = QtWidgets.QPushButton("New version...")
+        self.version_button = QtWidgets.QPushButton("New iteration...")
+        self.charter_button = QtWidgets.QPushButton("Revise charter...")
         self.chat_button = QtWidgets.QPushButton("Open in chat")
         self.builder_button = QtWidgets.QPushButton("Open in job builder")
         self.export_button = QtWidgets.QPushButton("Export...")
@@ -159,6 +173,7 @@ class WorkItemsWidget(QtWidgets.QWidget):
             [
                 self.new_button,
                 self.version_button,
+                self.charter_button,
                 self.chat_button,
                 self.builder_button,
                 self.export_button,
@@ -177,7 +192,8 @@ class WorkItemsWidget(QtWidgets.QWidget):
         self.items_box.currentIndexChanged.connect(lambda _: self._fill_versions())
         self.versions_box.currentIndexChanged.connect(lambda _: self._show_version())
         self.new_button.clicked.connect(self.ask_new_item)
-        self.version_button.clicked.connect(self.ask_new_version)
+        self.version_button.clicked.connect(self.ask_new_iteration)
+        self.charter_button.clicked.connect(self.ask_revise_charter)
         self.chat_button.clicked.connect(self._open_in_chat)
         self.builder_button.clicked.connect(self._open_in_builder)
         self.export_button.clicked.connect(self.ask_export)
@@ -235,8 +251,8 @@ class WorkItemsWidget(QtWidgets.QWidget):
         self.versions_box.blockSignals(True)
         self.versions_box.clear()
         if item_id:
-            versions = self.store.item(item_id).versions
-            for v in reversed(versions):  # newest first
+            item = self.store.item(item_id)
+            for v in [*reversed(item.iterations), *reversed(item.charters)]:  # newest first
                 self.versions_box.addItem(v.label, v.name)
             wanted = getattr(self, "_version_wanted", None)
             index = self.versions_box.findData(wanted) if wanted else -1
@@ -253,7 +269,8 @@ class WorkItemsWidget(QtWidgets.QWidget):
             self.materials_pane.set_item(item_id)
         self._count_materials()
         self.version_shown.emit(v)
-        for b in (self.version_button, self.chat_button, self.builder_button, self.export_button):
+        buttons = (self.version_button, self.charter_button, self.chat_button)
+        for b in (*buttons, self.builder_button, self.export_button):
             b.setEnabled(v is not None)
 
     def _count_materials(self) -> None:
@@ -276,11 +293,21 @@ class WorkItemsWidget(QtWidgets.QWidget):
         self.changed.emit()
         return v
 
-    def new_version(self, body: str, title: str, status: str) -> Version:
-        base = self.current_version()
-        if base is None:
+    def new_iteration(self, body: str, status: str) -> Version:
+        """A new iteration of the selected work item, after its latest."""
+        item_id = self.current_item_id()
+        if item_id is None:
             raise WorkItemError("no work item selected")
-        v = self.store.add_version(base.item_id, body, self.author(), base.name[:-3], title, status)
+        v = self.store.add_iteration(item_id, body, self.author(), status=status)
+        self.refresh(select=v.item_id, version=v.name)
+        self.changed.emit()
+        return v
+
+    def revise_charter(self, body: str, title: str) -> Version:
+        item_id = self.current_item_id()
+        if item_id is None:
+            raise WorkItemError("no work item selected")
+        v = self.store.revise_charter(item_id, body, self.author(), title=title)
         self.refresh(select=v.item_id, version=v.name)
         self.changed.emit()
         return v
@@ -290,17 +317,40 @@ class WorkItemsWidget(QtWidgets.QWidget):
         if dialog.exec():
             self._try(lambda: self.new_item(dialog.title.text(), dialog.intent.toPlainText()))
 
-    def ask_new_version(self) -> None:
-        base = self.current_version()
-        if base is None:
+    def ask_new_iteration(self) -> None:
+        item_id = self.current_item_id()
+        if item_id is None:
             return
-        dialog = VersionDialog(base, self)
+        item = self.store.item(item_id)
+        base = item.iteration
+        first = f"The first iteration, against {item.charter.label}"
+        dialog = FileDialog(
+            f"New iteration of {item.title}",
+            base.body if base else ITERATION_TEMPLATE,
+            f"Based on {base.label}" if base else first,
+            status=item.status,
+            parent=self,
+        )
         if dialog.exec():
             self._try(
-                lambda: self.new_version(
-                    dialog.body.toPlainText(), dialog.title.text(), dialog.status.currentText()
-                )
+                lambda: self.new_iteration(dialog.body.toPlainText(), dialog.status.currentText())
             )
+
+    def ask_revise_charter(self) -> None:
+        item_id = self.current_item_id()
+        if item_id is None:
+            return
+        charter = self.store.item(item_id).charter
+        dialog = FileDialog(
+            f"Revise the charter of {charter.title}",
+            charter.body,
+            f"Based on {charter.label}. Only for a changed intent or background: progress "
+            "goes in an iteration.",
+            title=charter.title,
+            parent=self,
+        )
+        if dialog.exec():
+            self._try(lambda: self.revise_charter(dialog.body.toPlainText(), dialog.title.text()))
 
     def _open_in_builder(self) -> None:
         v = self.current_version()

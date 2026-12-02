@@ -56,11 +56,13 @@ def write_exclusive_bytes(path: Path, data: bytes) -> Path:
     return path
 
 
-def write_new(directory: Path, number: int, ext: str, text: str) -> Path:
-    """Write version ``number`` as a new file ``v<number>-<random>.<ext>`` in ``directory``."""
+def write_new(directory: Path, number: int, ext: str, text: str, prefix: str = "") -> Path:
+    """Write version ``number`` as a new file ``<prefix>v<number>-<random>.<ext>`` in
+    ``directory``."""
     for _ in range(20):
+        name = f"{prefix}v{number}-{secrets.token_hex(2)}.{ext}"
         try:
-            return write_exclusive(directory / f"v{number}-{secrets.token_hex(2)}.{ext}", text)
+            return write_exclusive(directory / name, text)
         except FileExistsError:
             continue
     raise FileExistsError(f"{directory}: could not pick a free name for version {number}")

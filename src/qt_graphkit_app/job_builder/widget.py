@@ -341,7 +341,7 @@ class JobBuilderWidget(QtWidgets.QWidget):
         self.intent.setPlainText(version.body)
         self._show_heading()
         self.job_base = None
-        self.set_draft(draft or JobDraft(version.item_id, version.name[:-3]), "intent")
+        self.set_draft(draft or JobDraft(version.item_id, version.ref), "intent")
         ref = linked_job(version) if draft is None else None
         if ref:  # the job this version links: carry on with it
             self.open_job(ref, step="intent")
@@ -552,7 +552,7 @@ class JobBuilderWidget(QtWidgets.QWidget):
         key = key or STEPS[self.steps.currentRow()][0]
         title = dict(STEPS)[key]
         v = self.version
-        about = f'the work item "{v.title}" ({v.item_id}, version {v.name[:-3]})' if v else ""
+        about = f'the work item "{v.title}" ({v.item_id}, version {v.ref})' if v else ""
         return (
             f"We are building a job definition for {about} in the job builder, at the step "
             f"{title}. Read the work item with read_work_item and look at the parts catalog "
@@ -580,7 +580,7 @@ class JobBuilderWidget(QtWidgets.QWidget):
             self._say(str(exc))
             return False
         self.version = version
-        self.draft.work_item_version = version.name[:-3]
+        self.draft.work_item_version = version.ref
         self.job_base = (job.name, job.version)
         self._show_heading()
         self.reload_catalog()

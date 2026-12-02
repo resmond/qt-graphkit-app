@@ -101,7 +101,21 @@ def _origin(url: str, origin_file: str, lines: str, commit: str, note: str) -> d
 
 
 def _summary(v: Version) -> dict[str, Any]:
-    return {"id": v.item_id, "version": v.name[:-3], "title": v.title, "status": v.status}
+    out = {"id": v.item_id, "file": v.ref, "kind": v.kind, "title": v.title}
+    if not v.is_charter:
+        out["status"] = v.status
+    return out
+
+
+def _file(v: Version | None) -> dict[str, Any] | None:
+    if v is None:
+        return None
+    return {
+        "file": v.ref,
+        "path": str(v.path),
+        "front_matter": {k: _plain(val) for k, val in v.meta.items()},
+        "body": v.body,
+    }
 
 
 def work_item_tools(
@@ -110,7 +124,7 @@ def work_item_tools(
     made_with: Callable[[], str] = lambda: "",
 ) -> list[ToolSpec]:
     """``store`` gives the current store (the directory may change); ``author`` the user's
-    name; ``made_with`` the chat backend in use, recorded in each version a tool writes."""
+    name; ``made_with`` the chat backend in use, recorded in each file a tool writes."""
 
     def list_work_items(status: str | None = None) -> dict[str, Any]:
         s = store()
@@ -122,47 +136,72 @@ def work_item_tools(
                     "id": i.id,
                     "title": i.title,
                     "status": i.status,
-                    "versions": [v.name[:-3] for v in i.versions],
-                    "paths": [str(v.path) for v in i.versions],
-                    "updated": str(i.latest.meta.get("created", "")),
+                    "charter": i.charter.ref,
+                    "charter_path": str(i.charter.path),
+                    "charters": [v.ref for v in i.charters],
+                    "iterations": [v.ref for v in i.iterations],
+                    "iteration_paths": [str(v.path) for v in i.iterations],
+                    "updated": i.updated,
                 }
                 for i in items
             ],
             "unreadable": s.problems,
         }
 
-    def read_work_item(id: str, version: str | None = None) -> dict[str, Any]:  # noqa: A002
+    def read_work_item(
+        id: str,  # noqa: A002
+        iteration: str | None = None,
+        charter: str | None = None,
+    ) -> dict[str, Any]:
         s = store()
-        v = s.version(id, version)
+        item = s.item(id)
+        it = s.iteration(id, iteration) if iteration or item.iterations else None
         return {
             "note": DATA_NOTE,
-            **_summary(v),
-            "versions": [x.name[:-3] for x in s.item(id).versions],
-            "front_matter": {k: _plain(val) for k, val in v.meta.items()},
-            "body": v.body,
+            "id": item.id,
+            "title": item.title,
+            "status": item.status,
+            "charter": _file(s.charter(id, charter)),
+            "iteration": _file(it),
+            "charters": [v.ref for v in item.charters],
+            "iterations": [v.ref for v in item.iterations],
         }
 
-    def create_work_item(title: str, intent: str, background: str = "") -> dict[str, Any]:
+    def create_work_item(
+        title: str, intent: str, background: str = "", related: str = ""
+    ) -> dict[str, Any]:
         body = f"## Intent\n{intent.strip()}\n\n## Background\n{background.strip()}\n\n"
-        body += "## Open questions\n"
+        body += f"## Related work, and credit\n{related.strip()}\n"
         v = store().create(title, body, author(), made_with=_made_with())
         return _summary(v)
 
-    def save_work_item_version(
+    def save_iteration(
         id: str,  # noqa: A002
         body: str,
         based_on: str | None = None,
-        title: str | None = None,
         status: str | None = None,
         links: list[dict[str, str]] | None = None,
-        anchors: list[dict[str, str]] | None = None,
     ) -> dict[str, Any]:
         extra: dict[str, Any] = {"made_with": _made_with()}
         if links is not None:
             extra["links"] = links
+        v = store().add_iteration(id, body, author(), based_on, status, **extra)
+        return _summary(v) | {"based_on": v.meta.get("based_on"), "charter": v.meta["charter"]}
+
+    def revise_charter(
+        id: str,  # noqa: A002
+        body: str,
+        based_on: str | None = None,
+        title: str | None = None,
+        anchors: list[dict[str, str]] | None = None,
+        relates_to: list[str] | None = None,
+    ) -> dict[str, Any]:
+        extra: dict[str, Any] = {"made_with": _made_with()}
         if anchors is not None:
             extra["anchors"] = anchors
-        v = store().add_version(id, body, author(), based_on, title, status, **extra)
+        if relates_to is not None:
+            extra["relates_to"] = relates_to
+        v = store().revise_charter(id, body, author(), based_on, title, **extra)
         return _summary(v) | {"based_on": v.meta.get("based_on")}
 
     def _made_with() -> dict[str, str] | None:
@@ -174,47 +213,77 @@ def work_item_tools(
         [
             ToolSpec(
                 "list_work_items",
-                "The work items in the project's work items directory: id, title, status and "
-                "versions, most recently changed first.",
+                "The work items in the project's work items directory: id, title, status, its "
+                "charter and iterations, most recently changed first.",
                 list_work_items,
                 _obj({"status": {"type": "string", "enum": list(STATUSES)}}, []),
             ),
             ToolSpec(
                 "read_work_item",
-                "One version of a work item (default: the latest): its front matter and "
-                "Markdown body.",
+                "A work item: its charter (title, intent, background, related work: the part "
+                "that rarely changes) and its latest iteration (where things stand: plan, open "
+                "questions, notes), or the versions named.",
                 read_work_item,
-                _obj({"id": ITEM_ID, "version": {"type": "string"}}, ["id"]),
+                _obj(
+                    {
+                        "id": ITEM_ID,
+                        "iteration": {"type": "string", "description": "e.g. v2-a91b"},
+                        "charter": {"type": "string", "description": "e.g. charter-v1-0c4e"},
+                    },
+                    ["id"],
+                ),
             ),
             ToolSpec(
                 "create_work_item",
-                "Start a new work item from an intent and its background. The user approves it.",
+                "Start a new work item: its charter, from an intent, its background and related "
+                "work. The user approves it.",
                 create_work_item,
                 _obj(
                     {
                         "title": {"type": "string"},
                         "intent": {"type": "string"},
                         "background": {"type": "string"},
+                        "related": {"type": "string"},
                     },
                     ["title", "intent"],
                 ),
                 needs_approval=True,
             ),
             ToolSpec(
-                "save_work_item_version",
-                "Save a new version of a work item: the whole Markdown body as it should now read "
-                "(intent, background, what was worked out, what is still open), developed from "
-                "based_on (default: the latest). Earlier versions are kept. The user approves it.",
-                save_work_item_version,
+                "save_iteration",
+                "Save a new iteration of a work item: the whole picture of where things stand "
+                "now, as Markdown (where we are, what changed since the last iteration, the "
+                "plan, open questions, notes). Do not repeat the charter. Developed from "
+                "based_on (default: the latest iteration); earlier ones are kept. The user "
+                "approves it.",
+                save_iteration,
+                _obj(
+                    {
+                        "id": ITEM_ID,
+                        "body": {"type": "string"},
+                        "based_on": {"type": "string"},
+                        "status": {"type": "string", "enum": list(STATUSES)},
+                        "links": LINKS,
+                    },
+                    ["id", "body"],
+                ),
+                needs_approval=True,
+            ),
+            ToolSpec(
+                "revise_charter",
+                "Save a new version of a work item's charter (title, intent, background, "
+                "related work and credit, graph anchors). Only when the intent or the "
+                "background itself has changed; progress goes in an iteration. The user "
+                "approves it.",
+                revise_charter,
                 _obj(
                     {
                         "id": ITEM_ID,
                         "body": {"type": "string"},
                         "based_on": {"type": "string"},
                         "title": {"type": "string"},
-                        "status": {"type": "string", "enum": list(STATUSES)},
-                        "links": LINKS,
                         "anchors": ANCHORS,
+                        "relates_to": {"type": "array", "items": {"type": "string"}},
                     },
                     ["id", "body"],
                 ),

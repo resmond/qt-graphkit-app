@@ -84,20 +84,23 @@ model's reasoning is not shown, only "(thinking...)"; Stop works while the serve
 reading the prompt.
 
 **Work items** (the dock at the top left; **Work items** menu, Ctrl+Shift+W) are tasks people
-write down and share: an intent with its background, developed in versions. Pick a work item,
-then one of its versions; **Open in chat** starts a Claude conversation that reads it, and Claude
-can save what was worked out as a new version (you approve each save). Each version is a new
-Markdown file with YAML front matter, never rewritten:
+write down and share. Each has a **charter** (title, intent, background, related work: the part
+that rarely changes) and **iterations**, each a fresh picture of where things stand (plan, open
+questions, notes). Pick a work item, then its latest iteration or a charter version; **Open in
+chat** starts a Claude conversation that reads it, and Claude can save what was worked out as a
+new iteration, or propose a revised charter (you approve each save). Each is a new Markdown file
+with YAML front matter, never rewritten:
 
 ```
-.work-items/2026-12-02-pad-callers-sweep-7f3a/v1-0c4e.md
-.work-items/2026-12-02-pad-callers-sweep-7f3a/v2-a91b.md
+.work-items/2026-12-02-pad-callers-sweep-7f3a/charter-v1-0c4e.md
+.work-items/2026-12-02-pad-callers-sweep-7f3a/iterations/v1-5d20.md
+.work-items/2026-12-02-pad-callers-sweep-7f3a/iterations/v2-a91b.md
 ```
 
 The directory is `.work-items/` at the root of the repository the open source's files are in
 (or the directory the app was started from), unless Settings names another one, along with the
-author name written into versions. The app does no git: commit, branch, merge and push the
-directory as you would any other files; versions saved on separate branches merge side by side.
+author name written into each file. The app does no git: commit, branch, merge and push the
+directory as you would any other files; iterations saved on separate branches merge side by side.
 **Export** and **Import** move one work item as a single file, to send outside git.
 
 Each work item collects **materials** in its **Materials** tab: documents and clips kept with

@@ -17,8 +17,10 @@ another directory, for example a private repository for a public project's work 
 .work-items/
   .gitignore                                   # /*/materials/private/  (written by the app)
   2026-12-02-pad-callers-sweep-7f3a/           # one work item: <date>-<slug>-<4 hex>
-    v1-0c4e.md                                 # its versions
-    v2-a91b.md
+    charter-v1-0c4e.md                         # title, intent, background: rarely revised
+    iterations/                                # where things stand, round by round
+      v1-5d20.md
+      v2-a91b.md
     jobs/                                      # its own job definitions and parts
       job/pad-overrides/v1-89d2.yaml
       prompt/explain-override/v1-e595.yaml
@@ -42,13 +44,28 @@ colliding. After a merge, two files may share the highest number: this is a tie,
 reports rather than guesses. Each version names the one it was `based_on` (`v2-a91b`). A
 reference may pin a version (`name@v2-a91b`) or take the latest, which is the highest number.
 
-## Versions (`work_items.store`)
+## Charter and iterations (`work_items.store`)
 
-Markdown with YAML front matter. The fields are `id`, `kind: work-item`, `version`, `based_on`,
-`title`, `status` (open, in progress, done, dropped), `author`, `created`, `relates_to`, `links`,
-`anchors` and `made_with`. The body is the intent, background, what was worked out and what is
-open. `links` name job definitions (`kind: job`, `ref: name@v1-89d2`), scripts, queries, files
-and other work items.
+Markdown with YAML front matter, split by how often it changes.
+
+**The charter** (`charter-v<n>-<hex>.md`, at the work item's root) is what does not evolve
+with each round of work. It gets a new version only when the intent itself changes.
+- Front matter: `id`, `kind: charter`, `version`, `based_on`, `title`, `author`, `created`,
+  `relates_to`, `anchors`, `made_with`.
+- Body: Intent, Background, Related work and credit.
+
+**The iterations** (`iterations/v<n>-<hex>.md`) each re-envision where things stand.
+- Front matter: `id`, `kind: iteration`, `version`, `based_on`, `charter` (the charter version
+  it was written against, e.g. `charter-v1-0c4e`), `status` (open, in progress, done, dropped),
+  `author`, `created`, `links`, `made_with`.
+- Body: the whole current picture without the charter. Suggested sections: Where we are,
+  Since the last iteration, Plan, Open questions, Notes.
+- `links` name job definitions (`kind: job`, `ref: name@v1-89d2`), scripts, queries, files and
+  other work items.
+
+Each iteration is a full snapshot of the changing part, not a diff, so the latest one reads on
+its own. A work item without iterations has status open. Models read the charter and the latest
+iteration (`read_work_item`); older ones only when asked.
 
 ## Job definitions and parts (`job_builder.parts`)
 

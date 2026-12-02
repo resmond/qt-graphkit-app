@@ -185,7 +185,10 @@ from qt_graphkit_app.work_items import WorkItemStore  # noqa: E402
 def project(tmp_path):
     """A work item, and a catalog with a prompt and an output schema."""
     store = WorkItemStore(tmp_path / ".work-items")
-    v = store.create("Explain Pad's overrides", author="Ada", links=[{"kind": "query", "ref": "x"}])
+    charter = store.create("Explain Pad's overrides", author="Ada")
+    v = store.add_iteration(
+        charter.item_id, "## Plan\n", "Ada", links=[{"kind": "query", "ref": "x"}]
+    )
     catalog = PartsCatalog(project_places(store.root, v.item_id))
     prompt = catalog.save("prompt", "explain", {"text": "Explain."}, "Explains one method.")
     schema = catalog.save("output-schema", "finding", {"type": "object"}, "One finding.")
@@ -194,7 +197,7 @@ def project(tmp_path):
 
 def test_draft_steps_and_problems(project):
     _store, v, _catalog, prompt, schema = project
-    d = JobDraft(v.item_id, v.name[:-3])
+    d = JobDraft(v.item_id, v.ref)
     assert d.step_state("intent")[0] and not d.step_state("selection")[0]
     assert set(d.problems()) == {
         "no job name",
@@ -215,13 +218,13 @@ def test_draft_steps_and_problems(project):
 
 def test_save_job_writes_the_job_and_a_linking_version(project):
     store, v, catalog, prompt, schema = project
-    d = JobDraft(v.item_id, v.name[:-3], "pad-overrides", "callers", {"symbol": "Pad"})
+    d = JobDraft(v.item_id, v.ref, "pad-overrides", "callers", {"symbol": "Pad"})
     d.prompt, d.output_schema = prompt.ref, schema.ref
     job, v2 = save_job(d, catalog, store, "First try.", "Ada", {"backend": "test"})
     assert job.origin == "work item" and job.kind == "job"
     assert job.path.is_relative_to(store.root / v.item_id / "jobs" / "job" / "pad-overrides")
-    assert job.spec["work_item"] == {"id": v.item_id, "version": v.name[:-3]}
-    assert v2.number == 2 and v2.body == v.body and v2.meta["based_on"] == v.name[:-3]
+    assert job.spec["work_item"] == {"id": v.item_id, "version": v.ref}
+    assert v2.number == 2 and v2.body == v.body and v2.meta["based_on"] == v.ref
     assert v2.meta["links"] == [
         {"kind": "query", "ref": "x"},
         {"kind": "job", "ref": job.ref, "note": "job definition"},
@@ -233,11 +236,11 @@ def test_save_job_writes_the_job_and_a_linking_version(project):
 
 def test_save_job_refuses_without_writing(project):
     store, v, catalog, prompt, _schema = project
-    d = JobDraft(v.item_id, v.name[:-3], "pad-overrides", "callers")
+    d = JobDraft(v.item_id, v.ref, "pad-overrides", "callers")
     d.prompt, d.output_schema = prompt.ref, "finding@v9-0000"
     with pytest.raises(PartsError, match="no version v9-0000"):
         save_job(d, catalog, store, "notes")
-    assert len(store.item(v.item_id).versions) == 1
+    assert len(store.item(v.item_id).iterations) == 1
     assert not (store.root / v.item_id / "jobs" / "job").exists()
 
 
@@ -282,7 +285,7 @@ def test_builder_opens_a_work_item_and_saves(qtbot, project):
         assert w.save()
     job, v2 = sig.args
     assert job.spec["selection"]["source_query"]["params"] == {"symbol": "Pad"}
-    assert w.draft.work_item_version == v2.name[:-3]
+    assert w.draft.work_item_version == v2.ref
     assert w.message.text().startswith(f"Saved {job.ref}")
 
 
@@ -320,7 +323,7 @@ CALLERS = QuerySpec("callers", "Callers", ("symbol",), "Who calls a symbol.")
 
 def test_fill_pins_parts_and_checks_fields(project):
     _store, v, catalog, prompt, schema = project
-    d = JobDraft(v.item_id, v.name[:-3])
+    d = JobDraft(v.item_id, v.ref)
     d2, changed = fill(d, "task", {"prompt": "explain", "max_tokens": 8192}, catalog)
     assert d2.prompt == prompt.ref and d2.max_tokens == 8192 and d.prompt == ""  # a copy
     assert changed == ["prompt", "max_tokens"]
@@ -338,7 +341,7 @@ def test_fill_pins_parts_and_checks_fields(project):
 
 def test_fill_source_query_checks_the_source(project):
     _store, v, catalog, *_ = project
-    d = JobDraft(v.item_id, v.name[:-3])
+    d = JobDraft(v.item_id, v.ref)
     d2, _ = fill(
         d,
         "selection",
@@ -378,7 +381,7 @@ def test_draft_tools_read_and_fill(project):
     out = tools.call("read_job_draft", {})
     assert out.is_error and "No work item is open" in out.content
 
-    state["draft"] = JobDraft(v.item_id, v.name[:-3])
+    state["draft"] = JobDraft(v.item_id, v.ref)
     read = json.loads(tools.call("read_job_draft", {}).content)
     assert read["source_queries"][0] == {
         "name": "callers",
@@ -444,7 +447,7 @@ def _builder(qtbot, store):
 
 def _saved(qtbot, project):
     store, v, catalog, prompt, schema = project
-    d = JobDraft(v.item_id, v.name[:-3], "pad-overrides", "callers", {"symbol": "Pad"})
+    d = JobDraft(v.item_id, v.ref, "pad-overrides", "callers", {"symbol": "Pad"})
     d.prompt, d.output_schema, d.thinking = prompt.ref, schema.ref, True
     job, v2 = save_job(d, catalog, store, "First try.")
     return job, v2
@@ -462,7 +465,7 @@ def test_opening_a_work_item_reloads_its_linked_job(qtbot, project):
         {"symbol": "Pad"},
     )
     assert d.prompt == project[3].ref and d.thinking and d.notes == "First try."
-    assert d.work_item_version == v2.name[:-3] and w.steps.currentRow() == 0
+    assert d.work_item_version == v2.ref and w.steps.currentRow() == 0
     assert w.job_base == ("pad-overrides", job.version)
     assert w.saved_jobs.ref() == job.ref and w.message.text().startswith(f"Opened {job.ref}")
     # saving again continues the job's versions
@@ -477,7 +480,7 @@ def test_reopening_an_older_version_bases_the_next_on_it(qtbot, project):
     store, v, catalog, *_ = project
     job1, _ = _saved(qtbot, project)
     w = _builder(qtbot, store)
-    w.open(store.item(v.item_id).latest)
+    w.open(store.item(v.item_id).iteration)
     w.thinking.setChecked(False)
     assert w.save()  # v2, based on v1
     w.saved_jobs.set_ref(job1.ref)

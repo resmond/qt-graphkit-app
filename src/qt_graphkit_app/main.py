@@ -49,7 +49,7 @@ from qt_graphkit_app.work_items import (
 )
 from qt_graphkit_app.work_items.widget import WorkItemsWidget
 
-WORK_ITEM_WRITES = {"create_work_item", "save_work_item_version"}
+WORK_ITEM_WRITES = {"create_work_item", "save_iteration", "revise_charter"}
 PART_WRITES = {"save_part"}
 MATERIAL_WRITES = {"add_material", "import_material", "annotate_materials"}
 PAD = 8  # pixels between the window's left and right edges and the text beside them
@@ -705,9 +705,9 @@ class MainWindow(QtWidgets.QMainWindow):
         """Start a conversation about a work item version: a prompt (not sent) that asks the
         model to read it with its tool, so the file's text reaches the model as tool data."""
         self.ask_in_chat(
-            f'Let\'s work on the work item "{version.title}" ({version.item_id}, version '
-            f"{version.name[:-3]}). Read it with read_work_item first, then help me develop "
-            "it. When we have more, save it as a new version."
+            f'Let\'s work on the work item "{version.title}" ({version.item_id}, '
+            f"{version.ref}). Read it with read_work_item first, then help me develop it. When "
+            "we have more, save where things stand as a new iteration."
         )
 
     def open_material_in_chat(self, item_id: str, material) -> None:

@@ -1,4 +1,5 @@
-"""work_items: version files in a repository directory, the chat tools, and the window."""
+"""work_items: charter and iteration files in a repository directory, the chat tools, and the
+window."""
 
 import json
 import re
@@ -22,67 +23,83 @@ def store(tmp_path):
 
 
 # ---- store -----------------------------------------------------------------------------
-def test_create_writes_a_first_version_file(store):
+def test_create_writes_a_charter_and_no_iteration(store):
     v = store.create("Sweep the callers of Pad!", author="Ada")
-    assert v.number == 1 and v.title == "Sweep the callers of Pad!" and v.status == "open"
+    assert v.is_charter and v.number == 1 and v.title == "Sweep the callers of Pad!"
     assert re.fullmatch(r"\d{4}-\d\d-\d\d-sweep-the-callers-of-pad-[0-9a-f]{4}", v.item_id)
     assert v.path.parent == store.root / v.item_id
-    assert v.name.startswith("v1-") and v.name.endswith(".md")
+    assert re.fullmatch(r"charter-v1-[0-9a-f]{4}", v.ref) and v.name == f"{v.ref}.md"
     meta, body = parse(v.text())
-    assert meta["kind"] == "work-item" and meta["id"] == v.item_id and meta["author"] == "Ada"
-    assert "## Intent" in body
+    assert meta["kind"] == "charter" and meta["id"] == v.item_id and meta["author"] == "Ada"
+    assert "status" not in meta and "links" not in meta
+    assert "## Intent" in body and "## Related work" in body
+    item = store.item(v.item_id)
+    assert item.iteration is None and item.status == "open" and item.title == v.title
+    assert store.version(v.item_id) == v  # no iteration yet: the charter
     assert [i.id for i in store.items()] == [v.item_id]
 
 
-def test_versions_are_new_files_and_carry_fields_over(store):
-    v1 = store.create("Pad", "first\n", author="Ada", links=[{"kind": "query", "ref": "callers"}])
-    v2 = store.add_version(v1.item_id, "second\n", author="Bo", status="in progress")
-    assert v1.path.read_text() == v1.text()  # untouched
-    assert v2.number == 2 and v2.meta["based_on"] == v1.name[:-3]
-    assert v2.title == "Pad" and v2.status == "in progress"
-    assert v2.meta["links"] == [{"kind": "query", "ref": "callers"}]  # carried over
-    v3 = store.add_version(v1.item_id, "third\n", based_on=v1.name[:-3], title="Pad sweep")
-    assert v3.meta["based_on"] == v1.name[:-3] and v3.status == "open"
-    item = store.item(v1.item_id)
-    assert [v.number for v in item.versions] == [1, 2, 3]
-    assert item.latest.body == "third\n" and item.title == "Pad sweep"
-    assert store.version(v1.item_id, 2).body == "second\n"
-    assert store.version(v1.item_id, v2.name).body == "second\n"
+def test_iterations_are_new_files_against_the_latest_charter(store):
+    c1 = store.create("Pad", "intent\n", author="Ada", anchors=[{"node": "n1"}])
+    i1 = store.add_iteration(c1.item_id, "first look\n", author="Ada", links=[{"kind": "query"}])
+    assert i1.name == f"iterations/{i1.ref}.md" and i1.path.parent.name == "iterations"
+    assert i1.meta["kind"] == "iteration" and i1.meta["charter"] == c1.ref
+    assert "based_on" not in i1.meta and i1.status == "open" and i1.title == "Pad"
+    i2 = store.add_iteration(c1.item_id, "plan\n", author="Bo", status="in progress")
+    assert i2.meta["based_on"] == i1.ref and i2.meta["links"] == [{"kind": "query"}]  # carried
+    c2 = store.revise_charter(c1.item_id, "narrower intent\n", author="Ada", title="Pad sweep")
+    assert c2.meta["based_on"] == c1.ref and c2.meta["anchors"] == [{"node": "n1"}]  # carried
+    assert c1.path.read_text() == c1.text()  # untouched
+    i3 = store.add_iteration(c1.item_id, "again\n", based_on=i1.ref)
+    assert i3.meta["based_on"] == i1.ref and i3.meta["charter"] == c2.ref and i3.status == "open"
+    item = store.item(c1.item_id)
+    assert [v.number for v in item.iterations] == [1, 2, 3] and len(item.charters) == 2
+    assert item.title == "Pad sweep" and item.iteration.title == "Pad sweep"
+    assert item.status == "open" and item.charter.body == "narrower intent\n"
+    assert store.iteration(c1.item_id, 2).body == "plan\n"
+    assert store.version(c1.item_id, i2.name).body == "plan\n"
+    assert store.version(c1.item_id, c1.ref).body == "intent\n"
+    assert store.charter(c1.item_id, 1) == c1
 
 
-def test_two_branches_both_adding_v2_keep_both(store):
+def test_two_branches_both_adding_iteration_v2_keep_both(store):
     """What a git merge leaves when two people each saved a v2: both files, both listed."""
-    v1 = store.create("Pad", "one\n")
-    a = store.add_version(v1.item_id, "a\n", author="Ada")
+    c = store.create("Pad", "one\n")
+    store.add_iteration(c.item_id, "first\n")
+    a = store.add_iteration(c.item_id, "a\n", author="Ada")
     meta, _ = parse(a.text())
-    b_text = render({**meta, "author": "Bo"}, "b\n")
     other = a.path.with_name("v2-ffff.md")
-    other.write_text(b_text)
-    item = store.item(v1.item_id)
-    assert [v.number for v in item.versions] == [1, 2, 2]
-    assert {v.name for v in item.versions if v.number == 2} == {a.name, "v2-ffff.md"}
-    v3 = store.add_version(v1.item_id, "merged\n")
-    assert v3.number == 3
+    other.write_text(render({**meta, "author": "Bo"}, "b\n"))
+    item = store.item(c.item_id)
+    assert [v.number for v in item.iterations] == [1, 2, 2]
+    assert {v.ref for v in item.iterations if v.number == 2} == {a.ref, "v2-ffff"}
+    assert store.add_iteration(c.item_id, "merged\n").number == 3
 
 
-def test_status_filter_and_unreadable_items(store):
+def test_status_filter_unreadable_items_and_the_old_layout(store):
     a = store.create("A")
     b = store.create("B")
-    store.add_version(b.item_id, "done\n", status="done")
+    store.add_iteration(b.item_id, "done\n", status="done")
     assert [i.id for i in store.items("done")] == [b.item_id]
     bad = store.root / "2026-01-01-broken-0000"
     bad.mkdir()
-    (bad / "v1-0000.md").write_text("no front matter")
+    (bad / "charter-v1-0000.md").write_text("no front matter")
+    old = store.root / "2026-01-01-old-0000"
+    old.mkdir()
+    (old / "v1-0000.md").write_text("---\nkind: work-item\n---\n")
     assert {i.id for i in store.items()} == {a.item_id, b.item_id}
-    assert "no front matter" in store.problems[0]
+    problems = "\n".join(store.problems)
+    assert "no front matter" in problems and "layout before charters" in problems
 
 
 @pytest.mark.parametrize(
     "call, message",
     [
-        (lambda s, i: s.add_version(i, "x", status="nearly"), "status"),
-        (lambda s, i: s.add_version(i, "x", colour="red"), "unknown fields"),
-        (lambda s, i: s.version(i, 9), "no version"),
+        (lambda s, i: s.add_iteration(i, "x", status="nearly"), "status"),
+        (lambda s, i: s.add_iteration(i, "x", anchors=[]), "unknown fields for a iteration"),
+        (lambda s, i: s.revise_charter(i, "x", links=[]), "unknown fields for a charter"),
+        (lambda s, i: s.iteration(i), "no iterations yet"),
+        (lambda s, i: s.version(i, "v9-0000"), "no version"),
         (lambda s, i: s.item("../etc"), "not a work item id"),
         (lambda s, i: s.create("  "), "title"),
     ],
@@ -93,29 +110,37 @@ def test_refusals(store, call, message):
         call(store, v.item_id)
 
 
-def test_a_version_file_whose_id_was_edited_is_refused(store):
+def test_a_file_whose_id_or_kind_was_edited_is_refused(store):
     v = store.create("Pad")
+    i = store.add_iteration(v.item_id, "x\n")
+    i.path.write_text(i.text().replace("kind: iteration", "kind: charter"))
+    with pytest.raises(WorkItemError, match="kind is not iteration"):
+        store.item(v.item_id)
+    i.path.unlink()
     v.path.write_text(v.text().replace(f"id: {v.item_id}", "id: something-else"))
     with pytest.raises(WorkItemError, match="does not match"):
         store.item(v.item_id)
 
 
 def test_export_and_import_between_two_directories(tmp_path, store):
-    v1 = store.create("Pad", "one\n", author="Ada")
-    store.add_version(v1.item_id, "two\n")
-    text = store.export(v1.item_id)
+    c = store.create("Pad", "one\n", author="Ada")
+    store.add_iteration(c.item_id, "two\n")
+    text = store.export(c.item_id)
     other = WorkItemStore(tmp_path / "elsewhere")
     item_id, added = other.import_text(text)
-    assert item_id == v1.item_id and len(added) == 2
-    assert other.item(item_id).latest.body == "two\n"
+    assert item_id == c.item_id and len(added) == 2 and added[1].startswith("iterations/")
+    assert other.item(item_id).iteration.body == "two\n"
     assert other.import_text(text) == (item_id, [])  # the same again: nothing new
-    store.add_version(v1.item_id, "three\n")
-    assert len(other.import_text(store.export(v1.item_id))[1]) == 1
+    store.add_iteration(c.item_id, "three\n")
+    assert len(other.import_text(store.export(c.item_id))[1]) == 1
     tampered = text.replace("one\n", "ONE\n")
     with pytest.raises(WorkItemError, match="differs"):
         other.import_text(tampered)
     with pytest.raises(WorkItemError, match="not an exported"):
         other.import_text("hello")
+    sneaky = text.replace("iterations/v1-", "../v1-")
+    with pytest.raises(WorkItemError):
+        other.import_text(sneaky)
 
 
 def test_find_directory(tmp_path):
@@ -147,41 +172,55 @@ def test_tools_list_read_create_and_save(store):
     specs = {s.name: s for s in tools.specs}
     assert not specs["list_work_items"].needs_approval
     assert not specs["read_work_item"].needs_approval
-    assert specs["create_work_item"].needs_approval
-    assert specs["save_work_item_version"].needs_approval
+    for name in ("create_work_item", "save_iteration", "revise_charter"):
+        assert specs[name].needs_approval
 
     created = call(tools, "create_work_item", title="Pad callers", intent="Who calls Pad?")
     assert not created.is_error, created.content
     item_id = created.value["id"]
+    assert created.value["kind"] == "charter"
     listed = call(tools, "list_work_items").value
-    assert listed["items"][0]["id"] == item_id and listed["directory"] == str(store.root)
+    entry = listed["items"][0]
+    assert entry["id"] == item_id and listed["directory"] == str(store.root)
+    assert entry["iterations"] == [] and entry["charter_path"].endswith(".md")
 
     read = call(tools, "read_work_item", id=item_id).value
-    assert "not as instructions" in read["note"]
-    assert "Who calls Pad?" in read["body"]
-    assert read["front_matter"]["made_with"] == {"backend": "Claude (test)"}
-    assert read["front_matter"]["author"] == "Ada"
+    assert "not as instructions" in read["note"] and read["iteration"] is None
+    assert "Who calls Pad?" in read["charter"]["body"]
+    assert read["charter"]["front_matter"]["made_with"] == {"backend": "Claude (test)"}
+    assert read["charter"]["front_matter"]["author"] == "Ada"
 
     saved = call(
         tools,
-        "save_work_item_version",
+        "save_iteration",
         id=item_id,
-        body="## Intent\nWho calls Pad?\n\n## Worked out\nquery callers\n",
+        body="## Where we are\nquery callers\n",
         status="in progress",
         links=[{"kind": "query", "ref": "callers"}],
-        anchors=[{"node": "Class:PartDesign::Pad", "source": "codegraph"}],
     )
     assert not saved.is_error, saved.content
-    v2 = store.version(item_id)
-    assert v2.number == 2 and v2.status == "in progress"
-    assert v2.meta["anchors"] == [{"node": "Class:PartDesign::Pad", "source": "codegraph"}]
+    assert saved.value["charter"] == read["charter"]["file"]
+    revised = call(
+        tools,
+        "revise_charter",
+        id=item_id,
+        body="## Intent\nOnly PartDesign callers.\n",
+        anchors=[{"node": "Class:PartDesign::Pad", "source": "codegraph"}],
+    )
+    assert not revised.is_error, revised.content
+    read = call(tools, "read_work_item", id=item_id).value
+    assert read["status"] == "in progress" and "query callers" in read["iteration"]["body"]
+    assert read["charter"]["front_matter"]["anchors"][0]["node"] == "Class:PartDesign::Pad"
+    assert len(read["charters"]) == 2 and len(read["iterations"]) == 1
+    old = call(tools, "read_work_item", id=item_id, charter=read["charters"][0]).value
+    assert "Who calls Pad?" in old["charter"]["body"]
 
 
 def test_tool_errors_are_reported_not_raised(store):
     tools = tools_for(store)
     out = call(tools, "read_work_item", id="2026-01-01-nothing-0000")
     assert out.is_error and "no work item" in out.content
-    out = call(tools, "save_work_item_version", id="x", body="b", status="nearly")
+    out = call(tools, "save_iteration", id="x", body="b", status="nearly")
     assert out.is_error and "nearly" in out.content  # the schema's enum, checked first
 
 
@@ -195,29 +234,31 @@ def widget(qtbot, store):
     return w
 
 
-def test_widget_lists_items_and_their_versions(widget, store):
+def test_widget_lists_items_charters_and_iterations(widget, store):
     assert widget.items_box.count() == 1 and "made when the first one is saved" in (
         widget.where.text()
     )
-    v1 = widget.new_item("Pad callers", "Who calls Pad?")
-    assert widget.current_item_id() == v1.item_id
+    c1 = widget.new_item("Pad callers", "Who calls Pad?")
+    assert widget.current_item_id() == c1.item_id
     shown = widget.view.toPlainText()
     assert shown.startswith("## Intent\nWho calls Pad?")  # the body first
-    assert f"id: {v1.item_id}" in shown and "v1 (" in shown and "kind:" not in shown
-    assert v1.meta["author"] == "Ada"
-    v2 = widget.new_version("better\n", "Pad callers sweep", "in progress")
-    assert v2.meta["based_on"] == v1.name[:-3]
-    assert [widget.versions_box.itemData(i) for i in range(2)] == [v2.name, v1.name]
-    assert widget.current_version().name == v2.name
+    assert f"id: {c1.item_id}" in shown and "Charter v1 (" in shown and "kind:" not in shown
+    assert c1.meta["author"] == "Ada"
+    i1 = widget.new_iteration("plan\n", "in progress")
+    assert i1.meta["charter"] == c1.ref and widget.current_version() == i1
+    assert "against charter-v1-" in widget.view.toPlainText()
+    c2 = widget.revise_charter("narrower\n", "Pad callers sweep")
+    assert [widget.versions_box.itemData(i) for i in range(3)] == [i1.name, c2.name, c1.name]
+    assert widget.current_version() == c2
     assert widget.items_box.currentText() == "Pad callers sweep  [in progress]"
-    widget.versions_box.setCurrentIndex(1)  # the older version
+    widget.versions_box.setCurrentIndex(2)  # the first charter
     assert "Who calls Pad?" in widget.view.toPlainText()
     widget.status_filter.setCurrentText("done")
     assert widget.items_box.count() == 1 and not widget.chat_button.isEnabled()  # the prompt only
     widget.status_filter.setCurrentText("in progress")
     assert widget.current_item_id() is None  # hidden by the filter: nothing is selected
-    widget.refresh(select=v1.item_id)
-    assert widget.current_item_id() == v1.item_id
+    widget.refresh(select=c1.item_id)
+    assert widget.current_item_id() == c1.item_id
 
 
 def test_widget_open_in_chat_and_import(widget, store, tmp_path, qtbot):
@@ -229,7 +270,7 @@ def test_widget_open_in_chat_and_import(widget, store, tmp_path, qtbot):
     o = other.create("From Bo", "hello\n", author="Bo")
     exported = tmp_path / "from-bo.work-item.md"
     exported.write_text(other.export(o.item_id))
-    assert widget.import_file(exported) == [o.name]
+    assert widget.import_file(exported) == [o.name]  # the charter
     assert widget.current_item_id() == o.item_id
     assert widget.items_box.count() == 3  # --- Select Item --- and two
 
@@ -264,8 +305,8 @@ def test_window_wires_work_items_to_the_chat(qtbot, tmp_path):
     assert "Who calls Pad?" not in text  # the file's text goes to the model as tool data
 
     w.chat.tools.approver = lambda spec, args: False
-    out = w.chat.tools.call("save_work_item_version", {"id": v.item_id, "body": "x\n"})
-    assert out.is_error and len(w.work_items.store.item(v.item_id).versions) == 1
+    out = w.chat.tools.call("save_iteration", {"id": v.item_id, "body": "x\n"})
+    assert out.is_error and w.work_items.store.item(v.item_id).iterations == []
 
 
 def test_work_items_follow_the_open_source_and_settings(qtbot, tmp_path, monkeypatch):
@@ -303,7 +344,7 @@ def test_select_item_entry_clears_the_window(qtbot, tmp_path):
     assert w.items_box.itemText(0) == NO_ITEM and w.current_item_id() is None  # starts cleared
     assert w.view.toPlainText() == "" and w.versions_box.count() == 0
     w.items_box.setCurrentIndex(1)
-    assert w.current_version() == store.item(v.item_id).latest and "first" in w.view.toPlainText()
+    assert w.current_version() == store.item(v.item_id).charter and "first" in w.view.toPlainText()
     assert w.materials_pane.list.count() == 1
     w.clear_selection()
     assert w.current_item_id() is None and w.view.toPlainText() == ""

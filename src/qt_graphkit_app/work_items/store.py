@@ -1,36 +1,53 @@
-"""Work items as files (no Qt): a purpose with its background, developed in versions.
+"""Work items as files (no Qt): a charter that rarely changes, and iterations that re-envision
+where things stand.
 
 A work item is a directory under the work items directory (usually ``.work-items/`` at a
-repository root). Each version is a Markdown file with YAML front matter, written once and never
-changed, so the directory follows ordinary git practice: the user commits, branches, merges and
-pushes; the app reads and writes files only::
+repository root). Every file is written once and never changed, so the directory follows
+ordinary git practice: the user commits, branches, merges and pushes; the app reads and writes
+files only::
 
     .work-items/
       2026-12-02-pad-callers-sweep-7f3a/
-        v1-0c4e.md
-        v2-a91b.md
+        charter-v1-0c4e.md         # title, intent, background, related work and credit
+        iterations/
+          v1-5d20.md               # where things stand: plan, open questions, notes
+          v2-a91b.md
 
-The random suffix in each name keeps files from colliding when people work on separate branches:
-two "v3" files after a merge are both kept, each naming the version it was ``based_on``.
+The charter is the part that does not evolve with each round of work; it gets a new version
+only when the intent itself changes. Each iteration is a whole picture of the evolving part (not
+a diff from the last one) and names the charter it was written against. The random suffix in
+each name keeps files from colliding when people work on separate branches: two "v3" files after
+a merge are both kept, each naming the version it was ``based_on``.
 
 Front matter follows the programme briefs' conventions (``id``, ``kind``, ``status``,
-``relates_to``) plus the work item's own fields::
+``relates_to``)::
 
-    ---
+    ---                                    # charter-v1-0c4e.md
     id: 2026-12-02-pad-callers-sweep-7f3a
-    kind: work-item
-    version: 2
-    based_on: v1-0c4e
+    kind: charter
+    version: 1
     title: Sweep the callers of Pad
-    status: in progress            # open, in progress, done, dropped
     author: Ada
     created: 2026-12-02T09:30:00-06:00
     relates_to: []                 # other work item ids
-    links: []                      # {kind: job | script | query | file, ref: ..., note: ...}
     anchors: []                    # {node: <node id>, source: <source name>, revision: ...}
     made_with: {backend: Claude (claude-opus-5-5)}   # when a chat drafted it
     ---
     ## Intent
+    ...
+
+    ---                                    # iterations/v2-a91b.md
+    id: 2026-12-02-pad-callers-sweep-7f3a
+    kind: iteration
+    version: 2
+    based_on: v1-5d20
+    charter: charter-v1-0c4e       # the charter it was written against
+    status: in progress            # open, in progress, done, dropped
+    author: Ada
+    created: 2026-12-03T10:00:00-06:00
+    links: []                      # {kind: job | script | query | file, ref: ..., note: ...}
+    ---
+    ## Where we are
     ...
 """
 
@@ -44,16 +61,28 @@ from typing import Any
 
 import yaml
 
-from qt_graphkit_app.versioned import now, slug, unique_id, version_re, write_exclusive, write_new
+from qt_graphkit_app.versioned import (
+    VERSION,
+    now,
+    slug,
+    unique_id,
+    version_re,
+    write_exclusive,
+    write_new,
+)
 
-KIND = "work-item"
+CHARTER = "charter"
+ITERATION = "iteration"
+ITERATIONS_DIR = "iterations"
 STATUSES = ("open", "in progress", "done", "dropped")
 DIR_NAME = ".work-items"
 EXPORT_MARK = "<!-- work-item file: {} -->"
-_EXPORT_RE = re.compile(r"^<!-- work-item file: ([^ /\\]+\.md) -->$", re.M)
-_VERSION_RE = version_re("md")
+_EXPORT_RE = re.compile(r"^<!-- work-item file: ((?:iterations/)?[^ /\\]+\.md) -->$", re.M)
+_ITERATION_RE = version_re("md")
+_CHARTER_RE = re.compile(r"^charter-" + VERSION + r"\.md$")
+_OLD_VERSION_RE = _ITERATION_RE  # the layout before charters: v<n>-<hex>.md at the root
 _ID_RE = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9-]+-[0-9a-f]{4}$")
-_LIST_FIELDS = ("relates_to", "links", "anchors")
+_FIELDS = {CHARTER: ("relates_to", "anchors"), ITERATION: ("links",)}
 
 TEMPLATE = """\
 ## Intent
@@ -61,7 +90,19 @@ TEMPLATE = """\
 
 ## Background
 
+## Related work, and credit
+"""
+
+ITERATION_TEMPLATE = """\
+## Where we are
+
+## Since the last iteration
+
+## Plan
+
 ## Open questions
+
+## Notes
 """
 
 
@@ -71,11 +112,27 @@ class WorkItemError(ValueError):
 
 @dataclass(frozen=True)
 class Version:
+    """One file of a work item: a charter version or an iteration."""
+
     item_id: str
-    name: str  # the file name: v<n>-<hex>.md
+    name: str  # relative to the work item: charter-v<n>-<hex>.md or iterations/v<n>-<hex>.md
     meta: dict[str, Any]
     body: str
     path: Path
+    item_title: str = ""  # the work item's title (from its charter), for iterations
+
+    @property
+    def kind(self) -> str:
+        return str(self.meta.get("kind"))
+
+    @property
+    def is_charter(self) -> bool:
+        return self.kind == CHARTER
+
+    @property
+    def ref(self) -> str:
+        """How other files name it: ``charter-v1-0c4e`` or ``v2-a91b``."""
+        return self.path.stem
 
     @property
     def number(self) -> int:
@@ -83,7 +140,7 @@ class Version:
 
     @property
     def title(self) -> str:
-        return str(self.meta.get("title", ""))
+        return str(self.meta.get("title") or self.item_title)
 
     @property
     def status(self) -> str:
@@ -91,11 +148,12 @@ class Version:
 
     @property
     def label(self) -> str:
-        """For lists: "v2 (a91b) 2026-12-02 Ada"."""
-        suffix = self.name[:-3].split("-", 1)[1]
+        """For lists: "Iteration v2 (a91b) 2026-12-02 Ada"."""
+        suffix = self.ref.rsplit("-", 1)[1]
+        what = "Charter" if self.is_charter else "Iteration"
         when = str(self.meta.get("created", ""))[:10]
         who = self.meta.get("author", "")
-        return " ".join(p for p in (f"v{self.number} ({suffix})", when, str(who)) if p)
+        return " ".join(p for p in (f"{what} v{self.number} ({suffix})", when, str(who)) if p)
 
     def text(self) -> str:
         return self.path.read_text(encoding="utf-8")
@@ -105,19 +163,33 @@ class Version:
 class WorkItem:
     id: str
     path: Path
-    versions: list[Version] = field(default_factory=list)  # oldest first
+    charters: list[Version] = field(default_factory=list)  # oldest first
+    iterations: list[Version] = field(default_factory=list)  # oldest first, maybe none
 
     @property
-    def latest(self) -> Version:
-        return self.versions[-1]
+    def charter(self) -> Version:
+        return self.charters[-1]
+
+    @property
+    def iteration(self) -> Version | None:
+        return self.iterations[-1] if self.iterations else None
+
+    @property
+    def files(self) -> list[Version]:
+        """The charter versions, then the iterations."""
+        return [*self.charters, *self.iterations]
 
     @property
     def title(self) -> str:
-        return self.latest.title
+        return self.charter.title
 
     @property
     def status(self) -> str:
-        return self.latest.status
+        return self.iteration.status if self.iteration else "open"
+
+    @property
+    def updated(self) -> str:
+        return max(str(v.meta.get("created", "")) for v in self.files)
 
 
 def parse(text: str, where: str = "") -> tuple[dict[str, Any], str]:
@@ -180,48 +252,75 @@ class WorkItemStore:
                 continue
             if status is None or item.status == status:
                 found.append(item)
-        found.sort(key=lambda i: str(i.latest.meta.get("created", "")), reverse=True)
+        found.sort(key=lambda i: i.updated, reverse=True)
         return found
 
     def item(self, item_id: str) -> WorkItem:
         path = self._dir(item_id)
         if not path.is_dir():
             raise WorkItemError(f"no work item {item_id!r}")
-        versions = []
-        for f in path.iterdir():
-            if _VERSION_RE.match(f.name):
-                versions.append(self._read(item_id, f))
-        if not versions:
-            raise WorkItemError(f"{item_id}: no versions")
-        versions.sort(key=lambda v: (v.number, str(v.meta.get("created", "")), v.name))
-        return WorkItem(item_id, path, versions)
+        charters = [self._read(item_id, f) for f in path.iterdir() if _CHARTER_RE.match(f.name)]
+        if not charters:
+            if any(_OLD_VERSION_RE.match(f.name) for f in path.iterdir()):
+                raise WorkItemError(f"{item_id}: the layout before charters (v1-*.md at its root)")
+            raise WorkItemError(f"{item_id}: no charter")
+        charters.sort(key=_order)
+        title = charters[-1].title
+        folder = path / ITERATIONS_DIR
+        iterations = []
+        if folder.is_dir():
+            for f in folder.iterdir():
+                if _ITERATION_RE.match(f.name):
+                    iterations.append(self._read(item_id, f, title))
+        iterations.sort(key=_order)
+        return WorkItem(item_id, path, charters, iterations)
 
-    def version(self, item_id: str, name: str | int | None = None) -> Version:
-        """A version by file name (``v2-a91b.md`` or ``v2-a91b``), by number (the newest file
-        with it), or the latest."""
+    def version(self, item_id: str, ref: str | None = None) -> Version:
+        """A file by its ref (``charter-v1-0c4e``, ``v2-a91b``, with or without ``.md``), or
+        the current one: the latest iteration, else the charter."""
         item = self.item(item_id)
-        if name is None:
-            return item.latest
-        if isinstance(name, int) or str(name).isdigit():
-            matches = [v for v in item.versions if v.number == int(name)]
+        if ref is None:
+            return item.iteration or item.charter
+        return self._find(item, str(ref))
+
+    def charter(self, item_id: str, ref: str | int | None = None) -> Version:
+        """A charter version by ref or number; the latest by default."""
+        item = self.item(item_id)
+        return item.charter if ref is None else self._find(item, ref, item.charters)
+
+    def iteration(self, item_id: str, ref: str | int | None = None) -> Version:
+        """An iteration by ref or number; the latest by default."""
+        item = self.item(item_id)
+        if ref is None:
+            if item.iteration is None:
+                raise WorkItemError(f"{item_id}: no iterations yet")
+            return item.iteration
+        return self._find(item, ref, item.iterations)
+
+    def _find(self, item: WorkItem, ref: str | int, among: list[Version] | None = None) -> Version:
+        among = item.files if among is None else among
+        if isinstance(ref, int) or str(ref).isdigit():
+            matches = [v for v in among if v.number == int(ref)]
         else:
-            n = str(name) if str(name).endswith(".md") else f"{name}.md"
-            matches = [v for v in item.versions if v.name == n]
+            stem = str(ref).removesuffix(".md").rsplit("/", 1)[-1]
+            matches = [v for v in among if v.ref == stem]
         if not matches:
-            raise WorkItemError(f"{item_id}: no version {name!r}")
+            raise WorkItemError(f"{item.id}: no version {ref!r}")
         return matches[-1]
 
-    def _read(self, item_id: str, f: Path) -> Version:
-        where = f"{item_id}/{f.name}"
+    def _read(self, item_id: str, f: Path, item_title: str = "") -> Version:
+        name = f.name if f.parent.name != ITERATIONS_DIR else f"{ITERATIONS_DIR}/{f.name}"
+        where = f"{item_id}/{name}"
         meta, body = parse(f.read_text(encoding="utf-8"), where)
-        number = int(_VERSION_RE.match(f.name).group(1))
-        if meta.get("kind") != KIND:
-            raise WorkItemError(f"{where}: kind is not {KIND}")
+        kind = CHARTER if _CHARTER_RE.match(f.name) else ITERATION
+        number = int((_CHARTER_RE.match(f.name) or _ITERATION_RE.match(f.name)).group(1))
+        if meta.get("kind") != kind:
+            raise WorkItemError(f"{where}: kind is not {kind}")
         if meta.get("id") != item_id:
             raise WorkItemError(f"{where}: id {meta.get('id')!r} does not match its directory")
         if meta.get("version") != number:
             raise WorkItemError(f"{where}: version {meta.get('version')!r} does not match")
-        return Version(item_id, f.name, meta, body, f)
+        return Version(item_id, name, meta, body, f, item_title)
 
     def _dir(self, item_id: str) -> Path:
         if not _ID_RE.match(item_id):
@@ -230,7 +329,7 @@ class WorkItemStore:
 
     # ---- writing (new files only) --------------------------------------------------------
     def create(self, title: str, body: str | None = None, author: str = "", **meta: Any) -> Version:
-        """A new work item with its first version."""
+        """A new work item with the first version of its charter (no iterations yet)."""
         title = title.strip()
         if not title:
             raise WorkItemError("a work item needs a title")
@@ -239,73 +338,100 @@ class WorkItemStore:
         except FileExistsError:
             raise WorkItemError("could not pick a free work item id") from None
         text = body if body is not None else TEMPLATE.format(intent="")
-        return self._write(item_id, 1, None, title, text, author, meta)
+        return self._write(item_id, CHARTER, 1, None, text, author, {"title": title, **meta})
 
-    def add_version(
+    def revise_charter(
         self,
         item_id: str,
         body: str,
         author: str = "",
         based_on: str | None = None,
         title: str | None = None,
+        **meta: Any,
+    ) -> Version:
+        """A new charter version, numbered after the newest. Fields not given are carried over
+        from the version it is based on (default: the latest)."""
+        item = self.item(item_id)
+        base = self._find(item, based_on, item.charters) if based_on else item.charter
+        carried = {k: base.meta[k] for k in _FIELDS[CHARTER] if k in base.meta}
+        number = max(v.number for v in item.charters) + 1
+        fields = {**carried, "title": (title or "").strip() or base.title, **meta}
+        return self._write(item_id, CHARTER, number, base.ref, body, author, fields)
+
+    def add_iteration(
+        self,
+        item_id: str,
+        body: str,
+        author: str = "",
+        based_on: str | None = None,
         status: str | None = None,
         **meta: Any,
     ) -> Version:
-        """A new version, numbered after the newest. Fields not given are carried over from the
-        version it is based on (default: the latest)."""
+        """A new iteration, numbered after the newest, written against the latest charter.
+        ``links`` and the status are carried over from the iteration it is based on (default:
+        the latest, if there is one)."""
         item = self.item(item_id)
-        base = self.version(item_id, based_on) if based_on else item.latest
-        carried = {k: base.meta[k] for k in _LIST_FIELDS if k in base.meta}
-        number = max(v.number for v in item.versions) + 1
+        base = self._find(item, based_on, item.iterations) if based_on else item.iteration
+        carried = {k: base.meta[k] for k in _FIELDS[ITERATION] if base and k in base.meta}
+        number = max((v.number for v in item.iterations), default=0) + 1
+        fields = {
+            **carried,
+            "charter": item.charter.ref,
+            "status": status or (base.status if base else "open"),
+            **meta,
+        }
         return self._write(
-            item_id,
-            number,
-            base.name[:-3],
-            title if title is not None else base.title,
-            body,
-            author,
-            {**carried, "status": status or base.status, **meta},
+            item_id, ITERATION, number, base.ref if base else None, body, author, fields, item.title
         )
 
     def _write(
         self,
         item_id: str,
+        kind: str,
         number: int,
         based_on: str | None,
-        title: str,
         body: str,
         author: str,
         extra: dict[str, Any],
+        item_title: str = "",
     ) -> Version:
-        status = extra.pop("status", "open")
-        if status not in STATUSES:
-            raise WorkItemError(f"status is one of {', '.join(STATUSES)}, not {status!r}")
-        unknown = set(extra) - {*_LIST_FIELDS, "made_with"}
-        if unknown:
-            raise WorkItemError(f"unknown fields {sorted(unknown)}")
-        meta: dict[str, Any] = {"id": item_id, "kind": KIND, "version": number}
+        extra = dict(extra)
+        meta: dict[str, Any] = {"id": item_id, "kind": kind, "version": number}
         if based_on:
             meta["based_on"] = based_on
-        meta |= {"title": title, "status": status, "author": author, "created": now()}
-        for key in _LIST_FIELDS:
+        if kind == CHARTER:
+            meta["title"] = extra.pop("title")
+        else:
+            meta["charter"] = extra.pop("charter")
+            status = extra.pop("status", "open")
+            if status not in STATUSES:
+                raise WorkItemError(f"status is one of {', '.join(STATUSES)}, not {status!r}")
+            meta["status"] = status
+        unknown = set(extra) - {*_FIELDS[kind], "made_with"}
+        if unknown:
+            raise WorkItemError(f"unknown fields for a {kind}: {sorted(unknown)}")
+        meta |= {"author": author, "created": now()}
+        for key in _FIELDS[kind]:
             meta[key] = list(extra.get(key) or [])
         if extra.get("made_with"):
             meta["made_with"] = extra["made_with"]
-        path = write_new(self._dir(item_id), number, "md", render(meta, body))
-        return self._read(item_id, path)
-
-    def _write_file(self, item_id: str, name: str, text: str) -> Version:
-        return self._read(item_id, write_exclusive(self._dir(item_id) / name, text))
+        directory = self._dir(item_id)
+        if kind == CHARTER:
+            path = write_new(directory, number, "md", render(meta, body), prefix="charter-")
+        else:
+            path = write_new(directory / ITERATIONS_DIR, number, "md", render(meta, body))
+        return self._read(item_id, path, item_title)
 
     # ---- one file to send ----------------------------------------------------------------
     def export(self, item_id: str) -> str:
-        """All versions of a work item as one Markdown text, to send outside git."""
+        """A work item's charter versions and iterations as one Markdown text, to send outside
+        git."""
         item = self.item(item_id)
-        return "".join(f"{EXPORT_MARK.format(v.name)}\n{v.text()}" for v in item.versions)
+        return "".join(f"{EXPORT_MARK.format(v.name)}\n{v.text()}" for v in item.files)
 
     def import_text(self, text: str) -> tuple[str, list[str]]:
-        """Add the versions in an exported text: (item id, the file names added). A version
-        already here is skipped; the same file name with other content is refused."""
+        """Add the files in an exported text: (item id, the file names added). A file already
+        here is skipped; the same file name with other content is refused."""
         marks = list(_EXPORT_RE.finditer(text))
         if not marks:
             raise WorkItemError("not an exported work item")
@@ -317,20 +443,27 @@ class WorkItemStore:
         if len(ids) != 1 or not _ID_RE.match(str(next(iter(ids)))):
             raise WorkItemError("an export holds one work item")
         item_id = str(ids.pop())
-        added = []
         for name, body in parts:  # check everything before writing anything
-            m = _VERSION_RE.match(name)
+            base = name.rsplit("/", 1)[-1]
+            charter = name == base and _CHARTER_RE.match(base)
+            m = charter or (name.startswith(f"{ITERATIONS_DIR}/") and _ITERATION_RE.match(base))
             if not m:
-                raise WorkItemError(f"not a version file name: {name!r}")
+                raise WorkItemError(f"not a work item file name: {name!r}")
             meta = parse(body, name)[0]
-            if meta.get("kind") != KIND or meta.get("version") != int(m.group(1)):
-                raise WorkItemError(f"{name}: not version {m.group(1)} of a work item")
+            kind = CHARTER if charter else ITERATION
+            if meta.get("kind") != kind or meta.get("version") != int(m.group(1)):
+                raise WorkItemError(f"{name}: not version {m.group(1)} of a {kind}")
+        added = []
         for name, body in parts:
             existing = self._dir(item_id) / name
             if existing.exists():
                 if existing.read_text(encoding="utf-8") != body:
                     raise WorkItemError(f"{item_id}/{name} differs from the one here")
                 continue
-            self._write_file(item_id, name, body)
+            self._read(item_id, write_exclusive(existing, body))
             added.append(name)
         return item_id, added
+
+
+def _order(v: Version) -> tuple[int, str, str]:
+    return (v.number, str(v.meta.get("created", "")), v.name)

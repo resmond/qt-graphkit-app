@@ -56,8 +56,8 @@ carry an `id`; notifications do not.
 relative to the repository root), `lines`, `commit` and `origin_note` (for example
 "uncommitted changes"). The app runs no git, so the editor supplies the commit. A path that is
 absolute or leaves the repository is refused. `list_work_items` and `list_materials` return
-file paths (`paths`; `path` and `provenance_path`), so a client opens files without knowing
-the directory layout.
+file paths (`charter_path` and `iteration_paths`; `path` and `provenance_path`), so a client
+opens files without knowing the directory layout.
 
 **Labels and types.** A material may carry a short `label` (at most 40 characters) for trees
 and lists; the title stays complete. Test cases (.scad, .csg, .FCStd files that reproduce a

@@ -1,7 +1,7 @@
 """A job definition while the job builder works on it (no Qt), and saving it.
 
 The builder's eight steps fill a ``JobDraft``; saving writes it as a ``job`` part beside its work
-item (``.work-items/<id>/jobs/job/<name>/``) and a new version of the work item that links it.
+item (``.work-items/<id>/jobs/job/<name>/``) and a new iteration of the work item that links it.
 
 The ``spec`` it writes is provisional until codegraph publishes the job definition's JSON Schema
 (its brief item 3): it names the parts by pinned reference (``name@v2-a91b``, brief items 5
@@ -28,7 +28,7 @@ from typing import Any
 import yaml
 
 from qt_graphkit_app.job_builder.parts import PartsCatalog, PartsError, PartVersion, parse_ref
-from qt_graphkit_app.work_items.store import Version, WorkItemStore
+from qt_graphkit_app.work_items.store import ITERATION_TEMPLATE, Version, WorkItemStore
 
 STEPS = (
     ("intent", "Intent"),
@@ -276,8 +276,8 @@ def save_job(
     based_on: str | None = None,
 ) -> tuple[PartVersion, Version]:
     """Save the draft as a new version of its ``job`` part beside the work item, then a new
-    work item version (same body) that links it. ``based_on``: the job version it was reopened
-    from (default: the latest). Nothing is written if a check fails."""
+    iteration of the work item (same body) that links it. ``based_on``: the job version it was
+    reopened from (default: the latest). Nothing is written if a check fails."""
     problems = draft.problems() + draft.check_parts(catalog)
     if problems:
         raise PartsError("cannot save: " + "; ".join(problems))
@@ -286,14 +286,17 @@ def save_job(
     job = catalog.save(
         "job", draft.name, draft.to_spec(), notes, "work item", author, based_on, made_with
     )
-    latest = store.item(draft.work_item).latest
-    links = [x for x in latest.meta.get("links") or [] if isinstance(x, dict)]
+    latest = store.item(draft.work_item).iteration
+    links = [x for x in (latest.meta.get("links") if latest else None) or [] if isinstance(x, dict)]
     links = [x for x in links if not (x.get("kind") == "job" and _name(x) == draft.name)]
     links.append({"kind": "job", "ref": job.ref, "note": "job definition"})
     extra: dict[str, Any] = {"links": links}
     if made_with:
         extra["made_with"] = made_with
-    version = store.add_version(draft.work_item, latest.body, author, latest.name[:-3], **extra)
+    body = latest.body if latest else ITERATION_TEMPLATE
+    version = store.add_iteration(
+        draft.work_item, body, author, latest.ref if latest else None, **extra
+    )
     return job, version
 
 
@@ -309,7 +312,7 @@ def draft_from_job(job: PartVersion, version: Version) -> JobDraft:
     return replace(
         draft,
         work_item=version.item_id,
-        work_item_version=version.name[:-3],
+        work_item_version=version.ref,
         notes=job.notes.strip(),
     )
 
