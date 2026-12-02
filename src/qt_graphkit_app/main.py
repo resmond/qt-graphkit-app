@@ -9,13 +9,13 @@ console whose ``gk`` drives the same widget the user sees.
 from __future__ import annotations
 
 import argparse
+import difflib
 import getpass
 import runpy
 import sys
 from pathlib import Path
 
 import qt_graphkit
-import yaml
 from qt_graphkit import _qt, api
 from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets
 from qt_graphkit.api import Graphkit
@@ -35,6 +35,7 @@ from qt_graphkit_app.settings.dialog import SettingsDialog
 from qt_graphkit_app.settings.store import Settings, SettingsError, load_settings
 from qt_graphkit_app.sources import SourceEntry, load_llms, registry
 from qt_graphkit_app.job_builder import PartsCatalog, part_tools, project_places
+from qt_graphkit_app.job_builder.draft import job_text
 from qt_graphkit_app.job_builder.tools import draft_tools
 from qt_graphkit_app.job_builder.widget import JobBuilderWidget
 from qt_graphkit_app.work_items import (
@@ -54,8 +55,10 @@ PREVIEW_SOURCES = (
     ("version", "Work item version"),
     ("material", "Selected material"),
     ("draft", "Job draft (YAML)"),
+    ("diff", "Job draft: changes a Save would make"),
     ("part", "Selected part"),
 )
+UNSEEN = " \u2022"  # on the Console button: output arrived while the console was not shown
 MIN_PROPERTIES_WIDTH = 200  # the property panel's Value column stays readable
 
 CONSOLE_HELP = (
@@ -209,6 +212,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.work_items.version_shown,
             self.work_items.materials_pane.list.currentRowChanged,
             self.job_builder.draft_changed,
+            self.job_builder.saved,
             self.job_builder.tree.currentItemChanged,
         ):
             signal.connect(lambda *_: self._preview_timer.start())
@@ -532,6 +536,13 @@ class MainWindow(QtWidgets.QMainWindow):
         for key, title in PREVIEW_SOURCES:
             self.preview_source.addItem(title, key)
         self.preview_source.currentIndexChanged.connect(lambda _: self.refresh_preview())
+        # material text comes from outside: shown as written unless asked to render
+        self.render_materials = QtWidgets.QCheckBox("Render Markdown")
+        self.render_materials.setToolTip(
+            "Materials are shown as text by default: rendering could hide what the source says"
+        )
+        self.render_materials.toggled.connect(lambda _: self.refresh_preview())
+        self.console.output.textChanged.connect(self._console_output)
         self.console_stack = QtWidgets.QStackedWidget()
         self.console_stack.addWidget(self.console)
         self.console_stack.addWidget(self.preview)
@@ -542,7 +553,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.show_label = QtWidgets.QLabel("Show:")
         head.addWidget(self.show_label)
         head.addWidget(self.preview_source, 1)
-        head.addStretch(0)
+        head.addWidget(self.render_materials)
         layout = QtWidgets.QVBoxLayout(panel)
         layout.setContentsMargins(0, 0, PAD, 0)
         layout.addLayout(head)
@@ -557,6 +568,11 @@ class MainWindow(QtWidgets.QMainWindow):
         (self.console_button, self.preview_button)[int(index)].setChecked(True)
         for w in (self.show_label, self.preview_source):
             w.setVisible(index == 1)
+        self.render_materials.setVisible(
+            index == 1 and self.preview_source.currentData() == "material"
+        )
+        if index == 0:
+            self._mark_console_output(False)
         self.console_dock.setWindowTitle("Console" if index == 0 else "Preview")
         if index == 1:
             self.refresh_preview()
@@ -571,8 +587,27 @@ class MainWindow(QtWidgets.QMainWindow):
     def refresh_preview(self) -> None:
         if self.console_stack.currentIndex() != 1:
             return  # nothing to render while the console is shown
-        title, text, fmt = self._preview_content(self.preview_source.currentData())
-        self.preview.show_text(title, text, fmt)
+        source = self.preview_source.currentData()
+        self.render_materials.setVisible(source == "material")
+        title, text, fmt = self._preview_content(source)
+        render = source != "material" or self.render_materials.isChecked()
+        self.preview.show_text(title, text, fmt, render)
+
+    def _console_output(self) -> None:
+        hidden = not self.console_dock.isVisibleTo(self) or self.console_stack.currentIndex() != 0
+        if hidden:
+            self._mark_console_output(True)
+
+    def _mark_console_output(self, unseen: bool) -> None:
+        """Mark the Console button and the console toggle while output waits unseen."""
+        self.console_unseen = unseen
+        self.console_button.setText("Console" + (UNSEEN if unseen else ""))
+        tip = "New console output" if unseen else ""
+        self.console_button.setToolTip(tip)
+        action = getattr(self, "console_action", None)  # made with the menus, after the panel
+        if action is not None:
+            action.setText("&Console" + (UNSEEN if unseen else ""))
+            action.setToolTip(tip or "Show or hide the console")
 
     def _preview_content(self, source: str) -> tuple[str, str, str]:
         if source == "version":
@@ -593,10 +628,30 @@ class MainWindow(QtWidgets.QMainWindow):
             b = self.job_builder
             if b.version is None:
                 return "No work item open in the job builder", "", "txt"
-            spec = {"name": b.draft.name, "notes": b.draft.notes, "spec": b.draft.to_spec()}
-            text = yaml.safe_dump(spec, sort_keys=False, allow_unicode=True, width=100)
+            text = job_text(b.draft.name, b.draft.notes, b.draft.to_spec())
             title = f"Job draft {b.draft.name or '(no name yet)'}, as it would be saved"
             return title, text, "yaml"
+        if source == "diff":
+            b = self.job_builder
+            if b.version is None:
+                return "No work item open in the job builder", "", "txt"
+            draft = job_text(b.draft.name, b.draft.notes, b.draft.to_spec())
+            base = b.base_job()
+            if base is None:
+                old, label = "", "(not saved yet)"
+            else:
+                old, label = job_text(base.name, base.notes, base.spec), base.ref
+            lines = list(
+                difflib.unified_diff(
+                    old.splitlines(keepends=True),
+                    draft.splitlines(keepends=True),
+                    fromfile=label,
+                    tofile="draft",
+                )
+            )
+            if not lines:
+                return f"No changes from {label}", draft, "yaml"
+            return f"Changes a Save would make, from {label}", "".join(lines), "diff"
         if source == "part":
             part = self.job_builder.selected_part()
             if part is None:

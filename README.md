@@ -29,8 +29,11 @@ bottom row thirds (chat, builder, console). **View > Console** (Ctrl+`, or the C
 the right of the status bar) hides and shows the console; the row is shared again either way.
 The console's **Console / Preview** buttons flip it to a read-only preview (View > Preview,
 Ctrl+Shift+P) of the work item version, the selected material, the job draft as the YAML it would
-save, or the selected catalog part. Markdown is rendered, other formats shown as text, links are
-not followed, and the preview follows the selection and the draft as they change.
+save, what a Save would change (a diff against the job version reopened, or the last one
+saved), or the selected catalog part. Markdown is rendered, other formats shown as text, links
+are not followed, and the preview follows the selection and the draft as they change. Materials
+are shown as written unless **Render Markdown** is ticked, as their text comes from outside.
+Output that arrives while the console is hidden or flipped marks its button with a dot.
 
 The **Chat** dock talks to Claude about the graph you see, and Claude can act on it: describe
 the view, run the source's named queries, show, expand and select nodes, and read a node's

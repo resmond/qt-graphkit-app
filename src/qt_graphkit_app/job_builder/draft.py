@@ -25,6 +25,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from typing import Any
 
+import yaml
+
 from qt_graphkit_app.job_builder.parts import PartsCatalog, PartsError, PartVersion, parse_ref
 from qt_graphkit_app.work_items.store import Version, WorkItemStore
 
@@ -309,6 +311,17 @@ def draft_from_job(job: PartVersion, version: Version) -> JobDraft:
         work_item=version.item_id,
         work_item_version=version.name[:-3],
         notes=job.notes.strip(),
+    )
+
+
+def job_text(name: str, notes: str, spec: Any) -> str:
+    """A job definition as YAML, for the preview and its diff (the saved file adds the
+    envelope: version, based_on, author, created)."""
+    return yaml.safe_dump(
+        {"name": name, "notes": notes.strip(), "spec": spec},
+        sort_keys=False,
+        allow_unicode=True,
+        width=100,
     )
 
 

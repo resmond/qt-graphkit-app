@@ -194,3 +194,57 @@ def test_console_flips_to_a_preview(shown, qtbot):
     assert (
         w.console_stack.currentWidget() is w.console and w.console_dock.windowTitle() == "Console"
     )
+
+
+def test_preview_diff_shows_what_a_save_would_change(shown, qtbot):
+    w = shown
+    v = w.work_items.new_item("Pad", "Why.")
+    w.open_job_builder(v)
+    b = w.job_builder
+    b.name.setText("pad-job")
+    w.show_in_preview("diff")
+    qtbot.waitUntil(lambda: "(not saved yet)" in w.preview.title.text())
+    assert "+    max_tokens: 4096" in w.preview.text() and w.preview.fmt == "diff"
+
+    # save it (directly: the draft lacks a selection and a task), then change one thing
+    from qt_graphkit_app.job_builder.draft import job_text
+
+    saved = b.catalog.save("job", "pad-job", b.draft.to_spec(), "Notes.", "work item")
+    b.notes.setPlainText("Notes.")
+    b.reload_catalog()
+    b.draft_changed.emit()
+    qtbot.waitUntil(lambda: f"No changes from {saved.ref}" in w.preview.title.text())
+    assert w.preview.text() == job_text("pad-job", "Notes.", b.draft.to_spec())
+    b.max_tokens.setValue(8192)
+    qtbot.waitUntil(lambda: "+    max_tokens: 8192" in w.preview.text())
+    assert "-    max_tokens: 4096" in w.preview.text() and saved.ref in w.preview.title.text()
+
+
+def test_materials_preview_as_text_unless_rendering_is_asked(shown, qtbot):
+    from qt_graphkit_app.work_items import Materials
+
+    w = shown
+    v = w.work_items.new_item("Pad", "Why.")
+    Materials(w.work_items.store.root).add(v.item_id, "Post", "# Title\n[x](http://evil)\n")
+    w.work_items.refresh_materials()
+    w.show_in_preview("material")
+    assert w.render_materials.isVisible() and not w.render_materials.isChecked()
+    assert "# Title" in w.preview.text() and "md, as text" in w.preview.title.text()
+    w.render_materials.setChecked(True)
+    assert "# Title" not in w.preview.text() and "Title" in w.preview.text()  # rendered
+    w.show_in_preview("version")
+    assert not w.render_materials.isVisible()
+
+
+def test_console_output_while_hidden_marks_the_console_button(shown, qtbot):
+    w = shown
+    assert w.console_button.text() == "Console"
+    w.console.repl.write(">>> run('script.py')\n", style="command")  # output follows a command
+    w.set_console_mode("preview")
+    w.console.repl.write("hello from a script\n")
+    assert w.console_button.text().endswith("•") and w.console_unseen
+    assert w.console_action.text().endswith("•")
+    w.set_console_mode("console")
+    assert w.console_button.text() == "Console" and w.console_action.text() == "&Console"
+    w.console.repl.write("seen at once\n")
+    assert not w.console_unseen

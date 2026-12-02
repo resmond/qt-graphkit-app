@@ -27,7 +27,7 @@ from qt_graphkit_app.job_builder.draft import (
     linked_job,
     save_job,
 )
-from qt_graphkit_app.job_builder.parts import KINDS, Part, PartsCatalog, PartsError
+from qt_graphkit_app.job_builder.parts import KINDS, Part, PartsCatalog, PartsError, PartVersion
 from qt_graphkit_app.work_items.store import Version, WorkItemError, WorkItemStore
 
 NONE = "(none)"
@@ -375,6 +375,19 @@ class JobBuilderWidget(QtWidgets.QWidget):
             note += ". Not found: " + "; ".join(missing)
         self._say(f"Opened {job.ref}{note}.")
         return True
+
+    def base_job(self) -> PartVersion | None:
+        """What a Save would change: the job version reopened here, else the latest saved
+        version of a job with the draft's name (None for a new job, or a tie)."""
+        name = self.draft.name
+        if not name:
+            return None
+        try:
+            if self.job_base and self.job_base[0] == name:
+                return self.catalog.resolve("job", f"{name}@{self.job_base[1]}")
+            return self.catalog.resolve("job", name)
+        except PartsError:
+            return None
 
     def _saved_job_changed(self) -> None:
         self.open_job_button.setEnabled(self.version is not None and bool(self.saved_jobs.ref()))

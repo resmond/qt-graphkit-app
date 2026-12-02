@@ -33,16 +33,19 @@ class PreviewPane(QtWidgets.QWidget):
         self.fmt = ""
         self.show_text("", "", "txt")
 
-    def show_text(self, title: str, text: str, fmt: str) -> None:
-        """Show ``text`` in its format (``md`` rendered, anything else as plain text)."""
+    def show_text(self, title: str, text: str, fmt: str, render: bool = True) -> None:
+        """Show ``text`` in its format: ``md`` rendered (unless ``render`` is False, as for
+        materials from outside, whose rendering could hide what the source says), anything
+        else as plain text."""
         fmt = fmt.lower().lstrip(".")
         cut = len(text) > MAX_CHARS
         if cut:
             text = text[:MAX_CHARS]
         note = f"  (first {MAX_CHARS:,} characters)" if cut else ""
-        self.title.setText(f"<b>{_escape(title)}</b>  [{fmt}]{note}" if title else "")
+        shown = fmt if render or fmt not in MARKDOWN else f"{fmt}, as text"
+        self.title.setText(f"<b>{_escape(title)}</b>  [{shown}]{note}" if title else "")
         self.fmt = fmt
-        if fmt in MARKDOWN:
+        if fmt in MARKDOWN and render:
             self.view.document().setDefaultFont(QtWidgets.QApplication.font())
             self.view.setMarkdown(text)
         else:
