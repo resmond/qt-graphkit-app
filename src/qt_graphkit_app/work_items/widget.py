@@ -26,6 +26,7 @@ from qt_graphkit_app.work_items.store import (
 )
 
 ALL = "all"
+NO_ITEM = "--- Select Item ---"  # first in the list: no work item, the window cleared
 
 
 def describe(v: Version) -> str:
@@ -164,7 +165,7 @@ class WorkItemsWidget(QtWidgets.QWidget):
                 self.import_button,
                 self.refresh_button,
             ],
-            4,
+            3,  # three columns: the work items dock can be narrowed to about 300 px
         )
         layout = QtWidgets.QVBoxLayout(self)
         layout.addWidget(self.where)
@@ -205,15 +206,20 @@ class WorkItemsWidget(QtWidgets.QWidget):
         self._version_wanted = version
         self.items_box.blockSignals(True)
         self.items_box.clear()
+        self.items_box.addItem(NO_ITEM, None)
         for item in items:
             self.items_box.addItem(f"{item.title}  [{item.status}]", item.id)
         index = self.items_box.findData(keep) if keep else -1
-        self.items_box.setCurrentIndex(index if index >= 0 else (0 if items else -1))
+        self.items_box.setCurrentIndex(max(index, 0))  # nothing kept: no work item selected
         self.items_box.blockSignals(False)
         self._fill_versions()
 
     def current_item_id(self) -> str | None:
         return self.items_box.currentData()
+
+    def clear_selection(self) -> None:
+        """Select no work item: the versions, the text and the materials are cleared."""
+        self.items_box.setCurrentIndex(0)
 
     def current_version(self) -> Version | None:
         item_id, name = self.current_item_id(), self.versions_box.currentData()

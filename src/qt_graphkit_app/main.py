@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import difflib
 import getpass
+import json
 import runpy
 import sys
 from pathlib import Path
@@ -143,6 +144,13 @@ class MainWindow(QtWidgets.QMainWindow):
         self.work_items_dock.setWidget(self.work_items)
         self.work_items.setContentsMargins(PAD, 0, 0, 0)
         self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, self.work_items_dock)
+        # dragging the separator between the work items and the graph: the property panel
+        # follows, so the graph stays centred (re-centred once the drag pauses)
+        self._center_timer = QtCore.QTimer(self)
+        self._center_timer.setSingleShot(True)
+        self._center_timer.setInterval(30)
+        self._center_timer.timeout.connect(self.center_graph)
+        self.work_items_dock.installEventFilter(self)
 
         # Chat dock: the shared chat widget; the Chat menu picks its backend (plan: "Queued:
         # chat windows in the app"): Claude, each local model server (sources.toml and
@@ -350,6 +358,16 @@ class MainWindow(QtWidgets.QMainWindow):
         self.divide_bottom()
         self.resizeDocks([self.chat_dock_widget], [height * 2 // 5], Qt.Orientation.Vertical)
         self.resizeDocks([self.work_items_dock], [width * 2 // 7], Qt.Orientation.Horizontal)
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802 - Qt override
+        if (
+            obj is self.work_items_dock
+            and event.type() == QtCore.QEvent.Type.Resize
+            and not self._first_show
+            and not self.work_items_dock.isFloating()
+        ):
+            self._center_timer.start()
+        return super().eventFilter(obj, event)
 
     def showEvent(self, event) -> None:  # noqa: N802 - Qt override
         super().showEvent(event)
@@ -709,7 +727,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _tool_called(self, name: str, _args, outcome) -> None:
         if name in WORK_ITEM_WRITES and not outcome.is_error:
-            self.work_items.refresh()
+            self.work_items.refresh(select=_written_item(outcome.content))  # open what it wrote
         if name in MATERIAL_WRITES and not outcome.is_error:
             self.work_items.refresh_materials()
         if name in PART_WRITES and not outcome.is_error:
@@ -774,3 +792,12 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+def _written_item(content: str) -> str | None:
+    """The work item id in a work item tool's result, or None if it names none."""
+    try:
+        data = json.loads(content)
+    except ValueError:
+        return None
+    return data.get("id") if isinstance(data, dict) else None

@@ -196,7 +196,7 @@ def widget(qtbot, store):
 
 
 def test_widget_lists_items_and_their_versions(widget, store):
-    assert widget.items_box.count() == 0 and "made when the first one is saved" in (
+    assert widget.items_box.count() == 1 and "made when the first one is saved" in (
         widget.where.text()
     )
     v1 = widget.new_item("Pad callers", "Who calls Pad?")
@@ -213,8 +213,10 @@ def test_widget_lists_items_and_their_versions(widget, store):
     widget.versions_box.setCurrentIndex(1)  # the older version
     assert "Who calls Pad?" in widget.view.toPlainText()
     widget.status_filter.setCurrentText("done")
-    assert widget.items_box.count() == 0 and not widget.chat_button.isEnabled()
+    assert widget.items_box.count() == 1 and not widget.chat_button.isEnabled()  # the prompt only
     widget.status_filter.setCurrentText("in progress")
+    assert widget.current_item_id() is None  # hidden by the filter: nothing is selected
+    widget.refresh(select=v1.item_id)
     assert widget.current_item_id() == v1.item_id
 
 
@@ -229,7 +231,7 @@ def test_widget_open_in_chat_and_import(widget, store, tmp_path, qtbot):
     exported.write_text(other.export(o.item_id))
     assert widget.import_file(exported) == [o.name]
     assert widget.current_item_id() == o.item_id
-    assert widget.items_box.count() == 2
+    assert widget.items_box.count() == 3  # --- Select Item --- and two
 
 
 def test_window_wires_work_items_to_the_chat(qtbot, tmp_path):
@@ -251,7 +253,7 @@ def test_window_wires_work_items_to_the_chat(qtbot, tmp_path):
         "create_work_item", {"title": "Pad callers", "intent": "Who calls Pad?"}
     )
     assert not out.is_error, out.content
-    assert w.work_items.items_box.count() == 1  # the window shows what the tool wrote
+    assert w.work_items.items_box.count() == 2  # the window shows what the tool wrote
     v = w.work_items.current_version()
     assert v.meta["author"] == "Ada"
     assert v.meta["made_with"] == {"backend": w.chat.session.backend.title}
@@ -287,3 +289,25 @@ def test_work_items_follow_the_open_source_and_settings(qtbot, tmp_path, monkeyp
     assert w.work_items.store.root == repo / ".work-items"  # the source's repository
     w.apply_settings(Settings(work_items_dir=str(tmp_path / "mine")))
     assert w.work_items.store.root == tmp_path / "mine"  # Settings wins
+
+
+def test_select_item_entry_clears_the_window(qtbot, tmp_path):
+    from qt_graphkit_app.work_items.materials import Materials
+    from qt_graphkit_app.work_items.widget import NO_ITEM, WorkItemsWidget
+
+    store = WorkItemStore(tmp_path / ".work-items")
+    v = store.create("Pad", "first\n")
+    Materials(store.root).add(v.item_id, "note", "text")
+    w = WorkItemsWidget(store)
+    qtbot.addWidget(w)
+    assert w.items_box.itemText(0) == NO_ITEM and w.current_item_id() is None  # starts cleared
+    assert w.view.toPlainText() == "" and w.versions_box.count() == 0
+    w.items_box.setCurrentIndex(1)
+    assert w.current_version() == store.item(v.item_id).latest and "first" in w.view.toPlainText()
+    assert w.materials_pane.list.count() == 1
+    w.clear_selection()
+    assert w.current_item_id() is None and w.view.toPlainText() == ""
+    assert w.versions_box.count() == 0 and w.materials_pane.list.count() == 0
+    assert not w.chat_button.isEnabled() and not w.materials_pane.paste_button.isEnabled()
+    w.refresh()  # stays cleared
+    assert w.current_item_id() is None

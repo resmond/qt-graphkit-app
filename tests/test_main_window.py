@@ -138,6 +138,18 @@ def shown(qtbot, tmp_path):
     return w
 
 
+def test_work_items_dock_resizes_and_the_graph_stays_centred(shown, qtbot):
+    """Dragging the separator beside the work items: the property panel follows it."""
+    from qt_graphkit._qt import Qt
+
+    dock = shown.work_items_dock
+    qtbot.waitUntil(lambda: _sides(shown)[0] == _sides(shown)[1])
+    for target in (380, 700):
+        shown.resizeDocks([dock], [target], Qt.Orientation.Horizontal)
+        qtbot.waitUntil(lambda t=target: abs(dock.width() - t) <= 10)
+        qtbot.waitUntil(lambda: _sides(shown)[0] == _sides(shown)[1])
+
+
 def test_job_builder_makes_the_bottom_row_thirds(shown, qtbot):
     w = shown
     v = w.work_items.new_item("Pad", "Why.")
