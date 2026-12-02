@@ -22,7 +22,11 @@ gk.on_selection(print)
 run('examples/type_hierarchy.py')
 ```
 
-A **Chat** dock (right) talks to Claude about the graph you see, and Claude can act on it: describe
+The window: **Work items** top left, the graph in the middle, the property panel top right,
+and along the bottom the **Chat** (left) and the **Console** (right), half each. The graph stays
+centred: the property panel is as wide as the work items.
+
+The **Chat** dock talks to Claude about the graph you see, and Claude can act on it: describe
 the view, run the source's named queries, show, expand and select nodes, and read a node's
 properties. Every action appears in the transcript and in the graph. The **Chat** menu switches
 between Claude (`claude-opus-5-5`, via the Anthropic Messages API) and a model-free echo backend
@@ -70,7 +74,7 @@ transcript (`context_tokens = ...` sets the size for a server that does not repo
 model's reasoning is not shown, only "(thinking...)"; Stop works while the server is busy or still
 reading the prompt.
 
-**Work items** (a dock beside the console; **Work items** menu, Ctrl+Shift+W) are tasks people
+**Work items** (the dock at the top left; **Work items** menu, Ctrl+Shift+W) are tasks people
 write down and share: an intent with its background, developed in versions. Pick a work item,
 then one of its versions; **Open in chat** starts a Claude conversation that reads it, and Claude
 can save what was worked out as a new version (you approve each save). Each version is a new
@@ -111,7 +115,7 @@ version files with notes on what the part is for. They are found nearest first: 
 directory set in Settings (read only). The chats list and read parts with tools, and save a new
 part or version only with your approval.
 
-The **job builder** (a tab beside the work items; **Open in job builder** on a work item, or
+The **job builder** (a tab beside the console, with the chat on its left; **Open in job builder** on a work item, or
 **Work items > Job builder**, Ctrl+Shift+J) turns a work item into a job definition in eight
 steps: intent, selection, traversal plan, context policy, task, dry run, pilot run, and save.
 Each step shows a mark (+ ready, - missing). Put catalog parts into the current step with

@@ -16,7 +16,7 @@ from pathlib import Path
 
 import qt_graphkit
 from qt_graphkit import _qt, api
-from qt_graphkit._qt import Qt, QtGui, QtWidgets
+from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets
 from qt_graphkit.api import Graphkit
 from qt_graphkit.widgets import GraphWidget
 
@@ -90,11 +90,13 @@ class MainWindow(QtWidgets.QMainWindow):
         self.setWindowTitle(f"qt-graphkit app {qt_graphkit.__version__}")
         self.resize(1400, 900)
 
-        # property panel far left, graph in the middle, chat dock on the right
-        self.graph_widget = GraphWidget(properties_side="left")
-        self.graph_widget.setContentsMargins(PAD, 0, 0, 0)
+        # Layout: work items top left (a dock), the graph in the middle, the property panel top
+        # right (in the graph widget); along the bottom the chat (left) and the console (right),
+        # half each, with the job builder as a tab beside the console so Claude stays beside it.
+        self.graph_widget = GraphWidget(properties_side="right")
+        self.graph_widget.setContentsMargins(0, 0, PAD, 0)
         # The property panel keeps its width when the window is resized (maximised, restored),
-        # as the chat dock does, so the graph stays centred; the graph takes the difference.
+        # as the work items dock does, so the graph stays centred; the graph takes the rest.
         split = self.graph_widget.splitter
         split.setStretchFactor(split.indexOf(self.graph_widget.properties), 0)
         self._first_show = True  # the property panel's width is set when the window is shown
@@ -110,13 +112,13 @@ class MainWindow(QtWidgets.QMainWindow):
             "run": self.run_script,
         }
         self.console = ConsoleWidget(namespace=self.namespace, text=CONSOLE_HELP)
-        dock = QtWidgets.QDockWidget("Console", self)
-        dock.setObjectName("console-dock")
-        dock.setWidget(self.console)
+        self.console_dock = QtWidgets.QDockWidget("Console", self)
+        self.console_dock.setObjectName("console-dock")
+        self.console_dock.setWidget(self.console)
         self.console.setContentsMargins(0, 0, PAD, 0)
 
-        # Work items: beside the console; found from the repository the open source's files
-        # (or the app's start directory) are in, unless Settings names a directory
+        # Work items: top left; found from the repository the open source's files (or the
+        # app's start directory) are in, unless Settings names a directory
         self.home: Path | None = None
         self.work_items = WorkItemsWidget(WorkItemStore(self.work_items_dir()), self.author)
         self.work_items.open_in_chat.connect(self.open_work_item_in_chat)
@@ -127,11 +129,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.work_items_dock.setObjectName("work-items-dock")
         self.work_items_dock.setWidget(self.work_items)
         self.work_items.setContentsMargins(PAD, 0, 0, 0)
-        # side by side at the bottom: work items on the left, the console on the right
-        self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self.work_items_dock)
-        self.splitDockWidget(self.work_items_dock, dock, Qt.Orientation.Horizontal)
-        self.resizeDocks([self.work_items_dock, dock], [700, 700], Qt.Orientation.Horizontal)
-        self.console_dock = dock
+        self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, self.work_items_dock)
 
         # Chat dock: the shared chat widget; the Chat menu picks its backend (plan: "Queued:
         # chat windows in the app"): Claude, each local model server (sources.toml and
@@ -163,11 +161,13 @@ class MainWindow(QtWidgets.QMainWindow):
         chat_dock = QtWidgets.QDockWidget("Chat", self)
         chat_dock.setObjectName("chat-dock")
         chat_dock.setWidget(self.chat)
-        self.chat.setContentsMargins(0, 0, PAD, 0)
-        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, chat_dock)
+        self.chat.setContentsMargins(PAD, 0, 0, 0)
         self.chat_dock_widget = chat_dock
+        # the bottom row, full width: the chat on the left, the console on the right
+        self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, chat_dock)
+        self.splitDockWidget(chat_dock, self.console_dock, Qt.Orientation.Horizontal)
 
-        # Job builder: a tab beside the work items; a work item's Open in job builder fills it
+        # Job builder: a tab beside the console; a work item's Open in job builder fills it
         self.job_builder = JobBuilderWidget(
             self.parts_catalog,
             lambda: self.work_items.store,
@@ -180,12 +180,12 @@ class MainWindow(QtWidgets.QMainWindow):
         self.job_builder.saved.connect(
             lambda _job, v: self.work_items.refresh(select=v.item_id, version=v.name)
         )
-        self.job_builder.setContentsMargins(PAD, 0, 0, 0)
+        self.job_builder.setContentsMargins(0, 0, PAD, 0)
         self.job_builder_dock = QtWidgets.QDockWidget("Job builder", self)
         self.job_builder_dock.setObjectName("job-builder-dock")
         self.job_builder_dock.setWidget(self.job_builder)
-        self.tabifyDockWidget(self.work_items_dock, self.job_builder_dock)
-        self.work_items_dock.raise_()
+        self.tabifyDockWidget(self.console_dock, self.job_builder_dock)
+        self.console_dock.raise_()
 
         self._build_menus()
         self.bindings = _qt.check_bindings()
@@ -296,25 +296,45 @@ class MainWindow(QtWidgets.QMainWindow):
         self.query_menu.setEnabled(bool(queries))
         self.query_menu.setToolTipsVisible(True)
 
+    def _size_docks(self) -> None:
+        """Starting sizes: the bottom row half and half and about a third of the height; the
+        work items about a quarter of the width (the property panel matches it on show)."""
+        width, height = self.width(), self.height()
+        self.resizeDocks(
+            [self.chat_dock_widget, self.console_dock],
+            [width // 2, width - width // 2],
+            Qt.Orientation.Horizontal,
+        )
+        self.resizeDocks([self.chat_dock_widget], [height * 2 // 5], Qt.Orientation.Vertical)
+        self.resizeDocks([self.work_items_dock], [width * 2 // 7], Qt.Orientation.Horizontal)
+
     def showEvent(self, event) -> None:  # noqa: N802 - Qt override
         super().showEvent(event)
         if self._first_show:  # sizes set before the window has a size are scaled down
             self._first_show = False
-            self.center_graph()
+            self._size_docks()
+            QtCore.QTimer.singleShot(0, self.center_graph)  # once the docks have their sizes
 
     def center_graph(self) -> None:
-        """Give the property panel the chat dock's width, so the graph sits in the middle: the
-        space left of the graph equals the space right of it."""
+        """Give the property panel (right) the work items dock's width (left), so the graph sits
+        in the middle: the space left of the graph equals the space right of it."""
         split = self.graph_widget.splitter
+        props = split.indexOf(self.graph_widget.properties)
         total = sum(split.sizes())
-        width = max(self.chat_dock_widget.width() - PAD, MIN_PROPERTIES_WIDTH)
-        split.setSizes([width, max(total - width, 1)])
+
+        def set_width(width: int) -> int:
+            width = max(width, MIN_PROPERTIES_WIDTH)
+            sizes = [max(total - width, 1)] * 2
+            sizes[props] = width
+            split.setSizes(sizes)
+            return width
+
+        width = set_width(self.work_items_dock.width() - PAD)
         scene = self.graph_widget.sync.node_graph.widget
         left = scene.mapTo(self, scene.rect().topLeft()).x()
         right = self.width() - (left + scene.width())
         if left != right:  # splitter handle and dock separator widths: correct once
-            width = max(width + right - left, MIN_PROPERTIES_WIDTH)
-            split.setSizes([width, max(total - width, 1)])
+            set_width(width + left - right)
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt override
         self.chat.shutdown()
@@ -420,17 +440,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.show_job_builder()
 
     def show_job_builder(self) -> None:
-        """Raise the builder and give it most of the bottom row (its steps, panel and the
-        parts catalog side by side); the console keeps a third."""
+        """Raise the builder (a tab beside the console, with the chat on its left)."""
         self.job_builder_dock.show()
         self.job_builder_dock.raise_()
-        if self.console_dock.isVisible() and not self.job_builder_dock.isFloating():
-            width = self.width()
-            self.resizeDocks(
-                [self.job_builder_dock, self.console_dock],
-                [width * 2 // 3, width // 3],
-                Qt.Orientation.Horizontal,
-            )
 
     def _update_work_items_dir(self) -> None:
         root = self.work_items_dir()

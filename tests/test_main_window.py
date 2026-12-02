@@ -76,48 +76,44 @@ def test_command_line_source_and_script(qtbot, capsys):
         build_window(parse_args(["--source", "nope"]))
 
 
-def test_layout_properties_left_chat_right(window):
+def test_layout_work_items_left_properties_right_chat_and_console_below(window, qtbot):
     split = window.graph_widget.splitter
-    assert split.widget(0) is window.graph_widget.properties
-    assert split.widget(1) is window.graph_widget.sync.node_graph.widget
-    from qt_graphkit._qt import Qt, QtWidgets
+    assert split.widget(0) is window.graph_widget.sync.node_graph.widget
+    assert split.widget(1) is window.graph_widget.properties  # top right
+    area = window.dockWidgetArea
+    items, chat, console = window.work_items_dock, window.chat_dock_widget, window.console_dock
+    assert area(items) == Qt.DockWidgetArea.LeftDockWidgetArea  # top left
+    assert area(chat) == area(console) == Qt.DockWidgetArea.BottomDockWidgetArea
+    assert window.tabifiedDockWidgets(console) == [window.job_builder_dock]  # a tab beside
+    assert chat not in window.tabifiedDockWidgets(console)  # both visible, not tabs
 
-    chat = window.findChild(QtWidgets.QDockWidget, "chat-dock")
-    assert window.dockWidgetArea(chat) == Qt.DockWidgetArea.RightDockWidgetArea
-
-
-def test_bottom_docks_side_by_side_work_items_left(window, qtbot):
     window.show()
     qtbot.waitExposed(window)
-    items, console = window.work_items_dock, window.console_dock
-    assert window.dockWidgetArea(items) == Qt.DockWidgetArea.BottomDockWidgetArea
-    assert window.dockWidgetArea(console) == Qt.DockWidgetArea.BottomDockWidgetArea
-    assert console not in window.tabifiedDockWidgets(items)  # both visible, not tabs
-    assert window.tabifiedDockWidgets(items) == [window.job_builder_dock]  # a tab beside
-    assert items.geometry().right() < console.geometry().left()  # work items on the left
-    assert window.graph_widget.splitter.sizes()[0] >= 200  # the property panel is readable
+    qtbot.waitUntil(lambda: _sides(window)[0] == _sides(window)[1])  # centred after show
+    assert chat.geometry().right() < console.geometry().left()  # chat on the left
+    assert abs(chat.width() - console.width()) <= 4  # half each
+    assert chat.geometry().top() > items.geometry().bottom()  # the bottom row is full width
+    assert chat.geometry().left() <= items.geometry().left()
+    assert window.graph_widget.properties.width() >= 200  # the property panel is readable
+
+
+def _sides(window):
     scene = window.graph_widget.sync.node_graph.widget
     left = scene.mapTo(window, scene.rect().topLeft()).x()
-    right = window.width() - (left + scene.width())
-    assert abs(left - right) <= 2  # the graph is centred: properties as wide as the chat
+    return left, window.width() - (left + scene.width())
 
 
 def test_graph_stays_centred_when_the_window_is_resized(window, qtbot):
     """A window manager maximises or restores the window after it is shown: the property panel
-    keeps the chat dock's width instead of growing with the window."""
-
-    def sides():
-        scene = window.graph_widget.sync.node_graph.widget
-        left = scene.mapTo(window, scene.rect().topLeft()).x()
-        return left, window.width() - (left + scene.width())
-
+    keeps the work items dock's width instead of growing with the window."""
     window.show()
     qtbot.waitExposed(window)
-    before = window.graph_widget.splitter.sizes()[0]
+    qtbot.waitUntil(lambda: _sides(window)[0] == _sides(window)[1])
+    before = window.graph_widget.properties.width()
     for size in ((2400, 1300), (1100, 800)):
         window.resize(*size)
         qtbot.waitUntil(lambda w=size[0]: window.width() == w)
         QtWidgets.QApplication.processEvents()
-        left, right = sides()
+        left, right = _sides(window)
         assert abs(left - right) <= 2, (size, left, right)
-        assert window.graph_widget.splitter.sizes()[0] == before
+        assert window.graph_widget.properties.width() == before

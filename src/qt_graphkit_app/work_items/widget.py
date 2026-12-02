@@ -85,6 +85,14 @@ class VersionDialog(QtWidgets.QDialog):
         form.addRow(_ok_cancel(self))
 
 
+def button_grid(buttons: list[QtWidgets.QPushButton], columns: int) -> QtWidgets.QGridLayout:
+    """Buttons in rows of ``columns``, each column sharing the width."""
+    grid = QtWidgets.QGridLayout()
+    for i, b in enumerate(buttons):
+        grid.addWidget(b, i // columns, i % columns)
+    return grid
+
+
 def _ok_cancel(dialog: QtWidgets.QDialog) -> QtWidgets.QDialogButtonBox:
     buttons = QtWidgets.QDialogButtonBox(
         QtWidgets.QDialogButtonBox.StandardButton.Ok
@@ -118,7 +126,12 @@ class WorkItemsWidget(QtWidgets.QWidget):
         self.items_box.setSizeAdjustPolicy(
             QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
         )
+        self.items_box.setMinimumContentsLength(12)
         self.versions_box = QtWidgets.QComboBox()
+        self.versions_box.setSizeAdjustPolicy(
+            QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
+        )
+        self.versions_box.setMinimumContentsLength(8)
         self.view = QtWidgets.QPlainTextEdit()
         self.view.setReadOnly(True)
         self.materials_pane = MaterialsPane(lambda: Materials(self.store.root), author)
@@ -139,18 +152,19 @@ class WorkItemsWidget(QtWidgets.QWidget):
         pick.addWidget(self.status_filter)
         pick.addWidget(self.items_box, 3)
         pick.addWidget(self.versions_box, 1)
-        buttons = QtWidgets.QHBoxLayout()
-        for b in (
-            self.new_button,
-            self.version_button,
-            self.chat_button,
-            self.builder_button,
-            self.export_button,
-            self.import_button,
-            self.refresh_button,
-        ):
-            buttons.addWidget(b)
-        buttons.addStretch(1)
+        # two rows, so the window fits a narrow dock (top left of the app)
+        buttons = button_grid(
+            [
+                self.new_button,
+                self.version_button,
+                self.chat_button,
+                self.builder_button,
+                self.export_button,
+                self.import_button,
+                self.refresh_button,
+            ],
+            4,
+        )
         layout = QtWidgets.QVBoxLayout(self)
         layout.addWidget(self.where)
         layout.addLayout(pick)

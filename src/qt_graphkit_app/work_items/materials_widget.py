@@ -165,21 +165,22 @@ class MaterialsPane(QtWidgets.QWidget):
         self.problems = QtWidgets.QLabel()
         self.problems.setWordWrap(True)
 
-        split = QtWidgets.QSplitter(Qt.Orientation.Horizontal)
+        split = QtWidgets.QSplitter(Qt.Orientation.Vertical)  # list above text: a narrow dock
         split.addWidget(self.list)
         split.addWidget(self.view)
-        split.setStretchFactor(1, 2)
-        buttons = QtWidgets.QHBoxLayout()
-        for b in (
-            self.add_button,
-            self.paste_button,
-            self.notes_button,
-            self.share_button,
-            self.chat_button,
-            self.show_button,
+        split.setStretchFactor(1, 3)
+        buttons = QtWidgets.QGridLayout()  # two rows, for a narrow dock
+        for i, b in enumerate(
+            (
+                self.add_button,
+                self.paste_button,
+                self.notes_button,
+                self.share_button,
+                self.chat_button,
+                self.show_button,
+            )
         ):
-            buttons.addWidget(b)
-        buttons.addStretch(1)
+            buttons.addWidget(b, i // 3, i % 3)
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(split, 1)

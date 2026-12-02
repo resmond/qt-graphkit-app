@@ -56,7 +56,7 @@ class PartPicker(QtWidgets.QWidget):
         self.parts: dict[str, Part] = {}
         self.names = QtWidgets.QComboBox()
         self.versions = QtWidgets.QComboBox()
-        for box, chars in ((self.names, 24), (self.versions, 12)):
+        for box, chars in ((self.names, 12), (self.versions, 8)):
             box.setSizeAdjustPolicy(
                 QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
             )
@@ -228,6 +228,7 @@ class JobBuilderWidget(QtWidgets.QWidget):
         page = QtWidgets.QWidget()
         form = QtWidgets.QFormLayout(page)
         form.setFieldGrowthPolicy(QtWidgets.QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+        form.setRowWrapPolicy(QtWidgets.QFormLayout.RowWrapPolicy.WrapLongRows)  # when narrow
         title = dict(STEPS)[key]
         head = QtWidgets.QLabel(f"<b>{title}</b>")
         form.addRow(head)
