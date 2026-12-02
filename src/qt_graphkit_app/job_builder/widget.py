@@ -265,6 +265,7 @@ class JobBuilderWidget(QtWidgets.QWidget):
             self.notes = QtWidgets.QPlainTextEdit()
             self.notes.setPlaceholderText("Notes: what this job is for, and what was learned")
             self.notes.setMaximumHeight(90)
+            self.notes.textChanged.connect(self._changed)
             form.addRow("Notes:", self.notes)
             self.save_button = QtWidgets.QPushButton("Save job definition")
             self.save_button.clicked.connect(self.save)
@@ -316,19 +317,25 @@ class JobBuilderWidget(QtWidgets.QWidget):
     # ---- a work item ---------------------------------------------------------------------
     def open(self, version: Version, draft: JobDraft | None = None) -> None:
         """Start (or continue, with ``draft``) a job definition for a work item version."""
-        self._loading = True
         self.version = version
-        self.draft = draft or JobDraft(version.item_id, version.name[:-3])
-        self._show_heading()
         self.intent.setPlainText(version.body)
-        self.name.setText(self.draft.name)
+        self._show_heading()
+        self.set_draft(draft or JobDraft(version.item_id, version.name[:-3]), "intent")
+
+    def set_draft(self, draft: JobDraft, step: str | None = None) -> None:
+        """Show ``draft`` in the panels (the chat's fill_job_step comes here), at ``step``."""
+        self._loading = True
+        self.draft = draft
+        self.name.setText(draft.name)
+        self.notes.setPlainText(draft.notes)
         self.reload_catalog()
         self._fill_source_queries()
         for kind, attr in (p for pairs in STEP_PARTS.values() for p in pairs):
-            self.pickers[kind].set_ref(getattr(self.draft, attr))
-        self.thinking.setChecked(self.draft.thinking)
-        self.max_tokens.setValue(self.draft.max_tokens)
-        self.steps.setCurrentRow(0)
+            self.pickers[kind].set_ref(getattr(draft, attr))
+        self.thinking.setChecked(draft.thinking)
+        self.max_tokens.setValue(draft.max_tokens)
+        if step is not None:
+            self.steps.setCurrentRow([k for k, _ in STEPS].index(step))
         self._loading = False
         self._changed()
 
@@ -451,6 +458,7 @@ class JobBuilderWidget(QtWidgets.QWidget):
             setattr(d, attr, self.pickers[kind].ref())
         d.thinking = self.thinking.isChecked()
         d.max_tokens = self.max_tokens.value()
+        d.notes = self.notes.toPlainText().strip()
         for row, (key, title) in enumerate(STEPS):
             ok, what = d.step_state(key)
             item = self.steps.item(row)
@@ -483,7 +491,7 @@ class JobBuilderWidget(QtWidgets.QWidget):
                 self.draft,
                 self.catalog,
                 self.store(),
-                self.notes.toPlainText().strip() or f"Job for {self.version.title}.",
+                self.draft.notes or f"Job for {self.version.title}.",
                 self.author(),
                 {"backend": backend} if backend else None,
             )

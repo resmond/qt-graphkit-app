@@ -102,7 +102,9 @@ Each step shows a mark (+ ready, - missing). Put catalog parts into the current 
 **Use in this step** or a double-click; parts are always pinned to the version you chose.
 Selection previews one of the source's named queries in the graph view. **Ask Claude about this
 step** fills the chat's prompt box with the draft and a question for that step, for you to edit
-and send. **Save job definition** writes the job beside its work item
+and send. The chats can read the draft (`read_job_draft`) and fill in a step
+(`fill_job_step`): the builder shows that step with the change, part references pinned to a
+version; nothing is written until you press Save. **Save job definition** writes the job beside its work item
 (`.work-items/<id>/jobs/job/<name>/`) and a new work item version that links it. The dry run,
 pilot runs, Run now and Queue sweep wait for codegraph's job runner.
 

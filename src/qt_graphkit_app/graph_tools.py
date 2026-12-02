@@ -36,7 +36,10 @@ approves each save.
 Job definitions are built from reusable parts (named queries, parameter sets, context \
 templates, traversal plans, context policies, prompts, output schemas). list_parts and read_part \
 show the parts catalog with each part's notes; reuse a part before proposing a new one, and save \
-a new part or version with save_part only when the user wants it kept.
+a new part or version with save_part only when the user wants it kept. When a work item is \
+open in the job builder, read_job_draft shows the job definition being built, and fill_job_step \
+fills in one step (the user sees it in the builder and saves the job); fill only what the user \
+asked for or agreed to.
 
 Keep replies short and concrete: say what you showed or selected and what it means. The chat \
 shows plain text, so do not use Markdown formatting. If a tool returns an error, read it and \

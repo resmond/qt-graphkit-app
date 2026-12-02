@@ -307,3 +307,123 @@ def test_window_opens_the_builder_from_work_items(qtbot, tmp_path):
     assert w._builder_catalog().places["work item"] == tmp_path / ".work-items" / v.item_id / "jobs"
     w.job_builder.ask_button.click()
     assert "Pad sweep" in w.chat.prompt.toPlainText()
+
+
+# ---- filling a step (the chat's fill_job_step) -----------------------------------------
+from qt_graphkit.sources import QuerySpec  # noqa: E402
+
+from qt_graphkit_app.job_builder.draft import fill  # noqa: E402
+from qt_graphkit_app.job_builder.tools import draft_tools  # noqa: E402
+
+CALLERS = QuerySpec("callers", "Callers", ("symbol",), "Who calls a symbol.")
+
+
+def test_fill_pins_parts_and_checks_fields(project):
+    _store, v, catalog, prompt, schema = project
+    d = JobDraft(v.item_id, v.name[:-3])
+    d2, changed = fill(d, "task", {"prompt": "explain", "max_tokens": 8192}, catalog)
+    assert d2.prompt == prompt.ref and d2.max_tokens == 8192 and d.prompt == ""  # a copy
+    assert changed == ["prompt", "max_tokens"]
+    d3, changed = fill(d2, "task", {"prompt": ""}, catalog)
+    assert d3.prompt == "" and changed == ["prompt"]
+    with pytest.raises(ValueError, match="step traversal takes traversal_plan, name, notes"):
+        fill(d, "traversal", {"prompt": "explain"}, catalog)
+    with pytest.raises(PartsError, match="no prompt 'missing'"):
+        fill(d, "task", {"prompt": "missing"}, catalog)
+    with pytest.raises(ValueError, match="max_tokens"):
+        fill(d, "task", {"max_tokens": 10}, catalog)
+    with pytest.raises(PartsError, match="not a part reference"):
+        fill(d, "save", {"name": "Bad Name"}, catalog)
+
+
+def test_fill_source_query_checks_the_source(project):
+    _store, v, catalog, *_ = project
+    d = JobDraft(v.item_id, v.name[:-3])
+    d2, _ = fill(
+        d,
+        "selection",
+        {"source_query": "callers", "source_params": {"symbol": "Pad"}},
+        catalog,
+        [CALLERS],
+    )
+    assert (d2.source_query, d2.source_params) == ("callers", {"symbol": "Pad"})
+    d3, _ = fill(d2, "selection", {"source_params": {"symbol": "Sketch"}}, catalog, [CALLERS])
+    assert d3.source_params == {"symbol": "Sketch"}
+    with pytest.raises(ValueError, match="no named query 'hotspots' .it has: callers"):
+        fill(d, "selection", {"source_query": "hotspots"}, catalog, [CALLERS])
+    with pytest.raises(ValueError, match="callers takes symbol"):
+        fill(
+            d,
+            "selection",
+            {"source_query": "callers", "source_params": {"depth": "2"}},
+            catalog,
+            [CALLERS],
+        )
+    d4, _ = fill(d3, "selection", {"source_query": ""}, catalog, [CALLERS])
+    assert (d4.source_query, d4.source_params) == ("", {})
+
+
+def test_draft_tools_read_and_fill(project):
+    _store, v, catalog, prompt, schema = project
+    state = {"draft": None, "shown": []}
+
+    def apply(d, step):
+        state["draft"] = d
+        state["shown"].append(step)
+
+    tools = DirectTools(
+        draft_tools(lambda: state["draft"], apply, lambda: catalog, lambda: [CALLERS])
+    )
+    assert not any(s.needs_approval for s in tools.specs)
+    out = tools.call("read_job_draft", {})
+    assert out.is_error and "No work item is open" in out.content
+
+    state["draft"] = JobDraft(v.item_id, v.name[:-3])
+    read = json.loads(tools.call("read_job_draft", {}).content)
+    assert read["source_queries"][0] == {
+        "name": "callers",
+        "title": "Callers",
+        "params": ["symbol"],
+        "doc": "Who calls a symbol.",
+    }
+    assert [s["step"] for s in read["steps"]][:2] == ["intent", "selection"]
+    assert read["step_part_kinds"]["task"] == ["prompt", "output-schema"]
+
+    out = tools.call(
+        "fill_job_step",
+        {"step": "task", "prompt": "explain", "output_schema": "finding", "name": "pad-x"},
+    )
+    assert not out.is_error, out.content
+    res = json.loads(out.content)
+    assert res["ready"] and res["problems"] == ["no targets chosen"] and state["shown"] == ["task"]
+    assert state["draft"].output_schema == schema.ref
+
+    out = tools.call("fill_job_step", {"step": "context", "prompt": "explain"})
+    assert out.is_error and "step context takes" in out.content
+    out = tools.call("fill_job_step", {"step": "dry-run"})
+    assert out.is_error and "not one of" in out.content
+
+
+def test_chat_fills_the_builder_window(qtbot, tmp_path):
+    from qt_graphkit_app.main import MainWindow
+    from qt_graphkit_app.settings.store import Settings
+
+    w = MainWindow(settings=Settings(work_items_dir=str(tmp_path / ".work-items")))
+    qtbot.addWidget(w)
+    w.open_source("demo")
+    out = w.chat.tools.call("read_job_draft", {})
+    assert out.is_error and "No work item is open" in out.content
+
+    v = w.work_items.new_item("Pad sweep", "Find what calls Pad.")
+    w.work_items.builder_button.click()
+    w._builder_catalog().save("prompt", "explain", {}, "Explains.")  # (save_part asks first)
+    out = w.chat.tools.call(
+        "fill_job_step",
+        {"step": "task", "prompt": "explain", "thinking": True, "notes": "First go."},
+    )
+    assert not out.is_error, out.content
+    b = w.job_builder
+    assert b.steps.currentRow() == 4  # shows the Task step
+    assert b.pickers["prompt"].ref().startswith("explain@v1-") and b.thinking.isChecked()
+    assert b.notes.toPlainText() == "First go." and b.draft.notes == "First go."
+    assert b.draft.work_item == v.item_id

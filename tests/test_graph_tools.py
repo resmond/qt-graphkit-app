@@ -31,7 +31,7 @@ def test_window_has_a_chat_dock_with_the_graph_tools(window):
     assert names == [
         *["describe_view", "show", "expand", "select", "node", "query"],
         *["list_work_items", "read_work_item", "create_work_item", "save_work_item_version"],
-        *["list_parts", "read_part", "save_part"],
+        *["list_parts", "read_part", "save_part", "read_job_draft", "fill_job_step"],
     ]
     assert window.namespace["chat"] is window.chat
     for spec in window.chat.tools.specs:  # every schema is an object the model can fill

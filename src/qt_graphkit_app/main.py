@@ -32,6 +32,7 @@ from qt_graphkit_app.settings.dialog import SettingsDialog
 from qt_graphkit_app.settings.store import Settings, SettingsError, load_settings
 from qt_graphkit_app.sources import SourceEntry, load_llms, registry
 from qt_graphkit_app.job_builder import PartsCatalog, part_tools, project_places
+from qt_graphkit_app.job_builder.tools import draft_tools
 from qt_graphkit_app.job_builder.widget import JobBuilderWidget
 from qt_graphkit_app.work_items import WorkItemStore, find_directory, work_item_tools
 from qt_graphkit_app.work_items.widget import WorkItemsWidget
@@ -136,6 +137,12 @@ class MainWindow(QtWidgets.QMainWindow):
             graph_tools(self.gk)
             + work_item_tools(lambda: self.work_items.store, self.author, made_with)
             + part_tools(self._builder_catalog, self.author, made_with)
+            + draft_tools(
+                lambda: self.job_builder.draft if self.job_builder.version else None,
+                self._fill_from_chat,
+                self._builder_catalog,
+                self._named_queries,
+            )
         )
         toolbox = ToolBox(tools)
         toolbox.called.connect(self._tool_called)
@@ -381,6 +388,10 @@ class MainWindow(QtWidgets.QMainWindow):
     def _builder_catalog(self) -> PartsCatalog:
         """The catalog the chat tools see: with the work item open in the job builder."""
         return self.parts_catalog(self.job_builder.draft.work_item or None)
+
+    def _fill_from_chat(self, draft, step: str) -> None:
+        self.job_builder.set_draft(draft, step)
+        self.show_job_builder()
 
     def _named_queries(self) -> tuple:
         explorer = self.graph_widget.explorer

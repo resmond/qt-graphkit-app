@@ -21,8 +21,8 @@ and 14), so a saved job always means the same parts::
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass, field, fields
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, fields, replace
 from typing import Any
 
 from qt_graphkit_app.job_builder.parts import PartsCatalog, PartsError, PartVersion, parse_ref
@@ -80,6 +80,7 @@ class JobDraft:
     output_schema: str = ""
     thinking: bool = False
     max_tokens: int = 4096
+    notes: str = ""  # the job's notes when saved (not part of its spec)
 
     def step_state(self, step: str) -> tuple[bool, str]:
         """(ready, what is there or missing) for one step."""
@@ -193,6 +194,74 @@ class JobDraft:
 
 
 DRAFT_FIELDS = tuple(f.name for f in fields(JobDraft))
+
+# What a step may fill (``fill``); the job's name and notes may be given at any step.
+STEP_FIELDS: dict[str, tuple[str, ...]] = {
+    "selection": ("source_query", "source_params", "query", "parameter_set"),
+    "traversal": ("traversal_plan",),
+    "context": ("context_policy",),
+    "task": ("prompt", "output_schema", "thinking", "max_tokens"),
+    "save": (),
+}
+ANY_STEP = ("name", "notes")
+_PART_FIELDS = {attr: kind for pairs in STEP_PARTS.values() for kind, attr in pairs}
+
+
+def fill(
+    draft: JobDraft,
+    step: str,
+    values: Mapping[str, Any],
+    catalog: PartsCatalog,
+    queries: Sequence[Any] = (),
+) -> tuple[JobDraft, list[str]]:
+    """A copy of ``draft`` with one step's values, checked first: (new draft, what changed).
+
+    Part references are pinned: a bare name takes its latest version now, so the job keeps
+    meaning the same part. An empty string clears a part. ``queries`` are the view source's
+    named queries (``QuerySpec``); a source query must be one of them, with only its params.
+    """
+    if step not in STEP_FIELDS:
+        raise ValueError(f"step is one of {', '.join(STEP_FIELDS)}, not {step!r}")
+    allowed = (*STEP_FIELDS[step], *ANY_STEP)
+    wrong = sorted(set(values) - set(allowed))
+    if wrong:
+        raise ValueError(f"step {step} takes {', '.join(allowed)}; not {', '.join(wrong)}")
+    new: dict[str, Any] = {}
+    for key, value in values.items():
+        if key in _PART_FIELDS:
+            ref = str(value).strip()
+            new[key] = catalog.resolve(_PART_FIELDS[key], ref).ref if ref else ""
+        elif key == "name":
+            name = str(value).strip()
+            if name:
+                parse_ref(name)
+            new[key] = name
+        elif key == "max_tokens":
+            if not isinstance(value, int) or not 256 <= value <= 65536:
+                raise ValueError("max_tokens is a whole number from 256 to 65536")
+            new[key] = value
+        elif key == "thinking":
+            new[key] = bool(value)
+        elif key == "source_params":
+            new[key] = {str(k): str(v) for k, v in dict(value).items()}
+        else:
+            new[key] = str(value).strip()
+    if "source_query" in new or "source_params" in new:
+        name = new.get("source_query", draft.source_query)
+        params = new.get("source_params", draft.source_params if name == draft.source_query else {})
+        if name:
+            spec = next((q for q in queries if q.name == name), None)
+            if spec is None:
+                known = ", ".join(q.name for q in queries) or "none"
+                raise ValueError(f"the source has no named query {name!r} (it has: {known})")
+            extra = sorted(set(params) - set(spec.params))
+            if extra:
+                raise ValueError(f"{name} takes {', '.join(spec.params) or 'no parameters'}")
+        else:
+            params = {}
+        new["source_query"], new["source_params"] = name, params
+    changed = [k for k, v in new.items() if getattr(draft, k) != v]
+    return replace(draft, **new), changed
 
 
 def save_job(
