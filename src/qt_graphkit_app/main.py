@@ -22,6 +22,7 @@ from qt_graphkit.widgets import GraphWidget
 from pyqtgraph.console import ConsoleWidget
 
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
+from qt_graphkit_app.claude_chat import ClaudeBackend
 from qt_graphkit_app.graph_tools import graph_tools
 from qt_graphkit_app.sources import SourceEntry, registry
 
@@ -58,9 +59,11 @@ class MainWindow(QtWidgets.QMainWindow):
         dock.setWidget(self.console)
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, dock)
 
-        # Chat dock: the shared chat widget, on the echo backend until claude_chat/ and
-        # local_llm/ exist (plan: "Queued: chat windows in the app").
-        self.chat = ChatWidget(EchoBackend(), ToolBox(graph_tools(self.gk)))
+        # Chat dock: the shared chat widget; the Chat menu picks its backend (plan: "Queued:
+        # chat windows in the app"). Claude by default; local_llm/ joins the menu later.
+        self.chat_backends = {"claude": ClaudeBackend, "echo": EchoBackend}
+        self.chat_backend_name = "claude"
+        self.chat = ChatWidget(ClaudeBackend(), ToolBox(graph_tools(self.gk)))
         self.namespace["chat"] = self.chat
         chat_dock = QtWidgets.QDockWidget("Chat", self)
         chat_dock.setObjectName("chat-dock")
@@ -91,6 +94,17 @@ class MainWindow(QtWidgets.QMainWindow):
 
         self.query_menu = self.menuBar().addMenu("&Query")
         self.query_menu.setEnabled(False)
+
+        chat_menu = self.menuBar().addMenu("&Chat")
+        group = QtGui.QActionGroup(self)
+        self.chat_actions = {}
+        for name, title in [("claude", "Claude"), ("echo", "Echo (no model)")]:
+            act = chat_menu.addAction(title)
+            act.setCheckable(True)
+            act.setChecked(name == "claude")
+            group.addAction(act)
+            act.triggered.connect(lambda _=False, n=name: self.use_chat_backend(n))
+            self.chat_actions[name] = act
 
     def _build_query_menu(self) -> None:
         """One action per named query of the open source; parameters asked for in a dialog."""
@@ -134,6 +148,12 @@ class MainWindow(QtWidgets.QMainWindow):
             self.graph_widget.load_async(named=start.query, params=dict(start.params))
         elif start.seeds:
             self.gk.show(*start.seeds, depth=1)
+
+    def use_chat_backend(self, name: str) -> None:
+        """Switch the chat dock to a backend in ``chat_backends``; starts a new conversation."""
+        self.chat.set_backend(self.chat_backends[name]())
+        self.chat_backend_name = name
+        self.chat_actions[name].setChecked(True)
 
     def ask_query(self, spec) -> bool:
         """Ask for a named query's parameters, then run it off the GUI thread."""

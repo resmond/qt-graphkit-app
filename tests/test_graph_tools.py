@@ -59,8 +59,19 @@ def test_a_bad_node_id_is_an_error_for_the_model(window):
 
 
 def test_chat_drives_the_graph_through_the_echo_backend(qtbot, window):
+    window.use_chat_backend("echo")
     window.chat.prompt.setPlainText('/call select {"node_ids": ["PartDesign::Pad"]}')
     window.chat.submit()
     qtbot.waitUntil(lambda: not window.chat.session.busy, timeout=TIMEOUT)
     assert window.gk.selected == ["PartDesign::Pad"]
     assert '-> select(node_ids=["PartDesign::Pad"])' in window.chat.transcript_text()
+
+
+def test_chat_menu_defaults_to_claude_and_switches(window):
+    assert window.chat_backend_name == "claude"
+    assert window.chat.session.backend.title == "Claude (claude-opus-5-5)"
+    assert window.chat_actions["claude"].isChecked()
+    window.use_chat_backend("echo")
+    assert window.chat.session.backend.title == "Echo (no model)"
+    assert window.chat_actions["echo"].isChecked() and not window.chat_actions["claude"].isChecked()
+    assert "(now talking to Echo (no model))" in window.chat.transcript_text()

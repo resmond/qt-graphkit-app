@@ -22,11 +22,22 @@ gk.on_selection(print)
 run('examples/type_hierarchy.py')
 ```
 
-A **Chat** dock (right) holds the shared chat window that the planned Claude chat and Local LLM
-windows build on. Until those backends exist it runs a model-free echo backend: `/tools` lists the
-graph actions a model will be able to call (describe the view, show, expand, select, read a node,
-run a named query), and `/call select {"node_ids": ["PartDesign::Pad"]}` calls one, so the
-transcript and the graph show what an AI request would do.
+A **Chat** dock (right) talks to Claude about the graph you see, and Claude can act on it: describe
+the view, run the source's named queries, show, expand and select nodes, and read a node's
+properties. Every action appears in the transcript and in the graph. The **Chat** menu switches
+between Claude (`claude-opus-5-5`, via the Anthropic Messages API) and a model-free echo backend
+(`/tools` lists the actions, `/call select {"node_ids": ["PartDesign::Pad"]}` calls one).
+
+Claude needs credentials, which the Anthropic SDK finds itself; nothing goes in the app's config:
+
+```
+export ANTHROPIC_API_KEY=...          # or: ant auth login (stores a profile the SDK reads)
+uv run qt-graphkit-app --source codegraph
+```
+
+Each message to Claude is a billed API request. A request Claude declines is retried on a fallback
+model the API chooses (server-side fallback); one that is still declined is shown and taken out of
+the conversation.
 
 Double-click a node to bring in its next batch of neighbours. Example scripts run from the
 console with `run(...)` or from the command line:

@@ -40,8 +40,62 @@ class ToolOutcome:
     is_error: bool = False
 
 
+_JSON_TYPES: dict[str, tuple[type, ...]] = {
+    "string": (str,),
+    "integer": (int,),
+    "number": (int, float),
+    "boolean": (bool,),
+    "array": (list, tuple),
+    "object": (dict, Mapping),
+}
+
+
+def check_args(schema: Mapping[str, Any], value: Any, path: str = "input") -> str | None:
+    """Why ``value`` does not fit ``schema``, or None if it does.
+
+    Covers what tool schemas here use: ``type``, ``properties``, ``required``,
+    ``additionalProperties: false``, ``items``, ``enum``, ``minimum``. A model's arguments are
+    untrusted (a streamed input can arrive truncated), so they are checked before a handler runs.
+    """
+    kind = schema.get("type")
+    if kind is not None:
+        ok = _JSON_TYPES.get(kind, (object,))
+        if not isinstance(value, ok) or (kind in ("integer", "number") and isinstance(value, bool)):
+            return f"{path}: expected {kind}, got {type(value).__name__}"
+    if "enum" in schema and value not in schema["enum"]:
+        return f"{path}: {value!r} is not one of {list(schema['enum'])}"
+    if "minimum" in schema and isinstance(value, int | float) and value < schema["minimum"]:
+        return f"{path}: {value} is below the minimum {schema['minimum']}"
+    if isinstance(value, Mapping):
+        props = schema.get("properties", {})
+        for name in schema.get("required", ()):
+            if name not in value:
+                return f"{path}: missing {name!r}"
+        if schema.get("additionalProperties") is False:
+            extra = sorted(set(value) - set(props))
+            if extra:
+                return f"{path}: unexpected {', '.join(map(repr, extra))}"
+        for name, sub in props.items():
+            if name in value:
+                problem = check_args(sub, value[name], f"{path}.{name}")
+                if problem:
+                    return problem
+    if isinstance(value, list | tuple) and "items" in schema:
+        for i, item in enumerate(value):
+            problem = check_args(schema["items"], item, f"{path}[{i}]")
+            if problem:
+                return problem
+    return None
+
+
 def run_handler(spec: ToolSpec, args: Mapping[str, Any]) -> ToolOutcome:
-    """Call ``spec``'s handler with ``args``; the result (or the exception) as an outcome."""
+    """Check ``args`` against the schema, call ``spec``'s handler with them; the result (or the
+    problem) as an outcome."""
+    problem = check_args(spec.schema, args)
+    if problem:
+        return ToolOutcome(
+            json.dumps({"INVALID_INPUT": problem, "input": args}, default=str), is_error=True
+        )
     try:
         result = spec.handler(**dict(args))
     except Exception as exc:  # noqa: BLE001 - reported to the model, which can try again

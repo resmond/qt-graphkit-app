@@ -25,6 +25,13 @@ class TextDelta:
 
 
 @dataclass(frozen=True)
+class Notice:
+    """A status line for the transcript, not part of the reply (e.g. "continued on <model>")."""
+
+    text: str
+
+
+@dataclass(frozen=True)
 class Finished:
     """The reply is complete. ``reason``: e.g. "done", "stopped", "max_tokens"."""
 
@@ -38,7 +45,7 @@ class Failed:
     message: str
 
 
-ChatEvent = TextDelta | Finished | Failed
+ChatEvent = TextDelta | Notice | Finished | Failed
 
 
 class ChatBackend(Protocol):

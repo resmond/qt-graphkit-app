@@ -15,6 +15,7 @@ dependencies = [
     "pyqtgraph>=0.14",
     # kind = "hal" sources: LinuxCNC HAL configurations read from their files.
     "qt-graphkit-linuxcnc",
+    "anthropic>=2.16.0",
 ]
 
 [project.scripts]
@@ -72,3 +73,19 @@ source_modules = [
 # qt_graphkit as a whole: its _qt module cannot be named (an external subpackage), and
 # backends need nothing from it
 forbidden_modules = ["qt_graphkit", "qtpy", "PySide6", "pyqtgraph"]
+
+[[tool.importlinter.contracts]]
+name = "claude_chat stays movable and Qt-free (scripts drive it with chat.DirectTools)"
+type = "forbidden"
+source_modules = ["qt_graphkit_app.claude_chat"]
+forbidden_modules = [
+    "qt_graphkit_app.main",
+    "qt_graphkit_app.sources",
+    "qt_graphkit_app.graph_tools",
+    "qt_graphkit_app.chat.bridge",
+    "qt_graphkit_app.chat.session",
+    "qt_graphkit_app.chat.widget",
+    "qt_graphkit",
+    "qtpy",
+    "PySide6",
+]

@@ -26,7 +26,7 @@ def test_window_builds_with_one_binding(window):
 
 def test_menus(window):
     titles = [a.text() for a in window.menuBar().actions()]
-    assert titles == ["&Source", "&View", "&Query"]
+    assert titles == ["&Source", "&View", "&Query", "&Chat"]
     assert not window.menuBar().actions()[2].isEnabled()  # until a source is open
     view = window.menuBar().actions()[1].menu()
     assert [a.shortcut().toString() for a in view.actions()] == ["Ctrl+L", "Ctrl+E", "Del"]

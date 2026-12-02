@@ -16,12 +16,39 @@ the window hands it what it needs, so the package can later move out of the app 
 (an import-linter contract checks it).
 """
 
-from qt_graphkit_app.chat.backend import ChatBackend, ChatEvent, Failed, Finished, TextDelta
-from qt_graphkit_app.chat.bridge import ToolBox
+from typing import TYPE_CHECKING
+
+from qt_graphkit_app.chat.backend import (
+    ChatBackend,
+    ChatEvent,
+    Failed,
+    Finished,
+    Notice,
+    TextDelta,
+)
 from qt_graphkit_app.chat.echo import EchoBackend
-from qt_graphkit_app.chat.session import ChatSession
-from qt_graphkit_app.chat.tools import DirectTools, ToolOutcome, Tools, ToolSpec
-from qt_graphkit_app.chat.widget import ChatWidget
+from qt_graphkit_app.chat.tools import DirectTools, ToolOutcome, Tools, ToolSpec, check_args
+
+if TYPE_CHECKING:
+    from qt_graphkit_app.chat.bridge import ToolBox
+    from qt_graphkit_app.chat.session import ChatSession
+    from qt_graphkit_app.chat.widget import ChatWidget
+
+# The Qt parts load on first use, so a script that drives a backend imports no Qt.
+_QT_NAMES = {
+    "ToolBox": "qt_graphkit_app.chat.bridge",
+    "ChatSession": "qt_graphkit_app.chat.session",
+    "ChatWidget": "qt_graphkit_app.chat.widget",
+}
+
+
+def __getattr__(name: str):
+    if name in _QT_NAMES:
+        import importlib
+
+        return getattr(importlib.import_module(_QT_NAMES[name]), name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 __all__ = [
     "ChatBackend",
@@ -32,9 +59,11 @@ __all__ = [
     "EchoBackend",
     "Failed",
     "Finished",
+    "Notice",
     "TextDelta",
     "ToolBox",
     "ToolOutcome",
     "ToolSpec",
     "Tools",
+    "check_args",
 ]

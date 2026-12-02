@@ -13,7 +13,7 @@ from typing import Any
 
 from qt_graphkit._qt import Qt, QtGui, QtWidgets, Signal
 
-from qt_graphkit_app.chat.backend import ChatBackend, Failed, Finished, TextDelta
+from qt_graphkit_app.chat.backend import ChatBackend, Failed, Finished, Notice, TextDelta
 from qt_graphkit_app.chat.bridge import ToolBox
 from qt_graphkit_app.chat.session import ChatSession
 from qt_graphkit_app.chat.tools import ToolOutcome, ToolSpec
@@ -92,6 +92,14 @@ class ChatWidget(QtWidgets.QWidget):
         self.transcript.clear()
         self._in_reply = False
 
+    def set_backend(self, backend: ChatBackend) -> None:
+        """Talk to ``backend`` from now on; the old conversation is forgotten."""
+        self.session.reset()
+        self.session.backend = backend
+        self._on_busy(False)
+        self._block("", f"(now talking to {backend.title})", "#888")
+        self._in_reply = False
+
     def ask_approval(self, spec: ToolSpec, args: Mapping[str, Any]) -> bool:
         answer = QtWidgets.QMessageBox.question(
             self,
@@ -117,6 +125,9 @@ class ChatWidget(QtWidgets.QWidget):
                 self._block(self.session.backend.title, "", "#36a")
                 self._in_reply = True
             self._append(ev.text)
+        elif isinstance(ev, Notice):
+            self._block("", ev.text, "#888")
+            self._in_reply = False
         elif isinstance(ev, Failed):
             self._block("Failed", ev.message, "#c33")
             self._in_reply = False
