@@ -82,6 +82,10 @@ class MainWindow(QtWidgets.QMainWindow):
         # property panel far left, graph in the middle, chat dock on the right
         self.graph_widget = GraphWidget(properties_side="left")
         self.graph_widget.setContentsMargins(PAD, 0, 0, 0)
+        # The property panel keeps its width when the window is resized (maximised, restored),
+        # as the chat dock does, so the graph stays centred; the graph takes the difference.
+        split = self.graph_widget.splitter
+        split.setStretchFactor(split.indexOf(self.graph_widget.properties), 0)
         self._first_show = True  # the property panel's width is set when the window is shown
         self.setCentralWidget(self.graph_widget)
         self.gk = Graphkit(widget=self.graph_widget)

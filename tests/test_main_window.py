@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import pytest
-from qt_graphkit._qt import Qt
+from qt_graphkit._qt import Qt, QtWidgets
 
 from qt_graphkit_app.main import MainWindow, build_window, parse_args
 
@@ -99,3 +99,24 @@ def test_bottom_docks_side_by_side_work_items_left(window, qtbot):
     left = scene.mapTo(window, scene.rect().topLeft()).x()
     right = window.width() - (left + scene.width())
     assert abs(left - right) <= 2  # the graph is centred: properties as wide as the chat
+
+
+def test_graph_stays_centred_when_the_window_is_resized(window, qtbot):
+    """A window manager maximises or restores the window after it is shown: the property panel
+    keeps the chat dock's width instead of growing with the window."""
+
+    def sides():
+        scene = window.graph_widget.sync.node_graph.widget
+        left = scene.mapTo(window, scene.rect().topLeft()).x()
+        return left, window.width() - (left + scene.width())
+
+    window.show()
+    qtbot.waitExposed(window)
+    before = window.graph_widget.splitter.sizes()[0]
+    for size in ((2400, 1300), (1100, 800)):
+        window.resize(*size)
+        qtbot.waitUntil(lambda w=size[0]: window.width() == w)
+        QtWidgets.QApplication.processEvents()
+        left, right = sides()
+        assert abs(left - right) <= 2, (size, left, right)
+        assert window.graph_widget.splitter.sizes()[0] == before
