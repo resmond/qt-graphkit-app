@@ -30,7 +30,8 @@ def test_menus(window):
     assert titles == ["&Source", "&View", "&Query", "&Chat", "&Work items"]
     assert not window.menuBar().actions()[2].isEnabled()  # until a source is open
     view = window.menuBar().actions()[1].menu()
-    assert [a.shortcut().toString() for a in view.actions()] == ["Ctrl+L", "Ctrl+E", "Del"]
+    shortcuts = [a.shortcut().toString() for a in view.actions() if not a.isSeparator()]
+    assert shortcuts == ["Ctrl+`", "Ctrl+Shift+P", "Ctrl+L", "Ctrl+E", "Del"]
 
 
 def test_demo_source_opens_on_pad_and_its_neighbours(window):
@@ -84,8 +85,8 @@ def test_layout_work_items_left_properties_right_chat_and_console_below(window, 
     items, chat, console = window.work_items_dock, window.chat_dock_widget, window.console_dock
     assert area(items) == Qt.DockWidgetArea.LeftDockWidgetArea  # top left
     assert area(chat) == area(console) == Qt.DockWidgetArea.BottomDockWidgetArea
-    assert window.tabifiedDockWidgets(console) == [window.job_builder_dock]  # a tab beside
-    assert chat not in window.tabifiedDockWidgets(console)  # both visible, not tabs
+    assert not window.tabifiedDockWidgets(console) and not window.tabifiedDockWidgets(chat)
+    assert window.job_builder_dock.isHidden()  # until a work item is opened in it
 
     window.show()
     qtbot.waitExposed(window)
@@ -117,3 +118,79 @@ def test_graph_stays_centred_when_the_window_is_resized(window, qtbot):
         left, right = _sides(window)
         assert abs(left - right) <= 2, (size, left, right)
         assert window.graph_widget.properties.width() == before
+
+
+# ---- the bottom row: thirds with the job builder, console toggle, preview -------------------
+def _widths(window):
+    return [d.width() for d in window.bottom_docks()]
+
+
+@pytest.fixture
+def shown(qtbot, tmp_path):
+    from qt_graphkit_app.settings.store import Settings
+
+    w = MainWindow(settings=Settings(work_items_dir=str(tmp_path / ".work-items")))
+    qtbot.addWidget(w)
+    w.resize(2100, 1000)  # wide enough for the builder's third
+    w.open_source("demo")
+    w.show()
+    qtbot.waitExposed(w)
+    return w
+
+
+def test_job_builder_makes_the_bottom_row_thirds(shown, qtbot):
+    w = shown
+    v = w.work_items.new_item("Pad", "Why.")
+    w.open_job_builder(v)
+    chat, builder, console = w.chat_dock_widget, w.job_builder_dock, w.console_dock
+    qtbot.waitUntil(lambda: len(w.bottom_docks()) == 3)
+    assert w.bottom_docks() == [chat, builder, console]
+    qtbot.waitUntil(lambda: max(_widths(w)) - min(_widths(w)) <= 8)  # thirds
+    assert chat.geometry().right() < builder.geometry().left() < console.geometry().left()
+    builder.close()
+    qtbot.waitUntil(lambda: w.bottom_docks() == [chat, console])
+    qtbot.waitUntil(lambda: abs(chat.width() - console.width()) <= 8)  # halves again
+
+
+def test_console_can_be_closed_and_opened(shown, qtbot):
+    w = shown
+    assert w.console_action.isChecked() and w.console_toggle.defaultAction() is w.console_action
+    w.console_action.trigger()
+    qtbot.waitUntil(lambda: w.bottom_docks() == [w.chat_dock_widget])
+    assert not w.console_action.isChecked()
+    v = w.work_items.new_item("Pad", "Why.")
+    w.open_job_builder(v)
+    qtbot.waitUntil(lambda: w.bottom_docks() == [w.chat_dock_widget, w.job_builder_dock])
+    qtbot.waitUntil(lambda: abs(_widths(w)[0] - _widths(w)[1]) <= 8)  # halves
+    w.console_action.trigger()
+    qtbot.waitUntil(lambda: len(w.bottom_docks()) == 3)
+    w.console_dock.close()  # its own close button keeps the toggle in step
+    qtbot.waitUntil(lambda: not w.console_action.isChecked())
+
+
+def test_console_flips_to_a_preview(shown, qtbot):
+    from qt_graphkit_app.work_items import Materials
+
+    w = shown
+    v = w.work_items.new_item("Pad crash", "Explain **why** Pad fails.")
+    assert w.console_stack.currentWidget() is w.console and not w.preview_source.isVisible()
+    w.preview_button.click()
+    assert w.console_stack.currentWidget() is w.preview and w.preview_source.isVisible()
+    assert w.console_dock.windowTitle() == "Preview"
+    assert w.preview.fmt == "md" and "Explain why Pad fails." in w.preview.text()  # rendered
+
+    Materials(w.work_items.store.root).add(v.item_id, "log", "#0 execute()\n", "log", "log")
+    w.work_items.refresh_materials()
+    w.show_in_preview("material")
+    assert w.preview.fmt == "log" and w.preview.text().strip() == "#0 execute()"
+
+    w.open_job_builder(v)
+    w.show_in_preview("draft")
+    w.job_builder.name.setText("pad-crash")
+    qtbot.waitUntil(lambda: "name: pad-crash" in w.preview.text())  # follows the draft
+    assert w.preview.fmt == "yaml"
+
+    w.console_button.click()
+    assert (
+        w.console_stack.currentWidget() is w.console and w.console_dock.windowTitle() == "Console"
+    )

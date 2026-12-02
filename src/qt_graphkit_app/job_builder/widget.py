@@ -136,6 +136,7 @@ class PartPicker(QtWidgets.QWidget):
 class JobBuilderWidget(QtWidgets.QWidget):
     ask_claude = Signal(str)  # a prompt for the chat (not sent)
     saved = Signal(object, object)  # PartVersion of the job, the new work item Version
+    draft_changed = Signal()  # any step's value changed
 
     def __init__(
         self,
@@ -293,10 +294,10 @@ class JobBuilderWidget(QtWidgets.QWidget):
             for b in (run, sweep):
                 b.setEnabled(False)
                 b.setToolTip(RUNNER_WAITS.capitalize())
-            row = QtWidgets.QHBoxLayout()
-            for b in (self.save_button, run, sweep):
-                row.addWidget(b)
-            row.addStretch(1)
+            row = QtWidgets.QGridLayout()  # two rows: the builder may get a third of the row
+            row.addWidget(self.save_button, 0, 0, 1, 2)
+            row.addWidget(run, 1, 0)
+            row.addWidget(sweep, 1, 1)
             form.addRow(row)
         return page
 
@@ -532,6 +533,7 @@ class JobBuilderWidget(QtWidgets.QWidget):
         self.summary.setPlainText(d.describe())
         self.save_button.setEnabled(self.version is not None and not d.problems())
         self.ask_button.setEnabled(self.version is not None)
+        self.draft_changed.emit()
 
     def prompt_for_step(self, key: str | None = None) -> str:
         key = key or STEPS[self.steps.currentRow()][0]

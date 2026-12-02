@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 import qt_graphkit
+import yaml
 from qt_graphkit import _qt, api
 from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets
 from qt_graphkit.api import Graphkit
@@ -24,6 +25,7 @@ from pyqtgraph.console import ConsoleWidget
 
 from qt_graphkit_app import tool_profiles
 from qt_graphkit_app.appearance import apply_theme
+from qt_graphkit_app.preview import PreviewPane
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
 from qt_graphkit_app.claude_chat import ClaudeBackend
 from qt_graphkit_app.graph_tools import SYSTEM_PROMPT, graph_tools
@@ -48,6 +50,12 @@ WORK_ITEM_WRITES = {"create_work_item", "save_work_item_version"}
 PART_WRITES = {"save_part"}
 MATERIAL_WRITES = {"add_material"}
 PAD = 8  # pixels between the window's left and right edges and the text beside them
+PREVIEW_SOURCES = (
+    ("version", "Work item version"),
+    ("material", "Selected material"),
+    ("draft", "Job draft (YAML)"),
+    ("part", "Selected part"),
+)
 MIN_PROPERTIES_WIDTH = 200  # the property panel's Value column stays readable
 
 CONSOLE_HELP = (
@@ -112,10 +120,12 @@ class MainWindow(QtWidgets.QMainWindow):
             "run": self.run_script,
         }
         self.console = ConsoleWidget(namespace=self.namespace, text=CONSOLE_HELP)
+        # The console's dock flips between the console and a read-only preview of the work
+        # item version, a material, the job draft or a catalog part (Console / Preview).
+        self.preview = PreviewPane()
         self.console_dock = QtWidgets.QDockWidget("Console", self)
         self.console_dock.setObjectName("console-dock")
-        self.console_dock.setWidget(self.console)
-        self.console.setContentsMargins(0, 0, PAD, 0)
+        self.console_dock.setWidget(self._console_panel())
 
         # Work items: top left; found from the repository the open source's files (or the
         # app's start directory) are in, unless Settings names a directory
@@ -167,7 +177,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, chat_dock)
         self.splitDockWidget(chat_dock, self.console_dock, Qt.Orientation.Horizontal)
 
-        # Job builder: a tab beside the console; a work item's Open in job builder fills it
+        # Job builder: opens as a third column between the chat and the console (hidden until
+        # a work item is opened in it); a work item's Open in job builder fills it
         self.job_builder = JobBuilderWidget(
             self.parts_catalog,
             lambda: self.work_items.store,
@@ -180,12 +191,27 @@ class MainWindow(QtWidgets.QMainWindow):
         self.job_builder.saved.connect(
             lambda _job, v: self.work_items.refresh(select=v.item_id, version=v.name)
         )
-        self.job_builder.setContentsMargins(0, 0, PAD, 0)
         self.job_builder_dock = QtWidgets.QDockWidget("Job builder", self)
         self.job_builder_dock.setObjectName("job-builder-dock")
         self.job_builder_dock.setWidget(self.job_builder)
-        self.tabifyDockWidget(self.console_dock, self.job_builder_dock)
-        self.console_dock.raise_()
+        self.splitDockWidget(chat_dock, self.job_builder_dock, Qt.Orientation.Horizontal)
+        self.job_builder_dock.hide()
+        for dock in (self.job_builder_dock, self.console_dock):
+            dock.visibilityChanged.connect(self._bottom_changed)  # bound: dropped with the window
+
+        # the preview follows what it shows (a short delay: typing in the builder re-renders
+        # once it pauses)
+        self._preview_timer = QtCore.QTimer(self)
+        self._preview_timer.setSingleShot(True)
+        self._preview_timer.setInterval(150)
+        self._preview_timer.timeout.connect(self.refresh_preview)
+        for signal in (
+            self.work_items.version_shown,
+            self.work_items.materials_pane.list.currentRowChanged,
+            self.job_builder.draft_changed,
+            self.job_builder.tree.currentItemChanged,
+        ):
+            signal.connect(lambda *_: self._preview_timer.start())
 
         self._build_menus()
         self.bindings = _qt.check_bindings()
@@ -242,6 +268,23 @@ class MainWindow(QtWidgets.QMainWindow):
             act.triggered.connect(lambda _=False, n=name: self.open_source(n))
 
         view = self.menuBar().addMenu("&View")
+        self.console_action = view.addAction("&Console")
+        self.console_action.setCheckable(True)
+        self.console_action.setChecked(True)
+        self.console_action.setShortcut(QtGui.QKeySequence("Ctrl+`"))
+        self.console_action.toggled.connect(self.set_console_shown)
+        act = view.addAction("&Preview")
+        act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+P"))
+        act.triggered.connect(
+            lambda _=False: self.show_in_preview(self.preview_source.currentData())
+        )
+        view.addSeparator()
+        # the same toggle at the right of the status bar, as the console can be hidden
+        toggle = QtWidgets.QToolButton()
+        toggle.setDefaultAction(self.console_action)
+        toggle.setAutoRaise(True)
+        self.statusBar().addPermanentWidget(toggle)
+        self.console_toggle = toggle
         for text, shortcut, slot in [
             ("&Layout", "Ctrl+L", self.gk.layout),
             ("&Expand selected", "Ctrl+E", self.expand_selected),
@@ -297,14 +340,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.query_menu.setToolTipsVisible(True)
 
     def _size_docks(self) -> None:
-        """Starting sizes: the bottom row half and half and about a third of the height; the
+        """Starting sizes: the bottom row shared evenly and about two fifths of the height; the
         work items about a quarter of the width (the property panel matches it on show)."""
         width, height = self.width(), self.height()
-        self.resizeDocks(
-            [self.chat_dock_widget, self.console_dock],
-            [width // 2, width - width // 2],
-            Qt.Orientation.Horizontal,
-        )
+        self.divide_bottom()
         self.resizeDocks([self.chat_dock_widget], [height * 2 // 5], Qt.Orientation.Vertical)
         self.resizeDocks([self.work_items_dock], [width * 2 // 7], Qt.Orientation.Horizontal)
 
@@ -440,9 +479,131 @@ class MainWindow(QtWidgets.QMainWindow):
         self.show_job_builder()
 
     def show_job_builder(self) -> None:
-        """Raise the builder (a tab beside the console, with the chat on its left)."""
+        """Show the builder as the middle third of the bottom row (chat, builder, console)."""
         self.job_builder_dock.show()
         self.job_builder_dock.raise_()
+        self.divide_bottom()
+
+    # ---- the bottom row ----------------------------------------------------------------
+    def bottom_docks(self) -> list[QtWidgets.QDockWidget]:
+        """The docks shown side by side in the bottom row, left to right."""
+        docks = [self.chat_dock_widget, self.job_builder_dock, self.console_dock]
+        return [
+            d
+            for d in docks
+            if d.isVisibleTo(self)
+            and not d.isFloating()
+            and self.dockWidgetArea(d) == Qt.DockWidgetArea.BottomDockWidgetArea
+        ]
+
+    def divide_bottom(self) -> None:
+        """Share the bottom row evenly: halves for two docks, thirds with the job builder (a
+        dock that needs more than its share keeps its minimum width; the others share the
+        rest)."""
+        docks = self.bottom_docks()
+        if len(docks) > 1:
+            share = self.width() // len(docks)
+            self.resizeDocks(docks, [share] * len(docks), Qt.Orientation.Horizontal)
+
+    def _bottom_changed(self, _shown: bool = False) -> None:
+        self.console_action.setChecked(self.console_dock.isVisibleTo(self))
+        if not self._first_show:
+            self.divide_bottom()
+
+    def set_console_shown(self, shown: bool) -> None:
+        self.console_dock.setVisible(shown)
+        self.divide_bottom()
+
+    # ---- console and preview -----------------------------------------------------------
+    def _console_panel(self) -> QtWidgets.QWidget:
+        """The console's dock: Console / Preview buttons, the preview's Show choice, and the
+        two views in a stack (the console keeps its history while the preview is shown)."""
+        panel = QtWidgets.QWidget()
+        self.console_button = QtWidgets.QToolButton()
+        self.console_button.setText("Console")
+        self.preview_button = QtWidgets.QToolButton()
+        self.preview_button.setText("Preview")
+        group = QtWidgets.QButtonGroup(panel)
+        for i, b in enumerate((self.console_button, self.preview_button)):
+            b.setCheckable(True)
+            group.addButton(b, i)
+        self.console_button.setChecked(True)
+        self.preview_source = QtWidgets.QComboBox()
+        for key, title in PREVIEW_SOURCES:
+            self.preview_source.addItem(title, key)
+        self.preview_source.currentIndexChanged.connect(lambda _: self.refresh_preview())
+        self.console_stack = QtWidgets.QStackedWidget()
+        self.console_stack.addWidget(self.console)
+        self.console_stack.addWidget(self.preview)
+        group.idClicked.connect(self.set_console_mode)
+        head = QtWidgets.QHBoxLayout()
+        head.addWidget(self.console_button)
+        head.addWidget(self.preview_button)
+        self.show_label = QtWidgets.QLabel("Show:")
+        head.addWidget(self.show_label)
+        head.addWidget(self.preview_source, 1)
+        head.addStretch(0)
+        layout = QtWidgets.QVBoxLayout(panel)
+        layout.setContentsMargins(0, 0, PAD, 0)
+        layout.addLayout(head)
+        layout.addWidget(self.console_stack, 1)
+        self.set_console_mode(0)
+        return panel
+
+    def set_console_mode(self, mode: int | str) -> None:
+        """0 or "console": the Python console; 1 or "preview": the text / Markdown preview."""
+        index = {"console": 0, "preview": 1}.get(mode, mode)
+        self.console_stack.setCurrentIndex(int(index))
+        (self.console_button, self.preview_button)[int(index)].setChecked(True)
+        for w in (self.show_label, self.preview_source):
+            w.setVisible(index == 1)
+        self.console_dock.setWindowTitle("Console" if index == 0 else "Preview")
+        if index == 1:
+            self.refresh_preview()
+
+    def show_in_preview(self, source: str) -> None:
+        """Flip to the preview and show one of PREVIEW_SOURCES ("version", "material",
+        "draft", "part")."""
+        self.preview_source.setCurrentIndex(self.preview_source.findData(source))
+        self.set_console_shown(True)
+        self.set_console_mode("preview")
+
+    def refresh_preview(self) -> None:
+        if self.console_stack.currentIndex() != 1:
+            return  # nothing to render while the console is shown
+        title, text, fmt = self._preview_content(self.preview_source.currentData())
+        self.preview.show_text(title, text, fmt)
+
+    def _preview_content(self, source: str) -> tuple[str, str, str]:
+        if source == "version":
+            v = self.work_items.current_version()
+            if v is None:
+                return "No work item selected", "", "txt"
+            return f"{v.title}, {v.label}", v.body, "md"
+        if source == "material":
+            m = self.work_items.materials_pane.current()
+            if m is None:
+                return "No material selected (Work items, Materials tab)", "", "txt"
+            try:
+                text = m.text()
+            except OSError as exc:
+                text = str(exc)
+            return f"{m.title} ({m.id})", text, m.content_path.suffix
+        if source == "draft":
+            b = self.job_builder
+            if b.version is None:
+                return "No work item open in the job builder", "", "txt"
+            spec = {"name": b.draft.name, "notes": b.draft.notes, "spec": b.draft.to_spec()}
+            text = yaml.safe_dump(spec, sort_keys=False, allow_unicode=True, width=100)
+            title = f"Job draft {b.draft.name or '(no name yet)'}, as it would be saved"
+            return title, text, "yaml"
+        if source == "part":
+            part = self.job_builder.selected_part()
+            if part is None:
+                return "No part selected (Job builder, parts catalog)", "", "txt"
+            v = part.versions[-1]
+            return f"{part.kind} {v.ref} ({part.origin})", v.text(), "yaml"
+        return "", "", "txt"
 
     def _update_work_items_dir(self) -> None:
         root = self.work_items_dir()

@@ -107,6 +107,7 @@ class WorkItemsWidget(QtWidgets.QWidget):
     open_in_chat = Signal(object)  # Version
     open_in_builder = Signal(object)  # Version: start a job definition from it
     changed = Signal()  # a work item or version was written or imported
+    version_shown = Signal(object)  # the version now shown (Version or None)
 
     def __init__(
         self,
@@ -245,6 +246,7 @@ class WorkItemsWidget(QtWidgets.QWidget):
         if item_id != self.materials_pane.item_id:
             self.materials_pane.set_item(item_id)
         self._count_materials()
+        self.version_shown.emit(v)
         for b in (self.version_button, self.chat_button, self.builder_button, self.export_button):
             b.setEnabled(v is not None)
 

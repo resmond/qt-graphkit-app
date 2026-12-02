@@ -24,7 +24,13 @@ run('examples/type_hierarchy.py')
 
 The window: **Work items** top left, the graph in the middle, the property panel top right,
 and along the bottom the **Chat** (left) and the **Console** (right), half each. The graph stays
-centred: the property panel is as wide as the work items.
+centred: the property panel is as wide as the work items. Opening the job builder makes the
+bottom row thirds (chat, builder, console). **View > Console** (Ctrl+`, or the Console button at
+the right of the status bar) hides and shows the console; the row is shared again either way.
+The console's **Console / Preview** buttons flip it to a read-only preview (View > Preview,
+Ctrl+Shift+P) of the work item version, the selected material, the job draft as the YAML it would
+save, or the selected catalog part. Markdown is rendered, other formats shown as text, links are
+not followed, and the preview follows the selection and the draft as they change.
 
 The **Chat** dock talks to Claude about the graph you see, and Claude can act on it: describe
 the view, run the source's named queries, show, expand and select nodes, and read a node's
@@ -115,7 +121,7 @@ version files with notes on what the part is for. They are found nearest first: 
 directory set in Settings (read only). The chats list and read parts with tools, and save a new
 part or version only with your approval.
 
-The **job builder** (a tab beside the console, with the chat on its left; **Open in job builder** on a work item, or
+The **job builder** (the middle third of the bottom row, with the chat on its left; **Open in job builder** on a work item, or
 **Work items > Job builder**, Ctrl+Shift+J) turns a work item into a job definition in eight
 steps: intent, selection, traversal plan, context policy, task, dry run, pilot run, and save.
 Each step shows a mark (+ ready, - missing). Put catalog parts into the current step with
