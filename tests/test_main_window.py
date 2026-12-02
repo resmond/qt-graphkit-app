@@ -73,3 +73,13 @@ def test_command_line_source_and_script(qtbot, capsys):
     assert "is called by 2" in capsys.readouterr().out
     with pytest.raises(SystemExit, match="unknown source 'nope'"):
         build_window(parse_args(["--source", "nope"]))
+
+
+def test_layout_properties_left_chat_right(window):
+    split = window.graph_widget.splitter
+    assert split.widget(0) is window.graph_widget.properties
+    assert split.widget(1) is window.graph_widget.sync.node_graph.widget
+    from qt_graphkit._qt import Qt, QtWidgets
+
+    chat = window.findChild(QtWidgets.QDockWidget, "chat-dock")
+    assert window.dockWidgetArea(chat) == Qt.DockWidgetArea.RightDockWidgetArea

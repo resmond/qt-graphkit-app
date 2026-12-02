@@ -47,7 +47,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.setWindowTitle(f"qt-graphkit app {qt_graphkit.__version__}")
         self.resize(1400, 900)
 
-        self.graph_widget = GraphWidget()
+        # property panel far left, graph in the middle, chat dock on the right
+        self.graph_widget = GraphWidget(properties_side="left")
         self.setCentralWidget(self.graph_widget)
         self.gk = Graphkit(widget=self.graph_widget)
         self.source_name: str | None = None
