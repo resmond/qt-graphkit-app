@@ -29,6 +29,7 @@ from graphkit_core import tool_profiles
 from graphkit_core.rpc.focus import EditorFocus
 from graphkit_core.viewer.model import Views
 from graphkit_core.viewer.tools import view_tools
+from qt_graphkit_app.presenter import PresenterHost
 from qt_graphkit_app.viewer.widget import ViewerWidget
 from qt_graphkit_app.appearance import apply_theme
 from qt_graphkit_app.preview import PreviewPane
@@ -218,6 +219,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self.viewer_dock)
         self.splitDockWidget(self.viewer_dock, self.console_dock, Qt.Orientation.Horizontal)
         self.gk.on_selection(self._selection_for_viewer)
+        # present.* from graphkit-core over the editor link (B5)
+        self.presenter = PresenterHost(self)
 
         # Job builder: opens as a third column between the chat and the console (hidden until
         # a work item is opened in it); a work item's Open in job builder fills it
@@ -789,6 +792,8 @@ class MainWindow(QtWidgets.QMainWindow):
 
         if not on:
             if self.link is not None:
+                self.presenter.closing()
+                self.presenter.cancel()
                 self.link.stop()
                 self.link = None
         elif self.link is None:
@@ -806,6 +811,8 @@ class MainWindow(QtWidgets.QMainWindow):
             dispatcher.add_method("view.show", self._link_show)
             dispatcher.add_method("window.raise", self._link_raise)
             dispatcher.add_method("editor.focus", self.editor_focus.set)
+            for name, method in self.presenter.methods().items():
+                dispatcher.add_method(name, method)
             link = LinkServer(dispatcher, str(self.work_items_dir()), self)
             try:
                 name = link.start()
