@@ -55,7 +55,7 @@ def project(tmp_path):
 
 
 def test_builder_opens_a_work_item_and_saves(qtbot, project):
-    from qt_graphkit.sources import QuerySpec
+    from graphkit_core.sources import QuerySpec
 
     from qt_graphkit_app.job_builder.widget import JobBuilderWidget
 
@@ -121,7 +121,7 @@ def test_window_opens_the_builder_from_work_items(qtbot, tmp_path):
     assert "Pad sweep" in w.chat.prompt.toPlainText()
 
 
-from qt_graphkit.sources import QuerySpec  # noqa: E402
+from graphkit_core.sources import QuerySpec  # noqa: E402
 
 CALLERS = QuerySpec("callers", "Callers", ("symbol",), "Who calls a symbol.")
 

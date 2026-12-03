@@ -42,8 +42,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from graphkit_core.sources import GraphSource
 from qt_graphkit.api import Edge, EdgeType, Graph, InMemorySource, Node, NodeType, TypeRegistry
-from qt_graphkit.sources import GraphSource
 
 from qt_graphkit_app.local_llm import LLMConfigError, LocalLLMConfig
 
@@ -170,8 +170,8 @@ def neo4j_entry(name: str, cfg: Mapping[str, Any]) -> SourceEntry:
         )
 
     def factory() -> GraphSource:
-        from qt_graphkit.sources import Neo4jSource, load_mapping
-        from qt_graphkit.sources.presets import PRESETS
+        from graphkit_core.sources import Neo4jSource, load_mapping
+        from graphkit_core.sources.presets import PRESETS
 
         if "mapping" in cfg:
             mapping = load_mapping(Path(cfg["mapping"]).expanduser())

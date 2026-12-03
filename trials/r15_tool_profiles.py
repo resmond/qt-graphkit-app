@@ -41,7 +41,7 @@ from qt_graphkit_app.settings.store import load_settings
 from qt_graphkit_app.sources import load_llms
 
 # ---- the recorded view -------------------------------------------------------------------
-QUERIES = [  # the codegraph preset's named queries (qt_graphkit.sources.presets)
+QUERIES = [  # the codegraph preset's named queries (graphkit_core.sources.presets)
     ("class", ["name"], "A defined C++ class by qualified name."),
     ("search", ["text"], "Defined C++ symbols whose name contains text."),
     ("callers", ["qname"], "A function (all overloads) and its callers."),

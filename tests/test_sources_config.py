@@ -3,8 +3,8 @@
 import sys
 from pathlib import Path
 
+import graphkit_core
 import pytest
-import qt_graphkit
 
 from qt_graphkit_app.main import MainWindow
 from qt_graphkit_app.sources import ConfigError, Start, command_auth, load_config, registry
@@ -68,7 +68,7 @@ def test_unreachable_database_is_reported_not_raised(qtbot, tmp_path):
     assert "Class by name" in [a.text() for a in w.query_menu.actions()]
 
 
-MOVIES = Path(qt_graphkit.__file__).resolve().parents[2] / "examples/mappings/movies.toml"
+MOVIES = Path(graphkit_core.__file__).resolve().parents[2] / "examples/mappings/movies.toml"
 
 
 def test_mapping_file_and_write_flag(tmp_path):
