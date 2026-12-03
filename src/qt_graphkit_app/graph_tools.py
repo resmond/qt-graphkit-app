@@ -8,6 +8,7 @@ instead. Handlers run on the GUI thread (``chat.ToolBox``), like the console's `
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from qt_graphkit.api import Graphkit
@@ -21,7 +22,8 @@ calls, files) stored in Neo4j, or another graph.
 
 Your tools act on that view, and the user sees every change:
 - describe_view tells you which source is open, its named queries and what is shown. Start \
-with it when you do not know what is on screen.
+with it when you do not know what is on screen. If no source is open, open_source opens one \
+(the user approves it).
 - query runs one of the source's named queries; prefer it to show and expand for anything a \
 named query answers.
 - show, expand, select and node work on node ids exactly as the tools return them.
@@ -142,5 +144,36 @@ def graph_tools(gk: Graphkit) -> list[ToolSpec]:
                     ["name"],
                 ),
             ),
+        ],
+    )
+
+
+def source_tools(
+    names: Callable[[], list[str]],
+    current: Callable[[], str | None],
+    open_source: Callable[[str], None],
+) -> list[ToolSpec]:
+    """Opening a source (the window's Source menu), for a model that finds none open."""
+
+    def open_(name: str) -> dict[str, Any]:
+        known = names()
+        if name not in known:
+            raise ValueError(f"no source {name!r}; known: {', '.join(known)}")
+        open_source(name)
+        if current() != name:
+            raise RuntimeError(f"{name} could not be opened (the window's status bar says why)")
+        return {"opened": name, "next": "describe_view shows its named queries"}
+
+    return grouped(
+        "graph",
+        [
+            ToolSpec(
+                "open_source",
+                "Open one of the app's sources in the graph view, replacing the one open (see "
+                "describe_view). The user approves it. Sources: " + ", ".join(names()) + ".",
+                open_,
+                _obj({"name": {"type": "string", "enum": names()}}, ["name"]),
+                needs_approval=True,
+            )
         ],
     )

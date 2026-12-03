@@ -1,0 +1,48 @@
+"""What the app remembers between runs (no Qt), apart from the settings the person edits: for
+now the source last opened, reopened at the next start unless ``--source`` names another.
+
+One JSON file per user: ``$QT_GRAPHKIT_APP_STATE``, else
+``$XDG_STATE_HOME/qt-graphkit-app/state.json`` (``~/.local/state/...``). A file that cannot be
+read is ignored: nothing in it is worth stopping for.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+
+def state_path() -> Path:
+    env = os.environ.get("QT_GRAPHKIT_APP_STATE")
+    if env:
+        return Path(env)
+    base = os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state"
+    return Path(base) / "qt-graphkit-app" / "state.json"
+
+
+def load() -> dict[str, Any]:
+    try:
+        data = json.loads(state_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def remember(**values: Any) -> None:
+    """Keep these values with the rest; quietly skipped if the file cannot be written."""
+    path = state_path()
+    data = load() | values
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(path)
+    except OSError:
+        pass
+
+
+def last_source() -> str | None:
+    value = load().get("last_source")
+    return value if isinstance(value, str) and value else None

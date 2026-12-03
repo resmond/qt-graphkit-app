@@ -183,9 +183,9 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "tool profiles have no Qt"
+name = "tool profiles and the app state file have no Qt"
 type = "forbidden"
-source_modules = ["qt_graphkit_app.tool_profiles"]
+source_modules = ["qt_graphkit_app.tool_profiles", "qt_graphkit_app.state"]
 forbidden_modules = ["qt_graphkit", "qtpy", "PySide6", "pyqtgraph"]
 
 [[tool.importlinter.contracts]]

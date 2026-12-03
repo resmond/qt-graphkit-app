@@ -29,7 +29,7 @@ def test_window_has_a_chat_dock_with_the_graph_tools(window):
     assert dock is not None and dock.widget() is window.chat
     names = [s.name for s in window.chat.tools.specs]
     assert names == [
-        *["describe_view", "show", "expand", "select", "node", "query"],
+        *["describe_view", "show", "expand", "select", "node", "query", "open_source"],
         *["list_work_items", "read_work_item", "create_work_item", "save_iteration"],
         "revise_charter",
         *["list_materials", "read_material", "add_material", "annotate_materials"],

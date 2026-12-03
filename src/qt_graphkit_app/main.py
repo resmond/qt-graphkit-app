@@ -34,7 +34,8 @@ from qt_graphkit_app.appearance import apply_theme
 from qt_graphkit_app.preview import PreviewPane
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
 from qt_graphkit_app.claude_chat import ClaudeBackend
-from qt_graphkit_app.graph_tools import SYSTEM_PROMPT, graph_tools
+from qt_graphkit_app import state as app_state
+from qt_graphkit_app.graph_tools import SYSTEM_PROMPT, graph_tools, source_tools
 from qt_graphkit_app.local_llm import LocalLLMBackend, LocalLLMConfig
 from qt_graphkit_app.settings import keys
 from qt_graphkit_app.settings.dialog import SettingsDialog
@@ -120,6 +121,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.setCentralWidget(self.graph_widget)
         self.gk = Graphkit(widget=self.graph_widget)
         self.source_name: str | None = None
+        self.empty_hint = EmptyHint(self.graph_widget.sync.node_graph.widget)
 
         self.namespace = {name: getattr(api, name) for name in api.__all__}
         self.namespace |= {
@@ -179,6 +181,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
         tools = (
             graph_tools(self.gk)
+            + source_tools(lambda: list(self.sources), lambda: self.source_name, self.open_source)
             + work_item_tools(lambda: self.work_items.store, self.author, made_with)
             + material_tools(lambda: Materials(self.work_items.store.root), self.author, made_with)
             + part_tools(self._builder_catalog, self.author, made_with)
@@ -460,6 +463,8 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         self.gk.open(source)
         self.source_name = name
+        self.empty_hint.hide()
+        app_state.remember(last_source=name)  # reopened at the next start
         self.home = entry.home
         self._update_work_items_dir()
         self._build_query_menu()
@@ -899,6 +904,27 @@ class MainWindow(QtWidgets.QMainWindow):
         return runpy.run_path(str(path), init_globals=dict(self.namespace))
 
 
+class EmptyHint(QtWidgets.QLabel):
+    """A line in the middle of the empty graph view, until a source is opened."""
+
+    TEXT = "No source open: choose one in the Source menu, or ask Claude to open one."
+
+    def __init__(self, view: QtWidgets.QWidget) -> None:
+        super().__init__(self.TEXT, view)
+        self.setObjectName("empty-hint")
+        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.setWordWrap(True)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.setStyleSheet("color: palette(mid); font-size: 15px; background: transparent;")
+        view.installEventFilter(self)
+        self.setGeometry(view.rect())
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802 - Qt override
+        if event.type() == QtCore.QEvent.Type.Resize:
+            self.setGeometry(obj.rect())
+        return super().eventFilter(obj, event)
+
+
 def _written_item(content: str) -> str | None:
     """The work item id in a work item tool's result, or None if it names none."""
     try:
@@ -930,8 +956,9 @@ def build_window(args: argparse.Namespace) -> MainWindow:
     if args.source and args.source not in sources:
         raise SystemExit(f"unknown source {args.source!r}; known: {', '.join(sources)}")
     window = MainWindow(sources, load_llms(args.config))
-    if args.source:
-        window.open_source(args.source)
+    start = args.source or app_state.last_source()
+    if start in sources:  # --source, else the one open when the app last ran
+        window.open_source(start)
     if args.editor_link or window.settings.editor_link:
         window.set_editor_link(True)
     if args.script:

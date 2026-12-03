@@ -22,6 +22,10 @@ gk.on_selection(print)
 run('examples/type_hierarchy.py')
 ```
 
+The app reopens the source that was open when it last ran (`--source` names another); with none
+open, the empty graph says how to open one. Claude can open one too (`open_source`, which you
+approve).
+
 The window: the graph in the middle, the property panel top right, and along the bottom the
 **Cypher viewer** (left) and the **Console** (right), half each. Work items and materials are
 kept in the editor now (qt-graphkit-vscode), so the **Work items** and **Chat** panels are

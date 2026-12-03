@@ -10,9 +10,10 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 @pytest.fixture(autouse=True)
 def no_user_config(tmp_path, monkeypatch):
-    """Tests never read the developer's own ~/.config/qt-graphkit-app files."""
+    """Tests never read or write the developer's own qt-graphkit-app config and state files."""
     monkeypatch.setenv("QT_GRAPHKIT_APP_CONFIG", str(tmp_path / "none.toml"))
     monkeypatch.setenv("QT_GRAPHKIT_APP_SETTINGS", str(tmp_path / "settings.toml"))
+    monkeypatch.setenv("QT_GRAPHKIT_APP_STATE", str(tmp_path / "state.json"))
 
 
 class MemoryKeyring(keyring.backend.KeyringBackend):

@@ -287,3 +287,33 @@ def test_console_output_while_hidden_marks_the_console_button(shown, qtbot):
     assert w.console_button.text() == "Console" and w.console_action.text() == "&Console"
     w.console.repl.write("seen at once\n")
     assert not w.console_unseen
+
+
+def test_last_source_is_reopened_and_the_empty_hint(qtbot, tmp_path):
+    from qt_graphkit_app import state
+    from qt_graphkit_app.main import build_window, parse_args
+
+    w = build_window(parse_args([]))
+    qtbot.addWidget(w)
+    assert w.source_name is None and not w.empty_hint.isHidden()
+    w.open_source("demo")
+    assert w.empty_hint.isHidden() and state.last_source() == "demo"
+    again = build_window(parse_args([]))  # the next start
+    qtbot.addWidget(again)
+    assert again.source_name == "demo" and again.empty_hint.isHidden()
+    state.remember(last_source="gone")  # a source no longer configured: nothing opened
+    third = build_window(parse_args([]))
+    qtbot.addWidget(third)
+    assert third.source_name is None
+
+
+def test_open_source_tool_asks_first(window):
+    tools = window.chat.tools
+    tools.approver = lambda spec, args: False
+    out = tools.call("open_source", {"name": "demo"})
+    assert out.is_error and window.source_name is None
+    tools.approver = lambda spec, args: True
+    out = tools.call("open_source", {"name": "demo"})
+    assert not out.is_error, out.content
+    assert window.source_name == "demo" and '"opened": "demo"' in out.content
+    assert tools.call("open_source", {"name": "nowhere"}).is_error  # the schema's enum
