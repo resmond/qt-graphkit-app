@@ -84,17 +84,23 @@ method, `-32602` bad parameters, `-32603` internal error.
 
 ## From Claude Code: the MCP bridge
 
-`qt-graphkit-mcp` is a stdio MCP server that passes Claude Code's tool calls to the app open on
-a repository, as `host-agent`. Register it once per repository (local scope: nothing is written
-into the repository):
+`qt-graphkit-mcp` is a stdio MCP server that passes Claude Code's tool calls on, as
+`host-agent`, to two places (B2, D21):
+
+- **graphkit-core**, the repository's sidecar: the bridge starts it if none is running. Work
+  items, materials and parts always go there, so their files have one writer.
+- **This app**, while its editor link is open on the repository: the graph, sources, the job
+  draft, the viewer and the editor focus.
+
+Register it once per repository (local scope: nothing is written into the repository):
 
 ```sh
 cd ~/src/FreeCAD
 claude mcp add -s local graphkit -- ~/src/qt-graphkit-app/.venv/bin/qt-graphkit-mcp --directory ~/src/FreeCAD
 ```
 
-The app may start after Claude Code or restart: until it is found the bridge offers one tool,
-`graphkit_status`, and it tells Claude Code when the app's tools appear. Work item and
+The app may start after Claude Code or restart. `graphkit_status` says what is running, and the
+bridge tells Claude Code when tools appear or go. Work item and
 material files are written only through the tools; a deny rule in the repository's
 `.claude/settings.local.json` keeps Claude Code from editing them directly:
 
@@ -114,5 +120,6 @@ with Client.for_directory(Path.cwd()) as c:  # the app open on this repository
     print(c.tool("list_work_items", {}, initiator="user")["content"])
 ```
 
-The protocol, discovery, client, focus and bridge have no Qt in them, which import-linter enforces. They will
-move into graphkit-core.
+The protocol, discovery, client, focus and bridge are in graphkit-core (`graphkit_core.rpc`), with
+no Qt. The same client talks to the sidecar: its discovery files are under
+`$XDG_RUNTIME_DIR/graphkit-core/` (`discovery.CORE_DIR`).
