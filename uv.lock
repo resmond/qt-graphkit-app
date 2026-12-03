@@ -1263,11 +1263,11 @@ name = "qt-graphkit-linuxcnc"
 version = "0.0.1"
 source = { editable = "../qt-graphkit-linuxcnc" }
 dependencies = [
-    { name = "qt-graphkit" },
+    { name = "graphkit-core" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "qt-graphkit", editable = "../qt-graphkit" }]
+requires-dist = [{ name = "graphkit-core", editable = "../graphkit-core" }]
 
 [package.metadata.requires-dev]
 dev = [
