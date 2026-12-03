@@ -88,9 +88,10 @@ method, `-32602` bad parameters, `-32603` internal error.
 `host-agent`, to two places (B2, D21):
 
 - **graphkit-core**, the repository's sidecar: the bridge starts it if none is running. Work
-  items, materials and parts always go there, so their files have one writer.
+  items, materials, parts and the editor focus always go there, so their files have one writer.
+  The VS Code extension talks to the core as well.
 - **This app**, while its editor link is open on the repository: the graph, sources, the job
-  draft, the viewer and the editor focus.
+  draft and the viewer.
 
 Register it once per repository (local scope: nothing is written into the repository):
 
