@@ -8,6 +8,8 @@ license-files = ["LICENSE"]
 authors = [{ name = "Richard Esmond" }]
 requires-python = ">=3.11"
 dependencies = [
+    # Logic, rules and stores with no UI toolkit (qt-graphkit D20).
+    "graphkit-core",
     "qt-graphkit[neo4j]",
     # The app picks the binding: PySide6, matched to FreeCAD's env.
     "PySide6-Essentials==6.11.3",
@@ -26,6 +28,7 @@ qt-graphkit-app = "qt_graphkit_app.main:main"
 qt-graphkit-mcp = "qt_graphkit_app.rpc.mcp:main"
 
 [tool.uv.sources]
+graphkit-core = { path = "../graphkit-core", editable = true }
 qt-graphkit = { path = "../qt-graphkit", editable = true }
 qt-graphkit-linuxcnc = { path = "../qt-graphkit-linuxcnc", editable = true }
 
@@ -68,11 +71,10 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "chat backends and tools have no Qt (scripts drive them without a window)"
+name = "chat backends have no Qt (scripts drive them without a window)"
 type = "forbidden"
 source_modules = [
     "qt_graphkit_app.chat.backend",
-    "qt_graphkit_app.chat.tools",
     "qt_graphkit_app.chat.echo",
 ]
 # qt_graphkit as a whole: its _qt module cannot be named (an external subpackage), and
@@ -122,7 +124,7 @@ source_modules = ["qt_graphkit_app.settings.store", "qt_graphkit_app.settings.ke
 forbidden_modules = ["qt_graphkit", "qtpy", "PySide6", "pyqtgraph"]
 
 [[tool.importlinter.contracts]]
-name = "work_items stays movable: no window, no source config, no other chat modules"
+name = "work item panels: no window, no source config, no other chat modules"
 type = "forbidden"
 source_modules = ["qt_graphkit_app.work_items"]
 forbidden_modules = [
@@ -135,17 +137,7 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "work_items store and tools have no Qt (scripts use them without a window)"
-type = "forbidden"
-source_modules = [
-    "qt_graphkit_app.work_items.store",
-    "qt_graphkit_app.work_items.tools",
-    "qt_graphkit_app.work_items.materials",
-]
-forbidden_modules = ["qt_graphkit", "qtpy", "PySide6", "pyqtgraph"]
-
-[[tool.importlinter.contracts]]
-name = "job_builder stays movable: no window, no source config, no other chat modules"
+name = "job builder window: no main window, no source config, no other chat modules"
 type = "forbidden"
 source_modules = ["qt_graphkit_app.job_builder"]
 forbidden_modules = [
@@ -158,34 +150,9 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "job_builder parts, tools and draft have no Qt (scripts use them without a window)"
+name = "the app state file has no Qt"
 type = "forbidden"
-source_modules = [
-    "qt_graphkit_app.job_builder.parts",
-    "qt_graphkit_app.job_builder.tools",
-    "qt_graphkit_app.job_builder.draft",
-]
-forbidden_modules = ["qt_graphkit", "qtpy", "PySide6", "pyqtgraph"]
-
-[[tool.importlinter.contracts]]
-name = "versioned files have no Qt and no app modules (shared by work items, parts, materials)"
-type = "forbidden"
-source_modules = ["qt_graphkit_app.versioned"]
-forbidden_modules = [
-    "qt_graphkit",
-    "qtpy",
-    "PySide6",
-    "pyqtgraph",
-    "qt_graphkit_app.main",
-    "qt_graphkit_app.work_items",
-    "qt_graphkit_app.job_builder",
-    "qt_graphkit_app.chat",
-]
-
-[[tool.importlinter.contracts]]
-name = "tool profiles and the app state file have no Qt"
-type = "forbidden"
-source_modules = ["qt_graphkit_app.tool_profiles", "qt_graphkit_app.state"]
+source_modules = ["qt_graphkit_app.state"]
 forbidden_modules = ["qt_graphkit", "qtpy", "PySide6", "pyqtgraph"]
 
 [[tool.importlinter.contracts]]
@@ -207,17 +174,4 @@ forbidden_modules = [
     "qt_graphkit_app.sources",
     "qt_graphkit_app.settings",
     "qt_graphkit_app.rpc.server",
-]
-
-[[tool.importlinter.contracts]]
-name = "viewer pages and their tools: no Qt, no app glue"
-type = "forbidden"
-source_modules = ["qt_graphkit_app.viewer.model", "qt_graphkit_app.viewer.tools"]
-forbidden_modules = [
-    "qt_graphkit",
-    "qtpy",
-    "PySide6",
-    "pyqtgraph",
-    "qt_graphkit_app.main",
-    "qt_graphkit_app.viewer.widget",
 ]

@@ -25,10 +25,10 @@ from qt_graphkit.widgets import GraphWidget
 
 from pyqtgraph.console import ConsoleWidget
 
-from qt_graphkit_app import tool_profiles
+from graphkit_core import tool_profiles
 from qt_graphkit_app.rpc.focus import EditorFocus
-from qt_graphkit_app.viewer.model import Views
-from qt_graphkit_app.viewer.tools import view_tools
+from graphkit_core.viewer.model import Views
+from graphkit_core.viewer.tools import view_tools
 from qt_graphkit_app.viewer.widget import ViewerWidget
 from qt_graphkit_app.appearance import apply_theme
 from qt_graphkit_app.preview import PreviewPane
@@ -41,11 +41,11 @@ from qt_graphkit_app.settings import keys
 from qt_graphkit_app.settings.dialog import SettingsDialog
 from qt_graphkit_app.settings.store import Settings, SettingsError, load_settings
 from qt_graphkit_app.sources import SourceEntry, load_llms, registry
-from qt_graphkit_app.job_builder import PartsCatalog, part_tools, project_places
-from qt_graphkit_app.job_builder.draft import job_text
-from qt_graphkit_app.job_builder.tools import draft_tools
+from graphkit_core.job_builder import PartsCatalog, part_tools, project_places
+from graphkit_core.job_builder.draft import job_text
+from graphkit_core.job_builder.tools import draft_tools
 from qt_graphkit_app.job_builder.widget import JobBuilderWidget
-from qt_graphkit_app.work_items import (
+from graphkit_core.work_items import (
     Materials,
     WorkItemStore,
     find_directory,

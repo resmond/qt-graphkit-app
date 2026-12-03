@@ -208,7 +208,7 @@ def test_console_can_be_closed_and_opened(shown, qtbot):
 
 
 def test_console_flips_to_a_preview(shown, qtbot):
-    from qt_graphkit_app.work_items import Materials
+    from graphkit_core.work_items import Materials
 
     w = shown
     v = w.work_items.new_item("Pad crash", "Explain **why** Pad fails.")
@@ -246,7 +246,7 @@ def test_preview_diff_shows_what_a_save_would_change(shown, qtbot):
     assert "+    max_tokens: 4096" in w.preview.text() and w.preview.fmt == "diff"
 
     # save it (directly: the draft lacks a selection and a task), then change one thing
-    from qt_graphkit_app.job_builder.draft import job_text
+    from graphkit_core.job_builder.draft import job_text
 
     saved = b.catalog.save("job", "pad-job", b.draft.to_spec(), "Notes.", "work item")
     b.notes.setPlainText("Notes.")
@@ -260,7 +260,7 @@ def test_preview_diff_shows_what_a_save_would_change(shown, qtbot):
 
 
 def test_materials_preview_as_text_unless_rendering_is_asked(shown, qtbot):
-    from qt_graphkit_app.work_items import Materials
+    from graphkit_core.work_items import Materials
 
     w = shown
     v = w.work_items.new_item("Pad", "Why.")

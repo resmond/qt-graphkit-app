@@ -15,9 +15,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from qt_graphkit._qt import Qt, QtWidgets, Signal
-
-from qt_graphkit_app.job_builder.draft import (
+from graphkit_core.job_builder.draft import (
     QUESTIONS,
     RUNNER_WAITS,
     STEP_PARTS,
@@ -27,8 +25,9 @@ from qt_graphkit_app.job_builder.draft import (
     linked_job,
     save_job,
 )
-from qt_graphkit_app.job_builder.parts import KINDS, Part, PartsCatalog, PartsError, PartVersion
-from qt_graphkit_app.work_items.store import Version, WorkItemError, WorkItemStore
+from graphkit_core.job_builder.parts import KINDS, Part, PartsCatalog, PartsError, PartVersion
+from graphkit_core.work_items.store import Version, WorkItemError, WorkItemStore
+from qt_graphkit._qt import Qt, QtWidgets, Signal
 
 NONE = "(none)"
 STEP_NOTES = {

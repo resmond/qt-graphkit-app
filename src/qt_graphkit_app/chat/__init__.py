@@ -18,6 +18,15 @@ the window hands it what it needs, so the package can later move out of the app 
 
 from typing import TYPE_CHECKING
 
+from graphkit_core.tools import (
+    DirectTools,
+    ToolOutcome,
+    Tools,
+    ToolSpec,
+    check_args,
+    grouped,
+)
+
 from qt_graphkit_app.chat.backend import (
     ChatBackend,
     ChatEvent,
@@ -27,14 +36,6 @@ from qt_graphkit_app.chat.backend import (
     TextDelta,
 )
 from qt_graphkit_app.chat.echo import EchoBackend
-from qt_graphkit_app.chat.tools import (
-    DirectTools,
-    ToolOutcome,
-    Tools,
-    ToolSpec,
-    check_args,
-    grouped,
-)
 
 if TYPE_CHECKING:
     from qt_graphkit_app.chat.bridge import ToolBox

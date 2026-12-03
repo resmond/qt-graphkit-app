@@ -9,8 +9,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from qt_graphkit_app.chat.tools import ToolSpec
-from qt_graphkit_app.versioned import now
+from graphkit_core.tools import ToolSpec
+from graphkit_core.versioned import now
 
 KEYS = ("work_item", "material", "target", "file", "kind", "title", "path")
 

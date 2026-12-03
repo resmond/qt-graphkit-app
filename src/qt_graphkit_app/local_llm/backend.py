@@ -35,8 +35,9 @@ from collections.abc import Callable, Iterator
 from typing import Any
 from urllib.parse import urlsplit
 
+from graphkit_core.tools import Tools, ToolSpec
+
 from qt_graphkit_app.chat.backend import ChatEvent, Failed, Finished, Notice, TextDelta
-from qt_graphkit_app.chat.tools import Tools, ToolSpec
 from qt_graphkit_app.local_llm.config import LocalLLMConfig
 from qt_graphkit_app.local_llm.tunnel import SshTunnel, TunnelError
 

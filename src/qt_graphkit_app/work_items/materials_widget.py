@@ -12,16 +12,15 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from qt_graphkit._qt import Qt, QtWidgets, Signal
-
-from qt_graphkit_app.work_items.materials import (
+from graphkit_core.work_items.materials import (
     FORMATS,
     TYPES,
     Material,
     MaterialError,
     Materials,
 )
-from qt_graphkit_app.work_items.native import NATIVE
+from graphkit_core.work_items.native import NATIVE
+from qt_graphkit._qt import Qt, QtWidgets, Signal
 
 SPELLED = {"fcstd": "FCStd", "fcbak": "FCBak", "fcmacro": "FCMacro", "fcmat": "FCMat"}
 

@@ -17,9 +17,8 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import CancelledError, Future
 from typing import Any
 
+from graphkit_core.tools import ToolOutcome, ToolSpec, run_handler
 from qt_graphkit._qt import Qt, QtCore, Signal
-
-from qt_graphkit_app.chat.tools import ToolOutcome, ToolSpec, run_handler
 
 Approver = Callable[[ToolSpec, Mapping[str, Any]], bool]
 

@@ -14,11 +14,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from qt_graphkit._qt import QtWidgets, Signal
-
-from qt_graphkit_app.work_items.materials import Materials
-from qt_graphkit_app.work_items.materials_widget import MaterialsPane
-from qt_graphkit_app.work_items.store import (
+from graphkit_core.work_items.materials import Materials
+from graphkit_core.work_items.store import (
     ITERATION_TEMPLATE,
     STATUSES,
     TEMPLATE,
@@ -26,6 +23,9 @@ from qt_graphkit_app.work_items.store import (
     WorkItemError,
     WorkItemStore,
 )
+from qt_graphkit._qt import QtWidgets, Signal
+
+from qt_graphkit_app.work_items.materials_widget import MaterialsPane
 
 ALL = "all"
 NO_ITEM = "--- Select Item ---"  # first in the list: no work item, the window cleared

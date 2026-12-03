@@ -31,7 +31,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from qt_graphkit_app.chat.tools import ToolOutcome, ToolSpec, run_handler
+from graphkit_core.tools import ToolOutcome, ToolSpec, run_handler
 
 PROTOCOL = 1
 INITIATORS = ("user", "agent", "host-agent")

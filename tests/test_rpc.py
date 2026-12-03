@@ -7,8 +7,8 @@ import os
 import threading
 
 import pytest
+from graphkit_core.tools import ToolSpec
 
-from qt_graphkit_app.chat.tools import ToolSpec
 from qt_graphkit_app.rpc import discovery
 from qt_graphkit_app.rpc.protocol import (
     METHOD_NOT_FOUND,

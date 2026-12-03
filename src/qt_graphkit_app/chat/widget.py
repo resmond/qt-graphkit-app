@@ -11,12 +11,12 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
+from graphkit_core.tools import ToolOutcome, ToolSpec
 from qt_graphkit._qt import Qt, QtGui, QtWidgets, Signal
 
 from qt_graphkit_app.chat.backend import ChatBackend, Failed, Finished, Notice, TextDelta
 from qt_graphkit_app.chat.bridge import ToolBox
 from qt_graphkit_app.chat.session import ChatSession
-from qt_graphkit_app.chat.tools import ToolOutcome, ToolSpec
 
 TOOL_RESULT_CHARS = 300  # longer tool results are cut in the transcript (the model gets all)
 

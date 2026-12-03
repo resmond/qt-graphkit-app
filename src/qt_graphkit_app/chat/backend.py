@@ -14,7 +14,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Protocol
 
-from qt_graphkit_app.chat.tools import Tools
+from graphkit_core.tools import Tools
 
 
 @dataclass(frozen=True)

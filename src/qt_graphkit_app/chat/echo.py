@@ -12,8 +12,9 @@ import threading
 import time
 from collections.abc import Iterator
 
+from graphkit_core.tools import Tools
+
 from qt_graphkit_app.chat.backend import ChatEvent, Failed, Finished, TextDelta
-from qt_graphkit_app.chat.tools import Tools
 
 HELP = 'Echo backend (no model). Try /tools, or /call show {"node_id": "PartDesign::Pad"}.'
 

@@ -12,9 +12,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from graphkit_core.viewer.model import Views, cypher_of, strip_stamp
 from qt_graphkit._qt import QtCore, QtGui, QtWidgets, Signal
-
-from qt_graphkit_app.viewer.model import Views, cypher_of, strip_stamp
 
 EMPTY = (
     "# Viewer\n\nNothing published yet. Ask Claude (in Claude Code, connected through the "

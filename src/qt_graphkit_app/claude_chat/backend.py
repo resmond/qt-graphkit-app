@@ -29,9 +29,9 @@ from collections.abc import Callable, Iterator, Sequence
 from typing import Any
 
 import anthropic
+from graphkit_core.tools import Tools, ToolSpec
 
 from qt_graphkit_app.chat.backend import ChatEvent, Failed, Finished, Notice, TextDelta
-from qt_graphkit_app.chat.tools import Tools, ToolSpec
 
 DEFAULT_MODEL = "claude-opus-5-5"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
