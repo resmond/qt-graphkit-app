@@ -107,7 +107,7 @@ material files are written only through the tools; a deny rule in the repository
 
 ```python
 from pathlib import Path
-from qt_graphkit_app.rpc.client import Client
+from graphkit_core.rpc.client import Client
 
 with Client.for_directory(Path.cwd()) as c:  # the app open on this repository
     print(c.hello["work_items_dir"])

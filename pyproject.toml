@@ -25,7 +25,6 @@ dependencies = [
 
 [project.scripts]
 qt-graphkit-app = "qt_graphkit_app.main:main"
-qt-graphkit-mcp = "qt_graphkit_app.rpc.mcp:main"
 
 [tool.uv.sources]
 graphkit-core = { path = "../graphkit-core", editable = true }
@@ -154,24 +153,3 @@ name = "the app state file has no Qt"
 type = "forbidden"
 source_modules = ["qt_graphkit_app.state"]
 forbidden_modules = ["qt_graphkit", "qtpy", "PySide6", "pyqtgraph"]
-
-[[tool.importlinter.contracts]]
-name = "editor link protocol, discovery, client, focus and MCP bridge: no Qt, no app glue (they move to graphkit-core, D18)"
-type = "forbidden"
-source_modules = [
-    "qt_graphkit_app.rpc.protocol",
-    "qt_graphkit_app.rpc.discovery",
-    "qt_graphkit_app.rpc.client",
-    "qt_graphkit_app.rpc.focus",
-    "qt_graphkit_app.rpc.mcp",
-]
-forbidden_modules = [
-    "qt_graphkit",
-    "qtpy",
-    "PySide6",
-    "pyqtgraph",
-    "qt_graphkit_app.main",
-    "qt_graphkit_app.sources",
-    "qt_graphkit_app.settings",
-    "qt_graphkit_app.rpc.server",
-]

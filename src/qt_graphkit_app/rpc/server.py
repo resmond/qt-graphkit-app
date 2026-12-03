@@ -13,10 +13,9 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
+from graphkit_core.rpc import discovery
+from graphkit_core.rpc.protocol import MAX_LINE, PROTOCOL, Dispatcher, Session, notification
 from qt_graphkit._qt import QtCore, QtNetwork
-
-from qt_graphkit_app.rpc import discovery
-from qt_graphkit_app.rpc.protocol import MAX_LINE, PROTOCOL, Dispatcher, Session, notification
 
 
 class LinkServer(QtCore.QObject):

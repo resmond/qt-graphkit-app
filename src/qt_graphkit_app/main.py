@@ -26,7 +26,7 @@ from qt_graphkit.widgets import GraphWidget
 from pyqtgraph.console import ConsoleWidget
 
 from graphkit_core import tool_profiles
-from qt_graphkit_app.rpc.focus import EditorFocus
+from graphkit_core.rpc.focus import EditorFocus
 from graphkit_core.viewer.model import Views
 from graphkit_core.viewer.tools import view_tools
 from qt_graphkit_app.viewer.widget import ViewerWidget
@@ -784,7 +784,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def set_editor_link(self, on: bool) -> None:
         """Open or close the editor link: a local socket (this user only) where an editor,
         a script or the MCP shim calls this window's tools (rpc.protocol)."""
-        from qt_graphkit_app.rpc.protocol import Dispatcher
+        from graphkit_core.rpc.protocol import Dispatcher
         from qt_graphkit_app.rpc.server import LinkServer
 
         if not on:
