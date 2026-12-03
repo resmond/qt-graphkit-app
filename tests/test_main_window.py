@@ -80,7 +80,7 @@ def test_command_line_source_and_script(qtbot, capsys):
 @pytest.fixture
 def classic(qtbot):
     """The window with the Work items and Chat panels shown at start (classic_panels)."""
-    from qt_graphkit_app.settings.store import Settings
+    from graphkit_core.settings.store import Settings
 
     w = MainWindow(settings=Settings(classic_panels=True))
     qtbot.addWidget(w)
@@ -152,7 +152,7 @@ def _widths(window):
 
 @pytest.fixture
 def shown(qtbot, tmp_path):
-    from qt_graphkit_app.settings.store import Settings
+    from graphkit_core.settings.store import Settings
 
     w = MainWindow(
         settings=Settings(work_items_dir=str(tmp_path / ".work-items"), classic_panels=True)

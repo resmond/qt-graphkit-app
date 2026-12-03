@@ -1,19 +1,14 @@
 """Settings: the per-user file, keys in the keyring, the dialog, and the window applying them."""
 
-import stat
 import threading
 
-import keyring
 import pytest
-from keyring.backends import fail
-
-from qt_graphkit_app.claude_chat import ClaudeBackend
-from qt_graphkit_app.local_llm import LocalLLMConfig
-from qt_graphkit_app.settings import keys
-from qt_graphkit_app.settings.store import (
+from graphkit_core.claude_chat import ClaudeBackend
+from graphkit_core.local_llm import LocalLLMConfig
+from graphkit_core.settings import keys
+from graphkit_core.settings.store import (
     ClaudeSettings,
     Settings,
-    SettingsError,
     load_settings,
     save_settings,
     settings_path,
@@ -23,84 +18,6 @@ FLASH = LocalLLMConfig.from_mapping(
     "flash",
     {"url": "http://127.0.0.1:8080/v1", "ssh_tunnel": "me@gpu.local", "timeout": 600},
 )
-
-
-# ---- store -----------------------------------------------------------------------------
-def test_defaults_when_there_is_no_file():
-    assert not settings_path().exists()
-    assert load_settings() == Settings()
-
-
-def test_save_and_load_round_trip(tmp_path):
-    s = Settings(ClaudeSettings("claude-sonnet-5-5", "high", 32000), "llm:flash", {"flash": FLASH})
-    path = save_settings(s)
-    assert path == settings_path()
-    assert load_settings() == s
-    assert stat.S_IMODE(path.stat().st_mode) == 0o600  # the user's own
-    text = path.read_text()
-    assert "ssh_tunnel" in text and "api_key" not in text
-
-
-def test_local_llm_config_to_mapping_round_trips():
-    full = LocalLLMConfig.from_mapping(
-        "x",
-        {
-            "url": "http://h:1/v1",
-            "model": "m",
-            "tools": False,
-            "max_tokens": 10,
-            "context_tokens": 4096,
-            "title": "T",
-            "api_key_command": "pass show x",
-        },
-    )
-    for cfg in (FLASH, full):
-        assert LocalLLMConfig.from_mapping(cfg.name, cfg.to_mapping()) == cfg
-    assert FLASH.to_mapping() == {
-        "url": "http://127.0.0.1:8080/v1",
-        "ssh_tunnel": "me@gpu.local",
-        "timeout": 600.0,
-    }
-
-
-@pytest.mark.parametrize(
-    "text, message",
-    [
-        ('[claude]\neffort = "huge"', "effort"),
-        ("colour = 1", "unknown settings"),
-        ('[llm.x]\nurl = "ftp://h"', "url"),
-        ('[llm.x]\nurl = "http://h/v1"\napi_key = "k"', "no keys"),
-        ("not toml [", "settings.toml"),
-    ],
-)
-def test_bad_settings_are_refused(text, message):
-    settings_path().write_text(text)
-    with pytest.raises(SettingsError, match=message):
-        load_settings()
-
-
-# ---- keys ------------------------------------------------------------------------------
-def test_keys_live_in_the_keyring(memory_keyring):
-    assert keys.get_key(keys.CLAUDE) is None
-    keys.set_key(keys.CLAUDE, "sk-ant-1")
-    assert memory_keyring.entries[("qt-graphkit-app", "anthropic-api-key")] == "sk-ant-1"
-    assert keys.get_key(keys.CLAUDE) == "sk-ant-1"
-    keys.delete_key(keys.CLAUDE)
-    keys.delete_key(keys.CLAUDE)  # nothing stored: no error
-    assert keys.get_key(keys.CLAUDE) is None
-
-
-def test_without_a_keyring_keys_are_not_stored():
-    keyring.set_keyring(fail.Keyring())
-    assert keys.store_name() is None
-    with pytest.raises(keys.KeyStoreError, match="no keyring"):
-        keys.set_key(keys.CLAUDE, "sk-ant-1")
-
-
-# ---- backends read the key when they need it ------------------------------------------
-def test_claude_backend_uses_the_key_it_is_given():
-    b = ClaudeBackend(api_key=lambda: "sk-ant-given")
-    assert b._make_client().api_key == "sk-ant-given"
 
 
 def test_claude_backend_reports_an_unreadable_key():
@@ -115,14 +32,6 @@ def test_claude_backend_reports_an_unreadable_key():
     assert b.messages == []
 
 
-def test_haiku_is_asked_without_fallback():
-    assert ClaudeBackend().uses_fallback
-    b = ClaudeBackend(model="claude-haiku-5-5")
-    assert not b.uses_fallback
-    assert not {"betas", "fallbacks"} & set(b._request([]))
-
-
-# ---- dialog ----------------------------------------------------------------------------
 @pytest.fixture
 def no_message_boxes(monkeypatch):
     shown = []
@@ -232,7 +141,6 @@ def test_test_key_uses_the_typed_key_off_the_gui_thread(qtbot):
     assert d.claude_test.isEnabled()
 
 
-# ---- window ----------------------------------------------------------------------------
 def test_window_starts_with_the_chosen_chat_and_model(qtbot):
     from qt_graphkit_app.main import MainWindow
 
@@ -342,9 +250,3 @@ def test_theme_setting_switches_dark_and_back(qtbot):
         assert app.palette().color(window_role) == start_colour
     finally:
         w.apply_settings(Settings())
-
-
-def test_unknown_theme_is_refused():
-    settings_path().write_text('theme = "purple"')
-    with pytest.raises(SettingsError, match="theme"):
-        load_settings()

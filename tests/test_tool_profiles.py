@@ -8,7 +8,7 @@ from qt_graphkit_app.main import MainWindow
 
 @pytest.fixture
 def window(qtbot, tmp_path):
-    from qt_graphkit_app.settings.store import Settings
+    from graphkit_core.settings.store import Settings
 
     w = MainWindow(settings=Settings(work_items_dir=str(tmp_path / ".work-items")))
     qtbot.addWidget(w)

@@ -63,10 +63,10 @@ def test_widget_open_in_chat_and_import(widget, store, tmp_path, qtbot):
 
 
 def test_window_wires_work_items_to_the_chat(qtbot, tmp_path):
+    from graphkit_core.settings.store import Settings
     from qt_graphkit._qt import QtWidgets
 
     from qt_graphkit_app.main import MainWindow
-    from qt_graphkit_app.settings.store import Settings
 
     root = tmp_path / "items"
     w = MainWindow(sources={}, llms={}, settings=Settings(author="Ada", work_items_dir=str(root)))
@@ -97,8 +97,9 @@ def test_window_wires_work_items_to_the_chat(qtbot, tmp_path):
 
 
 def test_work_items_follow_the_open_source_and_settings(qtbot, tmp_path, monkeypatch):
+    from graphkit_core.settings.store import Settings
+
     from qt_graphkit_app.main import MainWindow
-    from qt_graphkit_app.settings.store import Settings
     from qt_graphkit_app.sources import BUILTIN, SourceEntry
 
     repo = tmp_path / "repo"

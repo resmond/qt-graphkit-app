@@ -18,8 +18,9 @@ def catalog(places):
 
 
 def test_window_catalog_follows_settings(qtbot, tmp_path):
+    from graphkit_core.settings.store import Settings
+
     from qt_graphkit_app.main import MainWindow
-    from qt_graphkit_app.settings.store import Settings
 
     settings = Settings(
         work_items_dir=str(tmp_path / ".work-items"), shared_parts_dir=str(tmp_path / "s")
@@ -105,8 +106,9 @@ def _tree_item(w, name):
 
 
 def test_window_opens_the_builder_from_work_items(qtbot, tmp_path):
+    from graphkit_core.settings.store import Settings
+
     from qt_graphkit_app.main import MainWindow
-    from qt_graphkit_app.settings.store import Settings
 
     w = MainWindow(settings=Settings(work_items_dir=str(tmp_path / ".work-items")))
     qtbot.addWidget(w)
@@ -127,8 +129,9 @@ CALLERS = QuerySpec("callers", "Callers", ("symbol",), "Who calls a symbol.")
 
 
 def test_chat_fills_the_builder_window(qtbot, tmp_path):
+    from graphkit_core.settings.store import Settings
+
     from qt_graphkit_app.main import MainWindow
-    from qt_graphkit_app.settings.store import Settings
 
     w = MainWindow(settings=Settings(work_items_dir=str(tmp_path / ".work-items")))
     qtbot.addWidget(w)

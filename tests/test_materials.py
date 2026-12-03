@@ -40,8 +40,9 @@ def test_materials_tab(qtbot, tmp_path, monkeypatch):
 
 
 def test_window_opens_a_material_in_chat(qtbot, tmp_path):
+    from graphkit_core.settings.store import Settings
+
     from qt_graphkit_app.main import MainWindow
-    from qt_graphkit_app.settings.store import Settings
 
     w = MainWindow(settings=Settings(work_items_dir=str(tmp_path / ".work-items")))
     qtbot.addWidget(w)

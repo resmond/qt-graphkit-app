@@ -33,13 +33,13 @@ from qt_graphkit_app.viewer.widget import ViewerWidget
 from qt_graphkit_app.appearance import apply_theme
 from qt_graphkit_app.preview import PreviewPane
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
-from qt_graphkit_app.claude_chat import ClaudeBackend
+from graphkit_core.claude_chat import ClaudeBackend
 from qt_graphkit_app import state as app_state
 from qt_graphkit_app.graph_tools import SYSTEM_PROMPT, graph_tools, source_tools
-from qt_graphkit_app.local_llm import LocalLLMBackend, LocalLLMConfig
-from qt_graphkit_app.settings import keys
+from graphkit_core.local_llm import LocalLLMBackend, LocalLLMConfig
+from graphkit_core.settings import keys
 from qt_graphkit_app.settings.dialog import SettingsDialog
-from qt_graphkit_app.settings.store import Settings, SettingsError, load_settings
+from graphkit_core.settings.store import Settings, SettingsError, load_settings
 from qt_graphkit_app.sources import SourceEntry, load_llms, registry
 from graphkit_core.job_builder import PartsCatalog, part_tools, project_places
 from graphkit_core.job_builder.draft import job_text

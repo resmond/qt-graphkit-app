@@ -8,8 +8,8 @@ license-files = ["LICENSE"]
 authors = [{ name = "Richard Esmond" }]
 requires-python = ">=3.11"
 dependencies = [
-    # Logic, rules and stores with no UI toolkit (qt-graphkit D20).
-    "graphkit-core",
+    # Logic, rules, stores and model backends with no UI toolkit (qt-graphkit D20).
+    "graphkit-core[claude]",
     "qt-graphkit[neo4j]",
     # The app picks the binding: PySide6, matched to FreeCAD's env.
     "PySide6-Essentials==6.11.3",
@@ -17,9 +17,6 @@ dependencies = [
     "pyqtgraph>=0.14",
     # kind = "hal" sources: LinuxCNC HAL configurations read from their files.
     "qt-graphkit-linuxcnc",
-    "anthropic>=2.16.0",
-    "keyring>=25",
-    "tomli-w>=1.0",
     "pyyaml>=6",
 ]
 
@@ -70,59 +67,6 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "chat backends have no Qt (scripts drive them without a window)"
-type = "forbidden"
-source_modules = [
-    "qt_graphkit_app.chat.backend",
-    "qt_graphkit_app.chat.echo",
-]
-# qt_graphkit as a whole: its _qt module cannot be named (an external subpackage), and
-# backends need nothing from it
-forbidden_modules = ["qt_graphkit", "qtpy", "PySide6", "pyqtgraph"]
-
-[[tool.importlinter.contracts]]
-name = "claude_chat stays movable and Qt-free (scripts drive it with chat.DirectTools)"
-type = "forbidden"
-source_modules = ["qt_graphkit_app.claude_chat"]
-forbidden_modules = [
-    "qt_graphkit_app.main",
-    "qt_graphkit_app.sources",
-    "qt_graphkit_app.graph_tools",
-    "qt_graphkit_app.settings",
-    "qt_graphkit_app.chat.bridge",
-    "qt_graphkit_app.chat.session",
-    "qt_graphkit_app.chat.widget",
-    "qt_graphkit",
-    "qtpy",
-    "PySide6",
-]
-
-[[tool.importlinter.contracts]]
-name = "local_llm stays movable and Qt-free (scripts drive it with chat.DirectTools)"
-type = "forbidden"
-source_modules = ["qt_graphkit_app.local_llm"]
-forbidden_modules = [
-    "qt_graphkit_app.main",
-    "qt_graphkit_app.sources",
-    "qt_graphkit_app.graph_tools",
-    "qt_graphkit_app.settings",
-    "qt_graphkit_app.claude_chat",
-    "qt_graphkit_app.chat.bridge",
-    "qt_graphkit_app.chat.session",
-    "qt_graphkit_app.chat.widget",
-    "qt_graphkit",
-    "qtpy",
-    "PySide6",
-    "anthropic",
-]
-
-[[tool.importlinter.contracts]]
-name = "settings store and keys have no Qt (scripts and tests read them without a window)"
-type = "forbidden"
-source_modules = ["qt_graphkit_app.settings.store", "qt_graphkit_app.settings.keys"]
-forbidden_modules = ["qt_graphkit", "qtpy", "PySide6", "pyqtgraph"]
-
-[[tool.importlinter.contracts]]
 name = "work item panels: no window, no source config, no other chat modules"
 type = "forbidden"
 source_modules = ["qt_graphkit_app.work_items"]
@@ -131,8 +75,6 @@ forbidden_modules = [
     "qt_graphkit_app.sources",
     "qt_graphkit_app.settings",
     "qt_graphkit_app.graph_tools",
-    "qt_graphkit_app.claude_chat",
-    "qt_graphkit_app.local_llm",
 ]
 
 [[tool.importlinter.contracts]]
@@ -144,8 +86,6 @@ forbidden_modules = [
     "qt_graphkit_app.sources",
     "qt_graphkit_app.settings",
     "qt_graphkit_app.graph_tools",
-    "qt_graphkit_app.claude_chat",
-    "qt_graphkit_app.local_llm",
 ]
 
 [[tool.importlinter.contracts]]

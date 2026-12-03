@@ -13,9 +13,9 @@ TOKEN = "secret-token"
 def test_link_end_to_end(qtbot, tmp_path, monkeypatch):
     """A real socket: the window's tools, a host method and a notification."""
     from graphkit_core.rpc.client import Client
+    from graphkit_core.settings.store import Settings
 
     from qt_graphkit_app.main import MainWindow
-    from qt_graphkit_app.settings.store import Settings
 
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run"))
     root = tmp_path / ".work-items"
@@ -62,7 +62,7 @@ def test_link_end_to_end(qtbot, tmp_path, monkeypatch):
 
 
 def test_settings_editor_link_round_trip():
-    from qt_graphkit_app.settings.store import Settings, SettingsError
+    from graphkit_core.settings.store import Settings, SettingsError
 
     s = Settings.from_mapping({"editor_link": True})
     assert s.editor_link and Settings.from_mapping(s.to_mapping()).editor_link

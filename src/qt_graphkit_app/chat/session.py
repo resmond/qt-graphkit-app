@@ -11,10 +11,9 @@ from __future__ import annotations
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
+from graphkit_core.chat.backend import ChatBackend, ChatEvent, Failed, Finished
 from graphkit_core.tools import Tools
 from qt_graphkit._qt import QtCore, Signal
-
-from qt_graphkit_app.chat.backend import ChatBackend, ChatEvent, Failed, Finished
 
 
 class ChatSession(QtCore.QObject):

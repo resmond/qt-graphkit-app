@@ -30,28 +30,11 @@ def boom() -> None:
 
 
 ADD = ToolSpec("add", "Add two numbers.", add, {"type": "object"})
+
+
 BOOM = ToolSpec("boom", "Always fails.", boom)
 
 
-# ---- tools (no Qt) ---------------------------------------------------------------------
-def test_direct_tools_run_handlers_and_report_errors():
-    tools = DirectTools([ADD, BOOM])
-    assert [s.name for s in tools.specs] == ["add", "boom"]
-    assert tools.call("add", {"a": 2, "b": 3}) == ToolOutcome("5")
-    assert tools.call("boom", {}) == ToolOutcome("ValueError: no", is_error=True)
-    assert tools.call("nope", {}).is_error
-    assert tools.call("add", {"a": 1}).is_error  # missing argument: an error, not a crash
-
-
-def test_results_are_text_for_the_model():
-    listing = ToolSpec("ids", "", lambda: ["a", "b"])
-    nothing = ToolSpec("none", "", lambda: None)
-    tools = DirectTools([listing, nothing])
-    assert tools.call("ids", {}).content == '["a", "b"]'
-    assert tools.call("none", {}).content == "ok"
-
-
-# ---- bridge ----------------------------------------------------------------------------
 def test_toolbox_runs_handlers_on_the_gui_thread(qtbot):
     gui = threading.current_thread()
     ran_on = []
@@ -98,7 +81,6 @@ def test_close_releases_a_waiting_worker(qapp):
     assert box.call("add", {"a": 1, "b": 1}) == ToolOutcome("2")  # GUI thread: still direct
 
 
-# ---- session ---------------------------------------------------------------------------
 @pytest.fixture
 def session(qtbot):
     s = ChatSession(EchoBackend(delay=0), ToolBox([ADD, BOOM]))
@@ -178,7 +160,6 @@ def test_a_backend_exception_becomes_failed(qtbot):
     s.shutdown()
 
 
-# ---- widget ----------------------------------------------------------------------------
 @pytest.fixture
 def chat(qtbot):
     w = ChatWidget(EchoBackend(delay=0), ToolBox([ADD, BOOM]))

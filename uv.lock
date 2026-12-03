@@ -212,23 +212,32 @@ name = "graphkit-core"
 version = "0.0.1"
 source = { editable = "../graphkit-core" }
 dependencies = [
+    { name = "keyring" },
     { name = "pyyaml" },
+    { name = "tomli-w" },
 ]
 
 [package.optional-dependencies]
+claude = [
+    { name = "anthropic" },
+]
 neo4j = [
     { name = "neo4j" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "anthropic", marker = "extra == 'claude'", specifier = ">=2.16.0" },
+    { name = "keyring", specifier = ">=25" },
     { name = "neo4j", marker = "extra == 'neo4j'", specifier = ">=6.4" },
     { name = "pyyaml", specifier = ">=6" },
+    { name = "tomli-w", specifier = ">=1.0" },
 ]
-provides-extras = ["neo4j"]
+provides-extras = ["neo4j", "claude"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "anthropic", specifier = ">=2.16.0" },
     { name = "import-linter", specifier = ">=2.1" },
     { name = "neo4j", specifier = ">=6.4" },
     { name = "pytest", specifier = ">=8" },
@@ -1215,15 +1224,12 @@ name = "qt-graphkit-app"
 version = "0.0.1"
 source = { editable = "." }
 dependencies = [
-    { name = "anthropic" },
-    { name = "graphkit-core" },
-    { name = "keyring" },
+    { name = "graphkit-core", extra = ["claude"] },
     { name = "pyqtgraph" },
     { name = "pyside6-essentials" },
     { name = "pyyaml" },
     { name = "qt-graphkit", extra = ["neo4j"] },
     { name = "qt-graphkit-linuxcnc" },
-    { name = "tomli-w" },
 ]
 
 [package.dev-dependencies]
@@ -1236,15 +1242,12 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "anthropic", specifier = ">=2.16.0" },
-    { name = "graphkit-core", editable = "../graphkit-core" },
-    { name = "keyring", specifier = ">=25" },
+    { name = "graphkit-core", extras = ["claude"], editable = "../graphkit-core" },
     { name = "pyqtgraph", specifier = ">=0.14" },
     { name = "pyside6-essentials", specifier = "==6.11.3" },
     { name = "pyyaml", specifier = ">=6" },
     { name = "qt-graphkit", extras = ["neo4j"], editable = "../qt-graphkit" },
     { name = "qt-graphkit-linuxcnc", editable = "../qt-graphkit-linuxcnc" },
-    { name = "tomli-w", specifier = ">=1.0" },
 ]
 
 [package.metadata.requires-dev]

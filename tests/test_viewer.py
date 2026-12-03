@@ -46,8 +46,9 @@ def test_widget_formatted_and_cypher_text(qtbot, views):
 
 
 def test_window_shows_what_a_tool_publishes(qtbot, tmp_path, monkeypatch):
+    from graphkit_core.settings.store import Settings
+
     from qt_graphkit_app.main import MainWindow
-    from qt_graphkit_app.settings.store import Settings
 
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
     w = MainWindow(settings=Settings(work_items_dir=str(tmp_path / ".work-items")))

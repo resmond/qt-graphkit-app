@@ -31,13 +31,13 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+from graphkit_core.local_llm import LocalLLMConfig
+from graphkit_core.local_llm.backend import tool_param
+from graphkit_core.local_llm.tunnel import SshTunnel
+from graphkit_core.settings.store import load_settings
 from graphkit_core.tools import check_args
 
 from qt_graphkit_app.graph_tools import SYSTEM_PROMPT, graph_tools
-from qt_graphkit_app.local_llm import LocalLLMConfig
-from qt_graphkit_app.local_llm.backend import tool_param
-from qt_graphkit_app.local_llm.tunnel import SshTunnel
-from qt_graphkit_app.settings.store import load_settings
 from qt_graphkit_app.sources import load_llms
 
 # ---- the recorded view -------------------------------------------------------------------

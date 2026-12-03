@@ -14,11 +14,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from qt_graphkit._qt import QtCore, QtWidgets, Signal
-
-from qt_graphkit_app.local_llm import LLMConfigError, LocalLLMConfig
-from qt_graphkit_app.settings import keys
-from qt_graphkit_app.settings.store import (
+from graphkit_core.local_llm import LLMConfigError, LocalLLMConfig
+from graphkit_core.settings import keys
+from graphkit_core.settings.store import (
     CLAUDE_MODELS,
     EFFORTS,
     THEMES,
@@ -27,6 +25,7 @@ from qt_graphkit_app.settings.store import (
     SettingsError,
     save_settings,
 )
+from qt_graphkit._qt import QtCore, QtWidgets, Signal
 
 NAME_CHARS = set("abcdefghijklmnopqrstuvwxyz0123456789-_")
 

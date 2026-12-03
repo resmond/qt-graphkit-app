@@ -11,10 +11,10 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
+from graphkit_core.chat.backend import ChatBackend, Failed, Finished, Notice, TextDelta
 from graphkit_core.tools import ToolOutcome, ToolSpec
 from qt_graphkit._qt import Qt, QtGui, QtWidgets, Signal
 
-from qt_graphkit_app.chat.backend import ChatBackend, Failed, Finished, Notice, TextDelta
 from qt_graphkit_app.chat.bridge import ToolBox
 from qt_graphkit_app.chat.session import ChatSession
 

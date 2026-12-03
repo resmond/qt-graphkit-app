@@ -1,2 +1,2 @@
-"""Per-user settings: choices in a file (``store``), keys in the keyring (``keys``), and the
-Settings dialog (``dialog``, Qt; imported from its module)."""
+"""The Settings dialog (``dialog``, Qt; imported from its module). The choices file and the
+keyring keys it edits are in ``graphkit_core.settings``."""
