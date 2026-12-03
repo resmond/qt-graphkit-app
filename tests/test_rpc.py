@@ -209,14 +209,17 @@ def test_editor_focus():
     assert "colour" not in got and got["at"]
 
 
-def _serve(sock_path, d, stop):
-    """A tiny threaded socket server for the dispatcher (the app's LinkServer without Qt)."""
+def _serve(sock_path, d, stop, ready=None):
+    """A tiny threaded socket server for the dispatcher (the app's LinkServer without Qt).
+    ``ready`` is set once it listens, so a caller never connects too early."""
     import socket
 
     srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     srv.bind(sock_path)
     srv.listen()
     srv.settimeout(0.2)
+    if ready is not None:
+        ready.set()
 
     def conn(c):
         session = Session()
@@ -262,9 +265,10 @@ def test_mcp_bridge(tmp_path, monkeypatch):
     d = _dispatcher(approve=False, calls=calls)
     sock = str(tmp_path / "run" / "app.sock")
     discovery.write(os.getpid(), sock, TOKEN, PROTOCOL, str(repo / ".work-items"))
-    stop = threading.Event()
-    server = threading.Thread(target=_serve, args=(sock, d, stop), daemon=True)
+    stop, ready = threading.Event(), threading.Event()
+    server = threading.Thread(target=_serve, args=(sock, d, stop, ready), daemon=True)
     server.start()
+    assert ready.wait(5)
     try:
         tools = ask(4, "tools/list")["result"]["tools"]
         assert [t["name"] for t in tools] == ["echo", "write"]
