@@ -9,7 +9,7 @@ console whose ``gk`` drives the same widget the user sees.
 from __future__ import annotations
 
 import argparse
-import difflib
+import dataclasses
 import getpass
 import json
 import os
@@ -42,9 +42,10 @@ from graphkit_core.settings import keys
 from qt_graphkit_app.settings.dialog import SettingsDialog
 from graphkit_core.settings.store import Settings, SettingsError, load_settings
 from qt_graphkit_app.sources import SourceEntry, load_llms, registry
+import yaml
 from graphkit_core.job_builder import PartsCatalog, part_tools, project_places
-from graphkit_core.job_builder.draft import job_text
 from graphkit_core.job_builder.tools import draft_tools
+from qt_graphkit_app.core_client import CoreClient, CoreError
 from qt_graphkit_app.job_builder.widget import JobBuilderWidget
 from graphkit_core.work_items import (
     Materials,
@@ -63,7 +64,6 @@ PREVIEW_SOURCES = (
     ("version", "Work item version"),
     ("material", "Selected material"),
     ("draft", "Job draft (YAML)"),
-    ("diff", "Job draft: changes a Save would make"),
     ("part", "Selected part"),
 )
 UNSEEN = " \u2022"  # on the Console button: output arrived while the console was not shown
@@ -178,6 +178,8 @@ class MainWindow(QtWidgets.QMainWindow):
             )  # the person, acting in the editor: no model
 
         self._link_caller: str | None = None  # the initiator of the link call running now
+        # graphkit-core holds the job being built (D23); this window shows it (B5)
+        self.core = CoreClient(self.work_items_dir, self)
         self.views = Views(self.work_items_dir)
 
         tools = (
@@ -187,12 +189,7 @@ class MainWindow(QtWidgets.QMainWindow):
             + material_tools(lambda: Materials(self.work_items.store.root), self.author, made_with)
             + part_tools(self._builder_catalog, self.author, made_with)
             + view_tools(lambda: self.views, self.author, made_with)
-            + draft_tools(
-                lambda: self.job_builder.draft if self.job_builder.version else None,
-                self._fill_from_chat,
-                self._builder_catalog,
-                self._named_queries,
-            )
+            + core_draft_tools(self.core)
         )
         toolbox = ToolBox(tools, available=self._tool_offered)
         toolbox.called.connect(self._tool_called)
@@ -224,18 +221,10 @@ class MainWindow(QtWidgets.QMainWindow):
 
         # Job builder: opens as a third column between the chat and the console (hidden until
         # a work item is opened in it); a work item's Open in job builder fills it
-        self.job_builder = JobBuilderWidget(
-            self.parts_catalog,
-            lambda: self.work_items.store,
-            self.author,
-            made_with,
-            self._named_queries,
-            lambda name, params: self.run_query(name, **params),
-        )
+        self.job_builder = JobBuilderWidget(self.core, self.parts_catalog)
         self.job_builder.ask_claude.connect(self.ask_in_chat)
-        self.job_builder.saved.connect(
-            lambda _job, v: self.work_items.refresh(select=v.item_id, version=v.name)
-        )
+        self.core.changed.connect(self._core_changed)
+        self._job_version: str | None = None
         self.job_builder_dock = QtWidgets.QDockWidget("Job builder", self)
         self.job_builder_dock.setObjectName("job-builder-dock")
         self.job_builder_dock.setWidget(self.job_builder)
@@ -260,8 +249,7 @@ class MainWindow(QtWidgets.QMainWindow):
         for signal in (
             self.work_items.version_shown,
             self.work_items.materials_pane.list.currentRowChanged,
-            self.job_builder.draft_changed,
-            self.job_builder.saved,
+            self.job_builder.shown,
             self.job_builder.tree.currentItemChanged,
         ):
             signal.connect(lambda *_: self._preview_timer.start())
@@ -451,6 +439,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt override
         self.set_editor_link(False)
+        self.core.close()
         self.chat.shutdown()
         super().closeEvent(event)
 
@@ -534,26 +523,43 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _builder_catalog(self) -> PartsCatalog:
         """The catalog the chat tools see: with the work item open in the job builder."""
-        return self.parts_catalog(self.job_builder.draft.work_item or None)
+        job = self.core.job
+        return self.parts_catalog(job.get("work_item") or None if job else None)
 
     def _tool_offered(self, spec) -> bool:
         """The tool profile of the chat in use (tool_profiles)."""
-        builder = getattr(self, "job_builder", None)
-        open_ = builder is not None and builder.version is not None
+        core = getattr(self, "core", None)
+        open_ = core is not None and core.job is not None
         return tool_profiles.available(spec, tool_profiles.engine_of(self.chat_backend_name), open_)
-
-    def _fill_from_chat(self, draft, step: str) -> None:
-        self.job_builder.set_draft(draft, step)
-        self.show_job_builder()
 
     def _named_queries(self) -> tuple:
         explorer = self.graph_widget.explorer
         return explorer.source.describe().queries if explorer is not None else ()
 
-    def open_job_builder(self, version) -> None:
-        """Start a job definition from a work item version in the job builder."""
-        self.job_builder.open(version)
+    def open_job_builder(self, version) -> bool:
+        """Open a work item's job in graphkit-core's Job Builder (its latest version: the job
+        it links, else a new one), and show it here."""
+        try:
+            self.core.call(
+                "events.action",
+                panel="workItems",
+                node=f"item:{version.item_id}",
+                action="open-in-builder",
+            )
+        except CoreError as exc:
+            self.statusBar().showMessage(f"Job builder: {exc}", 10000)
+            return False
+        self.core.refresh_state()  # describes the job here (changed), before its notification
         self.show_job_builder()
+        return True
+
+    def _core_changed(self) -> None:
+        """The core's state changed: a save makes a new iteration of the work item."""
+        job = self.core.job
+        version = job.get("version") if job else None
+        if job and version and self._job_version and version != self._job_version:
+            self.work_items.refresh(select=job.get("work_item"), version=version)
+        self._job_version = version
 
     def show_job_builder(self) -> None:
         """Show the builder as the middle third of the bottom row (chat, builder, console)."""
@@ -701,33 +707,24 @@ class MainWindow(QtWidgets.QMainWindow):
                 text = str(exc)
             return f"{m.title} ({m.id})", text, m.content_path.suffix
         if source == "draft":
-            b = self.job_builder
-            if b.version is None:
-                return "No work item open in the job builder", "", "txt"
-            text = job_text(b.draft.name, b.draft.notes, b.draft.to_spec())
-            title = f"Job draft {b.draft.name or '(no name yet)'}, as it would be saved"
-            return title, text, "yaml"
-        if source == "diff":
-            b = self.job_builder
-            if b.version is None:
-                return "No work item open in the job builder", "", "txt"
-            draft = job_text(b.draft.name, b.draft.notes, b.draft.to_spec())
-            base = b.base_job()
-            if base is None:
-                old, label = "", "(not saved yet)"
-            else:
-                old, label = job_text(base.name, base.notes, base.spec), base.ref
-            lines = list(
-                difflib.unified_diff(
-                    old.splitlines(keepends=True),
-                    draft.splitlines(keepends=True),
-                    fromfile=label,
-                    tofile="draft",
-                )
+            if self.core.job is None:
+                return "No job open in the job builder", "", "txt"
+            try:
+                d = self.core.tool("read_job_draft", {})
+            except CoreError as exc:
+                return f"graphkit-core: {exc}", "", "txt"
+            text = yaml.safe_dump(
+                {
+                    "name": d.get("name", ""),
+                    "notes": d["fields"].get("notes", ""),
+                    "spec": d.get("spec"),
+                },
+                sort_keys=False,
+                allow_unicode=True,
+                width=100,
             )
-            if not lines:
-                return f"No changes from {label}", draft, "yaml"
-            return f"Changes a Save would make, from {label}", "".join(lines), "diff"
+            title = f"Job draft {d.get('name') or '(no name yet)'}, as it would be saved"
+            return title, text, "yaml"
         if source == "part":
             part = self.job_builder.selected_part()
             if part is None:
@@ -832,7 +829,7 @@ class MainWindow(QtWidgets.QMainWindow):
         host, ``agent`` or ``host-agent``), Claude's profile."""
         if initiator == "user":
             return True
-        open_ = self.job_builder.version is not None
+        open_ = self.core.job is not None
         return tool_profiles.available(spec, tool_profiles.CLAUDE, open_)
 
     def _link_info(self) -> dict:
@@ -983,3 +980,14 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+def core_draft_tools(core: CoreClient) -> list:
+    """The job draft tools for this window's chat: the core's own, called over its link, so
+    the chat fills the job VS Code shows (B5)."""
+
+    def proxy(name: str):
+        return lambda **args: core.tool(name, args)
+
+    specs = draft_tools(lambda: None, lambda draft, step: None, lambda: None)
+    return [dataclasses.replace(s, handler=proxy(s.name)) for s in specs]

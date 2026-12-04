@@ -132,8 +132,8 @@ text and record the URL as its origin. The directory layout is in
 [docs/work-item-layout.md](docs/work-item-layout.md).
 
 The **local chat** is offered only the read-only tools (graph, work items, parts, materials: 12),
-which keeps its prompt short; Claude is offered every tool, and the job draft tools while a work
-item is open in the job builder.
+which keeps its prompt short; Claude is offered every tool, and the job draft tools while a job
+is open in graphkit-core's Job Builder.
 
 The **parts catalog** (the first piece of the job builder) holds reusable parts of job
 definitions: named queries, parameter sets, context templates, traversal plans, context
@@ -143,25 +143,21 @@ version files with notes on what the part is for. They are found nearest first: 
 directory set in Settings (read only). The chats list and read parts with tools, and save a new
 part or version only with your approval.
 
-The **job builder** (the middle third of the bottom row, with the chat on its left; **Open in job builder** on a work item, or
-**Work items > Job builder**, Ctrl+Shift+J) turns a work item into a job definition in eight
-steps: intent, selection, traversal plan, context policy, task, dry run, pilot run, and save.
-Each step shows a mark (+ ready, - missing). Put catalog parts into the current step with
-**Use in this step** or a double-click; parts are always pinned to the version you chose.
-Selection previews one of the source's named queries in the graph view. **Ask Claude about this
-step** fills the chat's prompt box with the draft and a question for that step, for you to edit
-and send. The chats can read the draft (`read_job_draft`) and fill in a step
-(`fill_job_step`): the builder shows that step with the change, part references pinned to a
-version; nothing is written until you press Save. **Save job definition** writes the job beside its work item
-(`.work-items/<id>/jobs/job/<name>/`) and a new work item version that links it. The dry run,
-pilot runs, Run now and Queue sweep wait for codegraph's job runner.
+The **job builder** (the middle third of the bottom row, with the chat on its left; **Open in job
+builder** on a work item, or **Work items > Job builder**, Ctrl+Shift+J) shows the job
+graphkit-core holds for the repository, read-only (proposal B5). The job is built in VS Code's
+Job Builder, or by Claude with `read_job_draft` and `fill_job_step` (here in the chat, or in
+Claude Code); the core checks every change and only the person saves (in VS Code). **Open in job
+builder** opens the work item's job in the core (the job its latest version links, else a new
+one), starting graphkit-core with this Python if none runs. The window lists the job's nodes with
+their state (✓ filled, ○ empty, ⚠ problem) and what is set; selecting one tells the core, which
+shows that part of the job in the graph. **Ask Claude about this node** fills the chat's prompt
+box for you to edit and send. The parts catalog is beside it, with each part's notes. The
+preview's **Job draft** shows the job as it would be saved.
 
-Opening a work item in the builder reloads the job its version last linked, so work carries on
-where it was saved. **Saved job** picks any job definition in the catalog (any version) and
-**Open** loads it into the steps; saving it again makes its next version, based on the one you
-opened. A job from another work item or from the project's `jobs/` is reused for the open work
-item and saved as a copy beside it. A source query the open source does not offer is kept, marked
-"not in this source", and not previewed.
+With the editor link open, graphkit-core also presents to this window: VS Code's Job Builder
+shows the job's selection, a pass's stops or the pilot's targets in the graph, and **Pick in
+Graph** asks for nodes here (Done in the status bar sends the selection).
 
 Double-click a node to bring in its next batch of neighbours. Example scripts run from the
 console with `run(...)` or from the command line:

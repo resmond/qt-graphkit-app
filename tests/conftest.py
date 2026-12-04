@@ -14,6 +14,32 @@ def no_user_config(tmp_path, monkeypatch):
     monkeypatch.setenv("QT_GRAPHKIT_APP_CONFIG", str(tmp_path / "none.toml"))
     monkeypatch.setenv("QT_GRAPHKIT_APP_SETTINGS", str(tmp_path / "settings.toml"))
     monkeypatch.setenv("QT_GRAPHKIT_APP_STATE", str(tmp_path / "state.json"))
+    # graphkit-core's discovery files, sockets and session state stay in the test's directory
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run"))
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg-state"))
+
+
+@pytest.fixture
+def run_core(tmp_path):
+    """Start graphkit-core in this process for a work items directory (as the extension would
+    start it), so the window finds it instead of starting one."""
+    from graphkit_core import sidecar
+    from graphkit_core.rpc.server import SocketServer
+    from graphkit_core.settings.store import Settings
+
+    started = []
+
+    def start(work_items_dir):
+        core = sidecar.Core(work_items_dir, Settings(author="Ada"), tmp_path / "core-state")
+        core.server = SocketServer(core.dispatcher, str(core.work_items_dir))
+        core.server.start()
+        started.append(core)
+        return core
+
+    yield start
+    for core in started:
+        core.presenter.stop()
+        core.server.stop()
 
 
 class MemoryKeyring(keyring.backend.KeyringBackend):

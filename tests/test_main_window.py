@@ -177,8 +177,9 @@ def test_work_items_dock_resizes_and_the_graph_stays_centred(shown, qtbot):
         qtbot.waitUntil(lambda: _sides(shown)[0] == _sides(shown)[1])
 
 
-def test_job_builder_makes_the_bottom_row_thirds(shown, qtbot):
+def test_job_builder_makes_the_bottom_row_thirds(shown, qtbot, run_core):
     w = shown
+    run_core(w.work_items_dir())
     v = w.work_items.new_item("Pad", "Why.")
     w.open_job_builder(v)
     chat, builder, console = w.viewer_dock, w.job_builder_dock, w.console_dock
@@ -191,8 +192,9 @@ def test_job_builder_makes_the_bottom_row_thirds(shown, qtbot):
     qtbot.waitUntil(lambda: abs(chat.width() - console.width()) <= 8)  # halves again
 
 
-def test_console_can_be_closed_and_opened(shown, qtbot):
+def test_console_can_be_closed_and_opened(shown, qtbot, run_core):
     w = shown
+    run_core(w.work_items_dir())
     assert w.console_action.isChecked() and w.console_toggle.defaultAction() is w.console_action
     w.console_action.trigger()
     qtbot.waitUntil(lambda: w.bottom_docks() == [w.viewer_dock])
@@ -207,10 +209,11 @@ def test_console_can_be_closed_and_opened(shown, qtbot):
     qtbot.waitUntil(lambda: not w.console_action.isChecked())
 
 
-def test_console_flips_to_a_preview(shown, qtbot):
+def test_console_flips_to_a_preview(shown, qtbot, run_core):
     from graphkit_core.work_items import Materials
 
     w = shown
+    core = run_core(w.work_items_dir())
     v = w.work_items.new_item("Pad crash", "Explain **why** Pad fails.")
     assert w.console_stack.currentWidget() is w.console and not w.preview_source.isVisible()
     w.preview_button.click()
@@ -225,38 +228,14 @@ def test_console_flips_to_a_preview(shown, qtbot):
 
     w.open_job_builder(v)
     w.show_in_preview("draft")
-    w.job_builder.name.setText("pad-crash")
-    qtbot.waitUntil(lambda: "name: pad-crash" in w.preview.text())  # follows the draft
+    core.builder.fill("save", {"name": "pad-crash"})  # in VS Code, say
+    qtbot.waitUntil(lambda: "name: pad-crash" in w.preview.text())  # follows the job
     assert w.preview.fmt == "yaml"
 
     w.console_button.click()
     assert (
         w.console_stack.currentWidget() is w.console and w.console_dock.windowTitle() == "Console"
     )
-
-
-def test_preview_diff_shows_what_a_save_would_change(shown, qtbot):
-    w = shown
-    v = w.work_items.new_item("Pad", "Why.")
-    w.open_job_builder(v)
-    b = w.job_builder
-    b.name.setText("pad-job")
-    w.show_in_preview("diff")
-    qtbot.waitUntil(lambda: "(not saved yet)" in w.preview.title.text())
-    assert "+    max_tokens: 4096" in w.preview.text() and w.preview.fmt == "diff"
-
-    # save it (directly: the draft lacks a selection and a task), then change one thing
-    from graphkit_core.job_builder.draft import job_text
-
-    saved = b.catalog.save("job", "pad-job", b.draft.to_spec(), "Notes.", "work item")
-    b.notes.setPlainText("Notes.")
-    b.reload_catalog()
-    b.draft_changed.emit()
-    qtbot.waitUntil(lambda: f"No changes from {saved.ref}" in w.preview.title.text())
-    assert w.preview.text() == job_text("pad-job", "Notes.", b.draft.to_spec())
-    b.max_tokens.setValue(8192)
-    qtbot.waitUntil(lambda: "+    max_tokens: 8192" in w.preview.text())
-    assert "-    max_tokens: 4096" in w.preview.text() and saved.ref in w.preview.title.text()
 
 
 def test_materials_preview_as_text_unless_rendering_is_asked(shown, qtbot):
