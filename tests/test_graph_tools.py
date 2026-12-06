@@ -29,7 +29,10 @@ def test_window_has_a_chat_dock_with_the_graph_tools(window):
     assert dock is not None and dock.widget() is window.chat
     names = [s.name for s in window.chat.tools.specs]
     assert names == [
-        *["describe_view", "show", "expand", "select", "node", "query", "open_source"],
+        *["describe_view", "show", "expand", "select", "node", "query"],
+        *["perspective_vocabulary", "describe_perspective", "use_perspective"],
+        *["change_perspective", "turn_view", "frame", "trail_back"],
+        *["list_perspectives", "save_perspective", "open_source"],
         *["list_work_items", "read_work_item", "create_work_item", "save_iteration"],
         "revise_charter",
         *["list_materials", "read_material", "add_material", "annotate_materials"],
@@ -82,3 +85,28 @@ def test_chat_menu_defaults_to_claude_and_switches(window):
     assert window.chat.session.backend.title == "Echo (no model)"
     assert window.chat_actions["echo"].isChecked() and not window.chat_actions["claude"].isChecked()
     assert "(now talking to Echo (no model))" in window.chat.transcript_text()
+
+
+def test_perspective_tools_drive_the_view_and_its_trail(window):
+    window.gk.widget.sync.animate_ms = 0
+    call(window, "show", node_id="PartDesign::FeatureExtrude")
+    call(window, "select", node_ids=["PartDesign::FeatureExtrude"])
+    got = call(
+        window,
+        "use_perspective",
+        perspective={
+            "name": "extrude",
+            "interest": {"context": 1},
+            "arrangement": {"x": {"rank": "INHERITS"}, "z": {"rank": "CONTAINS"}},
+            "rules": [{"match": {"tier": "focus"}, "form": "card"}],
+        },
+    )
+    assert got["tiers"]["focus"] == 1 and window.gk.looks.arranged
+    call(window, "change_perspective", add_rules=[{"match": {"tier": "background"}, "form": "dot"}])
+    assert call(window, "turn_view", viewpoint="face-zy") == {"camera": {"viewpoint": "face-zy"}}
+    trail = call(window, "describe_perspective")["trail"]
+    # the window's start view is the first show
+    assert [s["op"] for s in trail][-5:] == ["show", "select", "use", "use", "viewpoint"]
+    back = call(window, "trail_back", steps=2)
+    assert len(back["perspective"]["rules"]) == 1 and window.gk.camera.viewpoint == "face-xy"
+    assert window.gk.perspectives.root.name == "perspectives"

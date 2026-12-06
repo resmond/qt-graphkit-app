@@ -26,6 +26,8 @@ from qt_graphkit.widgets import GraphWidget
 from pyqtgraph.console import ConsoleWidget
 
 from graphkit_core import tool_profiles
+from graphkit_core.graph_tools import graph_tools, perspective_tools
+from graphkit_core.perspective import PerspectiveStore
 from graphkit_core.rpc.focus import EditorFocus
 from graphkit_core.viewer.model import Views
 from graphkit_core.viewer.tools import view_tools
@@ -36,7 +38,7 @@ from qt_graphkit_app.preview import PreviewPane
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
 from graphkit_core.claude_chat import ClaudeBackend
 from qt_graphkit_app import state as app_state
-from qt_graphkit_app.graph_tools import SYSTEM_PROMPT, graph_tools, source_tools
+from qt_graphkit_app.graph_tools import SYSTEM_PROMPT, source_tools
 from graphkit_core.local_llm import LocalLLMBackend, LocalLLMConfig
 from graphkit_core.settings import keys
 from qt_graphkit_app.settings.dialog import SettingsDialog
@@ -143,6 +145,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # app's start directory) are in, unless Settings names a directory
         self.home: Path | None = None
         self.work_items = WorkItemsWidget(WorkItemStore(self.work_items_dir()), self.author)
+        self.gk.perspectives = PerspectiveStore(self.work_items_dir() / "perspectives")
         self.work_items.open_in_chat.connect(self.open_work_item_in_chat)
         self.work_items.open_in_builder.connect(self.open_job_builder)
         self.work_items.materials_pane.open_in_chat.connect(self.open_material_in_chat)
@@ -184,6 +187,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
         tools = (
             graph_tools(self.gk)
+            + perspective_tools(self.gk, lambda: self.gk.perspectives)
             + source_tools(lambda: list(self.sources), lambda: self.source_name, self.open_source)
             + work_item_tools(lambda: self.work_items.store, self.author, made_with)
             + material_tools(lambda: Materials(self.work_items.store.root), self.author, made_with)
@@ -735,6 +739,8 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _update_work_items_dir(self) -> None:
         root = self.work_items_dir()
+        # saved perspectives (D25) are kept with the work items, so they are shared alike
+        self.gk.perspectives = PerspectiveStore(root / "perspectives")
         if root != self.work_items.store.root:
             self.work_items.set_store(WorkItemStore(root))
         builder = getattr(self, "job_builder", None)

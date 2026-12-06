@@ -1,9 +1,9 @@
-"""Graph actions offered to the chat windows: show, expand, select, describe, named queries.
+"""The app's part of the chat tools: opening a source, and the system prompt.
 
-Temporary app glue: the plan puts this tool registry over ``Graphkit`` in qt-graphkit's
-``api/`` ("Queued: AI scripting interface"); when it lands, this module adapts that registry
-instead. Handlers run on the GUI thread (``chat.ToolBox``), like the console's ``gk``.
-``SYSTEM_PROMPT`` tells a model what these tools do; the window gives it to every chat backend.
+The graph and perspective tools live in graphkit-core (``graph_tools``, perspectives step 4,
+D25) and act on the window's ``Graphkit``. Handlers run on the GUI thread (``chat.ToolBox``),
+like the console's ``gk``. ``SYSTEM_PROMPT`` tells a model what the tools do; the window gives
+it to every chat backend.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from qt_graphkit.api import Graphkit
+from graphkit_core.graph_tools import PERSPECTIVE_PROMPT
 
 from qt_graphkit_app.chat import ToolSpec, grouped
 
@@ -27,6 +27,8 @@ with it when you do not know what is on screen. If no source is open, open_sourc
 - query runs one of the source's named queries; prefer it to show and expand for anything a \
 named query answers.
 - show, expand, select and node work on node ids exactly as the tools return them.
+
+{PERSPECTIVE}
 
 Work items are tasks people write down and share. Each has a charter (title, intent, \
 background, related work and credit: the part that rarely changes) and iterations (where \
@@ -54,9 +56,7 @@ asked for or agreed to.
 Keep replies short and concrete: say what you showed or selected and what it means. The chat \
 shows plain text, so do not use Markdown formatting. If a tool returns an error, read it and \
 correct the call, or tell the user what is missing.
-"""
-
-NODE_ID = {"type": "string", "description": "A node id as shown by describe_view."}
+""".replace("{PERSPECTIVE}", PERSPECTIVE_PROMPT)
 
 
 def _obj(props: dict[str, Any], required: list[str]) -> dict[str, Any]:
@@ -66,86 +66,6 @@ def _obj(props: dict[str, Any], required: list[str]) -> dict[str, Any]:
         "required": required,
         "additionalProperties": False,
     }
-
-
-def graph_tools(gk: Graphkit) -> list[ToolSpec]:
-    def describe_view(limit: int = 50) -> dict[str, Any]:
-        nodes = list(gk.graph.nodes.values())
-        source = gk.widget.explorer.source.describe() if gk.widget.explorer else None
-        return {
-            "source": source.name if source else None,
-            "named_queries": [
-                {"name": q.name, "params": list(q.params), "doc": q.doc}
-                for q in (source.queries if source else ())
-            ],
-            "shown": len(nodes),
-            "selected": gk.selected,
-            "nodes": [{"id": n.id, "type": n.type, "label": n.label} for n in nodes[:limit]],
-        }
-
-    def show(node_id: str) -> list[str]:
-        return gk.show(node_id, depth=1)
-
-    def expand(node_id: str) -> dict[str, Any]:
-        e = gk.expand(node_id)
-        return {"added": list(e.added), "more_waiting": e.truncated, "remaining": e.remaining}
-
-    def select(node_ids: list[str]) -> list[str]:
-        gk.select(*node_ids)
-        return gk.selected
-
-    def node(node_id: str) -> dict[str, Any]:
-        n = gk.node(node_id)
-        return {"id": n.id, "type": n.type, "label": n.label, "properties": dict(n.properties)}
-
-    def query(name: str, params: dict[str, Any] | None = None) -> list[str]:
-        return gk.query(name, **(params or {}))
-
-    return grouped(
-        "graph",
-        [
-            ToolSpec(
-                "describe_view",
-                "What the graph view shows now: the open source, its named queries, the shown "
-                "nodes (up to limit) and the selection.",
-                describe_view,
-                _obj({"limit": {"type": "integer", "minimum": 1}}, []),
-            ),
-            ToolSpec(
-                "show",
-                "Show a node and its neighbours, replacing what is shown.",
-                show,
-                _obj({"node_id": NODE_ID}, ["node_id"]),
-            ),
-            ToolSpec(
-                "expand",
-                "Add the next batch of a shown node's neighbours.",
-                expand,
-                _obj({"node_id": NODE_ID}, ["node_id"]),
-            ),
-            ToolSpec(
-                "select",
-                "Select these nodes in the view (the user sees them highlighted).",
-                select,
-                _obj({"node_ids": {"type": "array", "items": NODE_ID}}, ["node_ids"]),
-            ),
-            ToolSpec(
-                "node",
-                "A shown node's type, label and properties.",
-                node,
-                _obj({"node_id": NODE_ID}, ["node_id"]),
-            ),
-            ToolSpec(
-                "query",
-                "Run one of the source's named queries (see describe_view) and show the result.",
-                query,
-                _obj(
-                    {"name": {"type": "string"}, "params": {"type": "object"}},
-                    ["name"],
-                ),
-            ),
-        ],
-    )
 
 
 def source_tools(
