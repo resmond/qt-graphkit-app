@@ -30,6 +30,7 @@ def test_window_has_a_chat_dock_with_the_graph_tools(window):
     names = [s.name for s in window.chat.tools.specs]
     assert names == [
         *["describe_view", "show", "expand", "select", "node", "query"],
+        *["read_text", "show_text", "hide_text"],
         *["perspective_vocabulary", "describe_perspective", "use_perspective"],
         *["change_perspective", "turn_view", "frame", "trail_back"],
         *["list_perspectives", "read_perspective", "save_perspective", "open_source"],

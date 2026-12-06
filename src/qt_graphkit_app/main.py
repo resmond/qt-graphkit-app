@@ -339,6 +339,8 @@ class MainWindow(QtWidgets.QMainWindow):
             ("&Layout", "Ctrl+L", self.gk.layout),
             ("&Expand selected", "Ctrl+E", self.expand_selected),
             ("&Hide selected", "Delete", self.hide_selected),
+            ("Show &text of selected", "Ctrl+T", self.show_text_selected),
+            ("Hide all te&xt", "Ctrl+Shift+T", self.gk.hide_text),
         ]:
             act = view.addAction(text)
             act.setShortcut(QtGui.QKeySequence(shortcut))
@@ -575,7 +577,12 @@ class MainWindow(QtWidgets.QMainWindow):
         except Exception as exc:  # noqa: BLE001 - shown to the user; the old source stays
             self.graph_widget.status.setText(f"{name}: cannot open: {type(exc).__name__}: {exc}")
             return
-        self.gk.open(source)
+        try:  # which nodes have text for the text viewer (from the config's checkouts)
+            text = entry.text(source) if entry.text is not None else None
+        except Exception as exc:  # noqa: BLE001 - the graph still opens, without text
+            text = None
+            self.console.repl.write(f"\n{name}: no node text: {exc}\n", style="output_first_line")
+        self.gk.open(source, text)
         self.source_name = name
         self.empty_hint.hide()
         app_state.remember(last_source=name)  # reopened at the next start
@@ -1028,6 +1035,16 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def hide_selected(self) -> None:
         self.gk.hide(*self.gk.selected)
+
+    def show_text_selected(self) -> None:
+        """Open text viewers beside the selected nodes that have text; say why for the rest."""
+        if not self.gk.selected:
+            self.graph_widget.status.setText("Show text: select a node first")
+            return
+        refused = self.gk.show_text()
+        if refused:
+            why = "; ".join(f"{self.gk.node(i).label}: {r}" for i, r in list(refused.items())[:3])
+            self.graph_widget.status.setText(f"No text for {len(refused)} node(s) - {why}")
 
     def run_script(self, path: str | Path) -> dict:
         """Run a Python script with this window's console names (gk, ...); returns its globals."""

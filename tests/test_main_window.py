@@ -31,7 +31,15 @@ def test_menus(window):
     assert not window.menuBar().actions()[2].isEnabled()  # until a source is open
     view = window.menuBar().actions()[1].menu()
     shortcuts = [a.shortcut().toString() for a in view.actions() if not a.isSeparator()]
-    assert shortcuts == ["Ctrl+`", "Ctrl+Shift+P", "Ctrl+L", "Ctrl+E", "Del"]
+    assert shortcuts == [
+        "Ctrl+`",
+        "Ctrl+Shift+P",
+        "Ctrl+L",
+        "Ctrl+E",
+        "Del",
+        "Ctrl+T",
+        "Ctrl+Shift+T",
+    ]
 
 
 def test_demo_source_opens_on_pad_and_its_neighbours(window):
