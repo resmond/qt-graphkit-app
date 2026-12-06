@@ -1,8 +1,10 @@
 """The chat dock in the main window, and the graph tools it offers (demo source, no network)."""
 
+import base64
 import json
 
 import pytest
+from graphkit_core.tool_profiles import LOCAL, profile
 from qt_graphkit._qt import QtWidgets
 
 from qt_graphkit_app.main import MainWindow
@@ -30,7 +32,7 @@ def test_window_has_a_chat_dock_with_the_graph_tools(window):
     names = [s.name for s in window.chat.tools.specs]
     assert names == [
         *["describe_view", "show", "expand", "select", "node", "query"],
-        *["read_text", "show_text", "hide_text"],
+        *["read_text", "show_text", "hide_text", "look_at_view"],
         *["perspective_vocabulary", "describe_perspective", "use_perspective"],
         *["change_perspective", "turn_view", "frame", "trail_back"],
         *["list_perspectives", "read_perspective", "save_perspective", "open_source"],
@@ -43,6 +45,14 @@ def test_window_has_a_chat_dock_with_the_graph_tools(window):
     assert window.namespace["chat"] is window.chat
     for spec in window.chat.tools.specs:  # every schema is an object the model can fill
         assert spec.schema["type"] == "object"
+
+
+def test_look_at_view_gives_the_model_a_picture(window):
+    outcome = window.chat.tools.call("look_at_view", {"max_side": 400})
+    assert not outcome.is_error and "nodes shown" in outcome.content
+    [(media_type, data)] = outcome.images
+    assert media_type == "image/png" and base64.b64decode(data)[:4] == b"\x89PNG"
+    assert "look_at_view" not in profile(window.chat.tools.specs, LOCAL)  # cannot see it
 
 
 def test_describe_view_reports_source_queries_and_nodes(window):
