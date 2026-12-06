@@ -26,7 +26,7 @@ from qt_graphkit.widgets import GraphWidget
 from pyqtgraph.console import ConsoleWidget
 
 from graphkit_core import tool_profiles
-from graphkit_core.graph_tools import graph_tools, perspective_tools
+from graphkit_core.graph_tools import graph_tools, perspective_file_tools, perspective_tools
 from graphkit_core.perspective import PerspectiveStore
 from graphkit_core.rpc.focus import EditorFocus
 from graphkit_core.viewer.model import Views
@@ -188,6 +188,11 @@ class MainWindow(QtWidgets.QMainWindow):
         tools = (
             graph_tools(self.gk)
             + perspective_tools(self.gk, lambda: self.gk.perspectives)
+            + perspective_file_tools(
+                lambda: self.gk.perspectives,
+                lambda: (self.gk.perspective, self.gk.camera),
+                lambda: len(self.gk.trail),
+            )
             + source_tools(lambda: list(self.sources), lambda: self.source_name, self.open_source)
             + work_item_tools(lambda: self.work_items.store, self.author, made_with)
             + material_tools(lambda: Materials(self.work_items.store.root), self.author, made_with)

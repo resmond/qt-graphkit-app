@@ -8,8 +8,13 @@ graphkit-core holds the job and its rules (D23); this window keeps no builder st
 - selects and frames ``present.select``'s nodes, without echoing ``events.selection``;
 - on ``present.input`` shows the core's prompt in the status bar with Done and Cancel; Done
   sends the selected nodes (``events.input``);
+- shows ``present.perspective`` (a perspective's file form, with params; its selection's query
+  runs unless ``fetch`` is false) and turns the view on ``present.camera`` (a viewpoint, or
+  yaw / pitch) (D25 step 5);
 - sends the person's own selections (``events.selection``), only the last of a burst, after
   ``QUIET_MS`` of quiet; never hover, zoom or panning;
+- sends the perspective shown after each step of ``gk.trail`` (``events.perspective``, the
+  file form with the camera, and the number of steps), the last of a burst;
 - says ``events.closing`` before the link closes.
 """
 
@@ -49,6 +54,11 @@ class PresenterHost(QtCore.QObject):
         window.statusBar().addPermanentWidget(self.bar)
         self.bar.hide()
         window.gk.on_selection(self._selected)
+        self._step_timer = QtCore.QTimer(self)
+        self._step_timer.setSingleShot(True)
+        self._step_timer.setInterval(QUIET_MS)
+        self._step_timer.timeout.connect(self._send_perspective)
+        window.gk.trail.subscribe(lambda _step: self._step_timer.start())
 
     def methods(self) -> dict[str, Any]:
         return {
@@ -56,6 +66,8 @@ class PresenterHost(QtCore.QObject):
             "present.select": self.select,
             "present.input": self.input,
             "present.clear": self.clear,
+            "present.perspective": self.perspective,
+            "present.camera": self.camera,
         }
 
     # ---- present.* ---------------------------------------------------------------------
@@ -88,6 +100,30 @@ class PresenterHost(QtCore.QObject):
         finally:
             self._echo = False
         return {"shown": list(self.w.gk.selected)}
+
+    def perspective(self, params: dict[str, Any]) -> dict[str, Any]:
+        p, args = params.get("perspective"), params.get("params") or {}
+        if (p is not None and not isinstance(p, dict)) or not isinstance(args, dict):
+            raise RpcError(INVALID_PARAMS, "present.perspective takes perspective and params")
+        try:
+            self.w.gk.use(p, fetch=params.get("fetch", True) is not False, **args)
+        except (ValueError, KeyError) as exc:  # PerspectiveError is a ValueError
+            raise RpcError(INVALID_PARAMS, str(exc)) from None
+        name = p.get("name", "") if p else ""
+        self.w.statusBar().showMessage(f"Perspective: {name}" if name else "Plain look", 8000)
+        return {"shown": name}
+
+    def camera(self, params: dict[str, Any]) -> dict[str, Any]:
+        viewpoint = str(params.get("viewpoint") or "")
+        try:
+            if viewpoint:
+                turned = self.w.gk.viewpoint(viewpoint)
+            else:
+                yaw, pitch = float(params.get("yaw", 0)), float(params.get("pitch", 0))
+                turned = self.w.gk.pivot(yaw, pitch)
+        except (TypeError, ValueError) as exc:
+            raise RpcError(INVALID_PARAMS, str(exc)) from None
+        return {"turned": turned}
 
     def input(self, params: dict[str, Any]) -> dict[str, Any]:
         node, key = str(params.get("node") or ""), str(params.get("key") or "")
@@ -126,6 +162,19 @@ class PresenterHost(QtCore.QObject):
             return
         self._pending = list(ids)
         self._timer.start()  # restarts: a burst sends only its last selection
+
+    def _send_perspective(self) -> None:
+        steps = self.w.gk.trail.steps
+        self.w.notify_link(
+            "events.perspective",
+            {
+                "perspective": dict(steps[-1].perspective)
+                if steps and steps[-1].perspective
+                else None,
+                "steps": len(steps),
+                "source": self.w.source_name or "",
+            },
+        )
 
     def _send_selection(self) -> None:
         self.w.notify_link(

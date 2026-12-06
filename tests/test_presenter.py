@@ -64,6 +64,34 @@ def test_core_presents_to_the_window(qtbot, tmp_path, monkeypatch):
         qtbot.waitUntil(lambda: any("graph query" == e["kind"] for e in core.focus.recent))
         assert "failed" in core.focus.recent[-1]["what"]
 
+        # perspectives (D25 step 5): the core presents one; the window reports each step
+        w.gk.widget.sync.animate_ms = 0
+        shown = {
+            "name": "planes",
+            "arrangement": {"x": {"rank": "INHERITS"}, "z": {"rank": "CONTAINS"}},
+            "camera": {"viewpoint": "face-xy"},
+        }
+        core.presenter.send("present.perspective", perspective=shown)
+        qtbot.waitUntil(lambda: core.state({})["perspective"] == "planes", timeout=3000)
+        assert w.gk.looks.arranged
+        core.presenter.send("present.camera", viewpoint="face-zy")
+        qtbot.waitUntil(
+            lambda: (
+                (core.shown or {}).get("perspective", {}).get("camera") == {"viewpoint": "face-zy"}
+            ),
+            timeout=3000,
+        )
+        with Client(core.server.socket_name, core.dispatcher.token, timeout=5) as c:
+            saved = c.tool("save_perspective", {"name": "Side"}, initiator="user")
+            assert json.loads(saved["content"])["saved"] == "side.toml"
+            row = c.call("describe.tree", panel="perspectives")["nodes"][0]
+            assert row["label"] == "Shown: planes" and row["description"] == "face-zy"
+        assert (root / "perspectives" / "side.toml").is_file()  # the core wrote it
+        w.gk.back()  # the window goes back a step: the core hears it
+        qtbot.waitUntil(
+            lambda: core.shown["perspective"]["camera"] == {"viewpoint": "face-xy"}, timeout=3000
+        )
+
         # the window closes its link: the core notices
         w.set_editor_link(False)
         qtbot.waitUntil(lambda: not core.presenter.connected, timeout=3000)
