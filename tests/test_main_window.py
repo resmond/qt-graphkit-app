@@ -27,7 +27,7 @@ def test_window_builds_with_one_binding(window):
 
 def test_menus(window):
     titles = [a.text() for a in window.menuBar().actions()]
-    assert titles == ["&Source", "&View", "&Query", "&Chat", "&Work items"]
+    assert titles == ["&Source", "&View", "&Query", "&Perspective", "&Chat", "&Work items"]
     assert not window.menuBar().actions()[2].isEnabled()  # until a source is open
     view = window.menuBar().actions()[1].menu()
     shortcuts = [a.shortcut().toString() for a in view.actions() if not a.isSeparator()]
@@ -314,3 +314,35 @@ def test_example_perspectives_parse():
     for path in sorted((EXAMPLES / "perspectives").glob("*.toml")):
         p = load(path).bind()
         assert p.arrangement is not None and p.camera is not None, path.name
+
+
+def test_perspective_menu(qtbot, tmp_path, monkeypatch):
+    from graphkit_core.perspective import PerspectiveStore, parse
+
+    from qt_graphkit_app.main import MainWindow
+
+    w = MainWindow()
+    qtbot.addWidget(w)
+    w.open_source("demo")
+    w.gk.widget.sync.animate_ms = 0
+    w.gk.perspectives = store = PerspectiveStore(tmp_path)
+    store.save(parse({"name": "Planes", "arrangement": {"x": {"rank": "INHERITS"}}}))
+
+    def actions():
+        w._build_perspective_menu()  # as when the menu opens
+        return {a.text().replace("&", ""): a for a in w.perspective_menu.actions() if a.text()}
+
+    acts = actions()
+    assert "Planes" in acts and not acts["Save perspective..."].isEnabled()
+    w.turn_view(30, 0)  # nothing arranged: says so
+    assert "nothing to turn" in w.statusBar().currentMessage()
+    acts["Planes"].trigger()
+    assert w.gk.perspective.name == "Planes" and actions()["Planes"].isChecked()
+    acts = actions()
+    assert acts["Viewpoint"].isEnabled() and acts["Save perspective..."].isEnabled()
+    acts["Turn right"].trigger()
+    assert w.gk.camera.yaw == 30
+    actions()["Back a step"].trigger()
+    assert w.gk.camera.yaw == 0
+    actions()["Plain look"].trigger()
+    assert w.gk.perspective is None

@@ -27,7 +27,7 @@ from pyqtgraph.console import ConsoleWidget
 
 from graphkit_core import tool_profiles
 from graphkit_core.graph_tools import graph_tools, perspective_file_tools, perspective_tools
-from graphkit_core.perspective import PerspectiveStore
+from graphkit_core.perspective import VIEWPOINTS, PerspectiveError, PerspectiveStore
 from graphkit_core.rpc.focus import EditorFocus
 from graphkit_core.viewer.model import Views
 from graphkit_core.viewer.tools import view_tools
@@ -347,6 +347,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.query_menu = self.menuBar().addMenu("&Query")
         self.query_menu.setEnabled(False)
 
+        self.perspective_menu = self.menuBar().addMenu("&Perspective")
+        self.perspective_menu.aboutToShow.connect(self._build_perspective_menu)
+        self._build_perspective_menu()
+
         self.chat_menu = self.menuBar().addMenu("&Chat")
         self._build_chat_menu()
 
@@ -384,6 +388,115 @@ class MainWindow(QtWidgets.QMainWindow):
         act.setShortcut(QtGui.QKeySequence("Ctrl+,"))
         act.setMenuRole(QtGui.QAction.MenuRole.PreferencesRole)
         act.triggered.connect(lambda _=False: self.open_settings())
+
+    # ---- perspectives (qt-graphkit D25) -----------------------------------------------------
+    TURNS = (
+        ("Turn &left", "Ctrl+Shift+Left", -30.0, 0.0),
+        ("Turn &right", "Ctrl+Shift+Right", 30.0, 0.0),
+        ("Tilt &up", "Ctrl+Shift+Up", 0.0, 15.0),
+        ("Tilt &down", "Ctrl+Shift+Down", 0.0, -15.0),
+    )
+
+    def _build_perspective_menu(self) -> None:
+        """Saved perspectives (read when the menu opens), the plain look, a file; the
+        viewpoints and turns of an arranged view; back a step; save."""
+        menu = self.perspective_menu
+        menu.clear()
+        store = self.gk.perspectives
+        entries = store.entries() if store is not None else []
+        current = self.gk.perspective.name if self.gk.perspective else None
+        for entry in entries:
+            if "error" in entry:
+                act = menu.addAction(f"{entry['file']} (cannot be read)")
+                act.setToolTip(entry["error"])
+                act.setEnabled(False)
+                continue
+            act = menu.addAction(entry["name"])
+            act.setCheckable(True)
+            act.setChecked(entry["name"] == current)
+            act.setToolTip(entry.get("description") or ", ".join(entry.get("tags", [])))
+            act.triggered.connect(lambda _=False, f=entry["file"]: self.use_perspective(f))
+        if not entries:
+            menu.addAction("No saved perspectives").setEnabled(False)
+        menu.addSeparator()
+        menu.addAction("&Open file...").triggered.connect(self.open_perspective_file)
+        menu.addAction("&Plain look").triggered.connect(lambda: self.use_perspective(None))
+        menu.addSeparator()
+        arranged = self.gk.camera is not None
+        views = menu.addMenu("&Viewpoint")
+        views.setEnabled(arranged)
+        for name in VIEWPOINTS:
+            act = views.addAction(name)
+            act.setCheckable(True)
+            act.setChecked(arranged and self.gk.camera.viewpoint == name)
+            act.triggered.connect(lambda _=False, n=name: self.gk.viewpoint(n))
+        # shortcuts stay enabled: the menu is rebuilt only when it opens
+        for text, shortcut, yaw, pitch in self.TURNS:
+            act = menu.addAction(text)
+            act.setShortcut(QtGui.QKeySequence(shortcut))
+            act.triggered.connect(lambda _=False, y=yaw, p=pitch: self.turn_view(y, p))
+        menu.addSeparator()
+        back = menu.addAction("&Back a step")
+        back.setShortcut(QtGui.QKeySequence("Alt+Left"))
+        back.triggered.connect(self.perspective_back)
+        save = menu.addAction("&Save perspective...")
+        save.setEnabled(self.gk.perspective is not None and store is not None)
+        save.triggered.connect(self.save_perspective)
+
+    def use_perspective(self, perspective) -> None:
+        try:
+            self.gk.use(perspective)
+        except (PerspectiveError, OSError, RuntimeError) as exc:
+            self.statusBar().showMessage(f"Perspective: {exc}", 10000)
+
+    def open_perspective_file(self) -> None:
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self, "Open perspective", str(self.work_items_dir()), "Perspectives (*.toml)"
+        )
+        if path:
+            self.use_perspective(path)
+
+    def turn_view(self, yaw: float, pitch: float) -> None:
+        if not self.gk.pivot(yaw, pitch):
+            self.statusBar().showMessage("The perspective arranges nothing to turn", 5000)
+
+    def perspective_back(self) -> None:
+        if len(self.gk.trail):
+            self.gk.back()
+        else:
+            self.statusBar().showMessage("Nothing to go back to", 5000)
+
+    def save_perspective(self) -> None:
+        p = self.gk.perspective
+        if p is None:
+            return
+        name, ok = QtWidgets.QInputDialog.getText(self, "Save perspective", "Name:", text=p.name)
+        if not ok or not name.strip():
+            return
+        tags, ok = QtWidgets.QInputDialog.getText(
+            self, "Save perspective", "Tags (comma-separated):", text=", ".join(p.tags)
+        )
+        if not ok:
+            return
+        try:
+            path = self.gk.save(
+                name.strip(), tags=[t.strip() for t in tags.split(",") if t.strip()]
+            )
+        except PerspectiveError as exc:
+            if "exists" not in str(exc):
+                self.statusBar().showMessage(f"Perspective: {exc}", 10000)
+                return
+            answer = QtWidgets.QMessageBox.question(
+                self, "Save perspective", f"{exc.args[0].split(';')[0]}. Replace it?"
+            )
+            if answer != QtWidgets.QMessageBox.StandardButton.Yes:
+                return
+            path = self.gk.save(
+                name.strip(),
+                tags=[t.strip() for t in tags.split(",") if t.strip()],
+                overwrite=True,
+            )
+        self.statusBar().showMessage(f"Saved {path.name}", 8000)
 
     def _build_query_menu(self) -> None:
         """One action per named query of the open source; parameters asked for in a dialog."""
