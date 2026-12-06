@@ -306,3 +306,11 @@ def test_open_source_tool_asks_first(window):
     assert not out.is_error, out.content
     assert window.source_name == "demo" and '"opened": "demo"' in out.content
     assert tools.call("open_source", {"name": "nowhere"}).is_error  # the schema's enum
+
+
+def test_example_perspectives_parse():
+    from graphkit_core.perspective import load
+
+    for path in sorted((EXAMPLES / "perspectives").glob("*.toml")):
+        p = load(path).bind()
+        assert p.arrangement is not None and p.camera is not None, path.name

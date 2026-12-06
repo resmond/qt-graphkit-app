@@ -1,0 +1,46 @@
+# The perspectives test bed (qt-graphkit D25): a class, its methods and their callers, laid out
+# in three dimensions. In the console of a codegraph source:
+#   gk.use("examples/perspectives/type-use-and-calls.toml", target="App::DocumentObject")
+#   gk.viewpoint("face-zy")      # calls across the screen
+#   gk.pivot(yaw=-55, pitch=20)  # oblique: both relation planes at once
+#   gk.frame()
+name = "type-use-and-calls"
+description = "A class's methods and callers: y = module, x = rank along type use, z = rank along calls"
+tags = ["test-bed", "dependency-graph"]
+
+[params]
+target = "App::DocumentObject"
+limit = 150
+
+[selection]
+query = "class_callers"
+args = { name = "{target}", limit = "{limit}" }
+
+[interest]
+focus = "selection"
+follow = ["CALLS", "CONTAINS", "USES_TYPE"]
+context = 1
+
+[arrangement]
+x = { rank = "USES_TYPE" }
+y = { band = "file", segments = 3 }
+z = { rank = "CALLS" }
+
+[camera]
+viewpoint = "face-xy"
+target = "all"
+
+[[rules]]
+match = { tier = "focus" }
+form = "card"
+fields = ["file", "line"]
+
+[[rules]]
+match = { tier = "background" }
+form = "dot"
+opacity = 0.4
+desaturate = 0.7
+
+[[rules]]
+match = { edge = "CONTAINS" }
+style = "dotted"
