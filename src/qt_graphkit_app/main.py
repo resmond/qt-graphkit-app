@@ -762,7 +762,8 @@ class MainWindow(QtWidgets.QMainWindow):
         )
 
     def show_anchors(self, node_ids: list) -> None:
-        """Show and select the nodes a material is anchored to, where the source has them."""
+        """Show, select and frame the nodes a material is anchored to, where the source has
+        them (also present.select from graphkit-core)."""
         shown = []
         for node_id in node_ids:
             try:
@@ -772,6 +773,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.statusBar().showMessage(f"Not in this source: {node_id} ({exc})", 8000)
         if shown:
             self.gk.select(*shown)
+            self.gk.frame(*shown)
 
     def ask_in_chat(self, text: str) -> None:
         """Put a prompt in the chat's box for the user to edit and send (never sent here)."""

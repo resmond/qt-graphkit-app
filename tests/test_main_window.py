@@ -41,6 +41,16 @@ def test_demo_source_opens_on_pad_and_its_neighbours(window):
     assert window.graph_widget.status.text().endswith("nodes shown")
 
 
+def test_show_anchors_selects_and_frames(window, monkeypatch):
+    """present.select and a material's anchors: shown, selected and fitted in the view."""
+    window.open_source("demo")
+    framed = []
+    monkeypatch.setattr(window.gk, "frame", lambda *ids: framed.append(ids))
+    window.show_anchors(["PartDesign::FeatureExtrude"])
+    assert window.gk.selected == ["PartDesign::FeatureExtrude"]
+    assert framed == [("PartDesign::FeatureExtrude",)]
+
+
 def test_expand_and_hide_selected(window):
     window.open_source("demo")
     window.gk.select("PartDesign::FeatureExtrude")
