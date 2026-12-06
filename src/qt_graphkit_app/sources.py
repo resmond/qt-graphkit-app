@@ -60,7 +60,13 @@ def hal_entry(name: str, cfg: Mapping[str, Any]) -> SourceEntry:
 
     first = cfg["ini"] if "ini" in cfg else files[0] if files else None
     home = Path(first).expanduser().parent if first else None
-    return SourceEntry(factory, start_of(cfg, Start(query="overview")), home)
+
+    def text(source: GraphSource):
+        from qt_graphkit_linuxcnc import HalText  # the lines of the HAL files naming a node
+
+        return HalText(source.config)
+
+    return SourceEntry(factory, start_of(cfg, Start(query="overview")), home, text=text)
 
 
 register_kind("hal", hal_entry)

@@ -113,6 +113,9 @@ def test_hal_source_in_the_window(qtbot, tmp_path):
     assert not any(i.startswith(("pin:", "sig:")) for i in shown)
     assert "Signal" in [a.text() for a in w.query_menu.actions()]
     assert "gone.hal" in w.console.repl.output.toPlainText()  # warnings go to the console
+    assert w.gk.text_state("inst:pid.0").available  # the lines of the HAL files naming it
+    assert w.gk.show_text("inst:pid.0") == {} and w.gk.texts_shown == ["inst:pid.0"]
+    assert "loadrt pid" in w.gk.node_text("inst:pid.0").markdown
 
 
 def test_hal_entry_with_pin_directions(tmp_path):
