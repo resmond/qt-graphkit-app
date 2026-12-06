@@ -39,7 +39,11 @@ def test_menus(window):
         "Del",
         "Ctrl+T",
         "Ctrl+Shift+T",
+        "",
     ]
+    assert not window.graph_widget.text_inside
+    window.text_inside_action.trigger()
+    assert window.graph_widget.text_inside
 
 
 def test_demo_source_opens_on_pad_and_its_neighbours(window):

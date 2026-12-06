@@ -345,6 +345,14 @@ class MainWindow(QtWidgets.QMainWindow):
             act = view.addAction(text)
             act.setShortcut(QtGui.QKeySequence(shortcut))
             act.triggered.connect(lambda _=False, s=slot: s())
+        self.text_inside_action = view.addAction("Text &inside nodes")
+        self.text_inside_action.setCheckable(True)
+        self.text_inside_action.setToolTip(
+            "Show a node's text in the node itself rather than in a viewer beside it"
+        )
+        self.text_inside_action.toggled.connect(
+            lambda on: setattr(self.graph_widget, "text_inside", on)
+        )
 
         self.query_menu = self.menuBar().addMenu("&Query")
         self.query_menu.setEnabled(False)
