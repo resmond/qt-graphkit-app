@@ -102,3 +102,22 @@ def test_the_work_items_window_shows_who_is_driving(qtbot, tmp_path):
     Driving(store.root).release(v.item_id, "claude-code - wt")
     w.show_driving()  # the timer's check: the line goes, the dot with the next refresh
     assert w.driving.isHidden()
+
+
+def test_chat_tools_that_keep_a_view_or_claim_refresh_the_window(qtbot, tmp_path):
+    from graphkit_core.settings.store import Settings
+
+    from qt_graphkit_app.main import MainWindow
+
+    w = MainWindow(settings=Settings(work_items_dir=str(tmp_path / ".work-items")))
+    qtbot.addWidget(w)
+    w.open_source("demo")
+    v = w.work_items.new_item("Pad crash", "Explain it.")
+    w.gk.show("PartDesign::Pad", depth=1)
+    w.toolbox.approver = lambda spec, args: True
+    out = w.toolbox.call("keep_view", {"id": v.item_id, "summary": "Pad."})
+    assert not out.is_error, out.content
+    qtbot.waitUntil(lambda: w.work_items.materials_pane.list.count() == 1, timeout=2000)
+    out = w.toolbox.call("claim_work_item", {"id": v.item_id, "intent": "tests"})
+    assert not out.is_error, out.content
+    qtbot.waitUntil(lambda: not w.work_items.driving.isHidden(), timeout=2000)

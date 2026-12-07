@@ -61,7 +61,8 @@ from qt_graphkit_app.work_items.widget import WorkItemsWidget
 
 WORK_ITEM_WRITES = {"create_work_item", "save_iteration", "revise_charter"}
 PART_WRITES = {"save_part"}
-MATERIAL_WRITES = {"add_material", "import_material", "annotate_materials"}
+MATERIAL_WRITES = {"add_material", "import_material", "annotate_materials", "keep_view"}
+DRIVING_WRITES = {"claim_work_item", "release_work_item"}  # who is driving: the marker only
 PAD = 8  # pixels between the window's left and right edges and the text beside them
 PREVIEW_SOURCES = (
     ("version", "Work item version"),
@@ -1093,7 +1094,9 @@ class MainWindow(QtWidgets.QMainWindow):
             self.viewer_dock.raise_()
         if name in WORK_ITEM_WRITES and not outcome.is_error:
             self.work_items.refresh(select=_written_item(outcome.content))  # open what it wrote
-        if name in WORK_ITEM_WRITES | MATERIAL_WRITES and not outcome.is_error:
+        if name in DRIVING_WRITES and not outcome.is_error:
+            self.work_items.refresh()  # the dot and the line, at once
+        if name in WORK_ITEM_WRITES | MATERIAL_WRITES | DRIVING_WRITES and not outcome.is_error:
             self.notify_link("workItems.changed", {"tool": name})
         if name in MATERIAL_WRITES and not outcome.is_error:
             self.work_items.refresh_materials()
