@@ -68,3 +68,64 @@ def test_settings_editor_link_round_trip():
     assert s.editor_link and Settings.from_mapping(s.to_mapping()).editor_link
     with pytest.raises(SettingsError):
         Settings.from_mapping({"editor_link": "yes"})
+
+
+def test_a_read_only_agent_steers_the_view_and_writes_nothing(qtbot, tmp_path, monkeypatch):
+    """The "Read-only MCP" milestone end to end: the MCP bridge with --read-only, over the
+    window's editor link, as Claude Code would use it (no graphkit-core: the app alone)."""
+    import base64
+    import io
+    import json
+
+    from graphkit_core.rpc.mcp import Bridge
+    from graphkit_core.settings.store import Settings
+
+    from qt_graphkit_app.main import MainWindow
+
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run"))
+    root = tmp_path / ".work-items"
+    w = MainWindow(llms={}, settings=Settings(author="Ada", work_items_dir=str(root)))
+    qtbot.addWidget(w)
+    w.open_source("demo")
+    w.set_editor_link(True)
+    bridge = Bridge(tmp_path, io.StringIO(), start=None, read_only=True)
+    out: dict = {}
+
+    def ask(rid, method, **params):
+        return bridge.handle({"jsonrpc": "2.0", "id": rid, "method": method, "params": params})
+
+    def call(rid, tool, **args):
+        return ask(rid, "tools/call", name=tool, arguments=args)["result"]
+
+    def agent():
+        try:
+            out["tools"] = [t for t in ask(1, "tools/list")["result"]["tools"]]
+            out["view"] = call(2, "describe_view", limit=5)
+            out["show"] = call(3, "show", node_id="PartDesign::Pad")
+            out["select"] = call(4, "select", node_ids=["PartDesign::Pad"])
+            out["look"] = call(5, "look_at_view", max_side=300)
+            out["save"] = call(6, "save_perspective", name="mine")
+            out["create"] = call(7, "create_work_item", title="x", intent="y")
+        except Exception as exc:  # noqa: BLE001 - reported by the assertions below
+            out["error"] = repr(exc)
+
+    t = threading.Thread(target=agent)
+    t.start()
+    qtbot.waitUntil(lambda: not t.is_alive(), timeout=15000)
+    bridge.app.drop()
+    w.set_editor_link(False)
+    assert "error" not in out, out.get("error")
+    names = {t["name"] for t in out["tools"]}
+    assert {"describe_view", "show", "select", "query", "look_at_view", "list_work_items"} <= names
+    assert not names & {"save_perspective", "create_work_item", "save_iteration", "publish_view"}
+    hints = {t["name"]: t["annotations"]["readOnlyHint"] for t in out["tools"]}
+    assert hints["describe_view"] and not hints["show"]
+    for step in ("view", "show", "select", "look"):
+        assert not out[step]["isError"], out[step]
+    assert json.loads(out["view"]["content"][0]["text"])["source"].startswith("demo")
+    assert w.gk.selected == ["PartDesign::Pad"]  # the person sees what the agent selected
+    picture = out["look"]["content"][1]
+    assert picture["type"] == "image" and base64.b64decode(picture["data"])[:4] == b"\x89PNG"
+    for step in ("save", "create"):
+        assert out[step]["isError"] and "read-only" in out[step]["content"][0]["text"]
+    assert not (root / "perspectives").exists() and w.work_items.items_box.count() <= 1
