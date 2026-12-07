@@ -209,7 +209,12 @@ class MainWindow(QtWidgets.QMainWindow):
                     made_with,
                 )
             )
-            + variant_tools(lambda: self.work_items.store)
+            + variant_tools(
+                lambda: self.work_items.store,
+                lambda: Materials(self.work_items.store.root),
+                self.author,
+                made_with,
+            )
             + part_tools(self._builder_catalog, self.author, made_with)
             + view_tools(lambda: self.views, self.author, made_with)
             + core_draft_tools(self.core)
