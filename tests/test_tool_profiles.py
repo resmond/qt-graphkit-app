@@ -43,3 +43,18 @@ def test_local_chat_gets_read_only_tools_within_the_limit(window):
     assert "save_part" not in offered and "fill_job_step" not in offered
     out = window.chat.tools.call("save_part", {})
     assert out.is_error and "not offered" in out.content
+
+
+def test_explore_only_withholds_writes_from_the_next_request(window):
+    assert "save_part" in names(window) and "describe_view" in names(window)
+    window.explore_action.trigger()
+    assert window.chat_explore and window.explore_action.isChecked()
+    offered = set(names(window))
+    assert "save_part" not in offered and "open_source" not in offered
+    assert {"describe_view", "show", "query", "read_text"} <= offered
+    specs = {s.name: s for s in window.chat.tools.all_specs}
+    assert all(specs[n].side_effect in tp.EXPLORE_EFFECTS for n in offered)
+    out = window.chat.tools.call("save_part", {})
+    assert out.is_error and "not offered" in out.content
+    window.set_chat_explore(False)
+    assert "save_part" in names(window) and not window.explore_action.isChecked()

@@ -54,7 +54,8 @@ The **Chat** dock talks to Claude about the graph you see, and Claude can act on
 the view, run the source's named queries, show, expand and select nodes, and read a node's
 properties. Every action appears in the transcript and in the graph. The **Chat** menu switches
 between Claude (`claude-opus-5-5`, via the Anthropic Messages API) and a model-free echo backend
-(`/tools` lists the actions, `/call select {"node_ids": ["PartDesign::Pad"]}` calls one).
+(`/tools` lists the actions, `/call select {"node_ids": ["PartDesign::Pad"]}` calls one). **Chat > Explore only** keeps the chat to the tools that read or
+change the view: it saves and runs nothing (no approvals to answer), from its next request.
 
 Each user supplies their own Claude API key (from platform.claude.com > API keys): enter it in
 **Chat > Settings...** (Ctrl+,), which keeps it in that user's keyring (KDE Wallet or GNOME

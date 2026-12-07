@@ -170,6 +170,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._make_chat_backends()
         start = self.settings.start_chat
         self.chat_backend_name = start if start in self.chat_backends else "claude"
+        self.chat_explore = False  # Chat > Explore only: no tool that writes or runs
 
         def made_with() -> str:
             """Who drafted what a tool writes: the app's chat, or who called over the link."""
@@ -393,6 +394,13 @@ class MainWindow(QtWidgets.QMainWindow):
             group.addAction(act)
             act.triggered.connect(lambda _=False, n=name: self.use_chat_backend(n))
             self.chat_actions[name] = act
+        menu.addSeparator()
+        act = menu.addAction("&Explore only (no writes)")
+        act.setCheckable(True)
+        act.setChecked(self.chat_explore)
+        act.setToolTip("The chat may look and steer the view, and saves or runs nothing")
+        act.toggled.connect(self.set_chat_explore)
+        self.explore_action = act
         menu.addSeparator()
         act = menu.addAction("&Settings...")
         act.setShortcut(QtGui.QKeySequence("Ctrl+,"))
@@ -663,11 +671,22 @@ class MainWindow(QtWidgets.QMainWindow):
         job = self.core.job
         return self.parts_catalog(job.get("work_item") or None if job else None)
 
+    def set_chat_explore(self, on: bool) -> None:
+        """Explore only: the chat is offered the tools that read or change the view, from its
+        next request (tool_profiles, explore mode)."""
+        self.chat_explore = on
+        if self.explore_action.isChecked() != on:
+            self.explore_action.setChecked(on)
+        what = "explore only: it saves and runs nothing" if on else "every tool it is allowed"
+        self.statusBar().showMessage(f"Chat: {what}", 8000)
+
     def _tool_offered(self, spec) -> bool:
         """The tool profile of the chat in use (tool_profiles)."""
         core = getattr(self, "core", None)
         open_ = core is not None and core.job is not None
-        return tool_profiles.available(spec, tool_profiles.engine_of(self.chat_backend_name), open_)
+        engine = tool_profiles.engine_of(self.chat_backend_name)
+        explore = getattr(self, "chat_explore", False)
+        return tool_profiles.available(spec, engine, open_, explore)
 
     def _named_queries(self) -> tuple:
         explorer = self.graph_widget.explorer
