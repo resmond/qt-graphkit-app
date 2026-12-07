@@ -110,6 +110,21 @@ material files are written only through the tools; a deny rule in the repository
                           "Write(//home/you/src/FreeCAD/.work-items/**)"]}}
 ```
 
+### Read-only
+
+With `--read-only` the bridge offers only the tools that read, or change what the person sees:
+describe, show, expand, select, query, text viewers, perspectives and `look_at_view`, and the
+list and read tools of work items, materials and parts. Tools that write (saving a perspective,
+creating or saving work items, adding materials, saving parts, publishing pages) are neither
+listed nor run; a call to one is refused with the reason. Register it beside the full bridge,
+under another name, for sessions that should only look:
+
+```sh
+claude mcp add -s local graphkit-read -- ~/src/qt-graphkit-app/.venv/bin/qt-graphkit-mcp --read-only --directory ~/src/FreeCAD
+```
+
+Each tool also tells Claude Code what it changes (`readOnlyHint` for the reading ones).
+
 ## From Python
 
 ```python
