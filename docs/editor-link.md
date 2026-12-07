@@ -106,9 +106,10 @@ material files are written only through the tools; a deny rule in the repository
 `.claude/settings.local.json` keeps Claude Code from editing them directly:
 
 ```json
-{"permissions": {"deny": ["Edit(//home/you/src/FreeCAD/.work-items/**)",
-                          "Write(//home/you/src/FreeCAD/.work-items/**)"]}}
+{"permissions": {"deny": ["Edit(//home/you/src/FreeCAD/.work-items/**)"]}}
 ```
+
+An `Edit(...)` rule covers every tool that writes files; `Write(...)` rules are never matched.
 
 ### Read-only
 
