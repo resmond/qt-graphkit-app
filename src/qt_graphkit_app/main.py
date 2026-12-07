@@ -984,9 +984,13 @@ class MainWindow(QtWidgets.QMainWindow):
     def show_anchors(self, node_ids: list) -> None:
         """Show, select and frame the nodes a material is anchored to, where the source has
         them (also present.select from graphkit-core)."""
+        explorer = self.graph_widget.explorer
+        canonical = getattr(explorer.source if explorer else None, "canonical", None)
         shown = []
         for node_id in node_ids:
             try:
+                if canonical is not None:  # a bare key (a codegraph uid) -> its model id
+                    node_id = canonical(node_id)
                 self.gk.show(node_id, replace=False)
                 shown.append(node_id)
             except (KeyError, ValueError) as exc:
