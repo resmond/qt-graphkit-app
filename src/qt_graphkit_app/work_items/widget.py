@@ -6,7 +6,9 @@ iterations, newest first, then its charter versions. A file is shown as plain te
 rendered: the body first, then a short summary of its front matter (``describe``). New, New
 iteration and Revise charter write new files; Open in chat asks the host to start a
 conversation about the work item (``open_in_chat``); Export and Import move one work item as a
-single file. No git: the user commits the directory as they see fit.
+single file. No git: the user commits the directory as they see fit. A work item someone is
+driving (graphkit-core ``driving``: an agent's claim, with its intent) has a dot in the list
+and a line saying who and what.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
+from graphkit_core.work_items.driving import Driving
 from graphkit_core.work_items.materials import Materials
 from graphkit_core.work_items.store import (
     ITERATION_TEMPLATE,
@@ -23,7 +26,7 @@ from graphkit_core.work_items.store import (
     WorkItemError,
     WorkItemStore,
 )
-from qt_graphkit._qt import QtWidgets, Signal
+from qt_graphkit._qt import QtCore, QtWidgets, Signal
 
 from qt_graphkit_app.work_items.materials_widget import MaterialsPane
 
@@ -149,6 +152,13 @@ class WorkItemsWidget(QtWidgets.QWidget):
         self.versions_box.setMinimumContentsLength(8)
         self.view = QtWidgets.QPlainTextEdit()
         self.view.setReadOnly(True)
+        self.driving = QtWidgets.QLabel()  # who is driving the work item (graphkit-core driving)
+        self.driving.setWordWrap(True)
+        self.driving.setVisible(False)
+        self._driving_timer = QtCore.QTimer(self)  # claims come from other processes too
+        self._driving_timer.setInterval(30_000)
+        self._driving_timer.timeout.connect(self.show_driving)
+        self._driving_timer.start()
         self.materials_pane = MaterialsPane(lambda: Materials(self.store.root), author)
         self.materials_pane.changed.connect(self._materials_changed)
         self.tabs = QtWidgets.QTabWidget()
@@ -185,6 +195,7 @@ class WorkItemsWidget(QtWidgets.QWidget):
         layout = QtWidgets.QVBoxLayout(self)
         layout.addWidget(self.where)
         layout.addLayout(pick)
+        layout.addWidget(self.driving)
         layout.addWidget(self.tabs, 1)
         layout.addLayout(buttons)
 
@@ -223,8 +234,10 @@ class WorkItemsWidget(QtWidgets.QWidget):
         self.items_box.blockSignals(True)
         self.items_box.clear()
         self.items_box.addItem(NO_ITEM, None)
+        driving = Driving(self.store.root)
         for item in items:
-            self.items_box.addItem(f"{item.title}  [{item.status}]", item.id)
+            mark = "\u25cf " if driving.current(item.id) else ""  # a dot: someone is driving it
+            self.items_box.addItem(f"{mark}{item.title}  [{item.status}]", item.id)
         index = self.items_box.findData(keep) if keep else -1
         self.items_box.setCurrentIndex(max(index, 0))  # nothing kept: no work item selected
         self.items_box.blockSignals(False)
@@ -268,10 +281,21 @@ class WorkItemsWidget(QtWidgets.QWidget):
         if item_id != self.materials_pane.item_id:
             self.materials_pane.set_item(item_id)
         self._count_materials()
+        self.show_driving()
         self.version_shown.emit(v)
         buttons = (self.version_button, self.charter_button, self.chat_button)
         for b in (*buttons, self.builder_button, self.export_button):
             b.setEnabled(v is not None)
+
+    def show_driving(self) -> None:
+        """Who is driving the work item shown (a live claim), if anyone."""
+        item_id = self.current_item_id()
+        d = Driving(self.store.root).current(item_id) if item_id else None
+        if d is not None:
+            until = d.until[11:16] if len(d.until) >= 16 else d.until
+            self.driving.setText(f"\u25cf Driving: {d.who}: {d.intent} (until {until})")
+            self.driving.setToolTip(f"since {d.since}, until {d.until}")
+        self.driving.setVisible(d is not None)
 
     def _count_materials(self) -> None:
         n = self.materials_pane.list.count()

@@ -68,6 +68,13 @@ behaviour) have their own type, `test-case`. `annotate_materials` changes the la
 why, type, tags or anchors of several materials in one call (one approval for an agent); each
 change is a new provenance version and the content never changes.
 
+**Who is driving.** `claim_work_item {id, intent, session}` marks a work item as being worked
+on, by the caller's backend and session, for a while (`minutes`, default 120; claiming again
+renews it); `release_work_item` ends it. `list_work_items` and `read_work_item` give the live
+claim as `driving`, and the app's work items window shows it. The claim is advisory: another
+caller's claim is refused unless `take_over` (only when the person says so), and nothing else
+is blocked. It is one file, `<work item>/driving.yaml`, kept out of git.
+
 **4. Host methods.**
 - `view.show {nodes: [id...]}` shows and selects graph nodes; returns `{shown}`.
 - `window.raise {}` brings the window to the front.

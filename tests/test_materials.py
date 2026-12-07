@@ -82,3 +82,23 @@ def test_keep_view_keeps_what_the_graph_shows(qtbot, tmp_path, monkeypatch):
     assert "PartDesign::Pad" in m.text() and "## Nodes" in m.text()
     assert w.work_items.materials_pane.current().id == m.id
     assert "keep_view" in [s.name for s in w.chat.tools.specs]  # Claude: with approval
+
+
+def test_the_work_items_window_shows_who_is_driving(qtbot, tmp_path):
+    from graphkit_core.work_items.driving import Driving
+
+    from qt_graphkit_app.work_items.widget import WorkItemsWidget
+
+    store = WorkItemStore(tmp_path / ".work-items")
+    w = WorkItemsWidget(store, lambda: "Ada")
+    qtbot.addWidget(w)
+    v = w.new_item("Pad crash", "Explain it.")
+    assert w.driving.isHidden()
+    Driving(store.root).claim(v.item_id, "claude-code - wt", "write the failing tests")
+    w.refresh()
+    assert w.items_box.currentText().startswith("● Pad crash")
+    assert not w.driving.isHidden()
+    assert "claude-code - wt: write the failing tests" in w.driving.text()
+    Driving(store.root).release(v.item_id, "claude-code - wt")
+    w.show_driving()  # the timer's check: the line goes, the dot with the next refresh
+    assert w.driving.isHidden()
