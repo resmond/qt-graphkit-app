@@ -26,6 +26,7 @@ from qt_graphkit.widgets import GraphWidget
 from pyqtgraph.console import ConsoleWidget
 
 from graphkit_core import tool_profiles
+from graphkit_core.view_material import ViewMaterial, keep_view_tool, view_material
 from graphkit_core.graph_tools import graph_tools, perspective_file_tools, perspective_tools
 from graphkit_core.perspective import VIEWPOINTS, PerspectiveError, PerspectiveStore
 from graphkit_core.rpc.focus import EditorFocus
@@ -150,6 +151,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.work_items.open_in_builder.connect(self.open_job_builder)
         self.work_items.materials_pane.open_in_chat.connect(self.open_material_in_chat)
         self.work_items.materials_pane.show_nodes.connect(self.show_anchors)
+        self.work_items.materials_pane.keep_view.connect(self.ask_keep_view)
         self.work_items_dock = QtWidgets.QDockWidget("Work items", self)
         self.work_items_dock.setObjectName("work-items-dock")
         self.work_items_dock.setWidget(self.work_items)
@@ -197,6 +199,14 @@ class MainWindow(QtWidgets.QMainWindow):
             + source_tools(lambda: list(self.sources), lambda: self.source_name, self.open_source)
             + work_item_tools(lambda: self.work_items.store, self.author, made_with)
             + material_tools(lambda: Materials(self.work_items.store.root), self.author, made_with)
+            + list(
+                keep_view_tool(
+                    self.view_material,
+                    lambda: Materials(self.work_items.store.root),
+                    self.author,
+                    made_with,
+                )
+            )
             + part_tools(self._builder_catalog, self.author, made_with)
             + view_tools(lambda: self.views, self.author, made_with)
             + core_draft_tools(self.core)
@@ -918,6 +928,58 @@ class MainWindow(QtWidgets.QMainWindow):
             f'Read the material "{material.title}" ({material.id}) of work item {item_id} with '
             "read_material, and tell me what it adds to the work item."
         )
+
+    def view_material(self) -> ViewMaterial:
+        """What the graph view shows, as a material (graphkit-core ``view_material``), each
+        node with the revision its project was read at (asked once per project and source)."""
+        explorer = self.graph_widget.explorer
+        source = explorer.source if explorer is not None else None
+        ask = getattr(source, "revision", None)
+        known: dict[str, str | None] = {}
+
+        def revision(node) -> str | None:
+            project = str(node.properties.get("project") or "")
+            if ask is None:
+                return None
+            if project not in known:
+                try:
+                    known[project] = ask(project) if project else ask()
+                except Exception:  # noqa: BLE001 - a source that cannot say: no revision
+                    known[project] = None
+            return known[project]
+
+        return view_material(self.gk, revision)
+
+    def ask_keep_view(self, item_id: str, summary: str | None = None) -> None:
+        """Materials > Keep view: the view as a private material of ``item_id``; asks for a
+        one-line summary unless given."""
+        try:
+            vm = self.view_material()
+        except ValueError as exc:
+            self.statusBar().showMessage(str(exc), 8000)
+            return
+        if summary is None:
+            summary, ok = QtWidgets.QInputDialog.getText(
+                self,
+                "Keep view",
+                f"{vm.title}\n{vm.nodes} nodes, {vm.edges} edges.\n\nWhat does it show (one line)?",
+            )
+            if not ok:
+                return
+        m = Materials(self.work_items.store.root).add(
+            item_id,
+            vm.title,
+            vm.markdown,
+            "md",
+            "excerpt",
+            vm.origin,
+            summary=summary.strip(),
+            anchors=vm.anchors,
+            author=self.author(),
+            tags=["graph-view"],
+        )
+        self.work_items.materials_pane.refresh(m.id)
+        self.statusBar().showMessage(f"Kept the view as material {m.id}", 8000)
 
     def show_anchors(self, node_ids: list) -> None:
         """Show, select and frame the nodes a material is anchored to, where the source has

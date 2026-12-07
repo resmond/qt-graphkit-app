@@ -152,6 +152,7 @@ def _ok_cancel(dialog: QtWidgets.QDialog) -> QtWidgets.QDialogButtonBox:
 class MaterialsPane(QtWidgets.QWidget):
     open_in_chat = Signal(str, object)  # work item id, Material
     show_nodes = Signal(list)  # anchored node ids
+    keep_view = Signal(str)  # work item id: keep what the graph view shows as a material
     changed = Signal()
 
     def __init__(
@@ -176,6 +177,10 @@ class MaterialsPane(QtWidgets.QWidget):
         self.share_button.setToolTip("Move out of private/: git sees it from now on")
         self.chat_button = QtWidgets.QPushButton("Open in chat")
         self.show_button = QtWidgets.QPushButton("Show in view")
+        self.keep_button = QtWidgets.QPushButton("Keep view...")
+        self.keep_button.setToolTip(
+            "Keep what the graph view shows (nodes, edges, the query, the revision) as a material"
+        )
         self.problems = QtWidgets.QLabel()
         self.problems.setWordWrap(True)
 
@@ -192,6 +197,7 @@ class MaterialsPane(QtWidgets.QWidget):
                 self.share_button,
                 self.chat_button,
                 self.show_button,
+                self.keep_button,
             )
         ):
             buttons.addWidget(b, i // 3, i % 3)
@@ -208,6 +214,7 @@ class MaterialsPane(QtWidgets.QWidget):
         self.share_button.clicked.connect(self.share_current)
         self.chat_button.clicked.connect(self._open_in_chat)
         self.show_button.clicked.connect(self._show_nodes)
+        self.keep_button.clicked.connect(lambda: self.item_id and self.keep_view.emit(self.item_id))
         self.set_item(None)
 
     def set_item(self, item_id: str | None, select: str | None = None) -> None:
@@ -237,7 +244,7 @@ class MaterialsPane(QtWidgets.QWidget):
         ids = [m.id for m in found]
         self.list.setCurrentRow(ids.index(keep) if keep in ids else (0 if found else -1))
         self.list.blockSignals(False)
-        for b in (self.add_button, self.paste_button):
+        for b in (self.add_button, self.paste_button, self.keep_button):
             b.setEnabled(self.item_id is not None)
         self._show()
 

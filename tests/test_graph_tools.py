@@ -39,6 +39,7 @@ def test_window_has_a_chat_dock_with_the_graph_tools(window):
         *["list_work_items", "read_work_item", "create_work_item", "save_iteration"],
         "revise_charter",
         *["list_materials", "read_material", "add_material", "annotate_materials"],
+        "keep_view",
         *["list_parts", "read_part", "save_part"],
         *["publish_view", "read_view"],
     ]  # the job draft tools join while a work item is open in the builder
