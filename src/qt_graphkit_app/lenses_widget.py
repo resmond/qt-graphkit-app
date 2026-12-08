@@ -93,6 +93,9 @@ class LensesPane(QtWidgets.QWidget):
     show_members = Signal(object)  # list of node uids: show, select and frame them
     show_member = Signal(str)  # one node uid: select and frame it
     reviewed = Signal(object)  # the review record written
+    # the picked lenses changed, or a verdict: (member ids to highlight, their results
+    # collections for the overlay); no ids when the highlight is off
+    picked_changed = Signal(object, object)
 
     def __init__(
         self,
@@ -113,6 +116,7 @@ class LensesPane(QtWidgets.QWidget):
         self.author = author
         self.uids: list[str] = []  # the members shown
         self.results: Results | None = None  # their results collection (one lens or several)
+        self.collections: list[Results] = []  # every results collection behind the picked
 
         self.lenses = QtWidgets.QListWidget()
         self.lenses.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -130,6 +134,12 @@ class LensesPane(QtWidgets.QWidget):
         self.summary.setWordWrap(True)
         self.note = QtWidgets.QLineEdit()
         self.note.setPlaceholderText("a note with the verdict (optional)")
+        self.highlight = QtWidgets.QCheckBox("Highlight")
+        self.highlight.setChecked(True)
+        self.highlight.setToolTip(
+            "Draw the members with a highlight border in the view, and show the results' "
+            "answers on the nodes (property panel, cards, perspective rules)"
+        )
 
         self.show_button = QtWidgets.QPushButton("Show in view")
         self.new_button = QtWidgets.QPushButton("New lens...")
@@ -141,6 +151,7 @@ class LensesPane(QtWidgets.QWidget):
         top = QtWidgets.QHBoxLayout()
         top.addWidget(self.combine)
         top.addWidget(self.state)
+        top.addWidget(self.highlight)
         split = QtWidgets.QSplitter(Qt.Orientation.Vertical)
         split.addWidget(self.lenses)
         split.addWidget(self.members)
@@ -168,6 +179,7 @@ class LensesPane(QtWidgets.QWidget):
         self.lenses.itemSelectionChanged.connect(self.pick)
         self.combine.currentIndexChanged.connect(lambda _: self.pick())
         self.state.currentIndexChanged.connect(lambda _: self._fill_members())
+        self.highlight.toggled.connect(lambda _: self._tell_view())
         self.members.currentRowChanged.connect(lambda _: self._member_chosen())
         self.show_button.clicked.connect(lambda: self.show_members.emit(list(self.uids)))
         self.new_button.clicked.connect(self.ask_new_lens)
@@ -225,9 +237,17 @@ class LensesPane(QtWidgets.QWidget):
             self.uids = combine(sets, self.combine.currentData())
         if len(collections) == 1:
             self.results = next(iter(collections.values()))
+        self.collections = list(collections.values())
         self._fill_members()
         if problems:
             self.summary.setText("\n".join(problems))
+        self._tell_view()
+
+    def _tell_view(self) -> None:
+        on = self.highlight.isChecked()
+        self.picked_changed.emit(
+            list(self.uids) if on else [], list(self.collections) if on else []
+        )
 
     # ---- members ---------------------------------------------------------------------------
     def _fill_members(self) -> None:
@@ -322,6 +342,7 @@ class LensesPane(QtWidgets.QWidget):
             return None
         self.note.clear()
         self.reviewed.emit(out)
+        self._tell_view()  # the overlay shows the new review state
         row = self.members.currentRow()
         self._fill_members()
         if self.members.currentItem() is None and self.members.count():  # filtered away

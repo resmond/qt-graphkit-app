@@ -156,6 +156,14 @@ the next member, so a sample can be walked. Verdicts are review records written 
 `review_result`, which you approve. The source names its results folders in `sources.toml`
 (`results`, below).
 
+With **Highlight** on, the picked lenses' members get a highlight border in the view, and their
+results collections' answers are put on the nodes as an **overlay**: values named by job
+(`dag-mutation.directness`, `dag-mutation.review`), shown in italics in the property panel and
+never written to the source. They are greyed, and `dag-mutation.stale` is true, when the record
+was judged at another revision than the graph was read at. Perspective rules see overlay values
+like properties (quote the name: `where = { "dag-mutation.directness" = "direct" }`) and match
+lens members with `match = { lens = "dag-mutators" }` (a results lens, by its file name).
+
 The **local chat** is offered only the read-only tools (graph, work items, parts, materials: 12),
 which keeps its prompt short; Claude is offered every tool, and the job draft tools while a job
 is open in graphkit-core's Job Builder.

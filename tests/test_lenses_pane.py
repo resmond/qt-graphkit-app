@@ -112,3 +112,41 @@ def test_a_verdict_is_written_beside_the_run_and_moves_on(pane, qtbot):
     assert pane.results.state("link") == "corrected"
     pane.state.setCurrentIndex(pane.state.findData("corrected"))
     assert pane.members.count() == 1
+
+
+def test_picking_tells_the_view_unless_the_highlight_is_off(pane, qtbot):
+    with qtbot.waitSignal(pane.picked_changed) as sig:
+        pick(pane, "Direct")
+    uids, collections = sig.args
+    assert uids == ["add", "link"] and [c.job for c in collections] == ["dag-mutation"]
+    with qtbot.waitSignal(pane.picked_changed) as sig:
+        pane.highlight.setChecked(False)
+    assert sig.args == [[], []]
+
+
+def test_the_window_highlights_and_overlays_a_picked_lens(qtbot, tmp_path, monkeypatch):
+    """In the window: picking a lens marks its members and puts its answers on the nodes."""
+    from qt_graphkit_app.main import MainWindow
+
+    w = MainWindow()
+    qtbot.addWidget(w)
+    w.open_source("demo")
+    node = next(iter(w.gk.graph.nodes))
+    run = tmp_path / "runs" / "r1"
+    run.mkdir(parents=True)
+    (run / "records.jsonl").write_text(json.dumps(record(node, ["objects"])) + "\n")
+    store = LensStore(tmp_path / "lenses")
+    store.save('name = "One"\n[results]\nrun = "r1"\n')
+    monkeypatch.setattr(w, "lens_store", lambda: store)
+    monkeypatch.setattr(w, "results_for", lambda name: Results(run.parent / name))
+    w.lenses.store = w.lens_store
+    w.lenses.results_for = w.results_for
+    w.lenses.refresh()
+    pick(w.lenses, "One")
+    assert w.gk.looks.nodes[node].border_color == "#ffb000"
+    assert w.gk.overlay_of(node)["dag-mutation.directness"] == "direct"
+    assert "dag-mutation.stale" not in w.gk.overlay_of(node)  # the demo knows no revision
+    w.gk.use({"name": "l", "rules": [{"match": {"lens": "one"}, "color": "#123"}]})
+    assert w.gk.looks.nodes[node].color == "#123"
+    w.lenses.highlight.setChecked(False)
+    assert w.gk.overlay_of(node) == {} and w.gk.looks.nodes[node].border_color is None

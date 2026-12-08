@@ -27,7 +27,14 @@ from pyqtgraph.console import ConsoleWidget
 
 from graphkit_core import tool_profiles
 from graphkit_core.variants.tools import variant_tools
-from graphkit_core.lens import LensStore, Results, find_run, runs_in
+from graphkit_core.lens import (
+    LensStore,
+    Results,
+    find_run,
+    memberships,
+    overlay_values,
+    runs_in,
+)
 from graphkit_core.lens.results import git_source_lines
 from graphkit_core.lens.tools import lens_tools
 from qt_graphkit_app.lenses_widget import LensesPane
@@ -191,6 +198,14 @@ class MainWindow(QtWidgets.QMainWindow):
         )
         self.lenses.show_members.connect(self.show_anchors)
         self.lenses.show_member.connect(lambda uid: self.show_anchors([uid]))
+        self.lenses.picked_changed.connect(self._lens_picked)
+        self.lenses.reviewed.connect(lambda _: self.gk.widget.refresh_lenses())
+        self._revisions: dict[tuple[str, str], str | None] = {}  # (source, project) -> rev
+        # perspective rules matching lens = "...": results lenses only (a query lens would
+        # change what the view shows while it is being drawn)
+        self.gk.lens_members(
+            lambda names: memberships(names, self.lens_store(), self.results_for)[0]
+        )
         self.lenses_dock = QtWidgets.QDockWidget("Lenses", self)
         self.lenses_dock.setObjectName("lenses-dock")
         self.lenses_dock.setWidget(self.lenses)
@@ -743,6 +758,28 @@ class MainWindow(QtWidgets.QMainWindow):
         e = self._source_entry()
         return git_source_lines(e.checkouts, results.project) if e else None
 
+    def graph_revision(self, project: str) -> str | None:
+        """The revision the open source was read at for ``project`` (asked once), to mark
+        results judged at another one stale; None when the source cannot say."""
+        key = (self.source_name or "", project)
+        if key not in self._revisions:
+            explorer = self.graph_widget.explorer
+            ask = getattr(explorer.source if explorer is not None else None, "revision", None)
+            try:
+                self._revisions[key] = ask(project) if ask is not None else None
+            except Exception:  # noqa: BLE001 - a source that cannot say: no revision
+                self._revisions[key] = None
+        return self._revisions[key]
+
+    def _lens_picked(self, uids: list[str], collections: list[Results]) -> None:
+        """The picked lenses in the view: members highlighted, their results as an overlay."""
+        self.gk.highlight(*uids)
+        values: dict[str, dict] = {}
+        for res in collections:
+            for uid, v in overlay_values([res], self.graph_revision(res.project)).items():
+                values.setdefault(uid, {}).update(v)
+        self.gk.overlay(values or None)
+
     def lens_query(self, name: str, args) -> list[str]:
         """A query lens's members: the named query's nodes, shown in the view."""
         return self.gk.query(name, **dict(args))
@@ -988,6 +1025,7 @@ class MainWindow(QtWidgets.QMainWindow):
         lenses = getattr(self, "lenses", None)
         if lenses is not None:  # another source: other lenses, results and reviews
             lenses.refresh()
+            self.gk.widget.refresh_lenses()
 
     def show_work_items(self) -> None:
         self.work_items_dock.show()
@@ -1183,6 +1221,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.job_builder.reload_catalog()
         if name in LENS_WRITES and not outcome.is_error:
             self.lenses.refresh()  # a new lens, or a verdict given in the chat
+            self.gk.widget.refresh_lenses()
         if name in VARIANT_CHANGES and not outcome.is_error:
             self.work_items.variants_pane.refresh()  # a new matrix, or a run started or stopped
 
