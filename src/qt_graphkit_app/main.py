@@ -266,6 +266,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.result_runs,
                 self.lens_query,
                 self.author,
+                self.lens_source_lines,
             )
             + part_tools(self._builder_catalog, self.author, made_with)
             + view_tools(lambda: self.views, self.author, made_with)
