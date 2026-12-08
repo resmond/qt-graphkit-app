@@ -356,6 +356,48 @@ class LensesPane(QtWidgets.QWidget):
         if row + 1 < self.members.count():
             self.members.setCurrentRow(row + 1)
 
+    # ---- from the view's node menu -------------------------------------------------------
+    def member_for(self, node_id: str, node_type: str = "") -> str | None:
+        """The picked member a view node is, with a record to review: by its id, or by its
+        bare key when the id is ``<type>:<key>`` (a Neo4j source's)."""
+        res = self.results
+        if res is None:
+            return None
+        prefix = f"{node_type}:" if node_type else ""
+        keys = [node_id] + (
+            [node_id[len(prefix) :]] if prefix and node_id.startswith(prefix) else []
+        )
+        return next((k for k in keys if k in self.uids and k in res.records), None)
+
+    def choose(self, uid: str) -> bool:
+        """Make ``uid`` the current member (clearing the state filter if it hides it)."""
+        for attempt in range(2):
+            for i in range(self.members.count()):
+                if self.members.item(i).data(Qt.ItemDataRole.UserRole) == uid:
+                    self.members.setCurrentRow(i)
+                    return True
+            if attempt == 0 and self.state.currentIndex() != 0:
+                self.state.setCurrentIndex(0)
+        return False
+
+    def fill_node_menu(self, menu: QtWidgets.QMenu, node_id: str, node_type: str = "") -> None:
+        """Review actions on a node that is a member of the picked lens (D26: the view is the
+        review tool)."""
+        uid = self.member_for(node_id, node_type)
+        if uid is None:
+            return
+        res = self.results
+        menu.addSeparator()
+        head = menu.addAction(f"{res.job}: {res.state(uid)}")
+        head.setEnabled(False)
+        for label, verdict in (("Accept", "accepted"), ("Reject", "rejected")):
+            act = menu.addAction(label)
+            act.triggered.connect(
+                lambda _=False, v=verdict: self.choose(uid) and self.review(v) is not None
+            )
+        act = menu.addAction("Correct...")
+        act.triggered.connect(lambda _=False: self.choose(uid) and self.ask_correct())
+
     def ask_correct(self) -> None:
         uid, res = self.current_uid(), self.results
         if uid is None or res is None:

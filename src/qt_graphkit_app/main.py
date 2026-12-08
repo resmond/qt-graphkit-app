@@ -199,6 +199,11 @@ class MainWindow(QtWidgets.QMainWindow):
         self.lenses.show_members.connect(self.show_anchors)
         self.lenses.show_member.connect(lambda uid: self.show_anchors([uid]))
         self.lenses.picked_changed.connect(self._lens_picked)
+        self.graph_widget.on_node_menu(
+            lambda menu, nid: self.lenses.fill_node_menu(
+                menu, nid, self.gk.graph.nodes[nid].type if nid in self.gk.graph else ""
+            )
+        )
         self.lenses.reviewed.connect(lambda _: self.gk.widget.refresh_lenses())
         self._revisions: dict[tuple[str, str], str | None] = {}  # (source, project) -> rev
         # perspective rules matching lens = "...": results lenses only (a query lens would

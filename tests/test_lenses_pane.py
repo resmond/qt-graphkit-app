@@ -150,3 +150,19 @@ def test_the_window_highlights_and_overlays_a_picked_lens(qtbot, tmp_path, monke
     assert w.gk.looks.nodes[node].color == "#123"
     w.lenses.highlight.setChecked(False)
     assert w.gk.overlay_of(node) == {} and w.gk.looks.nodes[node].border_color is None
+
+
+def test_review_from_a_node_menu(pane):
+    from qt_graphkit._qt import QtWidgets
+
+    pick(pane, "Direct")
+    pane.state.setCurrentIndex(pane.state.findData("accepted"))  # hides "link"
+    menu = QtWidgets.QMenu()
+    pane.fill_node_menu(menu, "Function:link", "Function")  # a Neo4j id: <type>:<uid>
+    labels = [a.text() for a in menu.actions() if not a.isSeparator()]
+    assert labels == ["dag-mutation: unreviewed", "Accept", "Reject", "Correct..."]
+    next(a for a in menu.actions() if a.text() == "Reject").trigger()
+    assert pane.results.state("link") == "rejected"
+    empty = QtWidgets.QMenu()
+    pane.fill_node_menu(empty, "touch")  # not a member of the picked lens
+    assert empty.actions() == []

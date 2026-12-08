@@ -151,7 +151,8 @@ corrected, rejected), which can filter the list, with the run's counts and preci
 view** shows them all, and a member shows its record (the model's answer, corrections, the
 latest verdict) and is selected in the view. **Accept**, **Reject** and **Correct...** (the
 fields that should have been different) record your verdict, with an optional note, and move to
-the next member, so a sample can be walked. Verdicts are review records written beside the run
+the next member, so a sample can be walked; a member's right-click menu in the view offers the
+same verdicts. Verdicts are review records written beside the run
 (or in the source's `reviews` folder), never edits to its records; a chat proposes one with
 `review_result`, which you approve. The source names its results folders in `sources.toml`
 (`results`, below).
