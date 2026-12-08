@@ -132,6 +132,15 @@ materials in pages, and add one only with your approval. The app never fetches a
 text and record the URL as its origin. The directory layout is in
 [docs/work-item-layout.md](docs/work-item-layout.md).
 
+The **Variants** tab shows the work item's **variant matrices**: variants of some code (each a
+revision with a patch, or the change a commit made) run on a set of inputs, with repeats, to
+compare candidate fixes (graphkit-core `variants`; the chat or Claude Code saves a matrix with
+`save_variant_matrix`). Selecting a matrix shows its dry run: every run and an estimate.
+**Run...** asks, with the estimate, then starts it in a process of its own; **Prepare for
+later** makes a run and puts its command on the clipboard, for a night queue. The runs list
+follows progress; a run shows its comparison (a table per measure, variants against inputs,
+failures with their last output line), and **Keep comparison...** keeps it as a material.
+
 The **local chat** is offered only the read-only tools (graph, work items, parts, materials: 12),
 which keeps its prompt short; Claude is offered every tool, and the job draft tools while a job
 is open in graphkit-core's Job Builder.
