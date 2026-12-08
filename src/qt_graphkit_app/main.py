@@ -99,7 +99,7 @@ CONSOLE_HELP = (
     "qt-graphkit console. gk drives the graph above, e.g.:\n"
     "  gk.show('PartDesign::Pad'); gk.expand('PartDesign::Pad'); gk.selected\n"
     "  gk.on_selection(print); run('examples/expand_callers.py')\n"
-    "Names: gk, app_window, qt_graphkit, run, and the qt_graphkit.api types."
+    "Names: gk, app_window, qt_graphkit, run, and the qt_graphkit.api types.\n"
 )
 
 CLAUDE_HINT = (
