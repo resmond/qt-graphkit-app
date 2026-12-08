@@ -62,7 +62,14 @@ from qt_graphkit_app.work_items.widget import WorkItemsWidget
 
 WORK_ITEM_WRITES = {"create_work_item", "save_iteration", "revise_charter"}
 PART_WRITES = {"save_part"}
-MATERIAL_WRITES = {"add_material", "import_material", "annotate_materials", "keep_view"}
+VARIANT_CHANGES = {"save_variant_matrix", "run_variants", "stop_variant_run"}
+MATERIAL_WRITES = {
+    "add_material",
+    "import_material",
+    "annotate_materials",
+    "keep_view",
+    "keep_variant_comparison",
+}
 DRIVING_WRITES = {"claim_work_item", "release_work_item"}  # who is driving: the marker only
 PAD = 8  # pixels between the window's left and right edges and the text beside them
 PREVIEW_SOURCES = (
@@ -1109,6 +1116,8 @@ class MainWindow(QtWidgets.QMainWindow):
             self.work_items.refresh_materials()
         if name in PART_WRITES and not outcome.is_error:
             self.job_builder.reload_catalog()
+        if name in VARIANT_CHANGES and not outcome.is_error:
+            self.work_items.variants_pane.refresh()  # a new matrix, or a run started or stopped
 
     def ask_query(self, spec) -> bool:
         """Ask for a named query's parameters, then run it off the GUI thread."""

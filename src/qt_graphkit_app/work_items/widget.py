@@ -6,9 +6,10 @@ iterations, newest first, then its charter versions. A file is shown as plain te
 rendered: the body first, then a short summary of its front matter (``describe``). New, New
 iteration and Revise charter write new files; Open in chat asks the host to start a
 conversation about the work item (``open_in_chat``); Export and Import move one work item as a
-single file. No git: the user commits the directory as they see fit. A work item someone is
-driving (graphkit-core ``driving``: an agent's claim, with its intent) has a dot in the list
-and a line saying who and what.
+single file. No git: the user commits the directory as they see fit. Its tabs: the work item,
+its materials (``MaterialsPane``) and its variant matrices and runs (``VariantsPane``). A work
+item someone is driving (graphkit-core ``driving``: an agent's claim, with its intent) has a
+dot in the list and a line saying who and what.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from graphkit_core.work_items.store import (
 from qt_graphkit._qt import QtCore, QtWidgets, Signal
 
 from qt_graphkit_app.work_items.materials_widget import MaterialsPane
+from qt_graphkit_app.work_items.variants_widget import VariantsPane
 
 ALL = "all"
 NO_ITEM = "--- Select Item ---"  # first in the list: no work item, the window cleared
@@ -164,6 +166,10 @@ class WorkItemsWidget(QtWidgets.QWidget):
         self.tabs = QtWidgets.QTabWidget()
         self.tabs.addTab(self.view, "Work item")
         self.tabs.addTab(self.materials_pane, "Materials")
+        self.variants_pane = VariantsPane(lambda: self.store, author)
+        self.variants_pane.changed.connect(self.refresh_materials)
+        self.variants_pane.changed.connect(self.changed.emit)
+        self.tabs.addTab(self.variants_pane, "Variants")
 
         self.new_button = QtWidgets.QPushButton("New...")
         self.version_button = QtWidgets.QPushButton("New iteration...")
@@ -209,13 +215,14 @@ class WorkItemsWidget(QtWidgets.QWidget):
         self.builder_button.clicked.connect(self._open_in_builder)
         self.export_button.clicked.connect(self.ask_export)
         self.import_button.clicked.connect(self.ask_import)
-        self.refresh_button.clicked.connect(lambda: self.refresh())
+        self.refresh_button.clicked.connect(self.refresh_all)
         self.refresh()
 
     # ---- what is shown -------------------------------------------------------------------
     def set_store(self, store: WorkItemStore) -> None:
         self.store = store
         self.materials_pane.item_id = None  # read again from the new directory
+        self.variants_pane.item_id = None
         self.refresh()
 
     def refresh(self, select: str | None = None, version: str | None = None) -> None:
@@ -280,6 +287,8 @@ class WorkItemsWidget(QtWidgets.QWidget):
         item_id = v.item_id if v else None
         if item_id != self.materials_pane.item_id:
             self.materials_pane.set_item(item_id)
+        if item_id != self.variants_pane.item_id:
+            self.variants_pane.set_item(item_id)
         self._count_materials()
         self.show_driving()
         self.version_shown.emit(v)
@@ -300,10 +309,20 @@ class WorkItemsWidget(QtWidgets.QWidget):
     def _count_materials(self) -> None:
         n = self.materials_pane.list.count()
         self.tabs.setTabText(1, f"Materials ({n})" if n else "Materials")
+        n = self.variants_pane.count()
+        self.tabs.setTabText(2, f"Variants ({n})" if n else "Variants")
 
     def _materials_changed(self) -> None:
         self._count_materials()
         self.changed.emit()
+
+    def refresh_all(self) -> None:
+        """Refresh: the work items, and the shown one's materials and variants (written by
+        other processes too)."""
+        self.refresh()
+        self.refresh_materials()
+        self.variants_pane.refresh()
+        self._count_materials()
 
     def refresh_materials(self) -> None:
         self.materials_pane.refresh()
