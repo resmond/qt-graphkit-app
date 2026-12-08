@@ -233,7 +233,10 @@ def test_theme_setting_switches_dark_and_back(qtbot):
 
     app = QtWidgets.QApplication.instance()
     window_role = QtGui.QPalette.ColorRole.Window
-    start_style, start_colour = app.style().name(), app.palette().color(window_role)
+    from qt_graphkit_app.appearance import apply_theme, style_name
+
+    apply_theme("light")  # the platform's style, under the panel style
+    start_style, start_colour = style_name(), app.palette().color(window_role)
     w = MainWindow(sources={}, llms={}, settings=Settings())
     qtbot.addWidget(w)
     try:
@@ -243,10 +246,10 @@ def test_theme_setting_switches_dark_and_back(qtbot):
         d.accept()
         assert load_settings().theme == "dark"
         w.apply_settings(d.settings)
-        assert app.style().name().lower() == "fusion"
+        assert style_name() == "fusion"
         assert app.palette().color(window_role).lightness() < 100
         w.apply_settings(Settings(theme="light"))
-        assert app.style().name() == start_style
+        assert style_name() == start_style
         assert app.palette().color(window_role) == start_colour
     finally:
         w.apply_settings(Settings())

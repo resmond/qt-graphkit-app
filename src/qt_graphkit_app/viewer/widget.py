@@ -115,6 +115,8 @@ class ViewerWidget(QtWidgets.QWidget):
     def _show_status(self) -> None:
         board = self.views.board()
         parts = []
+        if board.path is None:
+            parts.append("read only: nothing to edit until Claude publishes a page")
         if board.path is not None:
             parts.append(board.path.stem if self.latest_shown() else "an older version")
         if board.edited:

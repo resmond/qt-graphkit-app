@@ -47,6 +47,7 @@ from graphkit_core.viewer.tools import view_tools
 from qt_graphkit_app.presenter import PresenterHost
 from qt_graphkit_app.viewer.widget import ViewerWidget
 from qt_graphkit_app.appearance import apply_theme
+from qt_graphkit_app.panels import TypeIntoInput, dress
 from qt_graphkit_app.preview import PreviewPane
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
 from graphkit_core.claude_chat import ClaudeBackend
@@ -325,6 +326,7 @@ class MainWindow(QtWidgets.QMainWindow):
             chat_dock.hide()
         for dock in (self.job_builder_dock, self.console_dock):
             dock.visibilityChanged.connect(self._bottom_changed)  # bound: dropped with the window
+        dress(self)  # big detach and close buttons (the visible boundaries: appearance)
 
         # the preview follows what it shows (a short delay: typing in the builder re-renders
         # once it pauses)
@@ -911,6 +913,8 @@ class MainWindow(QtWidgets.QMainWindow):
         )
         self.render_materials.toggled.connect(lambda _: self.refresh_preview())
         self.console.output.textChanged.connect(self._console_output)
+        TypeIntoInput(self.console.output, self.console.input)  # typing anywhere in it works
+        self.console.input.setPlaceholderText("Python: gk.show(...), Enter runs, Up for history")
         self.console_stack = QtWidgets.QStackedWidget()
         self.console_stack.addWidget(self.console)
         self.console_stack.addWidget(self.preview)

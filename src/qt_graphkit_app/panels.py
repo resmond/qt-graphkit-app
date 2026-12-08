@@ -1,0 +1,131 @@
+"""Panel chrome (app glue): title bar buttons you can hit, and a console that takes typing.
+
+Qt draws the boundaries between docked panels (and splitter handles inside them) in the window's
+own colour, so they are found only by hovering; ``appearance.PANEL_STYLE`` gives them a visible
+band that lights up under the mouse. The platform's dock title buttons are tiny; each dock gets
+a title bar of its own with detach and close buttons about three times their size. The bar
+ignores clicks on its empty part, so dragging it moves the panel and double-clicking detaches
+or re-attaches it, as before.
+"""
+
+from __future__ import annotations
+
+from qt_graphkit._qt import QtCore, QtGui, QtWidgets
+
+BUTTON = 30  # px: a title bar button (the platform's are about 10)
+ICON = 20
+
+
+class DockTitleBar(QtWidgets.QWidget):
+    """A dock's title, with large detach (float) and close buttons, shown as its features
+    allow."""
+
+    def __init__(self, dock: QtWidgets.QDockWidget) -> None:
+        super().__init__(dock)
+        self.dock = dock
+        self.setObjectName("dock-title")
+        self.label = QtWidgets.QLabel(dock.windowTitle())
+        font = self.label.font()
+        font.setBold(True)
+        self.label.setFont(font)
+        style = self.style()
+        sp = QtWidgets.QStyle.StandardPixmap
+        self.float_button = self._button(
+            style.standardIcon(sp.SP_TitleBarNormalButton),
+            "Detach the panel (again: put it back)",
+        )
+        self.close_button = self._button(
+            style.standardIcon(sp.SP_TitleBarCloseButton),
+            "Close the panel (the View menu brings it back)",
+        )
+        self.float_button.setObjectName("dock-float")
+        self.close_button.setObjectName("dock-close")
+        row = QtWidgets.QHBoxLayout(self)
+        row.setContentsMargins(6, 2, 2, 2)
+        row.setSpacing(2)
+        row.addWidget(self.label, 1)
+        row.addWidget(self.float_button)
+        row.addWidget(self.close_button)
+        self.float_button.clicked.connect(lambda: dock.setFloating(not dock.isFloating()))
+        self.close_button.clicked.connect(dock.close)
+        dock.windowTitleChanged.connect(self.label.setText)
+        dock.featuresChanged.connect(lambda _: self._features())
+        dock.topLevelChanged.connect(self._floating)
+        self._features()
+        self._floating(dock.isFloating())
+
+    def _button(self, icon, tip: str) -> QtWidgets.QToolButton:
+        b = QtWidgets.QToolButton(self)
+        b.setIcon(icon)
+        b.setIconSize(QtCore.QSize(ICON, ICON))
+        b.setFixedSize(BUTTON, BUTTON)
+        b.setAutoRaise(True)
+        b.setToolTip(tip)
+        b.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)
+        return b
+
+    def _features(self) -> None:
+        f = self.dock.features()
+        feature = QtWidgets.QDockWidget.DockWidgetFeature
+        self.float_button.setVisible(bool(f & feature.DockWidgetFloatable))
+        self.close_button.setVisible(bool(f & feature.DockWidgetClosable))
+
+    def _floating(self, floating: bool) -> None:
+        self.float_button.setToolTip(
+            "Put the panel back in the window" if floating else "Detach the panel"
+        )
+
+
+def dress(window: QtWidgets.QMainWindow) -> None:
+    """Big title buttons for every dock of ``window`` (the separators: ``appearance``)."""
+    for dock in window.findChildren(QtWidgets.QDockWidget):
+        if not isinstance(dock.titleBarWidget(), DockTitleBar):
+            dock.setTitleBarWidget(DockTitleBar(dock))
+
+
+class TypeIntoInput(QtCore.QObject):
+    """A console's output is read-only; what is typed or pasted there goes to its input line,
+    and a click that selects nothing puts the cursor in the input. Copying a selection from
+    the output still works."""
+
+    def __init__(self, output: QtWidgets.QWidget, line: QtWidgets.QLineEdit) -> None:
+        super().__init__(output)
+        self.output = output
+        self.line = line
+        output.installEventFilter(self)
+        output.viewport().installEventFilter(self)
+
+    def _selected(self) -> bool:
+        return self.output.textCursor().hasSelection()
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802 - Qt override
+        t = event.type()
+        if t == QtCore.QEvent.Type.KeyPress:
+            seq = QtGui.QKeySequence.StandardKey
+            if event.matches(seq.Copy) or event.matches(seq.SelectAll):
+                return False
+            if (
+                event.matches(seq.Paste)
+                or event.text().strip()
+                or event.key()
+                in (
+                    QtCore.Qt.Key.Key_Return,
+                    QtCore.Qt.Key.Key_Enter,
+                    QtCore.Qt.Key.Key_Backspace,
+                    QtCore.Qt.Key.Key_Space,
+                )
+            ):
+                self.line.setFocus()
+                if event.matches(seq.Paste):
+                    self.line.paste()
+                else:
+                    QtWidgets.QApplication.sendEvent(self.line, event)
+                return True
+        elif (
+            t == QtCore.QEvent.Type.MouseButtonRelease
+            and obj is self.output.viewport()
+            and event.button() == QtCore.Qt.MouseButton.LeftButton
+            and not self._selected()
+        ):
+            self.line.setFocus()
+        return False

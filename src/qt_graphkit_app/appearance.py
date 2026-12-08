@@ -4,6 +4,9 @@ Light leaves the app as Qt starts it (the platform's style and palette). Dark sw
 Fusion style with a fixed dark palette, which looks the same on every platform. Going back to
 light restores what the app started with. Not a theme system: following the desktop's own
 scheme can come later.
+
+Either way the boundaries between panels are drawn as a visible band (``PANEL_STYLE``, set on
+the application once, and again when the palette changes so its colours follow).
 """
 
 from __future__ import annotations
@@ -11,8 +14,25 @@ from __future__ import annotations
 from qt_graphkit._qt import QtGui, QtWidgets
 
 THEMES = ("light", "dark")
+SEPARATOR = 6  # px: the band between docked panels
+HANDLE = 5  # px: a splitter handle inside a panel
+PANEL_STYLE = f"""
+QMainWindow::separator {{ background: palette(mid); width: {SEPARATOR}px; height: {SEPARATOR}px; }}
+QMainWindow::separator:hover {{ background: palette(highlight); }}
+QSplitter::handle {{ background: palette(mid); }}
+QSplitter::handle:horizontal {{ width: {HANDLE}px; }}
+QSplitter::handle:vertical {{ height: {HANDLE}px; }}
+QSplitter::handle:hover {{ background: palette(highlight); }}
+"""
 
 _original: tuple[str, QtGui.QPalette] | None = None
+_styled: str | None = None  # the theme the panel style's colours were taken from
+_style_name = ""  # the style set (under the panel style, app.style().name() is empty)
+
+
+def style_name() -> str:
+    """The Qt style the theme set ("fusion" in dark, else the platform's)."""
+    return _style_name
 
 
 def dark_palette() -> QtGui.QPalette:
@@ -49,10 +69,18 @@ def apply_theme(theme: str, app: QtWidgets.QApplication | None = None) -> None:
         return
     if _original is None:
         _original = (app.style().name(), QtGui.QPalette(app.palette()))
+    global _style_name
     if theme == "dark":
+        _style_name = "fusion"
         app.setStyle("Fusion")
         app.setPalette(dark_palette())
     else:
         style, palette = _original
+        _style_name = style
         app.setStyle(style)
         app.setPalette(palette)
+    global _styled
+    if _styled != theme or app.styleSheet() != PANEL_STYLE:  # set once: it costs every widget
+        app.setStyleSheet("")
+        app.setStyleSheet(PANEL_STYLE)
+        _styled = theme
