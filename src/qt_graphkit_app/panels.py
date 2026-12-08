@@ -40,12 +40,13 @@ class DockTitleBar(QtWidgets.QWidget):
         )
         self.float_button.setObjectName("dock-float")
         self.close_button.setObjectName("dock-close")
-        row = QtWidgets.QHBoxLayout(self)
-        row.setContentsMargins(6, 2, 2, 2)
-        row.setSpacing(2)
-        row.addWidget(self.label, 1)
-        row.addWidget(self.float_button)
-        row.addWidget(self.close_button)
+        self.row = QtWidgets.QHBoxLayout(self)
+        self.row.setContentsMargins(6, 2, 2, 2)
+        self.row.setSpacing(2)
+        self.row.addWidget(self.label)
+        self.row.addStretch(1)
+        self.row.addWidget(self.float_button)
+        self.row.addWidget(self.close_button)
         self.float_button.clicked.connect(lambda: dock.setFloating(not dock.isFloating()))
         self.close_button.clicked.connect(dock.close)
         dock.windowTitleChanged.connect(self.label.setText)
@@ -53,6 +54,12 @@ class DockTitleBar(QtWidgets.QWidget):
         dock.topLevelChanged.connect(self._floating)
         self._features()
         self._floating(dock.isFloating())
+
+    def add_controls(self, controls: QtWidgets.QWidget, show_title: bool = True) -> None:
+        """Put a panel's own controls in its title row (one row instead of two); without
+        ``show_title`` the controls name the panel (the title stays the window's)."""
+        self.row.insertWidget(1, controls, 1)
+        self.label.setVisible(show_title)
 
     def _button(self, icon, tip: str) -> QtWidgets.QToolButton:
         b = QtWidgets.QToolButton(self)
@@ -74,6 +81,17 @@ class DockTitleBar(QtWidgets.QWidget):
         self.float_button.setToolTip(
             "Put the panel back in the window" if floating else "Detach the panel"
         )
+
+
+def title_controls(
+    dock: QtWidgets.QDockWidget, controls: QtWidgets.QWidget, show_title: bool = True
+) -> None:
+    """``controls`` in ``dock``'s title row (its title bar made first if need be)."""
+    bar = dock.titleBarWidget()
+    if not isinstance(bar, DockTitleBar):
+        bar = DockTitleBar(dock)
+        dock.setTitleBarWidget(bar)
+    bar.add_controls(controls, show_title)
 
 
 def dress(window: QtWidgets.QMainWindow) -> None:

@@ -238,7 +238,7 @@ def test_console_flips_to_a_preview(shown, qtbot, run_core):
     w = shown
     core = run_core(w.work_items_dir())
     v = w.work_items.new_item("Pad crash", "Explain **why** Pad fails.")
-    assert w.console_stack.currentWidget() is w.console and not w.preview_source.isVisible()
+    assert w.console_stack.currentWidget() is w.console_panel and not w.preview_source.isVisible()
     w.preview_button.click()
     assert w.console_stack.currentWidget() is w.preview and w.preview_source.isVisible()
     assert w.console_dock.windowTitle() == "Preview"
@@ -257,7 +257,8 @@ def test_console_flips_to_a_preview(shown, qtbot, run_core):
 
     w.console_button.click()
     assert (
-        w.console_stack.currentWidget() is w.console and w.console_dock.windowTitle() == "Console"
+        w.console_stack.currentWidget() is w.console_panel
+        and w.console_dock.windowTitle() == "Console"
     )
 
 

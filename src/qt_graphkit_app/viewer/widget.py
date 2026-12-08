@@ -54,13 +54,16 @@ class ViewerWidget(QtWidgets.QWidget):
         self.stack.addWidget(self.text)
         self.status = QtWidgets.QLabel()
 
-        row = QtWidgets.QHBoxLayout()
+        # the controls in a row of their own, which a host may move (a dock's title row)
+        self.controls = QtWidgets.QWidget()
+        row = QtWidgets.QHBoxLayout(self.controls)
+        row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(self.title, 1)
         row.addWidget(self.versions)
         row.addWidget(self.mode)
         row.addWidget(self.copy)
         layout = QtWidgets.QVBoxLayout(self)
-        layout.addLayout(row)
+        layout.addWidget(self.controls)
         layout.addWidget(self.stack, 1)
         layout.addWidget(self.status)
 

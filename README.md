@@ -50,6 +50,16 @@ are not followed, and the preview follows the selection and the draft as they ch
 are shown as written unless **Render Markdown** is ticked, as their text comes from outside.
 Output that arrives while the console is hidden or flipped marks its button with a dot.
 
+The console's input is on top and its output below, with a splitter between them (the input
+has three quarters at first). Enter runs what you typed when it is a complete statement (an open
+block or bracket gets a new, indented line, and an empty line ends the block); Shift+Enter adds
+a line, Ctrl+Enter always runs, and Up and Down on the first and last line go through the
+history. A block runs as a whole, with the value of its last expression shown. Typing or pasting
+in the output goes to the input. **History** and **Exceptions** (in the panel's title row) open
+the commands run so far (click one to edit it again, double-click to run it) and the
+exceptions' stacks under the output. Each panel's controls share its title row with the detach
+and close buttons.
+
 The **Chat** dock talks to Claude about the graph you see, and Claude can act on it: describe
 the view, run the source's named queries, show, expand and select nodes, and read a node's
 properties. Every action appears in the transcript and in the graph. The **Chat** menu switches

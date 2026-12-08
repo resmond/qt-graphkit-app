@@ -47,7 +47,8 @@ from graphkit_core.viewer.tools import view_tools
 from qt_graphkit_app.presenter import PresenterHost
 from qt_graphkit_app.viewer.widget import ViewerWidget
 from qt_graphkit_app.appearance import apply_theme
-from qt_graphkit_app.panels import TypeIntoInput, dress
+from qt_graphkit_app.console_panel import ConsolePanel
+from qt_graphkit_app.panels import TypeIntoInput, dress, title_controls
 from qt_graphkit_app.preview import PreviewPane
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
 from graphkit_core.claude_chat import ClaudeBackend
@@ -138,6 +139,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # right (in the graph widget); along the bottom the chat (left) and the console (right),
         # half each, with the job builder as a tab beside the console so Claude stays beside it.
         self.graph_widget = GraphWidget(properties_side="right")
+        self.graph_widget.status.hide()  # room for the graph (messages: to be placed later)
         self.graph_widget.setContentsMargins(0, 0, PAD, 0)
         # The property panel keeps its width when the window is resized (maximised, restored),
         # as the work items dock does, so the graph stays centred; the graph takes the rest.
@@ -163,6 +165,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.console_dock = QtWidgets.QDockWidget("Console", self)
         self.console_dock.setObjectName("console-dock")
         self.console_dock.setWidget(self._console_panel())
+        title_controls(self.console_dock, self.console_controls, show_title=False)
 
         # Work items: top left; found from the repository the open source's files (or the
         # app's start directory) are in, unless Settings names a directory
@@ -298,6 +301,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.viewer_dock = QtWidgets.QDockWidget("Cypher viewer", self)
         self.viewer_dock.setObjectName("viewer-dock")
         self.viewer_dock.setWidget(self.viewer)
+        title_controls(self.viewer_dock, self.viewer.controls)  # one row: title and controls
+        self.viewer.status.hide()  # room for the page (feedback: to be placed later)
         # the bottom row, full width: the viewer (the chat in a tab behind it) on the left, the
         # console on the right
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self.viewer_dock)
@@ -913,22 +918,29 @@ class MainWindow(QtWidgets.QMainWindow):
         )
         self.render_materials.toggled.connect(lambda _: self.refresh_preview())
         self.console.output.textChanged.connect(self._console_output)
-        TypeIntoInput(self.console.output, self.console.input)  # typing anywhere in it works
-        self.console.input.setPlaceholderText("Python: gk.show(...), Enter runs, Up for history")
+        # input on top, output below (a splitter); history and exceptions open under them
+        self.console_panel = ConsolePanel(self.console)
+        self.console_input = self.console_panel.input
+        TypeIntoInput(self.console.output, self.console_input)  # typing anywhere in it works
         self.console_stack = QtWidgets.QStackedWidget()
-        self.console_stack.addWidget(self.console)
+        self.console_stack.addWidget(self.console_panel)
         self.console_stack.addWidget(self.preview)
         group.idClicked.connect(self.set_console_mode)
-        head = QtWidgets.QHBoxLayout()
+        # the buttons and choices go in the dock's title row (title_controls, once docked)
+        self.console_controls = QtWidgets.QWidget()
+        head = QtWidgets.QHBoxLayout(self.console_controls)
+        head.setContentsMargins(0, 0, 0, 0)
         head.addWidget(self.console_button)
         head.addWidget(self.preview_button)
         self.show_label = QtWidgets.QLabel("Show:")
         head.addWidget(self.show_label)
         head.addWidget(self.preview_source, 1)
         head.addWidget(self.render_materials)
+        head.addStretch(1)
+        head.addWidget(self.console_panel.history_button)
+        head.addWidget(self.console_panel.exceptions_button)
         layout = QtWidgets.QVBoxLayout(panel)
         layout.setContentsMargins(0, 0, PAD, 0)
-        layout.addLayout(head)
         layout.addWidget(self.console_stack, 1)
         self.set_console_mode(0)
         return panel
@@ -940,6 +952,8 @@ class MainWindow(QtWidgets.QMainWindow):
         (self.console_button, self.preview_button)[int(index)].setChecked(True)
         for w in (self.show_label, self.preview_source):
             w.setVisible(index == 1)
+        for w in (self.console_panel.history_button, self.console_panel.exceptions_button):
+            w.setVisible(index == 0)
         self.render_materials.setVisible(
             index == 1 and self.preview_source.currentData() == "material"
         )
