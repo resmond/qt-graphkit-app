@@ -10,7 +10,7 @@ or re-attaches it, as before.
 
 from __future__ import annotations
 
-from qt_graphkit._qt import QtCore, QtGui, QtWidgets
+from qt_graphkit._qt import QtCore, QtGui, QtWidgets, Signal
 
 MARGIN = 2  # px above and below the title row's controls
 
@@ -68,6 +68,12 @@ class DockTitleBar(QtWidgets.QWidget):
         self.row.insertWidget(1, controls, 1)
         self.label.setVisible(show_title)
 
+    def add_button(self, icon, tip: str) -> QtWidgets.QToolButton:
+        """Another title button, before the detach and close buttons."""
+        b = self._button(icon, tip)
+        self.row.insertWidget(self.row.indexOf(self.float_button), b)
+        return b
+
     def _button(self, icon, tip: str) -> QtWidgets.QToolButton:
         b = QtWidgets.QToolButton(self)
         b.setIcon(icon)
@@ -90,6 +96,111 @@ class DockTitleBar(QtWidgets.QWidget):
         self.float_button.setToolTip(
             "Put the panel back in the window" if floating else "Detach the panel"
         )
+
+
+def theme_icon(names: tuple[str, ...], fallback: QtWidgets.QStyle.StandardPixmap) -> QtGui.QIcon:
+    """The first of ``names`` the desktop's icon theme has, else a Qt standard icon."""
+    for name in names:
+        if QtGui.QIcon.hasThemeIcon(name):
+            return QtGui.QIcon.fromTheme(name)
+    return QtWidgets.QApplication.style().standardIcon(fallback)
+
+
+class PanelSwitch(QtCore.QObject):
+    """A panel shown and hidden by its button over the graph (D28): floating, as a card over the
+    graph (the default), or docked, in its dock. The card's arrow docks it and the dock's arrow
+    floats it again; either place has the panel's own controls in its title row."""
+
+    shown_changed = Signal(bool)
+    placement_changed = Signal(str)  # "floating" or "docked"
+
+    def __init__(
+        self,
+        name: str,
+        dock: QtWidgets.QDockWidget,
+        card,
+        button: QtWidgets.QToolButton,
+        controls: QtWidgets.QWidget | None = None,
+        show_title: bool = True,
+        placement: str = "floating",
+    ) -> None:
+        super().__init__(dock)
+        self.name, self.dock, self.card, self.button = name, dock, card, button
+        self.content = dock.widget()
+        self.controls, self.show_title = controls, show_title
+        self.placement = "docked"  # where the content is now (made in its dock)
+        bar = dock.titleBarWidget()
+        if not isinstance(bar, DockTitleBar):
+            bar = DockTitleBar(dock)
+            dock.setTitleBarWidget(bar)
+        if controls is not None and not bar.isAncestorOf(controls):
+            bar.add_controls(controls, show_title)
+        self.float_here = bar.add_button(
+            QtWidgets.QApplication.style().standardIcon(QtWidgets.QStyle.StandardPixmap.SP_ArrowUp),
+            "Float it over the graph",
+        )
+        self.float_here.setObjectName("dock-over-graph")
+        self.float_here.clicked.connect(lambda: self.set_placement("floating"))
+        card.title.setText(dock.windowTitle())
+        dock.windowTitleChanged.connect(card.title.setText)
+        card.dock_requested.connect(lambda: self.set_placement("docked"))
+        card.closed.connect(lambda: self.set_shown(False))
+        button.clicked.connect(self.set_shown)
+        dock.visibilityChanged.connect(lambda _: self._sync())
+        dock.hide()
+        if placement == "floating":
+            self._move("floating")
+        self._sync()
+
+    def shown(self) -> bool:
+        if self.placement == "floating":
+            return not self.card.isHidden()
+        return not self.dock.isHidden()
+
+    def toggle(self) -> None:
+        self.set_shown(not self.shown())
+
+    def set_shown(self, shown: bool) -> None:
+        if self.placement == "floating":
+            self.card.setVisible(shown)
+            if shown:
+                self.card.place()
+                self.card.raise_()
+        else:
+            self.dock.setVisible(shown)
+            if shown:
+                self.dock.raise_()
+        self._sync()
+
+    def set_placement(self, placement: str) -> None:
+        """Move the panel to ``placement`` and show it there."""
+        if placement not in ("floating", "docked"):
+            raise ValueError(f"placement: floating or docked, not {placement!r}")
+        if placement != self.placement:
+            self._move(placement)
+            self.placement_changed.emit(placement)
+        self.set_shown(True)
+
+    def _move(self, placement: str) -> None:
+        if placement == "floating":
+            self.dock.hide()
+            self.card.set_content(self.content)
+            if self.controls is not None:
+                self.card.add_controls(self.controls, self.show_title)
+        else:
+            self.card.hide()
+            self.dock.setWidget(self.content)
+            self.content.show()
+            if self.controls is not None:
+                self.dock.titleBarWidget().add_controls(self.controls, self.show_title)
+                self.controls.show()
+        self.placement = placement
+
+    def _sync(self) -> None:
+        shown = self.shown()
+        if self.button.isChecked() != shown:
+            self.button.setChecked(shown)
+        self.shown_changed.emit(shown)
 
 
 def title_controls(

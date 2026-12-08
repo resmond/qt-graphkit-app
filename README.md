@@ -26,8 +26,9 @@ The app reopens the source that was open when it last ran (`--source` names anot
 open, the empty graph says how to open one. Claude can open one too (`open_source`, which you
 approve).
 
-The window: the graph in the middle, the property panel top right, and along the bottom the
-**Cypher viewer** (left) and the **Console** (right), half each. Work items and materials are
+The window: the graph, with the property panel over its top right and panel buttons down its
+right edge (below). Docked, the **Cypher viewer** (left) and the **Console** (right) share the
+bottom row, half each. Work items and materials are
 kept in the editor now (qt-graphkit-vscode), so the **Work items** and **Chat** panels are
 hidden at start: **Work items > Show work items** brings the first back (the graph is then
 centred, the property panel as wide as the work items), and the chat opens in a tab behind the
@@ -44,6 +45,11 @@ Over the graph (qt-graphkit D27):
 - **Panning:** drag with the left button on empty space, or hold Ctrl and drag anywhere (over
   small, dense nodes it never picks one up). Shift + drag on empty space draws a selection box.
   The right-button drag on empty space still pans, and the middle button as before.
+- **Panel buttons** down the graph's top right edge show and hide the **Cypher viewer**, the
+  **Console** and the **Lenses** panel; none is shown at start. Each comes up as a card over
+  the graph (move it by its title, resize it by its corner, close it with its ×); its arrow
+  puts it in its dock, and the dock's upward arrow floats it again. The app remembers where
+  you put each. A greyed button is a panel that cannot be used now (for now all can).
 - **Settings > General** sets the message size (compact, normal, large), whether properties
   float at start, and the card's opacity (100% by default: nothing shows through).
 

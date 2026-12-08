@@ -10,10 +10,44 @@ from qt_graphkit_app.panels import DockTitleBar, control_height
 
 @pytest.fixture
 def window(qtbot):
+    """The window with the viewer and the console docked: the chrome tests below."""
     w = MainWindow()
     qtbot.addWidget(w)
+    w.dock_panels()  # in the bottom row (they start hidden, D28)
     w.show()
     return w
+
+
+def test_panels_start_hidden_and_show_from_buttons_over_the_graph(qtbot):
+    from qt_graphkit_app import state as app_state
+
+    w = MainWindow()
+    qtbot.addWidget(w)
+    w.resize(1400, 900)
+    w.show()
+    qtbot.waitExposed(w)
+    column = w.graph_widget.panel_buttons
+    assert list(column.buttons) == ["cypher", "console", "lenses"]
+    assert all(b.isEnabled() and not b.isChecked() for b in column.buttons.values())
+    assert not any(d.isVisible() for d in (w.viewer_dock, w.console_dock, w.lenses_dock))
+    console = w.panel_switches["console"]
+    column.buttons["console"].click()  # floating, over the graph
+    assert console.card.isVisible() and console.card.isAncestorOf(w.console_input)
+    assert console.card.title_bar.isAncestorOf(w.console_controls)
+    assert column.buttons["console"].isChecked() and w.console_action.isChecked()
+    column.buttons["console"].click()
+    assert not console.card.isVisible() and not w.console_action.isChecked()
+    w.console_action.trigger()  # the menu and Ctrl+` too
+    assert console.card.isVisible()
+    console.card.dock_button.click()  # into the bottom row, remembered
+    assert w.console_dock.isVisible() and w.console_dock.isAncestorOf(w.console_input)
+    assert app_state.panel_placement("console") == "docked"
+    w.console_dock.titleBarWidget().findChild(QtWidgets.QToolButton, "dock-over-graph").click()
+    assert console.card.isVisible() and not w.console_dock.isVisible()
+    console.card.close_button.click()
+    assert not column.buttons["console"].isChecked()
+    w.set_panel_available("lenses", False, "no lenses yet")
+    assert not column.buttons["lenses"].isEnabled()
 
 
 def test_every_dock_has_big_detach_and_close_buttons(window, qtbot):

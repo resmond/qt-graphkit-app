@@ -108,11 +108,14 @@ def classic(qtbot):
 
     w = MainWindow(settings=Settings(classic_panels=True, properties_floating=False))
     qtbot.addWidget(w)
+    w.dock_panels()
     return w
 
 
 def test_default_layout_viewer_and_console_below_no_work_items(window, qtbot):
     assert window.work_items_dock.isHidden() and window.chat_dock_widget.isHidden()
+    assert window.viewer_dock.isHidden() and window.console_dock.isHidden()  # buttons (D28)
+    window.dock_panels()
     window.show()
     qtbot.waitExposed(window)
     viewer, console = window.viewer_dock, window.console_dock
@@ -211,6 +214,7 @@ def shown(qtbot, tmp_path):
         )
     )
     qtbot.addWidget(w)
+    w.dock_panels()
     w.resize(2100, 1000)  # wide enough for the builder's third
     w.open_source("demo")
     w.show()

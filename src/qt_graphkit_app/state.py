@@ -52,3 +52,16 @@ def properties_mode() -> str | None:
     """Where the person last put the property panel: "floating" or "docked" (D27)."""
     value = load().get("properties_mode")
     return value if value in ("floating", "docked") else None
+
+
+def panel_placement(name: str) -> str | None:
+    """Where the person last put a panel shown from the graph's buttons (D28)."""
+    value = load().get("panel_placement", {})
+    value = value.get(name) if isinstance(value, dict) else None
+    return value if value in ("floating", "docked") else None
+
+
+def remember_panel_placement(name: str, placement: str) -> None:
+    placements = load().get("panel_placement", {})
+    placements = dict(placements) if isinstance(placements, dict) else {}
+    remember(panel_placement=placements | {name: placement})

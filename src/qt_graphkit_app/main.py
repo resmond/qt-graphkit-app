@@ -48,7 +48,7 @@ from qt_graphkit_app.presenter import PresenterHost
 from qt_graphkit_app.viewer.widget import ViewerWidget
 from qt_graphkit_app.appearance import apply_theme
 from qt_graphkit_app.console_panel import ConsolePanel
-from qt_graphkit_app.panels import TypeIntoInput, dress, title_controls
+from qt_graphkit_app.panels import PanelSwitch, TypeIntoInput, dress, theme_icon, title_controls
 from qt_graphkit_app.preview import PreviewPane
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
 from graphkit_core.claude_chat import ClaudeBackend
@@ -340,6 +340,7 @@ class MainWindow(QtWidgets.QMainWindow):
         for dock in (self.job_builder_dock, self.console_dock):
             dock.visibilityChanged.connect(self._bottom_changed)  # bound: dropped with the window
         dress(self)  # big detach and close buttons (the visible boundaries: appearance)
+        self._panel_switches()
 
         # the preview follows what it shows (a short delay: typing in the builder re-renders
         # once it pauses)
@@ -412,13 +413,12 @@ class MainWindow(QtWidgets.QMainWindow):
         view = self.menuBar().addMenu("&View")
         self.console_action = view.addAction("&Console")
         self.console_action.setCheckable(True)
-        self.console_action.setChecked(True)
+        self.console_action.setChecked(False)  # shown from its button over the graph
         self.console_action.setShortcut(QtGui.QKeySequence("Ctrl+`"))
         self.console_action.toggled.connect(self.set_console_shown)
-        lenses = self.lenses_dock.toggleViewAction()
-        lenses.setText("&Lenses")
+        lenses = view.addAction("&Lenses")
         lenses.setShortcut(QtGui.QKeySequence("Ctrl+Shift+L"))
-        view.addAction(lenses)
+        lenses.triggered.connect(lambda _=False: self.panel_switches["lenses"].toggle())
         act = view.addAction("&Preview")
         act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+P"))
         act.triggered.connect(
@@ -897,6 +897,92 @@ class MainWindow(QtWidgets.QMainWindow):
         self.job_builder_dock.raise_()
         self.divide_bottom()
 
+    # ---- panels shown from the graph's buttons (D28) -------------------------------------
+    def _panel_switches(self) -> None:
+        """The Cypher viewer, the console and the lenses: hidden at start, each shown from its
+        button down the graph's top right edge, as a card over the graph or in its dock."""
+        sp = QtWidgets.QStyle.StandardPixmap
+        down, right = sp.SP_ArrowDown, sp.SP_ArrowRight
+        self.panel_switches: dict[str, PanelSwitch] = {}
+        for name, dock, icons, fallback, tip, anchor, size, arrow, controls, title in [
+            (
+                "cypher",
+                self.viewer_dock,
+                ("code-context", "database", "text-x-script"),
+                sp.SP_FileDialogDetailedView,
+                "Cypher viewer",
+                "bottom-left",
+                (0.45, 0.4),
+                down,
+                self.viewer.controls,
+                True,
+            ),
+            (
+                "console",
+                self.console_dock,
+                ("utilities-terminal", "terminal", "system-run"),
+                sp.SP_ComputerIcon,
+                "Console (Ctrl+`)",
+                "bottom-right",
+                (0.42, 0.4),
+                down,
+                self.console_controls,
+                False,
+            ),
+            (
+                "lenses",
+                self.lenses_dock,
+                ("view-filter", "search", "edit-find"),
+                sp.SP_FileDialogContentsView,
+                "Lenses (Ctrl+Shift+L)",
+                "top-left",
+                (0.3, 0.45),
+                right,
+                None,
+                True,
+            ),
+        ]:
+            card = self.graph_widget.add_card(
+                dock.windowTitle(),
+                anchor=anchor,
+                size=size,
+                dock_icon=arrow,
+                dock_tip="Put it in the bottom row"
+                if arrow == down
+                else "Put it in the side panel",
+                closable=True,
+            )
+            button = self.graph_widget.add_panel_button(name, theme_icon(icons, fallback), tip)
+            switch = PanelSwitch(
+                name,
+                dock,
+                card,
+                button,
+                controls,
+                title,
+                app_state.panel_placement(name) or "floating",
+            )
+            switch.placement_changed.connect(
+                lambda placement, n=name: app_state.remember_panel_placement(n, placement)
+            )
+            self.panel_switches[name] = switch
+        self.panel_switches["console"].shown_changed.connect(self._console_shown_changed)
+
+    def dock_panels(self, *names: str) -> None:
+        """Show these panels (default: the Cypher viewer and the console) in their docks."""
+        for name in names or ("cypher", "console"):
+            self.panel_switches[name].set_placement("docked")
+
+    def set_panel_available(self, name: str, available: bool, why: str = "") -> None:
+        """Grey out (or not) a panel's button; every panel is available for now."""
+        self.graph_widget.panel_buttons.set_available(name, available, why)
+
+    def _console_shown_changed(self, shown: bool) -> None:
+        if self.console_action.isChecked() != shown:
+            self.console_action.setChecked(shown)
+        if not self._first_show:
+            self.divide_bottom()
+
     # ---- the bottom row ----------------------------------------------------------------
     def bottom_docks(self) -> list[QtWidgets.QDockWidget]:
         """The docks shown side by side in the bottom row, left to right."""
@@ -922,13 +1008,11 @@ class MainWindow(QtWidgets.QMainWindow):
             self.resizeDocks(docks, [share] * len(docks), Qt.Orientation.Horizontal)
 
     def _bottom_changed(self, _shown: bool = False) -> None:
-        self.console_action.setChecked(self.console_dock.isVisibleTo(self))
         if not self._first_show:
             self.divide_bottom()
 
     def set_console_shown(self, shown: bool) -> None:
-        self.console_dock.setVisible(shown)
-        self.divide_bottom()
+        self.panel_switches["console"].set_shown(shown)
 
     # ---- console and preview -----------------------------------------------------------
     def _console_panel(self) -> QtWidgets.QWidget:
@@ -1017,7 +1101,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.preview.show_text(title, text, fmt, render)
 
     def _console_output(self) -> None:
-        hidden = not self.console_dock.isVisibleTo(self) or self.console_stack.currentIndex() != 0
+        console = self.panel_switches["console"]
+        hidden = not console.shown() or self.console_stack.currentIndex() != 0
         if hidden:
             self._mark_console_output(True)
 
@@ -1268,8 +1353,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def _tool_called(self, name: str, _args, outcome) -> None:
         if name == "publish_view" and not outcome.is_error:
             self.viewer.refresh()
-            self.viewer_dock.show()
-            self.viewer_dock.raise_()
+            self.panel_switches["cypher"].set_shown(True)
         if name in WORK_ITEM_WRITES and not outcome.is_error:
             self.work_items.refresh(select=_written_item(outcome.content))  # open what it wrote
         if name in DRIVING_WRITES and not outcome.is_error:
