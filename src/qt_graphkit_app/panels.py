@@ -12,8 +12,13 @@ from __future__ import annotations
 
 from qt_graphkit._qt import QtCore, QtGui, QtWidgets
 
-BUTTON = 30  # px: a title bar button (the platform's are about 10)
-ICON = 20
+MARGIN = 2  # px above and below the title row's controls
+
+
+def control_height() -> int:
+    """The height of the title rows' controls (a push button's, in the current style): the
+    detach and close buttons match it, and every title row is as tall."""
+    return max(QtWidgets.QPushButton("Xg").sizeHint().height(), 24)
 
 
 class DockTitleBar(QtWidgets.QWidget):
@@ -41,8 +46,10 @@ class DockTitleBar(QtWidgets.QWidget):
         self.float_button.setObjectName("dock-float")
         self.close_button.setObjectName("dock-close")
         self.row = QtWidgets.QHBoxLayout(self)
-        self.row.setContentsMargins(6, 2, 2, 2)
-        self.row.setSpacing(2)
+        self.row.setContentsMargins(6, MARGIN, 2, MARGIN)
+        self.row.setSpacing(4)
+        self.row.setAlignment(QtCore.Qt.AlignmentFlag.AlignVCenter)
+        self.setFixedHeight(control_height() + 2 * MARGIN)  # every title row the same height
         self.row.addWidget(self.label)
         self.row.addStretch(1)
         self.row.addWidget(self.float_button)
@@ -64,8 +71,10 @@ class DockTitleBar(QtWidgets.QWidget):
     def _button(self, icon, tip: str) -> QtWidgets.QToolButton:
         b = QtWidgets.QToolButton(self)
         b.setIcon(icon)
-        b.setIconSize(QtCore.QSize(ICON, ICON))
-        b.setFixedSize(BUTTON, BUTTON)
+        h = control_height()
+        icon = h * 2 // 3
+        b.setIconSize(QtCore.QSize(icon, icon))
+        b.setFixedSize(h, h)
         b.setAutoRaise(True)
         b.setToolTip(tip)
         b.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)

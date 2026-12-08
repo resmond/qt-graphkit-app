@@ -92,6 +92,7 @@ PREVIEW_SOURCES = (
     ("draft", "Job draft (YAML)"),
     ("part", "Selected part"),
 )
+BOTTOM_SHARE = 0.25  # of the window's height, for the bottom row at start (was two fifths)
 UNSEEN = " \u2022"  # on the Console button: output arrived while the console was not shown
 MIN_PROPERTIES_WIDTH = 200  # the property panel's Value column stays readable
 
@@ -303,6 +304,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.viewer_dock.setWidget(self.viewer)
         title_controls(self.viewer_dock, self.viewer.controls)  # one row: title and controls
         self.viewer.status.hide()  # room for the page (feedback: to be placed later)
+        self.viewer.layout().setContentsMargins(0, 0, 0, 0)  # level with the console's output
         # the bottom row, full width: the viewer (the chat in a tab behind it) on the left, the
         # console on the right
         self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self.viewer_dock)
@@ -615,11 +617,12 @@ class MainWindow(QtWidgets.QMainWindow):
         self.query_menu.setToolTipsVisible(True)
 
     def _size_docks(self) -> None:
-        """Starting sizes: the bottom row shared evenly and about two fifths of the height; the
-        work items about a quarter of the width (the property panel matches it on show)."""
+        """Starting sizes: the bottom row shared evenly and a quarter of the height (the graph
+        gets the room: the panels below start empty); the work items about a quarter of the
+        width (the property panel matches it on show)."""
         width, height = self.width(), self.height()
         self.divide_bottom()
-        self.resizeDocks([self.viewer_dock], [height * 2 // 5], Qt.Orientation.Vertical)
+        self.resizeDocks([self.viewer_dock], [int(height * BOTTOM_SHARE)], Qt.Orientation.Vertical)
         if self.work_items_dock.isVisibleTo(self):
             self.resizeDocks([self.work_items_dock], [width * 2 // 7], Qt.Orientation.Horizontal)
 
@@ -638,6 +641,16 @@ class MainWindow(QtWidgets.QMainWindow):
         if self._first_show:  # sizes set before the window has a size are scaled down
             self._first_show = False
             self._size_docks()
+            # a maximized start may reach its full size only after being shown: size again
+            # on the resizes of the first moment
+            self._settling = True
+            QtCore.QTimer.singleShot(1500, lambda: setattr(self, "_settling", False))
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt override
+        super().resizeEvent(event)
+        if getattr(self, "_settling", False):  # the bottom row's height only
+            share = int(self.height() * BOTTOM_SHARE)
+            self.resizeDocks([self.viewer_dock], [share], Qt.Orientation.Vertical)
             QtCore.QTimer.singleShot(0, self.center_graph)  # once the docks have their sizes
 
     def center_graph(self) -> None:
@@ -1356,7 +1369,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
     window = build_window(args)
-    window.show()
+    window.showMaximized()
     return app.exec()
 
 

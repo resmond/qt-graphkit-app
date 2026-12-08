@@ -111,6 +111,7 @@ class ConsolePanel(QtWidgets.QWidget):
         self.splitter.setChildrenCollapsible(False)
         self.splitter.addWidget(self.input)
         self.splitter.addWidget(self.output)  # taken out of pyqtgraph's layout
+        self.output.setMinimumHeight(3 * self.fontMetrics().height())  # can be dragged small
         self.splitter.addWidget(console.historyList)
         self.splitter.addWidget(console.excHandler)
         self.splitter.setStretchFactor(0, 3)  # the input three quarters, the output one
@@ -135,6 +136,13 @@ class ConsolePanel(QtWidgets.QWidget):
         console.historyList.itemDoubleClicked.connect(lambda item: self._run(item.text()))
         console.repl._thread.sigCommandExecuted.connect(self._refocus)
         console.repl.sigCommandRaisedException.connect(lambda *_: self._refocus())
+
+    def showEvent(self, event) -> None:  # noqa: N802 - Qt override
+        super().showEvent(event)
+        if not getattr(self, "_split", False):  # once: three quarters for the input
+            self._split = True
+            total = sum(self.splitter.sizes()[:2])
+            self.splitter.setSizes([total * 3 // 4, total - total * 3 // 4, 0, 0])
 
     def _run(self, text: str) -> None:
         """Run the whole input as one block, the last statement as at a prompt (an
