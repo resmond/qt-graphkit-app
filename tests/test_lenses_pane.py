@@ -1,0 +1,114 @@
+"""The Lenses pane: saved lenses over a results collection, combined, a member's record, and a
+verdict recorded beside the run (D26)."""
+
+import json
+
+import pytest
+from graphkit_core.lens import LensStore, Results
+
+REV = "weekly-2026.12.02-17-gcbe00e709f"
+
+
+def record(uid, mutates, directness="direct"):
+    return {
+        "uid": uid,
+        "qname": f"App::{uid}",
+        "file": "src/App/Document.cpp",
+        "line": 2,
+        "end": 3,
+        "answer": {"mutates": mutates, "directness": directness, "summary": f"{uid} does things"},
+        "problems": [],
+        "provenance": {"job": "dag-mutation", "revision": REV},
+    }
+
+
+@pytest.fixture
+def pane(qtbot, tmp_path):
+    from qt_graphkit_app.lenses_widget import LensesPane
+
+    run = tmp_path / "runs" / "2026-12-06-dag-mutation"
+    run.mkdir(parents=True)
+    recs = [
+        record("add", ["objects"]),
+        record("link", ["links"]),
+        record("touch", ["recompute-state"], directness="indirect"),
+    ]
+    (run / "records.jsonl").write_text("".join(json.dumps(r) + "\n" for r in recs))
+    (run / "review.jsonl").write_text(
+        json.dumps({"uid": "add", "verdict": "accepted", "at": "2026-12-07T23:00:00+00:00"}) + "\n"
+    )
+    store = LensStore(tmp_path / ".work-items" / "lenses")
+    store.save(
+        'name = "Direct"\n[results]\nrun = "2026-12-06-dag-mutation"\n'
+        'where = { directness = "direct" }\nreview = "any"\n'
+    )
+    store.save(
+        'name = "Links"\n[results]\nrun = "2026-12-06-dag-mutation"\n'
+        'where = { mutates = "links" }\nreview = "any"\n'
+    )
+    reviews = tmp_path / "reviews"
+    w = LensesPane(
+        lambda: store,
+        lambda name: Results(run.parent / name, reviews),
+        runs=lambda: [run.name],
+        author=lambda: "Ada",
+    )
+    qtbot.addWidget(w)
+    w.reviews_dir = reviews
+    return w
+
+
+def pick(pane, *names):
+    for i in range(pane.lenses.count()):
+        item = pane.lenses.item(i)
+        item.setSelected(item.text().startswith(names))
+
+
+def test_lenses_are_listed_and_picked(pane):
+    assert [pane.lenses.item(i).text() for i in range(pane.lenses.count())] == [
+        "Direct  (results)",
+        "Links  (results)",
+    ]
+    pick(pane, "Direct")
+    assert pane.uids == ["add", "link"]
+    assert pane.results is not None and "2 members" in pane.summary.text()
+    assert "1 accepted" in pane.summary.text()
+
+
+def test_lenses_combine_all_or_any(pane):
+    pick(pane, "Direct", "Links")
+    assert pane.uids == ["link"]
+    pane.combine.setCurrentIndex(1)  # any
+    assert pane.uids == ["add", "link"]
+
+
+def test_a_member_shows_its_record_and_is_framed(pane, qtbot):
+    pick(pane, "Direct")
+    with qtbot.waitSignal(pane.show_member) as sig:
+        pane.members.setCurrentRow(1)
+    assert sig.args == ["link"]
+    assert "App::link" in pane.detail.toPlainText()
+    assert "review: unreviewed" in pane.detail.toPlainText()
+    with qtbot.waitSignal(pane.show_members) as sig:
+        pane.show_button.click()
+    assert sig.args == [["add", "link"]]
+
+
+def test_a_verdict_is_written_beside_the_run_and_moves_on(pane, qtbot):
+    pick(pane, "Direct")
+    pane.members.setCurrentRow(0)
+    pane.note.setText("checked by hand")
+    with qtbot.waitSignal(pane.reviewed) as sig:
+        pane.accept_button.click()
+    assert sig.args[0]["uid"] == "add" and sig.args[0]["reviewer"] == "Ada"
+    assert pane.current_uid() == "link"  # the next member, to walk a sample
+    out = pane.review("corrected", {"directness": "indirect"})
+    assert out["corrected"] == {"directness": "indirect"}
+    files = list((pane.reviews_dir / "dag-mutation").glob("*.jsonl"))
+    assert len(files) == 1
+    written = [json.loads(line) for line in files[0].read_text().splitlines()]
+    assert [r["verdict"] for r in written] == ["accepted", "corrected"]
+    assert written[0]["note"] == "checked by hand"
+    assert pane.results.state("link") == "corrected"
+    pane.state.setCurrentIndex(pane.state.findData("corrected"))
+    assert pane.members.count() == 1

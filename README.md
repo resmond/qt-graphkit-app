@@ -141,6 +141,21 @@ later** makes a run and puts its command on the clipboard, for a night queue. Th
 follows progress; a run shows its comparison (a table per measure, variants against inputs,
 failures with their last output line), and **Keep comparison...** keeps it as a material.
 
+The **Lenses** pane (**View > Lenses**, Ctrl+Shift+L) lists the saved **lenses**: named
+selections of nodes (decision D26), from a model job's results collection with conditions on its
+answers and a review filter, or from a named query of the source. They are TOML files in the
+work items folder's `lenses/` (graphkit-core `lens`); **New lens...** writes one from a template,
+or a chat proposes one with `save_lens`. Pick one lens, or several (Ctrl+click) to combine them
+(in all, or in any). The members are listed with their review state (unreviewed, accepted,
+corrected, rejected), which can filter the list, with the run's counts and precision; **Show in
+view** shows them all, and a member shows its record (the model's answer, corrections, the
+latest verdict) and is selected in the view. **Accept**, **Reject** and **Correct...** (the
+fields that should have been different) record your verdict, with an optional note, and move to
+the next member, so a sample can be walked. Verdicts are review records written beside the run
+(or in the source's `reviews` folder), never edits to its records; a chat proposes one with
+`review_result`, which you approve. The source names its results folders in `sources.toml`
+(`results`, below).
+
 The **local chat** is offered only the read-only tools (graph, work items, parts, materials: 12),
 which keeps its prompt short; Claude is offered every tool, and the job draft tools while a job
 is open in graphkit-core's Job Builder.
@@ -198,6 +213,8 @@ preset = "codegraph"                     # qt_graphkit.sources.presets
 # query_defaults = { project = "openscad" }   # codegraph holds several projects (default freecad)
 auth_command = "ssh dbhost grep ^NEO4J_AUTH /srv/neo4j/.env"
 start = { query = "class_callers", name = "PartDesign::FeatureExtrude" }
+# results = "~/.cache/codegraph/llm-runs"  # model jobs' results collections, for lenses
+# reviews = "~/reviews"                    # where verdicts go (default: beside each run)
 ```
 
 ```

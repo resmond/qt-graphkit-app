@@ -33,6 +33,7 @@ def test_menus(window):
     shortcuts = [a.shortcut().toString() for a in view.actions() if not a.isSeparator()]
     assert shortcuts == [
         "Ctrl+`",
+        "Ctrl+Shift+L",
         "Ctrl+Shift+P",
         "Ctrl+L",
         "Ctrl+E",

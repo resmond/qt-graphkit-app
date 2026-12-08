@@ -27,6 +27,10 @@ from pyqtgraph.console import ConsoleWidget
 
 from graphkit_core import tool_profiles
 from graphkit_core.variants.tools import variant_tools
+from graphkit_core.lens import LensStore, Results, find_run, runs_in
+from graphkit_core.lens.results import git_source_lines
+from graphkit_core.lens.tools import lens_tools
+from qt_graphkit_app.lenses_widget import LensesPane
 from graphkit_core.view_material import ViewMaterial, keep_view_tool, view_material
 from graphkit_core.graph_tools import graph_tools, perspective_file_tools, perspective_tools
 from graphkit_core.perspective import VIEWPOINTS, PerspectiveError, PerspectiveStore
@@ -62,6 +66,7 @@ from qt_graphkit_app.work_items.widget import WorkItemsWidget
 
 WORK_ITEM_WRITES = {"create_work_item", "save_iteration", "revise_charter"}
 PART_WRITES = {"save_part"}
+LENS_WRITES = {"save_lens", "review_result"}
 VARIANT_CHANGES = {"save_variant_matrix", "run_variants", "stop_variant_run"}
 MATERIAL_WRITES = {
     "add_material",
@@ -173,6 +178,24 @@ class MainWindow(QtWidgets.QMainWindow):
         self._center_timer.setInterval(30)
         self._center_timer.timeout.connect(self.center_graph)
         self.work_items_dock.installEventFilter(self)
+
+        # Lenses (D26): named selections over a model job's results, reviewed node by node;
+        # on the right, hidden until View > Lenses
+        self.lenses = LensesPane(
+            self.lens_store,
+            self.results_for,
+            lambda: [p.name for p in self.result_runs()],
+            self.lens_source_lines,
+            self.lens_query,
+            self.author,
+        )
+        self.lenses.show_members.connect(self.show_anchors)
+        self.lenses.show_member.connect(lambda uid: self.show_anchors([uid]))
+        self.lenses_dock = QtWidgets.QDockWidget("Lenses", self)
+        self.lenses_dock.setObjectName("lenses-dock")
+        self.lenses_dock.setWidget(self.lenses)
+        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.lenses_dock)
+        self.lenses_dock.hide()
         self.work_items_dock.visibilityChanged.connect(lambda _: self._center_timer.start())
 
         # Chat dock: the shared chat widget; the Chat menu picks its backend (plan: "Queued:
@@ -221,6 +244,13 @@ class MainWindow(QtWidgets.QMainWindow):
                 lambda: Materials(self.work_items.store.root),
                 self.author,
                 made_with,
+            )
+            + lens_tools(
+                self.lens_store,
+                self.results_for,
+                self.result_runs,
+                self.lens_query,
+                self.author,
             )
             + part_tools(self._builder_catalog, self.author, made_with)
             + view_tools(lambda: self.views, self.author, made_with)
@@ -349,6 +379,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.console_action.setChecked(True)
         self.console_action.setShortcut(QtGui.QKeySequence("Ctrl+`"))
         self.console_action.toggled.connect(self.set_console_shown)
+        lenses = self.lenses_dock.toggleViewAction()
+        lenses.setText("&Lenses")
+        lenses.setShortcut(QtGui.QKeySequence("Ctrl+Shift+L"))
+        view.addAction(lenses)
         act = view.addAction("&Preview")
         act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+P"))
         act.triggered.connect(
@@ -685,6 +719,34 @@ class MainWindow(QtWidgets.QMainWindow):
             return Path(self.settings.work_items_dir).expanduser()
         return find_directory(self.home or Path.cwd())
 
+    # ---- lenses (D26) ---------------------------------------------------------------------
+    def _source_entry(self) -> SourceEntry | None:
+        return self.sources.get(self.source_name or "")
+
+    def lens_store(self) -> LensStore:
+        """Lenses are kept with the work items (``lenses/``), like perspectives."""
+        return LensStore(self.work_items_dir() / "lenses")
+
+    def result_runs(self) -> list[Path]:
+        """The results collections the open source names (its ``results`` folders)."""
+        e = self._source_entry()
+        return runs_in(e.results) if e else []
+
+    def results_for(self, run: str) -> Results:
+        """A results collection by name (in the open source's results folders) or path, with
+        the source's reviews folder."""
+        e = self._source_entry()
+        return Results(find_run(run, e.results if e else ()), e.reviews if e else None)
+
+    def lens_source_lines(self, results: Results):
+        """How a verdict's anchor reads its lines: the project's checkout, from the source."""
+        e = self._source_entry()
+        return git_source_lines(e.checkouts, results.project) if e else None
+
+    def lens_query(self, name: str, args) -> list[str]:
+        """A query lens's members: the named query's nodes, shown in the view."""
+        return self.gk.query(name, **dict(args))
+
     def parts_catalog(self, item_id: str | None = None) -> PartsCatalog:
         """The job builder's parts: the work item's own (when given), the project's, and the
         shared directory from Settings."""
@@ -923,6 +985,9 @@ class MainWindow(QtWidgets.QMainWindow):
         builder = getattr(self, "job_builder", None)
         if builder is not None:  # Settings may change the places too (shared parts)
             builder.reload_catalog()
+        lenses = getattr(self, "lenses", None)
+        if lenses is not None:  # another source: other lenses, results and reviews
+            lenses.refresh()
 
     def show_work_items(self) -> None:
         self.work_items_dock.show()
@@ -1116,6 +1181,8 @@ class MainWindow(QtWidgets.QMainWindow):
             self.work_items.refresh_materials()
         if name in PART_WRITES and not outcome.is_error:
             self.job_builder.reload_catalog()
+        if name in LENS_WRITES and not outcome.is_error:
+            self.lenses.refresh()  # a new lens, or a verdict given in the chat
         if name in VARIANT_CHANGES and not outcome.is_error:
             self.work_items.variants_pane.refresh()  # a new matrix, or a run started or stopped
 
