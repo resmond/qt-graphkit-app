@@ -46,3 +46,9 @@ def remember(**values: Any) -> None:
 def last_source() -> str | None:
     value = load().get("last_source")
     return value if isinstance(value, str) and value else None
+
+
+def properties_mode() -> str | None:
+    """Where the person last put the property panel: "floating" or "docked" (D27)."""
+    value = load().get("properties_mode")
+    return value if value in ("floating", "docked") else None

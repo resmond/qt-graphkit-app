@@ -10,8 +10,8 @@ uv run qt-graphkit-app      # main window: graph area + Python console
 uv run pytest
 ```
 
-Status: Phase 4 started. The window holds qt-graphkit's `GraphWidget` (scene, property panel, status
-line), a **Source** menu (a built-in PartDesign demo, plus the Neo4j databases and LinuxCNC HAL
+Status: Phase 4 started. The window holds qt-graphkit's `GraphWidget` (scene, property panel,
+messages), a **Source** menu (a built-in PartDesign demo, plus the Neo4j databases and LinuxCNC HAL
 configurations in your local config, below), a **Query** menu (the open source's named queries, e.g. codegraph's "A class, its methods
 and their callers"), a **View** menu (Layout `Ctrl+L`, Expand selected `Ctrl+E`, Hide selected `Del`) and a Python
 console whose `gk` drives the same graph you see:
@@ -33,6 +33,19 @@ hidden at start: **Work items > Show work items** brings the first back (the gra
 centred, the property panel as wide as the work items), and the chat opens in a tab behind the
 viewer when something asks for it. `classic_panels = true` in the settings shows both at start.
 Opening the job builder makes the bottom row thirds (viewer, builder, console).
+
+Over the graph (qt-graphkit D27):
+- **Messages** ("28 nodes shown") come up in a small rounded box at the graph's bottom left and
+  stay until you click them or the graph changes again.
+- **Properties** float as a card over the graph's right side while a node is selected: drag its
+  title bar to move it, its corner to resize it. The arrow in its title row puts it in a side
+  panel beside the graph; that panel's button floats it again. The app remembers which you
+  chose.
+- **Panning:** drag with the left button on empty space, or hold Ctrl and drag anywhere (over
+  small, dense nodes it never picks one up). Shift + drag on empty space draws a selection box.
+  The right-button drag on empty space still pans, and the middle button as before.
+- **Settings > General** sets the message size (compact, normal, large), whether properties
+  float at start, and the card's opacity (100% by default: nothing shows through).
 
 The **Cypher viewer** shows a page Claude publishes as it works on a query (`publish_view`):
 the question, the Cypher, its parameters, what it returns, the schema it relies on, what to try

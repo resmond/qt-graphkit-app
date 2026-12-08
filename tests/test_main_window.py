@@ -102,10 +102,11 @@ def test_command_line_source_and_script(qtbot, capsys):
 
 @pytest.fixture
 def classic(qtbot):
-    """The window with the Work items and Chat panels shown at start (classic_panels)."""
+    """The window with the Work items and Chat panels shown at start (classic_panels), and the
+    property panel docked beside the graph."""
     from graphkit_core.settings.store import Settings
 
-    w = MainWindow(settings=Settings(classic_panels=True))
+    w = MainWindow(settings=Settings(classic_panels=True, properties_floating=False))
     qtbot.addWidget(w)
     return w
 
@@ -117,7 +118,8 @@ def test_default_layout_viewer_and_console_below_no_work_items(window, qtbot):
     viewer, console = window.viewer_dock, window.console_dock
     assert window.bottom_docks() == [viewer, console]
     assert viewer.geometry().right() < console.geometry().left()  # the viewer on the left
-    assert window.graph_widget.properties.width() >= 200
+    assert window.graph_widget.properties_mode == "floating"  # over the graph (D27)
+    assert window.graph_widget.properties_box.isHidden()
     window.show_work_items()  # still there, on demand
     qtbot.waitUntil(lambda: window.work_items_dock.isVisible())
 
@@ -126,7 +128,7 @@ def test_layout_work_items_left_properties_right_chat_and_console_below(classic,
     window = classic
     split = window.graph_widget.splitter
     assert split.widget(0) is window.graph_widget.sync.node_graph.widget
-    assert split.widget(1) is window.graph_widget.properties  # top right
+    assert split.widget(1) is window.graph_widget.properties_box  # top right
     area = window.dockWidgetArea
     items, chat, console = window.work_items_dock, window.viewer_dock, window.console_dock
     assert area(items) == Qt.DockWidgetArea.LeftDockWidgetArea  # top left
@@ -168,6 +170,30 @@ def test_graph_stays_centred_when_the_window_is_resized(classic, qtbot):
         assert window.graph_widget.properties.width() == before
 
 
+def test_properties_float_or_dock_and_the_choice_is_remembered(window, qtbot):
+    from graphkit_core.settings.store import Settings
+
+    from qt_graphkit_app import state as app_state
+
+    widget = window.graph_widget
+    assert app_state.properties_mode() is None
+    widget.float_button  # noqa: B018 - the docked panel's button exists
+    widget.properties_card.dock_button.click()
+    assert widget.properties_mode == "docked" and app_state.properties_mode() == "docked"
+    again = MainWindow()  # the next start keeps the person's choice over the settings
+    qtbot.addWidget(again)
+    assert again.graph_widget.properties_mode == "docked"
+    widget.float_button.click()
+    assert app_state.properties_mode() == "floating"
+    window.apply_settings(
+        Settings(message_size="large", properties_floating=False, properties_opacity=0.6)
+    )
+    assert widget.properties_mode == "docked"  # a changed setting is applied now
+    effect = widget.properties_card.graphicsEffect()
+    assert effect is not None and abs(effect.opacity() - 0.6) < 0.01
+    assert widget.status.size_name == "large"
+
+
 # ---- the bottom row: thirds with the job builder, console toggle, preview -------------------
 def _widths(window):
     return [d.width() for d in window.bottom_docks()]
@@ -178,7 +204,11 @@ def shown(qtbot, tmp_path):
     from graphkit_core.settings.store import Settings
 
     w = MainWindow(
-        settings=Settings(work_items_dir=str(tmp_path / ".work-items"), classic_panels=True)
+        settings=Settings(
+            work_items_dir=str(tmp_path / ".work-items"),
+            classic_panels=True,
+            properties_floating=False,  # the centring tests need the panel beside the graph
+        )
     )
     qtbot.addWidget(w)
     w.resize(2100, 1000)  # wide enough for the builder's third

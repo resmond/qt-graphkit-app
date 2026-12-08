@@ -60,7 +60,7 @@ def test_one_title_row_for_the_console_and_the_viewer(window):
     assert window.console_panel.history_button.isVisible()
     vbar = window.viewer_dock.titleBarWidget()
     assert vbar.isAncestorOf(window.viewer.controls) and vbar.label.text() == "Cypher viewer"
-    assert not window.viewer.status.isVisible() and not window.graph_widget.status.isVisible()
+    assert not window.viewer.status.isVisible()
 
 
 def test_console_input_on_top_runs_blocks_and_keeps_history(window, qtbot):

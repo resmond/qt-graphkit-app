@@ -139,13 +139,19 @@ class MainWindow(QtWidgets.QMainWindow):
         # Layout: work items top left (a dock), the graph in the middle, the property panel top
         # right (in the graph widget); along the bottom the chat (left) and the console (right),
         # half each, with the job builder as a tab beside the console so Claude stays beside it.
-        self.graph_widget = GraphWidget(properties_side="right")
-        self.graph_widget.status.hide()  # room for the graph (messages: to be placed later)
+        # The property panel floats over the graph or is docked beside it (D27): the person's
+        # last choice, else the settings'.
+        mode = app_state.properties_mode() or (
+            "floating" if settings.properties_floating else "docked"
+        )
+        self.graph_widget = GraphWidget(properties_side="right", properties_mode=mode)
+        self.apply_overlay_settings(settings)
+        self.graph_widget.properties_mode_changed.connect(self._properties_mode_changed)
         self.graph_widget.setContentsMargins(0, 0, PAD, 0)
         # The property panel keeps its width when the window is resized (maximised, restored),
         # as the work items dock does, so the graph stays centred; the graph takes the rest.
         split = self.graph_widget.splitter
-        split.setStretchFactor(split.indexOf(self.graph_widget.properties), 0)
+        split.setStretchFactor(split.indexOf(self.graph_widget.properties_box), 0)
         self._first_show = True  # the property panel's width is set when the window is shown
         self.setCentralWidget(self.graph_widget)
         self.gk = Graphkit(widget=self.graph_widget)
@@ -653,11 +659,24 @@ class MainWindow(QtWidgets.QMainWindow):
             self.resizeDocks([self.viewer_dock], [share], Qt.Orientation.Vertical)
             QtCore.QTimer.singleShot(0, self.center_graph)  # once the docks have their sizes
 
+    def apply_overlay_settings(self, settings: Settings) -> None:
+        """Message size and the floating property card's opacity (D27)."""
+        self.graph_widget.status.set_size(settings.message_size)
+        self.graph_widget.properties_card.set_opacity(settings.properties_opacity)
+
+    def _properties_mode_changed(self, mode: str) -> None:
+        app_state.remember(properties_mode=mode)
+        if mode == "docked":
+            QtCore.QTimer.singleShot(0, self.center_graph)
+
     def center_graph(self) -> None:
         """Give the property panel (right) the work items dock's width (left), so the graph sits
-        in the middle: the space left of the graph equals the space right of it."""
+        in the middle: the space left of the graph equals the space right of it. With the panel
+        floating over the graph, the graph has the whole width and there is nothing to do."""
+        if self.graph_widget.properties_mode != "docked":
+            return
         split = self.graph_widget.splitter
-        props = split.indexOf(self.graph_widget.properties)
+        props = split.indexOf(self.graph_widget.properties_box)
         total = sum(split.sizes())
 
         def set_width(width: int) -> int:
@@ -737,8 +756,13 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def apply_settings(self, settings: Settings, changed_keys: set[str] | frozenset = frozenset()):
         old = dict(self._backend_specs)
-        self.settings = settings
+        previous, self.settings = self.settings, settings
         apply_theme(settings.theme)
+        self.apply_overlay_settings(settings)
+        if settings.properties_floating != previous.properties_floating:  # a new choice wins
+            self.graph_widget.set_properties_mode(
+                "floating" if settings.properties_floating else "docked"
+            )
         self._make_chat_backends()
         current = self.chat_backend_name
         if current not in self.chat_backends:

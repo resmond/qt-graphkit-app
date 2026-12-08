@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +19,8 @@ from graphkit_core.settings import keys
 from graphkit_core.settings.store import (
     CLAUDE_MODELS,
     EFFORTS,
+    MESSAGE_SIZES,
+    MIN_OPACITY,
     THEMES,
     ClaudeSettings,
     Settings,
@@ -401,6 +403,23 @@ class SettingsDialog(QtWidgets.QDialog):
             self.theme.addItem(name.capitalize(), name)
         self.theme.setCurrentIndex(max(self.theme.findData(settings.theme), 0))
         form.addRow("Appearance:", self.theme)
+        # the graph's overlays (D27)
+        self.message_size = QtWidgets.QComboBox()
+        for name in MESSAGE_SIZES:
+            self.message_size.addItem(name.capitalize(), name)
+        self.message_size.setCurrentIndex(max(self.message_size.findData(settings.message_size), 0))
+        form.addRow("Graph messages:", self.message_size)
+        self.properties_floating = QtWidgets.QCheckBox("Float over the graph (else a side panel)")
+        self.properties_floating.setChecked(settings.properties_floating)
+        self.properties_opacity = QtWidgets.QSpinBox()
+        self.properties_opacity.setRange(int(MIN_OPACITY * 100), 100)
+        self.properties_opacity.setSuffix(" % opaque")
+        self.properties_opacity.setValue(round(settings.properties_opacity * 100))
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(self.properties_floating)
+        row.addWidget(self.properties_opacity)
+        row.addStretch(1)
+        form.addRow("Properties:", row)
         self.author = QtWidgets.QLineEdit(settings.author)
         self.author.setPlaceholderText("written in the work item versions you save")
         form.addRow("Your name:", self.author)
@@ -475,14 +494,18 @@ class SettingsDialog(QtWidgets.QDialog):
         start = self.start_chat.currentText()
         if start not in self._chat_names():
             start = "claude"
-        return Settings(
-            claude,
-            start,
-            llms,
-            self.author.text().strip(),
-            self.work_items_dir.text().strip(),
-            self.theme.currentData(),
-            self.shared_parts_dir.text().strip(),
+        return replace(  # settings the dialog does not show are kept as they were
+            self.original,
+            claude=claude,
+            start_chat=start,
+            llms=llms,
+            author=self.author.text().strip(),
+            work_items_dir=self.work_items_dir.text().strip(),
+            theme=self.theme.currentData(),
+            shared_parts_dir=self.shared_parts_dir.text().strip(),
+            message_size=self.message_size.currentData(),
+            properties_floating=self.properties_floating.isChecked(),
+            properties_opacity=self.properties_opacity.value() / 100,
         )
 
     def key_changes(self) -> list[tuple[str, str, str | None]]:
