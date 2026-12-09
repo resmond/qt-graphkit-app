@@ -83,9 +83,16 @@ What each journey needs, sorted into three groups. This list is updated after ea
   - poses: the focus on one face with a port per category, its nodes beyond each port;
   - nests: containers within containers, virtual (by a property) or real (by containment);
   - ports added for a derived graph's categories, and taken away when unused;
-  - nodes that stay across a change, and new ones that glide out from the focus;
+  - nodes that stay across a change keep their place and glide to the new one;
   - the action ring: mutations as buttons around the selected node, fading with the cursor.
+- Built (D31):
+  - a change in three steps: nodes leaving fade out, the nodes in both glide while the view
+    moves to fit them, and new nodes, placed while hidden, fade in;
+  - the layered layout shaped to the room, with long layers wrapped and wider gaps;
+  - roll-out: few nodes with room to spare show their properties as cards, and many go back to
+    names, so the view zooms out rather than shrink them.
 - Needed:
+  - labelled ports as a roll-out, and roll-out under a perspective;
   - node size and line width that follow the data (now in steps);
   - drill-down: open a component into its parts in place, with the layers kept as context;
   - the files behind a derived edge;
