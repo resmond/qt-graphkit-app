@@ -21,7 +21,7 @@ import qt_graphkit
 from qt_graphkit import _qt, api
 from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets
 from qt_graphkit.api import Graphkit
-from qt_graphkit.widgets import GraphWidget
+from qt_graphkit.widgets import GraphWidget, WorkingsWindow
 
 from pyqtgraph.console import ConsoleWidget
 
@@ -41,6 +41,7 @@ from qt_graphkit_app.lenses_widget import LensesPane
 from graphkit_core.view_material import ViewMaterial, keep_view_tool, view_material
 from graphkit_core.graph_tools import graph_tools, perspective_file_tools, perspective_tools
 from graphkit_core.perspective import VIEWPOINTS, PerspectiveError, PerspectiveStore
+from graphkit_core.workings import TuningStore
 from graphkit_core.rpc.focus import EditorFocus
 from graphkit_core.viewer.model import Views
 from graphkit_core.viewer.tools import view_tools
@@ -180,6 +181,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.home: Path | None = None
         self.work_items = WorkItemsWidget(WorkItemStore(self.work_items_dir()), self.author)
         self.gk.perspectives = PerspectiveStore(self.work_items_dir() / "perspectives")
+        self.gk.tuning_sets = TuningStore(self.work_items_dir() / "tuning-sets")
+        self.workings_window: WorkingsWindow | None = None
         self.work_items.open_in_chat.connect(self.open_work_item_in_chat)
         self.work_items.open_in_builder.connect(self.open_job_builder)
         self.work_items.materials_pane.open_in_chat.connect(self.open_material_in_chat)
@@ -430,6 +433,10 @@ class MainWindow(QtWidgets.QMainWindow):
         act.triggered.connect(
             lambda _=False: self.show_in_preview(self.preview_source.currentData())
         )
+        act = view.addAction("&Workings window")
+        act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+K"))
+        act.setToolTip("This view's query, perspective and settings as a graph, tuned live")
+        act.triggered.connect(lambda _=False: self.show_workings())
         view.addSeparator()
         # the same toggle at the right of the status bar, as the console can be hidden
         toggle = QtWidgets.QToolButton()
@@ -695,6 +702,9 @@ class MainWindow(QtWidgets.QMainWindow):
             self.resizeDocks([self.work_items_dock], [width * 2 // 7], Qt.Orientation.Horizontal)
 
     def eventFilter(self, obj, event) -> bool:  # noqa: N802 - Qt override
+        win = getattr(self, "workings_window", None)
+        if win is not None and obj is win and event.type() == QtCore.QEvent.Type.Close:
+            self.remember_workings_place()
         if (
             obj is self.work_items_dock
             and event.type() == QtCore.QEvent.Type.Resize
@@ -758,7 +768,32 @@ class MainWindow(QtWidgets.QMainWindow):
         if left != right:  # splitter handle and dock separator widths: correct once
             set_width(width + left - right)
 
+    def show_workings(self) -> WorkingsWindow:
+        """Open (or raise) the workings window (qt-graphkit D32), where it was last put: it is
+        a window of its own, so it can live on another screen."""
+        win = self.workings_window
+        if win is None or not win.isVisible():
+            if win is not None:
+                win.deleteLater()
+            win = self.workings_window = WorkingsWindow(self.gk)
+            geometry = app_state.load().get("workings_geometry")
+            if isinstance(geometry, str):
+                win.restoreGeometry(QtCore.QByteArray.fromBase64(geometry.encode("ascii")))
+            win.installEventFilter(self)  # its place is remembered when it closes
+        win.show()
+        win.raise_()
+        win.activateWindow()
+        return win
+
+    def remember_workings_place(self) -> None:
+        win = self.workings_window
+        if win is not None:
+            place = bytes(win.saveGeometry().toBase64()).decode("ascii")
+            app_state.remember(workings_geometry=place)
+
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt override
+        if self.workings_window is not None:
+            self.workings_window.close()
         self.set_editor_link(False)
         self.core.close()
         self.chat.shutdown()
@@ -1225,6 +1260,7 @@ class MainWindow(QtWidgets.QMainWindow):
         root = self.work_items_dir()
         # saved perspectives (D25) are kept with the work items, so they are shared alike
         self.gk.perspectives = PerspectiveStore(root / "perspectives")
+        self.gk.tuning_sets = TuningStore(root / "tuning-sets")  # D32, kept alike
         if root != self.work_items.store.root:
             self.work_items.set_store(WorkItemStore(root))
         builder = getattr(self, "job_builder", None)

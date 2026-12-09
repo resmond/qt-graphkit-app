@@ -91,6 +91,11 @@ What each journey needs, sorted into three groups. This list is updated after ea
   - the layered layout shaped to the room, with long layers wrapped and wider gaps;
   - roll-out: few nodes with room to spare show their properties as cards, and many go back to
     names, so the view zooms out rather than shrink them.
+- Built (D32, slice 1):
+  - the workings window: the presentation chain from query to change steps as a graph, tuned
+    live with guided controls, each tuning a trail step;
+  - Why: the rules, port and form behind a selected node's look;
+  - tuning sets: named, saved collections of tunings.
 - Needed:
   - labelled ports as a roll-out, and roll-out under a perspective;
   - node size and line width that follow the data (now in steps);
@@ -105,9 +110,8 @@ What each journey needs, sorted into three groups. This list is updated after ea
   - a list inside a focused node, unrolled with a port per item;
   - stepping back through mutations (the trail has the steps, but no button for them);
   - pipes that do not run behind the nodes they pass (a pose's columns share one line);
-  - a graph of the current presentation choices (query, lens, pose, rules), to change them and
-    watch the view, then save the result as a pattern. This comes after the mutations have
-    been used.
+  - Cypher as a graph, and the tool surface and view scripts in the workings window (D32
+    slices 2 and 3, after slice 1 has been used).
 
 **c) Left to the chat and reasoning (for now)**
 

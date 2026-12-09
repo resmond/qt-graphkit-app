@@ -43,6 +43,7 @@ def test_menus(window):
         "Ctrl+`",
         "Ctrl+Shift+L",
         "Ctrl+Shift+P",
+        "Ctrl+Shift+K",
         "Ctrl+0",
         "Ctrl+L",
         "Ctrl+E",

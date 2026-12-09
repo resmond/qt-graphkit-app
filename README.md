@@ -178,6 +178,27 @@ later** makes a run and puts its command on the clipboard, for a night queue. Th
 follows progress; a run shows its comparison (a table per measure, variants against inputs,
 failures with their last output line), and **Keep comparison...** keeps it as a material.
 
+The **workings window** (**View > Workings window**, Ctrl+Shift+K; qt-graphkit decision D32)
+shows how the graph view is made, as a graph of its own in a separate window that can sit on
+another screen, where it reopens next time. It follows the view and shows each stage in the
+order it acts, each as a card with the values in effect:
+- the query and its arguments;
+- interest;
+- the perspective's rules, one card each;
+- the shape (pose, nest, arrangement or the layered layout);
+- camera;
+- roll-out;
+- change steps.
+
+Select a card to tune it beside the graph: numbers by spin box or slider, choices by buttons,
+colours and text as you would expect. Each change is checked, applied to the view at once and
+recorded in the trail, so **Back** undoes it. A value that is not allowed says why. With a node
+selected in the view, a **Why** card says how that node got its look (the rules that matched,
+the port it stands under, its form), with lines to those rules. **Save tuning set...** keeps
+the changes made so far, and the state they reached, in the work items folder's
+`tuning-sets/`: the tunings in order, the view settings, and the perspective as it stood, beside
+them as `<name>.perspective.toml`.
+
 The **Lenses** pane (**View > Lenses**, Ctrl+Shift+L) lists the saved **lenses**: named
 selections of nodes (decision D26), from a model job's results collection with conditions on its
 answers and a review filter, or from a named query of the source. They are TOML files in the
