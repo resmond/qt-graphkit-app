@@ -24,12 +24,11 @@ from graphkit_core.journey import (
     load_mutations,
 )
 from graphkit_core.perspective import PerspectiveError
-from qt_graphkit._qt import QtCore, QtWidgets
+from qt_graphkit._qt import QtWidgets
 
 if TYPE_CHECKING:
     from qt_graphkit_app.main import MainWindow
 
-FRAME_AFTER_MS = 450  # the glide to new places takes a little less (qt-graphkit GLIDE_MS)
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples" / "journeys"
 MUTATIONS = EXAMPLES / "mutations.toml"
 
@@ -93,7 +92,6 @@ class JourneyHost:
         self.card.hide()
         if node_id in gk.graph:
             gk.select(node_id)
-        QtCore.QTimer.singleShot(FRAME_AFTER_MS, window, lambda: gk.frame())
         window.statusBar().showMessage(f"{node.label}: {mutation.label}", 6000)
 
     def open(self, path: str | Path) -> Journey:
@@ -138,8 +136,6 @@ class JourneyHost:
             if switch is not None:
                 switch.set_shown(True)
         gk.select(*guess.select)
-        # the whole view, once the nodes have glided to their places
-        QtCore.QTimer.singleShot(FRAME_AFTER_MS, window, lambda: gk.frame())
         self.card.title.setText(f"Guess: {guess.label}")
         self.text.setMarkdown(guess_text(guess))
         self.card.show()
