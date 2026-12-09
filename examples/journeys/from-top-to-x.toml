@@ -100,3 +100,44 @@ needs = [
 perspective = "perspectives/components-focus.toml"
 params = { focus = ["Component:Mod/PartDesign", "Component:Mod/Part", "Component:Mod/Sketcher", "Component:App", "Component:Gui"] }
 panels = { hide = ["cypher", "console", "lenses"] }
+
+[[guesses]]
+name = "containers"
+label = "Layers as containers"
+question = "Do the layers read better as boxes than as bands?"
+answer = """The same components, each layer a container: a wide box across the view, the layers \
+stacked from the application down. The boxes are virtual nodes: no component is called \
+"Workbenches", but the box holds them. Only the heaviest dependencies are solid."""
+shows = """The size of each layer at a glance: the workbenches fill the widest box, the core \
+holds four components (Gui, App, Base, Ext). A line that leaves its box upwards goes against the \
+layers."""
+chat = "The layers with their members, and the lines that leave each box."
+needs = [
+  "Containers that open and close in place",
+  "Lines between boxes, summed, in place of the lines between their members",
+]
+perspective = "perspectives/components-nested.toml"
+panels = { hide = ["cypher", "console", "lenses"] }
+
+[[guesses]]
+name = "coin-buttons"
+label = "Coin3D, by its buttons"
+question = "What can be asked of one node, without typing?"
+answer = """The layers as containers, Coin3D selected. Buttons fade in around it while the cursor \
+is near: Called by, Rendering pathway, Data pathway, Scene and camera. Each moves Coin3D to an \
+edge of the view, gives it one port per kind of call, and brings in what stands behind each \
+port. A module (Gui, Part) offers Dependencies and Inside instead. Back to the layers returns."""
+shows = """Called by: Gui's own files and its Inventor area make most calls into Coin3D, then \
+Sketcher, Gui's Navigation area, Part and Mesh. Rendering pathway: View3DInventorViewer, \
+NavigationStyle and the Quarter widget call the render manager most; the selection nodes \
+(SoFCSelectionRoot, SoFCSelection) and SoBrepFaceSet touch the GL state."""
+chat = """The node, the mutation chosen and what came into view; the chat would say which \
+pathway to follow next, and why."""
+needs = [
+  "Port kinds from tags or a lens, not from names in the perspective",
+  "Mutations offered by the chat as well as from a file",
+  "A trail of mutations to step back through",
+]
+perspective = "perspectives/components-nested.toml"
+select = ["Component:bundled:coin"]
+panels = { show = ["properties"], hide = ["cypher", "console", "lenses"] }

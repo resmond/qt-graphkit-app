@@ -1,0 +1,59 @@
+# A pathway into a library, as a pose (D30): the library standing on the right, one port per
+# step of the pathway down its left side, and the classes that take those steps to the left of
+# it, with the calls between them (chains) so the order of the steps can be read.
+name = "pathway"
+description = "The classes on one pathway into a library, and the calls between them"
+tags = ["journey", "mutation", "pose"]
+
+[params]
+focus = "Component:bundled:coin"
+key = "bundled:coin"
+name = "Coin3D"
+prefixes = ["c:@S@So", "c:@S@Sb"]
+members = 18
+ports = [{ name = "Render", match = ['^SoGL.*', '^SoRender.*'] }]
+
+[selection]
+query = "library_callers"
+args = { key = "{key}", name = "{name}", prefixes = "{prefixes}", ports = "{ports}", group = "class", members = "{members}", chains = true }
+
+[pose]
+focus = "{focus}"
+face = "right"
+weight = "n"
+spacing = { x = 250, y = 56 }
+gap = 300
+stack = 3
+
+[camera]
+viewpoint = "face-xy"
+target = "all"
+
+[[rules]]
+match = { type = "Component" }
+form = "name"
+color = "#c47a2c"
+
+[[rules]]
+match = { type = "Class" }
+form = "name"
+color = "#3f7f5f"
+
+[[rules]]
+match = { edge = "CALLS_INTO" }
+opacity = 0.5
+
+[[rules]]
+match = { edge = "CALLS" }
+color = "#d0a040"
+opacity = 0.55
+
+[[rules]]
+match = { edge = "CALLS", where = { n = { lt = 5 } } }
+style = "dotted"
+opacity = 0.25
+
+[[rules]]
+match = { type = "Area" }
+form = "name"
+color = "#3d6c9e"

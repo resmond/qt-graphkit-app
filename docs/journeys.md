@@ -35,6 +35,24 @@ After trying them, we discuss what works and what to change. The file then chang
 the running understanding below is updated. The format is graphkit-core's `graphkit_core.journey`
 and the buttons are qt-graphkit's (D29).
 
+## Mutations: buttons around a node (D30)
+
+While a journey is open, selecting a node brings up buttons around it: the **mutations** it
+offers (`examples/journeys/mutations.toml`). They fade in while the cursor is near the node.
+They fade out when it moves away or a button is pressed, and fade back when the cursor returns.
+Each mutation shows the node's neighbourhood another way. The node stays selected, and the
+nodes that are new glide out from it.
+
+| Node | Mutation | What it shows |
+|---|---|---|
+| A module (Gui, Part, ...) | Dependencies | A **pose**: the module across the top, one port per kind of thing it uses (resource allocation, compute, threading and flow control, communication, scene graph, user interface, data and text), and under each port what it uses most of that kind |
+| A module | Inside | A **nest**: the module's box holds its areas (directories), each area's box its largest classes, with the calls between them |
+| Coin3D | Called by | A pose: Coin3D across the bottom, one port per kind of call (scene graph, fields, rendering, actions and picking, camera and view, math), the areas that make those calls above |
+| Coin3D | Rendering, Data, Scene and camera pathways | A pose: Coin3D on the right, one port per step of the pathway (render manager, render action, GL state; fields, engines, sensors; camera, view volume, picking), the classes that take those steps on the left, and the calls between them |
+| Any component | Back to the layers | The components in their layers, each layer a **container** (a virtual node) |
+
+Two guesses start here: **Layers as containers** and **Coin3D, by its buttons**.
+
 ## Running understanding
 
 What each journey needs, sorted into three groups. This list is updated after each discussion.
@@ -47,6 +65,12 @@ What each journey needs, sorted into three groups. This list is updated after ea
   and line style in steps, focus and fading.
 - Guesses (`examples/journeys/from-top-to-x.toml`): which focus answers a purpose (for example,
   the render loop is Gui, Coin3D, Qt and OpenGL), with parameters and the text for the chat.
+- Mutations (`examples/journeys/mutations.toml`): which nodes offer which change, and the
+  port categories. The categories are name patterns for now (for example `^SoGLRenderAction(::.*)?`
+  is a render action), and their names are judgements: resource allocation, compute, threading
+  and flow control, communication.
+- Pose and nest perspectives: which face the focus takes for a question (dependencies at the
+  top, callers at the bottom, pathways on the right), and what a container is.
 
 **b) New coded capabilities**
 
@@ -55,6 +79,12 @@ What each journey needs, sorted into three groups. This list is updated after ea
   - journey files with guesses;
   - the row of buttons along the bottom of the graph;
   - the guess card.
+- Built (D30):
+  - poses: the focus on one face with a port per category, its nodes beyond each port;
+  - nests: containers within containers, virtual (by a property) or real (by containment);
+  - ports added for a derived graph's categories, and taken away when unused;
+  - nodes that stay across a change, and new ones that glide out from the focus;
+  - the action ring: mutations as buttons around the selected node, fading with the cursor.
 - Needed:
   - node size and line width that follow the data (now in steps);
   - drill-down: open a component into its parts in place, with the layers kept as context;
@@ -62,7 +92,15 @@ What each journey needs, sorted into three groups. This list is updated after ea
   - edge rules by their ends' tier (now an edge to a faded node fades only as far as that node);
   - band labels at the side of the view, kept on screen;
   - saving and replaying a trail as a journey's steps;
-  - the view as text for the chat.
+  - the view as text for the chat;
+  - port categories from tags or lenses, not from name patterns;
+  - containers that open and close in place, with the lines between boxes summed;
+  - a list inside a focused node, unrolled with a port per item;
+  - stepping back through mutations (the trail has the steps, but no button for them);
+  - pipes that do not run behind the nodes they pass (a pose's columns share one line);
+  - a graph of the current presentation choices (query, lens, pose, rules), to change them and
+    watch the view, then save the result as a pattern. This comes after the mutations have
+    been used.
 
 **c) Left to the chat and reasoning (for now)**
 
@@ -70,6 +108,8 @@ What each journey needs, sorted into three groups. This list is updated after ea
 - Explaining what the view shows, and why a dependency exists.
 - Judging whether an upward or same-layer dependency is intended.
 - Proposing the next step down, and writing new guesses.
+- Which mutation to offer for a node, and which categories its ports should have.
+- Reading a pathway: which call comes first, and where to look next.
 
 ## The starting view: what a view's state consists of
 

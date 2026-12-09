@@ -1,0 +1,96 @@
+# Called by, as a pose (D30): the library across the bottom, one port per kind of call along
+# its top edge, and above each port the areas of the code that make those calls the most.
+name = "called-by"
+description = "Who calls into a library, by kind of call, gathered above it"
+tags = ["journey", "mutation", "pose"]
+
+[params]
+focus = "Component:bundled:coin"
+key = "bundled:coin"
+name = "Coin3D"
+prefixes = ["c:@S@So", "c:@S@Sb"]
+group = "area"
+members = 24
+chains = false
+
+[selection]
+query = "library_callers"
+
+[selection.args]
+key = "{key}"
+name = "{name}"
+prefixes = "{prefixes}"
+group = "{group}"
+members = "{members}"
+chains = "{chains}"
+
+# Coin3D's kinds of call, by the called symbol's name (Class::method; a pattern matches the
+# whole name, so a class's own patterns end in (::.*)?).
+[[selection.args.ports]]
+name = "Scene graph"
+match = ['^So(Group|Separator|Node|Switch|Base|Type|Path|Seperator|Annotation|Transform|Coordinate3|IndexedLineSet|IndexedFaceSet|PointSet|LineSet|Material|DrawStyle|BaseColor)(::.*)?']
+
+[[selection.args.ports]]
+name = "Fields"
+match = ['^So[SM]F.*', '^SoField.*']
+
+[[selection.args.ports]]
+name = "Rendering"
+match = ['^SoGL.*', '^SoRender.*', '^SoState(::.*)?', '^SoLazyElement(::.*)?', '^SoCache.*']
+
+[[selection.args.ports]]
+name = "Actions and picking"
+match = ['^So\w*Action(::.*)?', '^SoPickedPoint(::.*)?', '^SoPath(::.*)?', '^So\w*Event(::.*)?', '^SoEventCallback(::.*)?']
+
+[[selection.args.ports]]
+name = "Camera and view"
+match = ['^So\w*Camera(::.*)?', '^SbViewVolume(::.*)?', '^SbViewportRegion(::.*)?', '^SoViewport.*']
+
+[[selection.args.ports]]
+name = "Math"
+match = ['^Sb.*']
+
+[[selection.args.ports]]
+name = "Other nodes"
+match = ['^So.*']
+
+[pose]
+focus = "{focus}"
+face = "bottom"
+weight = "n"
+spacing = { x = 190, y = 62 }
+gap = 190
+stack = 5
+
+[camera]
+viewpoint = "face-xy"
+target = "all"
+
+[[rules]]
+match = { type = "Component" }
+form = "name"
+color = "#c47a2c"
+
+[[rules]]
+match = { type = "Area" }
+form = "name"
+color = "#3d6c9e"
+
+[[rules]]
+match = { type = "Class" }
+form = "name"
+color = "#3f7f5f"
+
+[[rules]]
+match = { edge = "CALLS_INTO" }
+opacity = 0.45
+
+[[rules]]
+match = { edge = "CALLS_INTO", where = { n = { ge = 300 } } }
+opacity = 0.95
+
+[[rules]]
+match = { edge = "CALLS" }
+style = "dotted"
+color = "#8a8a8a"
+opacity = 0.5

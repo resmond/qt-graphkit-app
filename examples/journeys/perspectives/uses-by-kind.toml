@@ -1,0 +1,100 @@
+# Dependencies as a pose (D30): the component across the top, one port per kind of thing it
+# uses along its bottom edge, and under each port what it uses most of that kind.
+name = "uses-by-kind"
+description = "What a component uses, by kind, fanned out under it"
+tags = ["journey", "mutation", "pose"]
+
+[params]
+focus = "Component:Gui"
+key = "Gui"
+name = "Gui"
+path = "src/Gui/"
+per_port = 6
+
+[selection]
+query = "uses_by_kind"
+
+[selection.args]
+key = "{key}"
+name = "{name}"
+path = "{path}"
+per_port = "{per_port}"
+
+# The kinds, in the order of the ports; an owner (a class or namespace) takes the first kind
+# whose expressions match it. Guesses from names, to be judged in the walkthrough.
+[[selection.args.ports]]
+name = "Resource allocation"
+match = ['^std::(unique_ptr|shared_ptr|__shared_ptr.*|weak_ptr|make_shared|make_unique|allocator.*)$', '^(QPointer|QSharedPointer|QScopedPointer|Base::Reference|Gui::SoRefPtr|opencascade::handle)$', '^(malloc|calloc|realloc|free)$']
+
+[[selection.args.ports]]
+name = "Compute"
+match = ['^(gp_|Geom|BRep|TopoDS|TopExp|Bnd_|Precision|Eigen|SbMatrix|SbRotation|SbVec|SbPlane|SbLine|SbBox).*', '^Base::(Vector3|Matrix4D|Rotation|Placement|BoundBox3)$', '^std::(sqrt|abs|min|max|pow|floor|ceil|round)$', '^(sqrt|fabs|cos|sin|atan2|acos)$']
+
+[[selection.args.ports]]
+name = "Threading and flow control"
+match = ['(?i).*(thread|mutex|lock|atomic|future|concurrent|eventloop|timer).*', '^QSignalBlocker$', '^fastsignals.*', '^boost::signals2.*']
+
+[[selection.args.ports]]
+name = "Communication"
+match = ['^Py.*', '^_Py.*', '^QObject$', '^QMetaObject$', '^QNetwork.*', '^QProcess$', '^QClipboard$', '^QMimeData$', '^QDrag$', '^QDBus.*', '^QLocalSocket$']
+
+[[selection.args.ports]]
+name = "Scene graph"
+match = ['^So.*', '^Gui::So.*']
+
+[[selection.args.ports]]
+name = "User interface"
+match = ['^Q.*']
+
+[[selection.args.ports]]
+name = "Data and text"
+match = ['^std::.*', '^boost::.*', '^Base::.*']
+
+[pose]
+focus = "{focus}"
+face = "top"
+weight = "n"
+spacing = { x = 200, y = 64 }
+gap = 190
+stack = 6
+
+[camera]
+viewpoint = "face-xy"
+target = "all"
+
+[[rules]]
+match = { type = "Component" }
+form = "name"
+color = "#c47a2c"
+
+[[rules]]
+match = { type = "Used" }
+form = "name"
+
+[[rules]]
+match = { type = "Used", where = { kind = "Resource allocation" } }
+color = "#7a4f9a"
+
+[[rules]]
+match = { type = "Used", where = { kind = "Compute" } }
+color = "#3f7f5f"
+
+[[rules]]
+match = { type = "Used", where = { kind = "Threading and flow control" } }
+color = "#a0504a"
+
+[[rules]]
+match = { type = "Used", where = { kind = "Communication" } }
+color = "#3d6c9e"
+
+[[rules]]
+match = { type = "Used", where = { kind = "Scene graph" } }
+color = "#8a7a2a"
+
+[[rules]]
+match = { edge = "USES" }
+opacity = 0.5
+
+[[rules]]
+match = { edge = "USES", where = { n = { ge = 1000 } } }
+opacity = 0.95

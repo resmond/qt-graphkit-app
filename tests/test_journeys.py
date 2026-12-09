@@ -41,3 +41,41 @@ def test_guesses_as_buttons_show_their_view_panels_and_card(qtbot, monkeypatch):
     w.close_journey()
     assert not row.isVisible() and not card.isVisible()
     assert app_state.load()["last_journey"] is None
+
+
+def test_the_example_mutations_load_with_their_perspectives():
+    from graphkit_core.journey import bind, load_mutations
+    from graphkit_core.model import Node
+
+    from qt_graphkit_app.journeys import MUTATIONS
+
+    ms = load_mutations(MUTATIONS)
+    gui = Node("Component:Gui", "Component", "Gui", {"kind": "module", "uses": 5})
+    coin = Node("Component:bundled:coin", "Component", "Coin3D", {"kind": "bundled"})
+    assert [o.mutation.name for o in ms.offered(gui)] == ["dependencies", "inside", "back"]
+    assert "render" in [o.mutation.name for o in ms.offered(coin)]
+    for node in (gui, coin):
+        for o in ms.offered(node):
+            load(o.mutation.perspective).bind(**bind(o.mutation, node))
+
+
+def test_buttons_around_a_node_offer_its_mutations_while_a_journey_is_open(qtbot, monkeypatch):
+    from graphkit_core.model import Node
+
+    w = MainWindow()
+    qtbot.addWidget(w)
+    w.show()
+    used = []
+    monkeypatch.setattr(w.gk, "use", lambda p, **params: used.append((p, params)))
+    w.open_journey(EXAMPLES / "from-top-to-x.toml")
+    w.gk.graph.add_node(Node("Component:Gui", "Component", "Gui", {"kind": "module", "uses": 5}))
+    w.gk.select("Component:Gui")
+    ring = w.graph_widget.actions
+    assert [b.text() for b in ring.buttons] == ["Dependencies", "Inside", "Back to the layers"]
+    with qtbot.waitSignal(w.graph_widget.action_chosen):
+        ring.buttons[0].click()
+    assert used[-1][0].endswith("perspectives/uses-by-kind.toml")
+    assert used[-1][1]["path"] == "src/Gui/" and used[-1][1]["focus"] == "Component:Gui"
+    assert w.gk.selected == ["Component:Gui"]  # the node stays selected
+    w.close_journey()
+    assert ring.buttons == [] and w.graph_widget.action_provider is None

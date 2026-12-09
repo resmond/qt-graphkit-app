@@ -1,0 +1,88 @@
+# Mutations (D30, experimental): what the buttons around a selected node offer. Choosing one
+# shows the node's neighbourhood another way; the node stays selected, so its buttons come back
+# when the cursor returns to it. Read by the app while a journey is open (graphkit-core's
+# graphkit_core.journey.load_mutations); perspectives are relative to this file.
+
+[[mutations]]
+name = "dependencies"
+label = "Dependencies"
+tip = "What it uses, by kind: the component across the top, a port per kind along its bottom"
+match = { type = "Component", where = { kind = "module" } }
+requires = { where = { uses = { gt = 0 } }, why = "It uses nothing outside itself" }
+perspective = "perspectives/uses-by-kind.toml"
+params = { focus = "{id}", key = "{key}", name = "{label}", path = "src/{key}/" }
+
+[[mutations]]
+name = "inside"
+label = "Inside"
+tip = "Open it: its areas (directories), each with its largest classes, and the calls between them"
+match = { type = "Component", where = { kind = "module" } }
+perspective = "perspectives/inside.toml"
+params = { key = "{key}", name = "{label}", path = "src/{key}/" }
+
+[[mutations]]
+name = "called-by"
+label = "Called by"
+tip = "Who calls into Coin3D, by kind of call: the library across the bottom, the callers above"
+match = { type = "Component", where = { id = "Component:bundled:coin" } }
+perspective = "perspectives/called-by.toml"
+params = { focus = "{id}", key = "{key}", name = "{label}" }
+
+[[mutations]]
+name = "render"
+label = "Rendering pathway"
+tip = "The classes that drive Coin3D's rendering, by step, and the calls between them"
+match = { type = "Component", where = { id = "Component:bundled:coin" } }
+perspective = "perspectives/pathway.toml"
+
+[mutations.params]
+focus = "{id}"
+key = "{key}"
+name = "{label}"
+ports = [
+  { name = "Render manager", match = ['^SoRenderManager(::.*)?'] },
+  { name = "Render action", match = ['^SoGLRenderAction(::.*)?', '^SoBoxSelectionRenderAction(::.*)?'] },
+  { name = "GL state", match = ['^SoGL\w*Element(::.*)?', '^SoState(::.*)?', '^SoLazyElement(::.*)?'] },
+  { name = "Other GL", match = ['^SoGL.*'] },
+]
+
+[[mutations]]
+name = "data"
+label = "Data pathway"
+tip = "How data flows through Coin3D's fields, engines and sensors, and who drives them"
+match = { type = "Component", where = { id = "Component:bundled:coin" } }
+perspective = "perspectives/pathway.toml"
+
+[mutations.params]
+focus = "{id}"
+key = "{key}"
+name = "{label}"
+ports = [
+  { name = "Fields", match = ['^So[SM]F.*', '^SoField.*'] },
+  { name = "Engines", match = ['^SoEngine.*', '^So\w*Engine(::.*)?'] },
+  { name = "Sensors", match = ['^So\w*Sensor(::.*)?'] },
+]
+
+[[mutations]]
+name = "view"
+label = "Scene and camera"
+tip = "Who moves the camera and the view volume, and who picks in the scene"
+match = { type = "Component", where = { id = "Component:bundled:coin" } }
+perspective = "perspectives/pathway.toml"
+
+[mutations.params]
+focus = "{id}"
+key = "{key}"
+name = "{label}"
+ports = [
+  { name = "Camera", match = ['^So\w*Camera(::.*)?'] },
+  { name = "View volume", match = ['^SbViewVolume(::.*)?', '^SbViewportRegion(::.*)?'] },
+  { name = "Picking", match = ['^SoRayPickAction(::.*)?', '^SoPickedPoint(::.*)?'] },
+]
+
+[[mutations]]
+name = "back"
+label = "Back to the layers"
+tip = "The components in their layers, each layer a container"
+match = { type = "Component" }
+perspective = "perspectives/components-nested.toml"

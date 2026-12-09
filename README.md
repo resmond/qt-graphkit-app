@@ -54,7 +54,10 @@ Over the graph (qt-graphkit D27):
   such as `from-top-to-x` with the codegraph source. Its guesses become buttons along the bottom
   of the graph. Pressing one shows its view, and a card says what the guess is, what the view
   shows, what the chat would be told and what is not built yet. The last journey opened comes
-  back at the next start; **Close journey** removes the buttons.
+  back at the next start; **Close journey** removes the buttons. While a journey is open, a
+  selected node has buttons around it (its **mutations**: Dependencies, Inside, Called by, a
+  pathway). They fade in while the cursor is near it. Pressing one moves the node to an edge of
+  the view and brings in what the question needs.
 - **Settings > General** sets the message size (compact, normal, large), whether properties
   float at start, and the card's opacity (100% by default: nothing shows through).
 

@@ -1,0 +1,55 @@
+# Inside a component, as a nest (D30): the component's box holds its areas (directories), each
+# area's box its largest classes; the calls between those classes cross the boxes.
+name = "inside"
+description = "A component opened: its areas, and their largest classes"
+tags = ["journey", "mutation", "nest"]
+
+[params]
+key = "Gui"
+name = "Gui"
+path = "src/Gui/"
+areas = 8
+per_area = 5
+
+[selection]
+query = "component_inside"
+args = { key = "{key}", name = "{name}", path = "{path}", areas = "{areas}", per_area = "{per_area}" }
+
+[nest]
+contains = ["CONTAINS"]
+direction = ["row", "row", "column"]
+wrap = [8, 4, 6]
+spacing = { x = 230, y = 64 }
+pad = 18
+
+[camera]
+viewpoint = "face-xy"
+target = "all"
+
+[[rules]]
+match = { type = "Component" }
+form = "name"
+color = "#c47a2c"
+
+[[rules]]
+match = { type = "Area" }
+form = "name"
+color = "#3d6c9e"
+
+[[rules]]
+match = { type = "Class" }
+form = "name"
+color = "#3f7f5f"
+
+[[rules]]
+match = { edge = "CONTAINS" }
+opacity = 0.0
+
+[[rules]]
+match = { edge = "CALLS" }
+color = "#d0a040"
+opacity = 0.35
+
+[[rules]]
+match = { edge = "CALLS", where = { n = { ge = 20 } } }
+opacity = 0.8

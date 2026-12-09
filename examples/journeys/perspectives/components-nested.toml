@@ -1,0 +1,51 @@
+# The components (perspectives/components.toml) in containers (D30): each layer a virtual
+# container, a wide box across the view, the layers stacked from the application down.
+name = "components-nested"
+description = "FreeCAD's components in their layers, each layer a container"
+tags = ["journey", "from-top-to-x", "nest"]
+
+[params]
+split_qt = false
+include_tests = false
+min_weight = 5
+
+[selection]
+query = "components"
+args = { split_qt = "{split_qt}", include_tests = "{include_tests}", min_weight = "{min_weight}" }
+
+[nest]
+by = ["layer"]
+direction = ["column", "row"]
+wrap = [8, 11]
+spacing = { x = 190, y = 70 }
+pad = 20
+
+[camera]
+viewpoint = "face-xy"
+target = "all"
+
+[[rules]]
+match = { type = "Component" }
+form = "name"
+
+[[rules]]
+match = { type = "Component", where = { kind = "module" } }
+color = "#3d6c9e"
+
+[[rules]]
+match = { type = "Component", where = { kind = "bundled" } }
+color = "#8a7a2a"
+
+[[rules]]
+match = { type = "Component", where = { kind = "lib" } }
+color = "#7a4f9a"
+
+[[rules]]
+match = { edge = "DEPENDS_ON" }
+style = "dotted"
+opacity = 0.12
+
+[[rules]]
+match = { edge = "DEPENDS_ON", where = { n = { ge = 300 } } }
+style = "solid"
+opacity = 0.55
