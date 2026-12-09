@@ -438,6 +438,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.statusBar().addPermanentWidget(toggle)
         self.console_toggle = toggle
         for text, shortcut, slot in [
+            ("&Fit all", "Ctrl+0", self.gk.fit_all),
             ("&Layout", "Ctrl+L", self.gk.layout),
             ("&Expand selected", "Ctrl+E", self.expand_selected),
             ("&Hide selected", "Delete", self.hide_selected),
@@ -795,6 +796,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 f"\n{name}: {len(warnings)} warning(s)\n{text}", style="output_first_line"
             )
         start = entry.start
+        self.graph_widget.fit_after_next_load()  # the starting view fills the graph panel
         if start.query:
             self.graph_widget.load_async(named=start.query, params=dict(start.params))
         elif start.seeds:

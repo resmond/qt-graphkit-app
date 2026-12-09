@@ -79,3 +79,18 @@ def test_buttons_around_a_node_offer_its_mutations_while_a_journey_is_open(qtbot
     assert w.gk.selected == ["Component:Gui"]  # the node stays selected
     w.close_journey()
     assert ring.buttons == [] and w.graph_widget.action_provider is None
+
+
+def test_fit_all_from_the_view_menu_and_when_a_source_opens(qtbot, monkeypatch):
+    w = MainWindow()
+    qtbot.addWidget(w)
+    fits = []
+    monkeypatch.setattr(w.graph_widget, "fit_all", lambda: fits.append(1) or True)
+    w.open_source("demo")
+    assert fits  # the starting view is fitted
+    view = next(a for a in w.menuBar().actions() if a.text() == "&View").menu()
+    act = next(a for a in view.actions() if a.text() == "&Fit all")
+    assert act.shortcut().toString() == "Ctrl+0"
+    before = len(fits)
+    act.trigger()
+    assert len(fits) == before + 1
