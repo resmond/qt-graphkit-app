@@ -190,14 +190,50 @@ order it acts, each as a card with the values in effect:
 - roll-out;
 - change steps.
 
-Select a card to tune it beside the graph: numbers by spin box or slider, choices by buttons,
-colours and text as you would expect. Each change is checked, applied to the view at once and
-recorded in the trail, so **Back** undoes it. A value that is not allowed says why. With a node
-selected in the view, a **Why** card says how that node got its look (the rules that matched,
-the port it stands under, its form), with lines to those rules. **Save tuning set...** keeps
-the changes made so far, and the state they reached, in the work items folder's
-`tuning-sets/`: the tunings in order, the view settings, and the perspective as it stood, beside
-them as `<name>.perspective.toml`.
+Select a card and its controls open inside the card, which grows to hold them; the chain is
+laid out again and the view moves to the card (Escape closes it). Numbers are set by spin box
+or slider, choices by buttons, colours from a **colour wheel**, and text as you would expect. A
+rule's card lists the channels it sets, each with × to take it away, and offers the others
+under *Add*. Each change is checked, applied to the view at once and recorded in the trail, so
+**Back** undoes it. A value that is not allowed says why, in the card.
+
+Colours come from a **palette**: a finite list of named colours (qt-graphkit decision D33).
+Each colour may have **roles**, aliases that say what it is for ("1st level - key", "2nd level -
+key", "context", "highlight"...). A rule can name a colour or a role. The wheel shows the
+colours around a ring and the neutrals in the middle, with the roles as chips below it. A
+`palette.toml` in the work items folder replaces the default palette:
+
+```toml
+[[colors]]
+name = "teal"
+hex = "#2a8c8c"
+aliases = ["1st level - key"]
+
+[[colors]]
+name = "grey"
+hex = "#8a8f98"
+aliases = ["background"]
+neutral = true
+```
+
+Besides colour, a node rule can set an **emphasis**: a strong border, a halo, a dashed border
+or a bold name.
+
+Around the selected card stand **guideposts**, floating buttons that offer either a way on or a
+quick setting:
+- the ways on go to the stage before and after, to the rules, and from a Why card to the rules
+  and port it names;
+- the quick settings are a rule's emphasis, the face of a pose, and a brisk or calm pace for
+  the change steps.
+
+With a node selected in the view, a **Why** card says how that node got its look (the rules
+that matched, the port it stands under, its form), with lines to those rules.
+
+**Save tuning set...** keeps the changes made so far, and the state they reached, in the work
+items folder's `tuning-sets/`:
+- the tunings in order;
+- the view settings;
+- the perspective as it stood, beside them as `<name>.perspective.toml`.
 
 The **Lenses** pane (**View > Lenses**, Ctrl+Shift+L) lists the saved **lenses**: named
 selections of nodes (decision D26), from a model job's results collection with conditions on its

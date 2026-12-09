@@ -41,6 +41,7 @@ from qt_graphkit_app.lenses_widget import LensesPane
 from graphkit_core.view_material import ViewMaterial, keep_view_tool, view_material
 from graphkit_core.graph_tools import graph_tools, perspective_file_tools, perspective_tools
 from graphkit_core.perspective import VIEWPOINTS, PerspectiveError, PerspectiveStore
+from graphkit_core.perspective.palette import PaletteError, load_palette, use_palette
 from graphkit_core.workings import TuningStore
 from graphkit_core.rpc.focus import EditorFocus
 from graphkit_core.viewer.model import Views
@@ -182,6 +183,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.work_items = WorkItemsWidget(WorkItemStore(self.work_items_dir()), self.author)
         self.gk.perspectives = PerspectiveStore(self.work_items_dir() / "perspectives")
         self.gk.tuning_sets = TuningStore(self.work_items_dir() / "tuning-sets")
+        self._use_palette(self.work_items_dir())
         self.workings_window: WorkingsWindow | None = None
         self.work_items.open_in_chat.connect(self.open_work_item_in_chat)
         self.work_items.open_in_builder.connect(self.open_job_builder)
@@ -1256,11 +1258,26 @@ class MainWindow(QtWidgets.QMainWindow):
             return f"{part.kind} {v.ref} ({part.origin})", v.text(), "yaml"
         return "", "", "txt"
 
+    def _use_palette(self, root: Path) -> None:
+        """The work items folder's palette.toml, if it has one, names the colours (D33)."""
+        path = root / "palette.toml"
+        self.palette_problem = ""
+        if not path.is_file():
+            use_palette(None)
+            return
+        try:
+            use_palette(load_palette(path))
+        except PaletteError as exc:
+            use_palette(None)
+            self.palette_problem = f"palette.toml not used: {exc}"
+            print(self.palette_problem, file=sys.stderr, flush=True)
+
     def _update_work_items_dir(self) -> None:
         root = self.work_items_dir()
         # saved perspectives (D25) are kept with the work items, so they are shared alike
         self.gk.perspectives = PerspectiveStore(root / "perspectives")
         self.gk.tuning_sets = TuningStore(root / "tuning-sets")  # D32, kept alike
+        self._use_palette(root)
         if root != self.work_items.store.root:
             self.work_items.set_store(WorkItemStore(root))
         builder = getattr(self, "job_builder", None)

@@ -1,5 +1,7 @@
 """Journeys (experimental, D29): a journey's guesses as buttons along the bottom of the graph."""
 
+import dataclasses
+
 from graphkit_core.journey import load_journey
 from graphkit_core.perspective import load
 
@@ -114,3 +116,25 @@ def test_the_workings_window_opens_from_the_view_menu_and_keeps_its_place(qtbot)
     again = w.show_workings()
     assert again is not win and again.isVisible()
     again.close()
+
+
+def test_a_palette_in_the_work_items_folder_names_the_colours(qtbot, tmp_path):
+    from graphkit_core.perspective.palette import palette, use_palette
+
+    w = MainWindow()
+    qtbot.addWidget(w)
+    w.settings = dataclasses.replace(w.settings, work_items_dir=str(tmp_path / "items"))
+    root = w.work_items_dir()
+    root.mkdir(parents=True)
+    try:
+        (root / "palette.toml").write_text(
+            '[[colors]]\nname = "teal"\nhex = "#2a8c8c"\naliases = ["1st level - key"]\n'
+        )
+        w._update_work_items_dir()
+        assert palette().hex_of("1st level - key") == "#2a8c8c"
+        (root / "palette.toml").write_text("[[colors]]\nhex = 3\n")
+        w._update_work_items_dir()  # a bad file: said why, and the default is used
+        assert "palette.toml not used" in w.palette_problem
+        assert palette().hex_of("orange")
+    finally:
+        use_palette(None)

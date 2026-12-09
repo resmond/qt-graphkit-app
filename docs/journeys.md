@@ -96,6 +96,11 @@ What each journey needs, sorted into three groups. This list is updated after ea
     live with guided controls, each tuning a trail step;
   - Why: the rules, port and form behind a selected node's look;
   - tuning sets: named, saved collections of tunings.
+- Built (D33):
+  - editing inside the workings cards, with channels added and taken away there;
+  - a palette of named colours with roles (a first step towards themes), chosen on a wheel;
+  - emphasis besides colour: strong border, halo, dashed border, bold name;
+  - guideposts around the selected card: ways on and quick settings.
 - Needed:
   - labelled ports as a roll-out, and roll-out under a perspective;
   - node size and line width that follow the data (now in steps);
@@ -110,6 +115,8 @@ What each journey needs, sorted into three groups. This list is updated after ea
   - a list inside a focused node, unrolled with a port per item;
   - stepping back through mutations (the trail has the steps, but no button for them);
   - pipes that do not run behind the nodes they pass (a pose's columns share one line);
+  - more roles in the palette as they are found, and palettes per theme;
+  - editing a rule's match, and adding or removing rules, in the workings window;
   - Cypher as a graph, and the tool surface and view scripts in the workings window (D32
     slices 2 and 3, after slice 1 has been used).
 
