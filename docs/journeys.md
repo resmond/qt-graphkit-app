@@ -1,13 +1,75 @@
 # Journeys
 
 A **journey** (working name) is a thought experiment that we want to make reproducible. It starts
-from a known view, moves step by step towards something (the `[x]`), and asks two questions at
+from a known view, moves step by step towards a purpose (the `[x]`), and asks two questions at
 each step:
 
 - What does the view reveal to the person looking at it?
 - What does the same view tell the chat session, and what should the chat ask or suggest?
 
+`[x]` is not a node. It is a context brought together for a purpose, for example:
+
+- understanding how something works (the render loop);
+- deciding where a new capability goes;
+- finding where an operation goes wrong;
+- finding the right place to walk through a chain of events.
+
+The journey framework is experimental. Once we understand it better, it becomes something more
+refined. The same tools (MCP controls for context and view changes) could later drive scripted
+presentations that teach complex material to new users.
+
 Each journey is written down here first. It becomes runnable as we build what it needs.
+
+## How we explore: guesses on buttons
+
+Open questions are explored by showing **best guesses** rather than by discussing them in the
+abstract. A journey file (`examples/journeys/*.toml`, opened from the **Journey** menu) lists the
+guesses. Each guess becomes a button along the bottom of the graph. Pressing one shows the guess:
+
+- its perspective and parameters, which set what is fetched, the layout, the looks and the camera;
+- the nodes it selects and the panels it shows or hides;
+- a card that gives the question, the best guess, what the view shows, what the chat would be
+  told, and what is not built yet.
+
+After trying them, we discuss what works and what to change. The file then changes, and
+the running understanding below is updated. The format is graphkit-core's `graphkit_core.journey`
+and the buttons are qt-graphkit's (D29).
+
+## Running understanding
+
+What each journey needs, sorted into three groups. This list is updated after each discussion.
+
+**a) Saved, parameterized context (produced by reasoning, then kept as data)**
+
+- The `components` query in the codegraph preset: which files make a component, which layer it
+  is in, which libraries count, and display names. These are judgements written down as Cypher.
+- Perspective files (`examples/journeys/perspectives/`): layers as bands, colour per layer, size
+  and line style in steps, focus and fading.
+- Guesses (`examples/journeys/from-top-to-x.toml`): which focus answers a purpose (for example,
+  the render loop is Gui, Coin3D, Qt and OpenGL), with parameters and the text for the chat.
+
+**b) New coded capabilities**
+
+- Built (D29):
+  - named queries that return a derived graph (nodes and edges computed by the query);
+  - journey files with guesses;
+  - the row of buttons along the bottom of the graph;
+  - the guess card.
+- Needed:
+  - node size and line width that follow the data (now in steps);
+  - drill-down: open a component into its parts in place, with the layers kept as context;
+  - the files behind a derived edge;
+  - edge rules by their ends' tier (now an edge to a faded node fades only as far as that node);
+  - band labels at the side of the view, kept on screen;
+  - saving and replaying a trail as a journey's steps;
+  - the view as text for the chat.
+
+**c) Left to the chat and reasoning (for now)**
+
+- Choosing `[x]` for a purpose, and the focus that serves it.
+- Explaining what the view shows, and why a dependency exists.
+- Judging whether an upward or same-layer dependency is intended.
+- Proposing the next step down, and writing new guesses.
 
 ## The starting view: what a view's state consists of
 
@@ -27,7 +89,7 @@ Each journey is written down here first. It becomes runnable as we build what it
 
 ## The list
 
-1. **from-top-to-[x]** (below)
+1. **from-top-to-[x]** (below): `examples/journeys/from-top-to-x.toml`
 
 ## 1. from-top-to-[x]
 

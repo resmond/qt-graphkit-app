@@ -50,6 +50,11 @@ Over the graph (qt-graphkit D27):
   the graph (move it by its title, resize it by its corner, close it with its ×); its arrow
   puts it in its dock, and the dock's upward arrow floats it again. The app remembers where
   you put each. A greyed button is a panel that cannot be used now (for now all can).
+- **Journeys** (experimental; `docs/journeys.md`): the **Journey** menu opens a journey file,
+  such as `from-top-to-x` with the codegraph source. Its guesses become buttons along the bottom
+  of the graph. Pressing one shows its view, and a card says what the guess is, what the view
+  shows, what the chat would be told and what is not built yet. The last journey opened comes
+  back at the next start; **Close journey** removes the buttons.
 - **Settings > General** sets the message size (compact, normal, large), whether properties
   float at start, and the card's opacity (100% by default: nothing shows through).
 

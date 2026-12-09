@@ -1,0 +1,87 @@
+# FreeCAD's components in layers, top to bottom (journey from-top-to-[x], docs/journeys.md).
+# Nodes and edges are derived by the codegraph preset's "components" query: one node per
+# component, one edge per pair with how often the first includes or imports the second.
+name = "components"
+description = "FreeCAD's components in layers: application, workbenches, core, libraries"
+tags = ["journey", "from-top-to-x"]
+
+[params]
+split_qt = false
+include_tests = false
+min_weight = 5
+
+[selection]
+query = "components"
+args = { split_qt = "{split_qt}", include_tests = "{include_tests}", min_weight = "{min_weight}" }
+
+[arrangement]
+y = { band = "layer" }
+spread = "x"
+rows = 10
+spacing = { x = 270, y = 120 }
+
+[camera]
+viewpoint = "face-xy"
+target = "all"
+
+# a colour per layer
+[[rules]]
+match = { type = "Component" }
+form = "name"
+
+[[rules]]
+match = { where = { layer = "0 Tests and tools" } }
+color = "#7d7d7d"
+
+[[rules]]
+match = { where = { layer = "1 Application" } }
+color = "#b8463f"
+form = "card"
+fields = ["files", "uses"]
+
+[[rules]]
+match = { where = { layer = "2 Workbenches" } }
+color = "#3f6fa8"
+
+[[rules]]
+match = { where = { layer = "3 Core" } }
+color = "#5f8f3a"
+form = "card"
+fields = ["files", "uses", "used_by"]
+
+[[rules]]
+match = { where = { layer = "4 Bundled libraries" } }
+color = "#76599a"
+
+[[rules]]
+match = { where = { layer = "5 Platform libraries" } }
+color = "#c47a2c"
+
+# size in steps by files (a channel that follows data is not built yet)
+[[rules]]
+match = { where = { files = { lt = 30 } } }
+scale = 0.8
+
+[[rules]]
+match = { where = { files = { ge = 300 } } }
+scale = 1.15
+
+[[rules]]
+match = { where = { files = { ge = 800 } } }
+scale = 1.3
+
+# edges in steps by how often (line width that follows data is not built yet)
+[[rules]]
+match = { edge = "DEPENDS_ON" }
+style = "dotted"
+opacity = 0.07
+
+[[rules]]
+match = { edge = "DEPENDS_ON", where = { n = { ge = 50 } } }
+style = "dashed"
+opacity = 0.3
+
+[[rules]]
+match = { edge = "DEPENDS_ON", where = { n = { ge = 300 } } }
+style = "solid"
+opacity = 0.85

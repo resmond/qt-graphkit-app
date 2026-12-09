@@ -1,0 +1,53 @@
+# The components (perspectives/components.toml) around a focus: the focus stands out, everything
+# else fades into the background (and so do the edges that reach it).
+name = "components-focus"
+description = "FreeCAD's components in layers, around a focus"
+tags = ["journey", "from-top-to-x"]
+
+[params]
+split_qt = false
+include_tests = false
+min_weight = 5
+focus = ["Component:Gui"]
+
+[selection]
+query = "components"
+args = { split_qt = "{split_qt}", include_tests = "{include_tests}", min_weight = "{min_weight}" }
+
+[interest]
+focus = "{focus}"
+context = 0
+
+[arrangement]
+y = { band = "layer" }
+spread = "x"
+rows = 10
+spacing = { x = 270, y = 120 }
+
+[camera]
+viewpoint = "face-xy"
+target = "all"
+
+[[rules]]
+match = { type = "Component" }
+form = "name"
+
+[[rules]]
+match = { tier = "focus" }
+color = "#c47a2c"
+scale = 1.2
+
+[[rules]]
+match = { tier = "background" }
+opacity = 0.35
+desaturate = 0.8
+
+[[rules]]
+match = { edge = "DEPENDS_ON" }
+style = "dotted"
+opacity = 0.15
+
+[[rules]]
+match = { edge = "DEPENDS_ON", where = { n = { ge = 100 } } }
+style = "solid"
+opacity = 0.9

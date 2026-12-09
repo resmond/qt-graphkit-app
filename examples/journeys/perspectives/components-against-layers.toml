@@ -1,0 +1,46 @@
+# The components (perspectives/components.toml), with the dependencies that run against the
+# layering picked out: upward (red) and within a layer (amber); the rest fade.
+name = "components-against-layers"
+description = "FreeCAD's components; dependencies upward or within a layer picked out"
+tags = ["journey", "from-top-to-x"]
+
+[params]
+split_qt = false
+include_tests = false
+min_weight = 5
+
+[selection]
+query = "components"
+args = { split_qt = "{split_qt}", include_tests = "{include_tests}", min_weight = "{min_weight}" }
+
+[arrangement]
+y = { band = "layer" }
+spread = "x"
+rows = 10
+spacing = { x = 270, y = 120 }
+
+[camera]
+viewpoint = "face-xy"
+target = "all"
+
+[[rules]]
+match = { type = "Component" }
+form = "name"
+color = "#6b7a8f"
+
+[[rules]]
+match = { edge = "DEPENDS_ON" }
+style = "dotted"
+opacity = 0.08
+
+[[rules]]
+match = { edge = "DEPENDS_ON", where = { rise = 0, n = { ge = 20 } } }
+style = "dashed"
+color = "#d09a1c"
+opacity = 0.8
+
+[[rules]]
+match = { edge = "DEPENDS_ON", where = { rise = { lt = 0 } } }
+style = "solid"
+color = "#d23c3c"
+opacity = 1.0

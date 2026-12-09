@@ -1,0 +1,102 @@
+# Journey from-top-to-[x] (docs/journeys.md): best guesses, one button each along the bottom
+# of the graph. Open it from the Journey menu with the codegraph source (FreeCAD).
+name = "from-top-to-[x]"
+description = """The overview a technical presentation starts from (the application at the \
+top, platform libraries at the bottom), then down towards a purpose."""
+
+[[guesses]]
+name = "overview"
+label = "Overview"
+question = "What does the top look like, and what is left out?"
+answer = """One node per component, in five layers: application, workbenches, core (Base, App, \
+Gui), bundled libraries, platform libraries. Each platform library is one node. Tests, tools and \
+modules that are only in git history are left out. Bigger nodes have more files. Solid lines \
+are 300 or more includes and imports, dashed lines 50 or more."""
+shows = """Gui, App and Base carry most of the weight. Qt 6 and OpenCASCADE are the heaviest \
+platform libraries. Fem, Robot and Surface are leaves: nothing else depends on them."""
+chat = """The components on screen with their layers and sizes, and the ten heaviest \
+dependencies. The chat would offer to go down into a component, or to look at a purpose."""
+needs = [
+  "Node size and line width that follow the data (now in steps)",
+  "Drill-down: open a component into its parts in place",
+]
+perspective = "perspectives/components.toml"
+panels = { hide = ["cypher", "console", "lenses"] }
+
+[[guesses]]
+name = "qt-parts"
+label = "Qt in its parts"
+question = "Is a platform library one node, or is Qt split into its modules?"
+answer = """Qt split into QtCore, QtGui, QtWidgets, QtOpenGL and the rest. Everything else as in \
+the overview. QtWidgets is selected."""
+shows = """Which parts of Qt each layer uses: QtWidgets most, then QtCore, then QtGui. The \
+workbenches use QtWidgets about twice as much as the core does."""
+chat = "Each Qt module, with the components that use it most."
+perspective = "perspectives/components.toml"
+params = { split_qt = true }
+select = ["Component:lib:qt6/QtWidgets"]
+panels = { show = ["properties"], hide = ["cypher", "console", "lenses"] }
+
+[[guesses]]
+name = "with-tests"
+label = "With tests and tools"
+question = "Do tests and tools belong in the overview?"
+answer = """Here they are shown, as a layer above the application. The overview leaves them \
+out, because they add many edges and say little at the top."""
+shows = """Apart from libraries, the tests reach the core most, then the workbenches. So they sit beside the \
+application rather than above it."""
+chat = "Which components the tests cover most, and which they do not reach."
+perspective = "perspectives/components.toml"
+params = { include_tests = true }
+panels = { hide = ["cypher", "console", "lenses"] }
+
+[[guesses]]
+name = "against-layers"
+label = "Against the layers"
+question = "Where do dependencies run upward, or sideways within a layer?"
+answer = """Upward dependencies are red, and those within a layer are amber when they are used 20 \
+times or more. Everything else fades."""
+shows = """Very little runs upward: App to CAM once, and Ext (FreeCAD's Python package) to a few \
+workbenches. Within layers, Gui depends on App and App on Base, many workbenches build on Part, \
+and BIM builds on Draft."""
+chat = """The edges that run against the layers, with their counts. The chat would ask whether \
+each one is intended, or offer to show the files behind it."""
+needs = ["Show the files behind an edge (a derived edge has nothing stored to expand)"]
+perspective = "perspectives/components-against-layers.toml"
+panels = { hide = ["cypher", "console", "lenses"] }
+
+[[guesses]]
+name = "render"
+label = "[x]: the render loop"
+question = "Where is a frame drawn?"
+answer = """Where Gui meets Coin3D (the scene graph) and Qt and OpenGL (the window and the \
+context). These are the focus, and everything else fades, along with the edges that reach it."""
+shows = """Gui includes Coin3D about 1,300 times, more than any other component does. The render \
+loop is inside Gui, not in a workbench."""
+chat = """The focus components and the classes to open next: View3DInventorViewer, the Quarter \
+widget, the scene graph's root. Frame cascade step 7 (scene-graph update and render)."""
+needs = [
+  "Drill-down: open Gui into its classes, with Coin3D and Qt kept as context",
+  "A path view: from a Qt paint event to Coin's render action, step by step",
+]
+perspective = "perspectives/components-focus.toml"
+params = { focus = ["Component:Gui", "Component:bundled:coin", "Component:lib:qt6", "Component:lib:GL"] }
+panels = { hide = ["cypher", "console", "lenses"] }
+
+[[guesses]]
+name = "add-feature"
+label = "[x]: where a feature goes"
+question = "Where would a new PartDesign feature be added?"
+answer = """PartDesign is the focus, with what it builds on: Part, Sketcher, App and Gui. \
+Everything else fades."""
+shows = """PartDesign depends on Part (geometry) and Sketcher (profiles), and on App and Gui like \
+every workbench. A feature has two halves: one in PartDesign's App and one in its Gui."""
+chat = """The focus components, and the closest existing feature to copy (for example Pad), \
+with its document object type and its view provider type from the graph."""
+needs = [
+  "Drill-down to FreeCAD types: a feature's document object and view provider types",
+  "A lens for similar features (the same base type), to pick one to copy",
+]
+perspective = "perspectives/components-focus.toml"
+params = { focus = ["Component:Mod/PartDesign", "Component:Mod/Part", "Component:Mod/Sketcher", "Component:App", "Component:Gui"] }
+panels = { hide = ["cypher", "console", "lenses"] }

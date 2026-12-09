@@ -27,7 +27,15 @@ def test_window_builds_with_one_binding(window):
 
 def test_menus(window):
     titles = [a.text() for a in window.menuBar().actions()]
-    assert titles == ["&Source", "&View", "&Query", "&Perspective", "&Chat", "&Work items"]
+    assert titles == [
+        "&Source",
+        "&View",
+        "&Query",
+        "&Perspective",
+        "&Journey",
+        "&Chat",
+        "&Work items",
+    ]
     assert not window.menuBar().actions()[2].isEnabled()  # until a source is open
     view = window.menuBar().actions()[1].menu()
     shortcuts = [a.shortcut().toString() for a in view.actions() if not a.isSeparator()]

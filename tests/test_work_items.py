@@ -74,7 +74,7 @@ def test_window_wires_work_items_to_the_chat(qtbot, tmp_path):
     assert w.work_items.store.root == root
     dock = w.findChild(QtWidgets.QDockWidget, "work-items-dock")
     assert dock is not None and dock.widget() is w.work_items
-    assert "&Show work items" in [a.text() for a in w.menuBar().actions()[5].menu().actions()]
+    assert "&Show work items" in [a.text() for a in w.menuBar().actions()[6].menu().actions()]
 
     w.chat.tools.approver = lambda spec, args: True  # the user approves
     out = w.chat.tools.call(

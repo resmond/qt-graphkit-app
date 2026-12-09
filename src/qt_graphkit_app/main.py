@@ -49,6 +49,7 @@ from qt_graphkit_app.viewer.widget import ViewerWidget
 from qt_graphkit_app.appearance import apply_theme
 from qt_graphkit_app.console_panel import ConsolePanel
 from qt_graphkit_app.panels import PanelSwitch, TypeIntoInput, dress, theme_icon, title_controls
+from qt_graphkit_app.journeys import JourneyError, JourneyHost, journey_files
 from qt_graphkit_app.preview import PreviewPane
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
 from graphkit_core.claude_chat import ClaudeBackend
@@ -341,6 +342,11 @@ class MainWindow(QtWidgets.QMainWindow):
             dock.visibilityChanged.connect(self._bottom_changed)  # bound: dropped with the window
         dress(self)  # big detach and close buttons (the visible boundaries: appearance)
         self._panel_switches()
+        # a journey's guesses as buttons along the bottom of the graph (experimental, D29)
+        self.journeys = JourneyHost(self)
+        last = app_state.load().get("last_journey")
+        if isinstance(last, str) and Path(last).is_file():
+            self.open_journey(last, remember=False)
 
         # the preview follows what it shows (a short delay: typing in the builder re-renders
         # once it pauses)
@@ -457,6 +463,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.perspective_menu.aboutToShow.connect(self._build_perspective_menu)
         self._build_perspective_menu()
 
+        self.journey_menu = self.menuBar().addMenu("&Journey")
+        self.journey_menu.aboutToShow.connect(self._build_journey_menu)
+
         self.chat_menu = self.menuBar().addMenu("&Chat")
         self._build_chat_menu()
 
@@ -555,6 +564,58 @@ class MainWindow(QtWidgets.QMainWindow):
         save = menu.addAction("&Save perspective...")
         save.setEnabled(self.gk.perspective is not None and store is not None)
         save.triggered.connect(self.save_perspective)
+
+    # ---- journeys (experimental, qt-graphkit D29) ------------------------------------------
+    def _build_journey_menu(self) -> None:
+        """The example journeys (read when the menu opens), a file, and closing the one open;
+        then the open journey's guesses, as its buttons offer them."""
+        menu = self.journey_menu
+        menu.clear()
+        host = getattr(self, "journeys", None)
+        current = host.journey.path if host is not None and host.journey else None
+        for path in journey_files():
+            act = menu.addAction(path.stem)
+            act.setCheckable(True)
+            act.setChecked(path.resolve() == current)
+            act.triggered.connect(lambda _=False, p=path: self.open_journey(p))
+        menu.addSeparator()
+        menu.addAction("&Open file...").triggered.connect(self.open_journey_file)
+        close = menu.addAction("&Close journey")
+        close.setEnabled(current is not None)
+        close.triggered.connect(self.close_journey)
+        if host is not None and host.journey is not None:
+            menu.addSeparator()
+            for g in host.journey.guesses:
+                act = menu.addAction(g.label)
+                act.setCheckable(True)
+                act.setChecked(g.name == host.current)
+                act.triggered.connect(lambda _=False, n=g.name: host.show_guess(n))
+
+    def open_journey(self, path, remember: bool = True) -> None:
+        try:
+            journey = self.journeys.open(path)
+        except (JourneyError, OSError) as exc:
+            self.statusBar().showMessage(f"Journey: {exc}", 10000)
+            return
+        if remember:
+            app_state.remember(last_journey=str(journey.path))
+        self.statusBar().showMessage(
+            f"Journey {journey.name}: {len(journey.guesses)} guesses along the bottom", 8000
+        )
+
+    def open_journey_file(self) -> None:
+        path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self,
+            "Open journey",
+            str(journey_files()[0].parent if journey_files() else ""),
+            "Journeys (*.toml)",
+        )
+        if path:
+            self.open_journey(path)
+
+    def close_journey(self) -> None:
+        self.journeys.close()
+        app_state.remember(last_journey=None)
 
     def use_perspective(self, perspective) -> None:
         try:
