@@ -1,0 +1,76 @@
+# Journeys
+
+A **journey** (working name) is a thought experiment that we want to make reproducible. It starts
+from a known view, moves step by step towards something (the `[x]`), and asks two questions at
+each step:
+
+- What does the view reveal to the person looking at it?
+- What does the same view tell the chat session, and what should the chat ask or suggest?
+
+Each journey is written down here first. It becomes runnable as we build what it needs.
+
+## The starting view: what a view's state consists of
+
+| Element | Today | Gap |
+|---|---|---|
+| Source and revision | The source config; the loaded revision (`:Run.rev` in codegraph) | A journey does not record the revision, and nothing warns when the loaded revision differs |
+| Selection (Cypher or a named query, with parameters) | Perspective `[selection]` | A named query returns nodes only. Edges are the stored relationships between those nodes, so derived edges (for example "module A depends on module B, n = 732") cannot be shown |
+| Lenses in use | D26 lenses; rules match on `lens` | - |
+| Interest (focus, edge types followed, context depth) | Perspective `[interest]`; tiers: focus, context, background | - |
+| Arrangement (a dimension per axis) | Perspective `[arrangement]`: rank along edge types, band by a property, measure | - |
+| Camera (viewpoint, pivot, target, zoom) | Perspective `[camera]`, `gk.viewpoint`, `gk.pivot`, `gk.frame` | - |
+| How each kind of node and edge is drawn | Perspective `[[rules]]`: form, colours, opacity, scale, desaturate, edge style | Size and line width cannot follow data (scale is a constant). The `aggregate` and `expanded` forms are in the glossary but not built |
+| Panels and cards shown (Cypher, Console, Lenses, Properties) and their placement | `state.json` (the last placement only) | Not part of a perspective or a journey |
+| Selected node (what Properties shows) | - | Not recorded |
+| What the chat is told and asked | - | Not built |
+| The steps from the start to `[x]` | The trail records operations and can step back | A trail cannot be saved, named or replayed |
+
+## The list
+
+1. **from-top-to-[x]** (below)
+
+## 1. from-top-to-[x]
+
+**Intent.** The overview at the start of most technical presentations. The application is at
+the top. Below it are the large sub-systems it is built from, then the libraries they use, and
+at the bottom the platform libraries (Qt and others). From there the journey descends towards
+`[x]`: a workbench, a type (for example `PartDesign::Pad`) or a library. Along the way, the layers
+above stay visible as faded context.
+
+**The FreeCAD layers** (codegraph, FreeCAD revision `weekly-2026.12.02-65-g344524bb07`):
+
+| Layer | Members (files in the graph) |
+|---|---|
+| Application | `Main` (the entry points of the executables) |
+| Workbenches | `Mod/*`, for example Part 1101, CAM 968, TechDraw 834, PartDesign 453, Sketcher 340, Assembly 335; 22 `:Workbench` nodes |
+| Core | `Gui` 1477, `App` 316, `Base` 302. None of these includes a header from `Mod/`, so the layering is clean |
+| Bundled libraries | `3rdParty`: coin 299, salomesmesh 219, WildMagic4 166, boost 93, OndselSolver 33, ... |
+| Platform libraries | Headers from the build environment: OpenCASCADE 585, Qt 6 346, Boost 103, VTK 91, SMESH 46, Xerces 38, PCL 30, Eigen 10, Python 3 |
+
+Include counts between modules already show the layers. For example: Gui → platform headers
+3922, Part → Base 732, Gui → Base 532, Gui → App 426, App → Base 396, PartDesign → Part 149.
+
+**What the graph needs first**
+
+- A `:Module` is a top-level directory. All platform headers are one module (`.pixi`), so Qt,
+  OpenCASCADE and VTK cannot be told apart.
+- Modules that exist only in git history are still nodes: `Mod/Drawing`, `Mod/Ship`, `Mod/Path`
+  and `Mod/Arch` have files but no symbols. Generated files under `build/` are counted in `Gui`.
+- Python workbenches (Draft, BIM, OpenSCAD, AddonManager) depend on the rest through Python
+  imports, not includes. Include edges alone would leave them unconnected.
+
+**The steps** (to be refined)
+
+1. The overview. One node per component, with layers top to bottom. Each node is sized by its
+   files or symbols, and each edge is drawn thicker the more includes and imports it carries.
+2. Choose `[x]`. The chosen component expands into its parts (for a workbench: App, Gui and its
+   main classes). The layers above and below stay visible as faded context.
+3. Repeat until `[x]` is a single type or function. The trail can step back up at any point.
+
+**What it reveals.** The layers, and the ones that are skipped (does a workbench call Qt
+directly, or only through Gui?). Which libraries carry most of the weight. Where a dependency
+runs upward, against the layering.
+
+**What it tells the chat.** The components on screen, their layers, and the heaviest and the
+upward edges. This lets the chat ask questions like "why does X include Y?" or "which part of
+Gui does PartDesign use?" and offer the next step down.
