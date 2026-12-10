@@ -97,23 +97,23 @@ def test_fit_all_from_the_view_menu_and_when_a_source_opens(qtbot, monkeypatch):
     assert fits == [1]
 
 
-def test_the_workings_window_opens_from_the_view_menu_and_keeps_its_place(qtbot):
+def test_the_backstage_window_opens_from_the_view_menu_and_keeps_its_place(qtbot):
     w = MainWindow()
     qtbot.addWidget(w)
     w.open_source("demo")
     view = next(a for a in w.menuBar().actions() if a.text() == "&View").menu()
-    act = next(a for a in view.actions() if a.text() == "&Workings window")
+    act = next(a for a in view.actions() if a.text() == "&Backstage window")
     assert act.shortcut().toString() == "Ctrl+Shift+K"
     act.trigger()
-    win = w.workings_window
+    win = w.backstage_window
     assert win.isVisible() and "stage:steps" in win.view.graph
     assert w.gk.tuning_sets.root.name == "tuning-sets"
     win.move(140, 90)
     win.close()  # its place is kept for the next time
     from qt_graphkit_app import state as app_state
 
-    assert app_state.load().get("workings_geometry")
-    again = w.show_workings()
+    assert app_state.load().get("backstage_geometry")
+    again = w.show_backstage()
     assert again is not win and again.isVisible()
     again.close()
 

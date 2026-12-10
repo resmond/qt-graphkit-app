@@ -92,12 +92,12 @@ What each journey needs, sorted into three groups. This list is updated after ea
   - roll-out: few nodes with room to spare show their properties as cards, and many go back to
     names, so the view zooms out rather than shrink them.
 - Built (D32, slice 1):
-  - the workings window: the presentation chain from query to change steps as a graph, tuned
+  - the backstage window: the presentation chain from query to change steps as a graph, tuned
     live with guided controls, each tuning a trail step;
   - Why: the rules, port and form behind a selected node's look;
   - tuning sets: named, saved collections of tunings.
 - Built (D33):
-  - editing inside the workings cards, with channels added and taken away there;
+  - editing inside the backstage cards, with channels added and taken away there;
   - a palette of named colours with roles (a first step towards themes), chosen on a wheel;
   - emphasis besides colour: strong border, halo, dashed border, bold name;
   - guideposts around the selected card: ways on and quick settings.
@@ -116,8 +116,8 @@ What each journey needs, sorted into three groups. This list is updated after ea
   - stepping back through mutations (the trail has the steps, but no button for them);
   - pipes that do not run behind the nodes they pass (a pose's columns share one line);
   - more roles in the palette as they are found, and palettes per theme;
-  - editing a rule's match, and adding or removing rules, in the workings window;
-  - Cypher as a graph, and the tool surface and view scripts in the workings window (D32
+  - editing a rule's match, and adding or removing rules, in the backstage window;
+  - Cypher as a graph, and the tool surface and view scripts in the backstage window (D32
     slices 2 and 3, after slice 1 has been used).
 
 **c) Left to the chat and reasoning (for now)**

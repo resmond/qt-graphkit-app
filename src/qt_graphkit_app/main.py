@@ -21,7 +21,7 @@ import qt_graphkit
 from qt_graphkit import _qt, api
 from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets
 from qt_graphkit.api import Graphkit
-from qt_graphkit.widgets import GraphWidget, WorkingsWindow
+from qt_graphkit.widgets import GraphWidget, BackstageWindow
 
 from pyqtgraph.console import ConsoleWidget
 
@@ -42,7 +42,7 @@ from graphkit_core.view_material import ViewMaterial, keep_view_tool, view_mater
 from graphkit_core.graph_tools import graph_tools, perspective_file_tools, perspective_tools
 from graphkit_core.perspective import VIEWPOINTS, PerspectiveError, PerspectiveStore
 from graphkit_core.perspective.palette import PaletteError, load_palette, use_palette
-from graphkit_core.workings import TuningStore
+from graphkit_core.backstage import TuningStore
 from graphkit_core.rpc.focus import EditorFocus
 from graphkit_core.viewer.model import Views
 from graphkit_core.viewer.tools import view_tools
@@ -184,7 +184,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.gk.perspectives = PerspectiveStore(self.work_items_dir() / "perspectives")
         self.gk.tuning_sets = TuningStore(self.work_items_dir() / "tuning-sets")
         self._use_palette(self.work_items_dir())
-        self.workings_window: WorkingsWindow | None = None
+        self.backstage_window: BackstageWindow | None = None
         self.work_items.open_in_chat.connect(self.open_work_item_in_chat)
         self.work_items.open_in_builder.connect(self.open_job_builder)
         self.work_items.materials_pane.open_in_chat.connect(self.open_material_in_chat)
@@ -435,10 +435,10 @@ class MainWindow(QtWidgets.QMainWindow):
         act.triggered.connect(
             lambda _=False: self.show_in_preview(self.preview_source.currentData())
         )
-        act = view.addAction("&Workings window")
+        act = view.addAction("&Backstage window")
         act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+K"))
         act.setToolTip("This view's query, perspective and settings as a graph, tuned live")
-        act.triggered.connect(lambda _=False: self.show_workings())
+        act.triggered.connect(lambda _=False: self.show_backstage())
         view.addSeparator()
         # the same toggle at the right of the status bar, as the console can be hidden
         toggle = QtWidgets.QToolButton()
@@ -704,9 +704,9 @@ class MainWindow(QtWidgets.QMainWindow):
             self.resizeDocks([self.work_items_dock], [width * 2 // 7], Qt.Orientation.Horizontal)
 
     def eventFilter(self, obj, event) -> bool:  # noqa: N802 - Qt override
-        win = getattr(self, "workings_window", None)
+        win = getattr(self, "backstage_window", None)
         if win is not None and obj is win and event.type() == QtCore.QEvent.Type.Close:
-            self.remember_workings_place()
+            self.remember_backstage_place()
         if (
             obj is self.work_items_dock
             and event.type() == QtCore.QEvent.Type.Resize
@@ -770,15 +770,17 @@ class MainWindow(QtWidgets.QMainWindow):
         if left != right:  # splitter handle and dock separator widths: correct once
             set_width(width + left - right)
 
-    def show_workings(self) -> WorkingsWindow:
-        """Open (or raise) the workings window (qt-graphkit D32), where it was last put: it is
+    def show_backstage(self) -> BackstageWindow:
+        """Open (or raise) the backstage window (qt-graphkit D32), where it was last put: it is
         a window of its own, so it can live on another screen."""
-        win = self.workings_window
+        win = self.backstage_window
         if win is None or not win.isVisible():
             if win is not None:
                 win.deleteLater()
-            win = self.workings_window = WorkingsWindow(self.gk)
-            geometry = app_state.load().get("workings_geometry")
+            win = self.backstage_window = BackstageWindow(self.gk)
+            geometry = (state := app_state.load()).get("backstage_geometry") or state.get(
+                "workings_geometry"  # its name before the rename
+            )
             if isinstance(geometry, str):
                 win.restoreGeometry(QtCore.QByteArray.fromBase64(geometry.encode("ascii")))
             win.installEventFilter(self)  # its place is remembered when it closes
@@ -787,15 +789,15 @@ class MainWindow(QtWidgets.QMainWindow):
         win.activateWindow()
         return win
 
-    def remember_workings_place(self) -> None:
-        win = self.workings_window
+    def remember_backstage_place(self) -> None:
+        win = self.backstage_window
         if win is not None:
             place = bytes(win.saveGeometry().toBase64()).decode("ascii")
-            app_state.remember(workings_geometry=place)
+            app_state.remember(backstage_geometry=place)
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt override
-        if self.workings_window is not None:
-            self.workings_window.close()
+        if self.backstage_window is not None:
+            self.backstage_window.close()
         self.set_editor_link(False)
         self.core.close()
         self.chat.shutdown()

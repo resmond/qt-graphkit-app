@@ -178,7 +178,7 @@ later** makes a run and puts its command on the clipboard, for a night queue. Th
 follows progress; a run shows its comparison (a table per measure, variants against inputs,
 failures with their last output line), and **Keep comparison...** keeps it as a material.
 
-The **workings window** (**View > Workings window**, Ctrl+Shift+K; qt-graphkit decision D32)
+The **backstage window** (**View > Backstage window**, Ctrl+Shift+K; qt-graphkit decision D32)
 shows how the graph view is made, as a graph of its own in a separate window that can sit on
 another screen, where it reopens next time. It follows the view and shows each stage in the
 order it acts, each as a card with the values in effect:
