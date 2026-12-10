@@ -43,6 +43,7 @@ from graphkit_core.graph_tools import graph_tools, perspective_file_tools, persp
 from graphkit_core.perspective import VIEWPOINTS, PerspectiveError, PerspectiveStore
 from graphkit_core.perspective.palette import PaletteError, load_palette, use_palette
 from graphkit_core.backstage import TuningStore
+from graphkit_core.schema import SchemaStore
 from graphkit_core.rpc.focus import EditorFocus
 from graphkit_core.viewer.model import Views
 from graphkit_core.viewer.tools import view_tools
@@ -183,6 +184,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.work_items = WorkItemsWidget(WorkItemStore(self.work_items_dir()), self.author)
         self.gk.perspectives = PerspectiveStore(self.work_items_dir() / "perspectives")
         self.gk.tuning_sets = TuningStore(self.work_items_dir() / "tuning-sets")
+        self.gk.schema_store = SchemaStore(app_state.cache_dir() / "schemas")  # D35
         self._use_palette(self.work_items_dir())
         self.backstage_window: BackstageWindow | None = None
         self.work_items.open_in_chat.connect(self.open_work_item_in_chat)
@@ -819,6 +821,7 @@ class MainWindow(QtWidgets.QMainWindow):
             text = None
             self.console.repl.write(f"\n{name}: no node text: {exc}\n", style="output_first_line")
         self.gk.open(source, text)
+        self.gk.load_schema()  # cached per revision; else probed off the GUI thread (D35)
         self.source_name = name
         self.empty_hint.hide()
         app_state.remember(last_source=name)  # reopened at the next start

@@ -226,6 +226,22 @@ quick setting:
 - the quick settings are a rule's emphasis, the face of a pose, and a brisk or calm pace for
   the change steps.
 
+A query can be built in the Backstage window as a **walk** (qt-graphkit decision D35): a
+**focus** (nodes of a label with some property values, or the node selected in the view), then
+**steps** out from it, each along one relationship in one direction. What step *n* reaches is
+ring *n*. The main view shows the results as each change lands, in the plain view. The cards
+are built on the source's **schema graph**: when a source opens, its labels and relationships
+are counted (once per revision, off the GUI thread, cached in `~/.cache/qt-graphkit-app/`).
+So a card offers only what exists, and each step says its **cardinality class**: none, one,
+optional, few, many or huge, by how many edges a node has along it.
+- On the query card, guideposts start a walk: from the node selected in the view, or from one
+  of the largest labels.
+- On the last card, they offer the next steps, busiest first, each with its class.
+- On a step, they reverse it, keep only one label, or take it away.
+- On the focus, **End walk**.
+
+Another query (a journey's guess, a named query) ends the walk.
+
 With a node selected in the view, a **Why** card says how that node got its look (the rules
 that matched, the port it stands under, its form), with lines to those rules.
 

@@ -17,6 +17,7 @@ def no_user_config(tmp_path, monkeypatch):
     # graphkit-core's discovery files, sockets and session state stay in the test's directory
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run"))
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg-state"))
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg-cache"))
 
 
 @pytest.fixture

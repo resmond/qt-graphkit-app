@@ -138,3 +138,20 @@ def test_a_palette_in_the_work_items_folder_names_the_colours(qtbot, tmp_path):
         assert palette().hex_of("orange")
     finally:
         use_palette(None)
+
+
+def test_a_walk_from_the_backstage_window_over_the_demo_source(qtbot):
+    from qt_graphkit_app import state as app_state
+
+    w = MainWindow()
+    qtbot.addWidget(w)
+    w.open_source("demo")
+    qtbot.waitUntil(lambda: w.gk.schema is not None, timeout=3000)  # probed off-thread
+    assert list((app_state.cache_dir() / "schemas").glob("*.schema.json"))
+    win = w.show_backstage()
+    posts = {label: key for key, label, _t, _on in win._guideposts("stage:query")}
+    start = next(label for label in posts if label.startswith("Walk: "))
+    win._on_guidepost("stage:query", posts[start])
+    qtbot.waitUntil(lambda: bool(w.gk.rings), timeout=3000)
+    assert "walk:focus" in win.view.graph and w.gk.perspective is None  # the plain view
+    win.close()

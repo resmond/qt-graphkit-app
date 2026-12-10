@@ -22,6 +22,13 @@ def state_path() -> Path:
     return Path(base) / "qt-graphkit-app" / "state.json"
 
 
+def cache_dir() -> Path:
+    """Where the app keeps what it can work out again (a source's probed schema, D35):
+    ``$XDG_CACHE_HOME/qt-graphkit-app`` (``~/.cache/...``)."""
+    base = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
+    return Path(base) / "qt-graphkit-app"
+
+
 def load() -> dict[str, Any]:
     try:
         data = json.loads(state_path().read_text(encoding="utf-8"))
