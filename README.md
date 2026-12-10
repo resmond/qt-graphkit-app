@@ -234,13 +234,23 @@ are built on the source's **schema graph**: when a source opens, its labels and 
 are counted (once per revision, off the GUI thread, cached in `~/.cache/qt-graphkit-app/`).
 So a card offers only what exists, and each step says its **cardinality class**: none, one,
 optional, few, many or huge, by how many edges a node has along it.
-- On the query card, guideposts start a walk: from the node selected in the view, or from one
-  of the largest labels.
+- On the query card, guideposts start a walk: from a **walk template** that fits the source,
+  from the node selected in the view, or from one of the largest labels.
 - On the last card, they offer the next steps, busiest first, each with its class.
 - On a step, they reverse it, keep only one label, or take it away.
 - On the focus, **End walk**.
 
 Another query (a journey's guess, a named query) ends the walk.
+
+**Walk templates** are walks kept for reuse, with a placeholder (such as a function's name) in
+the focus. Four come with the app, for the codegraph source: callers, callees and overrides of
+a function, and subclasses of a class. **Save walk as template...** keeps the walk in use in
+the work items folder's `walk-templates/`; a saved one with the same name hides a bundled one.
+
+The chat can build the same walk with you: it reads the schema and the walk, starts from a
+template, and changes one step at a time, through the same checks as the cards. Every edit,
+yours or the chat's, is in the one trail, the chat's marked as such, and the Backstage window's
+status line says when the last change was the chat's. The chat asks before saving a template.
 
 Select a node in the view and the **trace strip** along the bottom of the Backstage window shows
 how it came: back along the walk to its focus, each step named on its edge, then its look. The

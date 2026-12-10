@@ -12,6 +12,7 @@ from collections.abc import Callable
 from typing import Any
 
 from graphkit_core.graph_tools import PERSPECTIVE_PROMPT
+from graphkit_core.walk_tools import WALK_PROMPT
 
 from qt_graphkit_app.chat import ToolSpec, grouped
 
@@ -29,6 +30,8 @@ named query answers.
 - show, expand, select and node work on node ids exactly as the tools return them.
 
 {PERSPECTIVE}
+
+{WALK}
 
 Work items are tasks people write down and share. Each has a charter (title, intent, \
 background, related work and credit: the part that rarely changes) and iterations (where \
@@ -64,7 +67,7 @@ set the chat to explore only, where nothing is saved or run.
 Keep replies short and concrete: say what you showed or selected and what it means. The chat \
 shows plain text, so do not use Markdown formatting. If a tool returns an error, read it and \
 correct the call, or tell the user what is missing.
-""".replace("{PERSPECTIVE}", PERSPECTIVE_PROMPT)
+""".replace("{PERSPECTIVE}", PERSPECTIVE_PROMPT).replace("{WALK}", WALK_PROMPT)
 
 
 def _obj(props: dict[str, Any], required: list[str]) -> dict[str, Any]:

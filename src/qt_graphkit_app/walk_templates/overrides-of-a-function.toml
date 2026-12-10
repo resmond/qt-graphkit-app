@@ -1,0 +1,22 @@
+name = "Overrides of a function"
+description = "The functions that override a function, and where each is declared."
+
+[params.name]
+about = "the function's name"
+default = "execute"
+
+[walk.focus]
+label = "Function"
+where = { name = "$name" }
+limit = 3
+
+[[walk.steps]]
+relationship = "OVERRIDES"
+direction = "in"
+keep = "Function"
+cap = 40
+
+[[walk.steps]]
+relationship = "DECLARED_IN"
+direction = "out"
+cap = 40

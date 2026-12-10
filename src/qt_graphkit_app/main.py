@@ -42,8 +42,9 @@ from graphkit_core.view_material import ViewMaterial, keep_view_tool, view_mater
 from graphkit_core.graph_tools import graph_tools, perspective_file_tools, perspective_tools
 from graphkit_core.perspective import VIEWPOINTS, PerspectiveError, PerspectiveStore
 from graphkit_core.perspective.palette import PaletteError, load_palette, use_palette
-from graphkit_core.backstage import TuningStore
+from graphkit_core.backstage import TemplateStore, TuningStore
 from graphkit_core.schema import SchemaStore
+from graphkit_core.walk_tools import walk_tools
 from graphkit_core.rpc.focus import EditorFocus
 from graphkit_core.viewer.model import Views
 from graphkit_core.viewer.tools import view_tools
@@ -111,6 +112,14 @@ CLAUDE_HINT = (
     "Claude: no API key, or the API refused it. Enter your key in Chat > Settings... "
     "(or set ANTHROPIC_API_KEY), then send again."
 )
+
+
+BUILTIN_WALK_TEMPLATES = Path(__file__).parent / "walk_templates"  # codegraph's, read-only
+
+
+def walk_templates(work_items: Path) -> TemplateStore:
+    """The person's walk templates beside the work items, over the bundled ones (D35)."""
+    return TemplateStore(work_items / "walk-templates", [BUILTIN_WALK_TEMPLATES])
 
 
 def _keyring_key(entry: str) -> str | None:
@@ -184,6 +193,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.work_items = WorkItemsWidget(WorkItemStore(self.work_items_dir()), self.author)
         self.gk.perspectives = PerspectiveStore(self.work_items_dir() / "perspectives")
         self.gk.tuning_sets = TuningStore(self.work_items_dir() / "tuning-sets")
+        self.gk.walk_templates = walk_templates(self.work_items_dir())  # D35, slice 4
         self.gk.schema_store = SchemaStore(app_state.cache_dir() / "schemas")  # D35
         self._use_palette(self.work_items_dir())
         self.backstage_window: BackstageWindow | None = None
@@ -262,6 +272,7 @@ class MainWindow(QtWidgets.QMainWindow):
         tools = (
             graph_tools(self.gk)
             + perspective_tools(self.gk, lambda: self.gk.perspectives)
+            + walk_tools(self.gk)  # a walk built in tandem with the user (D35, slice 4)
             + perspective_file_tools(
                 lambda: self.gk.perspectives,
                 lambda: (self.gk.perspective, self.gk.camera),
@@ -1282,6 +1293,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # saved perspectives (D25) are kept with the work items, so they are shared alike
         self.gk.perspectives = PerspectiveStore(root / "perspectives")
         self.gk.tuning_sets = TuningStore(root / "tuning-sets")  # D32, kept alike
+        self.gk.walk_templates = walk_templates(root)
         self._use_palette(root)
         if root != self.work_items.store.root:
             self.work_items.set_store(WorkItemStore(root))

@@ -1,0 +1,23 @@
+name = "Callers of a function"
+description = "What calls a function, and what calls those: two rings of callers."
+
+[params.name]
+about = "the function's name"
+default = "execute"
+
+[walk.focus]
+label = "Function"
+where = { name = "$name" }
+limit = 3
+
+[[walk.steps]]
+relationship = "CALLS"
+direction = "in"
+keep = "Function"
+cap = 30
+
+[[walk.steps]]
+relationship = "CALLS"
+direction = "in"
+keep = "Function"
+cap = 30

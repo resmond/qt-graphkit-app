@@ -1,0 +1,23 @@
+name = "Callees of a function"
+description = "The functions a function calls, then the functions they call."
+
+[params.name]
+about = "the function's name"
+default = "execute"
+
+[walk.focus]
+label = "Function"
+where = { name = "$name" }
+limit = 3
+
+[[walk.steps]]
+relationship = "CALLS"
+direction = "out"
+keep = "Function"
+cap = 30
+
+[[walk.steps]]
+relationship = "CALLS"
+direction = "out"
+keep = "Function"
+cap = 30

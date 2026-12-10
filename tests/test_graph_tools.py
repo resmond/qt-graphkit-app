@@ -35,6 +35,8 @@ def test_window_has_a_chat_dock_with_the_graph_tools(window):
         *["read_text", "show_text", "hide_text", "look_at_view"],
         *["perspective_vocabulary", "describe_perspective", "use_perspective"],
         *["change_perspective", "turn_view", "frame", "trail_back"],
+        *["describe_schema", "describe_walk", "set_walk", "change_walk", "walk_templates"],
+        *["use_walk_template", "save_walk_template", "trace_node"],
         *["list_perspectives", "read_perspective", "save_perspective", "open_source"],
         *["list_work_items", "read_work_item", "claim_work_item", "release_work_item"],
         *["create_work_item", "save_iteration"],
@@ -126,3 +128,24 @@ def test_perspective_tools_drive_the_view_and_its_trail(window):
     back = call(window, "trail_back", steps=2)
     assert len(back["perspective"]["rules"]) == 1 and window.gk.camera.viewpoint == "face-xy"
     assert window.gk.perspectives.root.name == "perspectives"
+
+
+def test_bundled_walk_templates_load_and_bind(tmp_path):
+    from graphkit_core.backstage import bind
+
+    from qt_graphkit_app.main import walk_templates
+
+    store = walk_templates(tmp_path)
+    names = [t.name for t in store.templates()]
+    assert names == sorted(names) and len(names) == 4
+    for template in store.templates():
+        assert template.builtin and "name" in template.params
+        walk = bind(template, {"name": "execute"})
+        assert walk["focus"]["where"] == {"name": "execute"} and walk["steps"]
+
+
+def test_walk_tools_reach_the_chat(window):
+    names = [s.name for s in window.chat.tools.specs]
+    assert {"describe_schema", "set_walk", "change_walk", "use_walk_template"} <= set(names)
+    templates = call(window, "walk_templates")
+    assert templates  # the bundled ones, whatever the demo's schema

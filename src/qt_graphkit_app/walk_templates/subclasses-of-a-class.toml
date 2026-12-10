@@ -1,0 +1,23 @@
+name = "Subclasses of a class"
+description = "The classes that inherit from a class, and theirs in turn."
+
+[params.name]
+about = "the class's name"
+default = "DocumentObject"
+
+[walk.focus]
+label = "Class"
+where = { name = "$name" }
+limit = 3
+
+[[walk.steps]]
+relationship = "INHERITS"
+direction = "in"
+keep = "Class"
+cap = 40
+
+[[walk.steps]]
+relationship = "INHERITS"
+direction = "in"
+keep = "Class"
+cap = 40
