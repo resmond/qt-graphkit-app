@@ -251,6 +251,9 @@ The chat can build the same walk with you: it reads the schema and the walk, sta
 template, and changes one step at a time, through the same checks as the cards. Every edit,
 yours or the chat's, is in the one trail, the chat's marked as such, and the Backstage window's
 status line says when the last change was the chat's. The chat asks before saving a template.
+An agent working through the editor link or the MCP bridge (even with `--read-only`) can do the
+same. Its edits are marked as an agent's, and it can read which card you have open in the
+Backstage window.
 
 Select a node in the view and the **trace strip** along the bottom of the Backstage window shows
 how it came: back along the walk to its focus, each step named on its edge, then its look. The

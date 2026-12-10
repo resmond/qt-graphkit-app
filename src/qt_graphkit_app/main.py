@@ -45,6 +45,7 @@ from graphkit_core.perspective.palette import PaletteError, load_palette, use_pa
 from graphkit_core.backstage import TemplateStore, TuningStore
 from graphkit_core.schema import SchemaStore
 from graphkit_core.walk_tools import walk_tools
+from graphkit_core.perspective.trail import CHAT, PERSON, by_initiator
 from graphkit_core.rpc.focus import EditorFocus
 from graphkit_core.viewer.model import Views
 from graphkit_core.viewer.tools import view_tools
@@ -272,7 +273,7 @@ class MainWindow(QtWidgets.QMainWindow):
         tools = (
             graph_tools(self.gk)
             + perspective_tools(self.gk, lambda: self.gk.perspectives)
-            + walk_tools(self.gk)  # a walk built in tandem with the user (D35, slice 4)
+            + walk_tools(self.gk, by="")  # in tandem with the user; gk.driver says who (D35)
             + perspective_file_tools(
                 lambda: self.gk.perspectives,
                 lambda: (self.gk.perspective, self.gk.camera),
@@ -308,6 +309,7 @@ class MainWindow(QtWidgets.QMainWindow):
             + core_draft_tools(self.core)
         )
         toolbox = ToolBox(tools, available=self._tool_offered)
+        toolbox.calling = self._tool_calling
         toolbox.called.connect(self._tool_called)
         self.toolbox = toolbox
         self.link = None  # the editor link (rpc.server.LinkServer), when turned on
@@ -1462,6 +1464,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _link_calling(self, _name: str, initiator: str) -> None:
         self._link_caller = initiator  # made_with() says who drafted what the tool writes
+        self.gk.driver = by_initiator(initiator)  # and the trail, who made each step (D35)
 
     def _link_called(self, name: str, args, outcome, _initiator: str) -> None:
         self._link_caller = None
@@ -1482,7 +1485,11 @@ class MainWindow(QtWidgets.QMainWindow):
         if self.link is not None:
             self.link.notify(method, params)
 
+    def _tool_calling(self, _name: str) -> None:
+        self.gk.driver = CHAT  # the steps this call makes are the chat's (D35)
+
     def _tool_called(self, name: str, _args, outcome) -> None:
+        self.gk.driver = PERSON  # the call is over: what happens next is the person's
         if name == "publish_view" and not outcome.is_error:
             self.viewer.refresh()
             self.panel_switches["cypher"].set_shown(True)

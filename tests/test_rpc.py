@@ -129,3 +129,65 @@ def test_a_read_only_agent_steers_the_view_and_writes_nothing(qtbot, tmp_path, m
     for step in ("save", "create"):
         assert out[step]["isError"] and "read-only" in out[step]["content"][0]["text"]
     assert not (root / "perspectives").exists() and w.work_items.items_box.count() <= 1
+
+
+def test_an_agent_builds_a_walk_through_the_bridge_and_the_trail_says_so(
+    qtbot, tmp_path, monkeypatch
+):
+    """D35 tandem through MCP: an agent's walk edits are marked "agent", the chat's "chat",
+    and the agent can read the card the person has open in the backstage window."""
+    import io
+    import json
+
+    from graphkit_core.rpc.mcp import Bridge
+    from graphkit_core.settings.store import Settings
+
+    from qt_graphkit_app.main import MainWindow
+
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run"))
+    w = MainWindow(llms={}, settings=Settings(work_items_dir=str(tmp_path / ".work-items")))
+    qtbot.addWidget(w)
+    w.open_source("demo")
+    qtbot.waitUntil(lambda: w.gk.schema is not None, timeout=5000)
+    backstage = w.show_backstage()
+    w.set_editor_link(True)
+    bridge = Bridge(tmp_path, io.StringIO(), start=None, read_only=True)
+    out: dict = {}
+
+    def call(rid, tool, **args):
+        msg = {"jsonrpc": "2.0", "id": rid, "method": "tools/call"}
+        result = bridge.handle({**msg, "params": {"name": tool, "arguments": args}})["result"]
+        assert not result["isError"], result
+        return json.loads(result["content"][0]["text"])
+
+    focus = {"label": "DocumentObjectType", "where": {"name": "PartDesign::Pad"}}
+
+    def agent():
+        try:
+            out["set"] = call(1, "set_walk", walk={"focus": focus, "steps": []})
+            out["change"] = call(
+                2, "change_walk", path="steps", value=[{"relationship": "DERIVES_FROM"}]
+            )
+        except Exception as exc:  # noqa: BLE001 - reported by the assertions below
+            out["error"] = repr(exc)
+
+    t = threading.Thread(target=agent)
+    t.start()
+    qtbot.waitUntil(lambda: not t.is_alive(), timeout=15000)
+    assert "error" not in out, out.get("error")
+    assert w.gk.walk is not None and len(w.gk.walk["steps"]) == 1
+    outcome = w.chat.tools.call("change_walk", {"path": "steps[0].cap", "value": 3})
+    assert not outcome.is_error, outcome.content
+    w.gk.tune("walk.focus.limit", 2)  # the person, in the backstage window
+    assert [s.by for s in w.gk.trail.steps if s.op == "tune"] == ["agent", "agent", "chat", ""]
+    assert w.gk.driver == ""  # nothing left marked once the calls are over
+    backstage.view.select(["walk:step:0"])
+    qtbot.waitUntil(lambda: w.gk.open_card == "walk:step:0", timeout=2000)
+    qtbot.wait(500)  # the walk's last load lands; the card stays open
+    t = threading.Thread(target=lambda: out.update(card=call(3, "describe_open_card")))
+    t.start()
+    qtbot.waitUntil(lambda: not t.is_alive(), timeout=15000)
+    assert out["card"]["card"] == "walk:step:0" and "DERIVES_FROM" in out["card"]["title"]
+    bridge.app.drop()
+    w.set_editor_link(False)
+    backstage.close()

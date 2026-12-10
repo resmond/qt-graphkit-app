@@ -36,7 +36,7 @@ def test_window_has_a_chat_dock_with_the_graph_tools(window):
         *["perspective_vocabulary", "describe_perspective", "use_perspective"],
         *["change_perspective", "turn_view", "frame", "trail_back"],
         *["describe_schema", "describe_walk", "set_walk", "change_walk", "walk_templates"],
-        *["use_walk_template", "save_walk_template", "trace_node"],
+        *["use_walk_template", "save_walk_template", "trace_node", "describe_open_card"],
         *["list_perspectives", "read_perspective", "save_perspective", "open_source"],
         *["list_work_items", "read_work_item", "claim_work_item", "release_work_item"],
         *["create_work_item", "save_iteration"],

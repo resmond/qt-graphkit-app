@@ -39,6 +39,9 @@ class ToolBox(QtCore.QObject):
         self._specs = {s.name: s for s in specs}
         self.approver = approver
         self.available = available
+        # told the tool's name just before its handler runs (after any approval); the host
+        # learns that a call is under way, e.g. to mark what it changes as the chat's
+        self.calling: Callable[[str], None] | None = None
         self._pending: set[Future] = set()
         self._lock = threading.Lock()
         self._closed = False
@@ -101,6 +104,8 @@ class ToolBox(QtCore.QObject):
         elif spec.needs_approval and not (self.approver and self.approver(spec, args)):
             outcome = ToolOutcome("the user did not approve this call", is_error=True)
         else:
+            if self.calling is not None:
+                self.calling(name)
             outcome = run_handler(spec, args)
         self.called.emit(name, args, outcome)
         return outcome
