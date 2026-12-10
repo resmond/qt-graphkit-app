@@ -242,6 +242,14 @@ optional, few, many or huge, by how many edges a node has along it.
 
 Another query (a journey's guess, a named query) ends the walk.
 
+Select a node in the view and the **trace strip** along the bottom of the Backstage window shows
+how it came: back along the walk to its focus, each step named on its edge, then its look. The
+cards it came by are emphasised. Choose a walk card and its ring lights up in the view; choose
+a stop in the strip and its node does. A stop's guideposts walk from there, step on (from the
+last ring), **Exclude this** (the walk never brings it in again), or go to the card that brought
+it in. Click a connection in the view to select its edge: an **Edge** card offers a walk along
+it, its type's rule, or hiding its type.
+
 With a node selected in the view, a **Why** card says how that node got its look (the rules
 that matched, the port it stands under, its form), with lines to those rules.
 
