@@ -74,14 +74,21 @@ We have: nests and containers drawn as boxes behind members (D30); the perspecti
 Idea: collapse a container to one node whose ports are its edges that cross the boundary; step
 in / out with keys; open a container in its own tab. NodeGraphQt has `GroupNode` and sub-graph
 sessions, so check those first (ADR 0007).
-Status: open.
+Status: **adapt** (agreed 2026-12-11). The core turns a collapsed container into a derived node
+(D29) whose ports are the edge types crossing its boundary, with counts ("calls ×12 out"); the
+view draws it as an ordinary card; a key or menu collapses / expands it; stepping in reuses A3
+(the container as focus, shown as a nest). Not NodeGraphQt's `GroupNode` session (it owns and
+saves its own graph, which fights our sync); its tab code is read for ideas only (ADR 0007).
+Opening a container in its own tab: *later*.
 
 **B2. Auxiliary connections.** Gaffer draws non-data links (expressions, references) in their
 own thin style.
 We have: `style_pipe` (colour, solid / dashed, opacity) per connection.
 Idea: a named edge class "auxiliary" in perspectives (containment, "mentions", inferred edges)
 drawn thin and quiet, toggled as a group.
-Status: open.
+Status: **adapt, small** (agreed 2026-12-11). Edge rules already match by edge type and set
+colour, style and opacity (`EDGE_CHANNELS`). Add a **width** channel, and a named edge group
+(e.g. "auxiliary") that a perspective defines and the view toggles on / off as one.
 
 **B3. Dots (reroute points) and backdrops with titles.** Gaffer's production graphs depend on
 them (see the header screenshot).
@@ -90,12 +97,17 @@ NodeGraphQt has `BackdropNode` and no reroute point. Word clash: "dot" is alread
 (`FORMS`), so Gaffer's Dot would be a "reroute point" here.
 Idea: probably *later*: we lay out by rule, not by hand, so reroutes matter less. Titled
 backdrops for bands (already in the perspective notes) are the useful half.
-Status: open.
+Status: **drop** reroute points (layout by rule would undo them); titled backdrops count as
+**done** (virtual containers carry titles). A colour per container, as a perspective channel,
+only if wanted (agreed 2026-12-11).
 
 **B4. Annotations on nodes.** Gaffer: short notes drawn next to a node.
 We have: none. (Corrected 2026-12-11: the earlier hit was `from __future__ import annotations`.)
 Idea: compare with Gaffer's look; possibly a lens/tag review note shown as an annotation.
-Status: open.
+Status: **later**, tied to the **Lenses in the view** milestone (agreed 2026-12-11). Who writes
+them is the point: the owner reviewing, an agent saying why it showed something (with its
+`gk.driver` mark), a lens / tag review. Stored by the core per source; drawn as a small marker
+beside the node that opens into a card. Designed with lens review, not on its own.
 
 ## C. Agents and MCP (relevant to the Read-only MCP and Approved writes milestones)
 
