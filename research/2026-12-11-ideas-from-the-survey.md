@@ -27,7 +27,17 @@ We have: focus is a perspective/walk concept (D25, D35); panels follow the selec
 Idea: show the focus in the view (Gaffer's ring), and let a panel (details, text viewer, overlay
 panels) choose follow focus / follow selection / pinned. Panels pinned side by side give a
 compare view.
-Status: open.
+Status: **lift** (agreed 2026-12-11). Placement proposed, not yet recorded as a decision:
+- Rules and state in graphkit-core (ADR 0006): each panel's binding (follow selection, follow
+  focus, held on given nodes), what a panel shows given the selection and the focus, setting the
+  focus from the selection as a trail step, and read-only MCP tools for both.
+- Drawing in qt-graphkit: the focus marked in the view (a ring, as Gaffer's); a small binding
+  menu any panel title bar can carry; `PropertyPanel` and the cards use it.
+- Glue in the app: the dock title bars (`panels.py`) carry the menu; key bindings.
+- Record: a new decision (D38) in `../qt-graphkit/docs/decisions.md`; no brief (one repository
+  family, no programme change).
+Words to settle first: "focus" already means the walk's focus (may be many nodes, D25/D35) and
+the VS Code "editor focus" (sidecar); "pin" already means a HAL pin (LinuxCNC host).
 
 **A4. Select upstream / downstream.** Gaffer: Shift+Alt+click and Ctrl+Alt+click.
 We have: walks and rings (D34/D35) cover the deliberate version.
