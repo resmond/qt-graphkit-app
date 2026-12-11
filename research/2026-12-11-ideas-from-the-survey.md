@@ -85,13 +85,15 @@ Status: open.
 
 **B3. Dots (reroute points) and backdrops with titles.** Gaffer's production graphs depend on
 them (see the header screenshot).
-We have: container boxes; NodeGraphQt has `BackdropNode` and no reroute dot.
+We have: container boxes drawn by us (`view/sync.py`, D30), virtual ones already titled;
+NodeGraphQt has `BackdropNode` and no reroute point. Word clash: "dot" is already a node form
+(`FORMS`), so Gaffer's Dot would be a "reroute point" here.
 Idea: probably *later*: we lay out by rule, not by hand, so reroutes matter less. Titled
 backdrops for bands (already in the perspective notes) are the useful half.
 Status: open.
 
 **B4. Annotations on nodes.** Gaffer: short notes drawn next to a node.
-We have: annotations exist in `view/items.py` and `api/session.py` (details not reviewed here).
+We have: none. (Corrected 2026-12-11: the earlier hit was `from __future__ import annotations`.)
 Idea: compare with Gaffer's look; possibly a lens/tag review note shown as an annotation.
 Status: open.
 
