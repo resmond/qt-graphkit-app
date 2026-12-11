@@ -131,20 +131,26 @@ Follow-ons the owner added (2026-12-11), now **planning items** in cadcam-kg (ro
    (headless-core plan, H2);
 3. **driven displays in scripted decks**: MCP display operations as cues in a deck script,
    recorded through the hidden view (presentation series plan, render variant 8);
-4. **animated help** guided by chat and parameterised scriptlets, sharing 3's cue engine.
+4. **animated help** from **help scripts** (name agreed 2026-12-11; 2-4 steps in the deck script
+   format, parameterised by context), sharing 3's cue engine.
 
 ## D. Beyond the thick client (bigger, later)
 
 **D1. Arrays out, not items.** Keep Python deciding what is shown; hand a GPU renderer (sigma.js,
 cosmos.gl, or a VR scene) flat arrays of positions, colours and edges. The resolved perspective
 (D25: "plain data a renderer draws") already points this way.
-Status: open.
+Status: **done as direction** (agreed 2026-12-11): the core already resolves looks
+(`resolve()`) and lays out in pure Python; the VS Code graph view (H6) keeps both in the core.
+Note added to the headless-core plan, H6: choose node editor vs large-graph viewer then.
 
 **D2. A VR afternoon.** Export a perspective's resolved data as JSON for `3d-force-graph-vr` once
 the glasses arrive, to learn whether 3D helps before any engine work.
-Status: open.
+Status: **later**, when the glasses arrive (agreed 2026-12-11): cadcam-kg roadmap item 23.5.
 
 **D3. Scale inside Qt.** NodeGraphQt already switches nodes to a plain "proxy" drawing when they
 are small on screen (`auto_switch_mode` in `qgraphics/node_base.py`). Gaffer goes further by
 drawing everything in OpenGL. Idea: measure where our view slows down before considering either.
-Status: open.
+Status: **done** (agreed 2026-12-11): the size test exists (qt-graphkit `scripts/size_test.py`;
+plan 2026-11-30: layout 58 ms at 5,000 nodes, placing them in the Qt scene 0.56 s at 1,000 and
+7.2 s at 5,000); answered by node limits, expand on demand and collapsed groups. Follow-up:
+re-run the size test once B1 lands; reconsider the renderer only if real graphs still hit it.
