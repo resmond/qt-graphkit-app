@@ -1,0 +1,93 @@
+# Ideas from the survey, for discussion (2026-12-11)
+
+Picked from [the survey](2026-12-11-graph-ui-survey.md), mostly Gaffer's Graph Editor, as
+candidates for NodeGraphQt or for how we use it in qt-graphkit and the app. Nothing here is
+adopted. "What we have" was checked against the code on 2026-12-11. Status per idea: *open* until
+we decide; then *lift*, *adapt*, *later* or *drop*, with where the decision went.
+
+ADR 0007 applies to anything that would change NodeGraphQt itself: find what upstream already
+does or wants before proposing, otherwise build on its public extension points.
+
+## A. Ways of working (cheap; no new drawing)
+
+**A1. Forward as well as back.** Gaffer: `[` and `]` step through view history.
+We have: the trail and `gk.back(steps)` (graphkit-core `perspective/trail.py`); no forward.
+Idea: a forward step (redo of the trail), and back / forward keys in the view.
+Status: open.
+
+**A2. Bookmarks.** Gaffer: bookmark nodes, number them 1..9, jump with a key, list with Ctrl+B.
+We have: saved perspectives and walk templates (whole views), nothing for single nodes.
+Idea: numbered node bookmarks per source, a jump key, and "use bookmark as focus" for a walk.
+Status: open.
+
+**A3. Focus apart from selection, and panels that follow or pin.** Gaffer: the focus drives the
+viewer, the selection drives the editor; each panel can follow the focus, follow the selection,
+or be pinned to a node or bookmark.
+We have: focus is a perspective/walk concept (D25, D35); panels follow the selection.
+Idea: show the focus in the view (Gaffer's ring), and let a panel (details, text viewer, overlay
+panels) choose follow focus / follow selection / pinned. Panels pinned side by side give a
+compare view.
+Status: open.
+
+**A4. Select upstream / downstream.** Gaffer: Shift+Alt+click and Ctrl+Alt+click.
+We have: walks and rings (D34/D35) cover the deliberate version.
+Idea: a quick, unsaved version on a node: select ring 1..n in or out, as a key or menu.
+Status: open.
+
+## B. Drawing and organising
+
+**B1. Box with promoted plugs as the collapsed form of a container.** Gaffer: a Box shows only
+the plugs promoted from inside; step in (Down) and out (Up), or open its inside in a new tab.
+We have: nests and containers drawn as boxes behind members (D30); the perspective notes list
+"group nodes (sub-graph in a tab)" for the aggregate form.
+Idea: collapse a container to one node whose ports are its edges that cross the boundary; step
+in / out with keys; open a container in its own tab. NodeGraphQt has `GroupNode` and sub-graph
+sessions, so check those first (ADR 0007).
+Status: open.
+
+**B2. Auxiliary connections.** Gaffer draws non-data links (expressions, references) in their
+own thin style.
+We have: `style_pipe` (colour, solid / dashed, opacity) per connection.
+Idea: a named edge class "auxiliary" in perspectives (containment, "mentions", inferred edges)
+drawn thin and quiet, toggled as a group.
+Status: open.
+
+**B3. Dots (reroute points) and backdrops with titles.** Gaffer's production graphs depend on
+them (see the header screenshot).
+We have: container boxes; NodeGraphQt has `BackdropNode` and no reroute dot.
+Idea: probably *later*: we lay out by rule, not by hand, so reroutes matter less. Titled
+backdrops for bands (already in the perspective notes) are the useful half.
+Status: open.
+
+**B4. Annotations on nodes.** Gaffer: short notes drawn next to a node.
+We have: annotations exist in `view/items.py` and `api/session.py` (details not reviewed here).
+Idea: compare with Gaffer's look; possibly a lens/tag review note shown as an annotation.
+Status: open.
+
+## C. Agents and MCP (relevant to the Read-only MCP and Approved writes milestones)
+
+**C1. Screenshot as a tool.** Gaffer's MCP lets an assistant screenshot the UI for feedback.
+Idea: a read-only "show me the view" tool (image of the graph view) for an agent checking that a
+perspective did what it meant.
+Status: open.
+
+**C2. Gaffer as a contrast, not a model, for writes.** Gaffer gives an agent full Python control
+with no permission model. Our planned path is per-write approval with a driver marker (`gk.driver`
+exists). Nothing to lift; useful as the "why" when we write about Approved writes.
+Status: open.
+
+## D. Beyond the thick client (bigger, later)
+
+**D1. Arrays out, not items.** Keep Python deciding what is shown; hand a GPU renderer (sigma.js,
+cosmos.gl, or a VR scene) flat arrays of positions, colours and edges. The resolved perspective
+(D25: "plain data a renderer draws") already points this way.
+Status: open.
+
+**D2. A VR afternoon.** Export a perspective's resolved data as JSON for `3d-force-graph-vr` once
+the glasses arrive, to learn whether 3D helps before any engine work.
+Status: open.
+
+**D3. Scale inside Qt.** NodeGraphQt already switches nodes to a plain "proxy" drawing when they
+are small on screen (`auto_switch_mode` in `qgraphics/node_base.py`). Gaffer goes further by
+drawing everything in OpenGL. Idea: measure where our view slows down before considering either.
+Status: open.

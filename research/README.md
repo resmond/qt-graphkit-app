@@ -1,0 +1,13 @@
+# research/
+
+Scouting notes: what other tools do, kept apart from the plan, the decisions and the briefs.
+Nothing here is adopted. An idea leaves this folder only when we pick it out together and decide
+what to do with it; the decision then goes where decisions go (`../qt-graphkit/docs/decisions.md`
+or a brief), and the note here records where it went.
+
+Third-party screenshots are linked, not copied in.
+
+| Note | Date | About |
+|---|---|---|
+| [2026-12-11-graph-ui-survey.md](2026-12-11-graph-ui-survey.md) | 2026-12-11 | Graph UI kits beyond NodeGraphQt: Nuke, Gaffer, Rust, web, large graphs, VR |
+| [2026-12-11-ideas-from-the-survey.md](2026-12-11-ideas-from-the-survey.md) | 2026-12-11 | Candidate ideas for our view and workflow, for discussion |
