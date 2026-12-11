@@ -114,12 +114,24 @@ beside the node that opens into a card. Designed with lens review, not on its ow
 **C1. Screenshot as a tool.** Gaffer's MCP lets an assistant screenshot the UI for feedback.
 Idea: a read-only "show me the view" tool (image of the graph view) for an agent checking that a
 perspective did what it meant.
-Status: open.
+Status: **done** (agreed 2026-12-11): graphkit-core's `look_at_view` returns a picture of the
+graph view (`effect` read, so a read-only bridge offers it). *Later, optional*: a picture of one
+panel or the whole window, once panels can be anchored (A3).
 
 **C2. Gaffer as a contrast, not a model, for writes.** Gaffer gives an agent full Python control
 with no permission model. Our planned path is per-write approval with a driver marker (`gk.driver`
 exists). Nothing to lift; useful as the "why" when we write about Approved writes.
-Status: open.
+Status: **nothing to lift; cite** Gaffer as the contrast when Approved writes is designed
+(agreed 2026-12-11). Our side already has effects per tool, a read-only bridge, `needs_approval`
+and `gk.driver`.
+Follow-ons the owner added (2026-12-11), now **planning items** in cadcam-kg (roadmap item 23):
+1. **write journal**, an optional approval state: writes serialised into a journal, scrolled,
+   filtered and approved in batches while the agent keeps going (headless-core plan, H3);
+2. **hidden view operation**: core and view run without a visible window, started by an agent
+   (headless-core plan, H2);
+3. **driven displays in scripted decks**: MCP display operations as cues in a deck script,
+   recorded through the hidden view (presentation series plan, render variant 8);
+4. **animated help** guided by chat and parameterised scriptlets, sharing 3's cue engine.
 
 ## D. Beyond the thick client (bigger, later)
 
