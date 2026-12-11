@@ -11,3 +11,4 @@ Third-party screenshots are linked, not copied in.
 |---|---|---|
 | [2026-12-11-graph-ui-survey.md](2026-12-11-graph-ui-survey.md) | 2026-12-11 | Graph UI kits beyond NodeGraphQt: Nuke, Gaffer, Rust, web, large graphs, VR |
 | [2026-12-11-ideas-from-the-survey.md](2026-12-11-ideas-from-the-survey.md) | 2026-12-11 | Candidate ideas for our view and workflow, for discussion |
+| [2026-12-11-temporal-graphs.md](2026-12-11-temporal-graphs.md) | 2026-12-11 | Temporal graphs (kinds of time, anchors, UI) and order time: code-paths, trace-points, the chop query |
