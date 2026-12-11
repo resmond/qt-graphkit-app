@@ -266,3 +266,23 @@ easy; code we know).
 - Ours: codegraph `docs/schema-guide.md` (relationships), `docs/extraction-tools.md` §5
   (history); qt-graphkit `docs/perspectives.md` (time axis), `docs/glossary.md`; homelab
   `hosts/amd-speech/codegraph.md` (APOC Core).
+
+## Elevation (2026-12-11)
+
+Decided with the owner:
+- **Elevated: T1** code-paths and trace-points, levels 1-2: cadcam-kg
+  `program/briefs/2026-12-11-code-paths-and-trace-points.md` (codegraph acting).
+- **Elevated: T2** revision time in codegraph: codegraph `docs/briefs/2026-12-11-revision-time.md`.
+- **Notes attached: T4** (OTIO-shaped timelines, named time events) to cadcam-kg roadmap item
+  23.3 / 23.4; **T5** (trail and journal as timeline lanes, approval by span) to the
+  headless-core plan, H3.
+- **Future considerations** (cadcam-kg roadmap item 24.4): T3 "as of" context and time slider
+  (after T2); T6 code-paths levels 3-4; T7 samples outside the graph; T8 record time and
+  bitemporal facts (after T2); T9 state-machine arrangement, back edges, one steps-with-branches
+  model.
+- **Static analysis** (roadmap item 24.5): when we cycle back to it, look for where static
+  analysis spiced up with reasoning makes any of these worth elevating or implementing; T1
+  likely early (codegraph `experiments/static-dag/` already reasons about "every valid path" ad
+  hoc and lacks field writes).
+- Graph gaps logged in codegraph `docs/graph-gaps.md` (2026-12-11, two entries).
+- Words in the qt-graphkit glossary: trace-point, code-path, chop.
