@@ -86,8 +86,36 @@ is blocked. It is one file, `<work item>/driving.yaml`, kept out of git.
 - `workItems.changed {tool}`: a work item or material was written, by any chat or client.
   Read again what you show.
 
+**6. Replies that come later.** A tool that waits for the person answers when they do, up to its
+`wait` (seconds). Other requests are answered meanwhile, so match replies by `id`.
+
 **Errors** use the JSON-RPC codes: `-32700` not JSON, `-32600` not a request, `-32601` no such
 method, `-32602` bad parameters, `-32603` internal error.
+
+## Guided display: showing the person something
+
+The `guide_*` tools (decision D39; offered over the link only, for now) let an agent point at
+things in the window, explain them and ask. The rules are graphkit-core's `guide`, the drawing
+qt-graphkit's `GuideDisplay`, and the names of what can be pointed at `guide_targets.py` here.
+
+| Tool | What it does |
+|---|---|
+| `guide_start {title, why}` | asks the person, in the window, whether to start |
+| `guide_targets {within}` | the names of what can be pointed at now; a list's name gives its rows, `node:` the shown nodes |
+| `guide_point {target, text}` | moves the pointer, lights the target and explains it |
+| `guide_press {target, want}` | presses a target that only changes the view |
+| `guide_ask {text, target, choices, reply, until_pressed, wait}` | asks, and waits for a button, typed words, or the person's own press |
+| `guide_answer {wait}` | waits on: the answer, or **Carry on** after a pause |
+| `guide_look {max_side}` | a picture of the whole window |
+| `guide_stop {}` | ends it |
+
+- **What saves is the person's.** A target is theirs alone to press unless it is registered as
+  safe, so a new button starts out protected. `guide_targets` marks those `person_only`.
+- **Pause and stop.** The person's click or key press pauses the guide, except while a question
+  is open. While it is paused or stopped, every agent call that changes the view is refused, in
+  the other tools too; the person's own (`user`) calls are not.
+- **Limits.** Panels detached into windows of their own, menus and dialogs cannot be pointed at.
+  There is one guide per window.
 
 ## From Claude Code: the MCP bridge
 

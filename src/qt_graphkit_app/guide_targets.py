@@ -1,0 +1,59 @@
+"""What an agent may point at in this window, by name (app glue for guided display).
+
+``safe`` marks what only changes the view: an agent may press it. Everything else is the
+person's to press, above all what saves (Accept, Reject, Correct..., New lens...) and what opens
+a dialog. The rules are ``graphkit_core.guide``, the drawing ``qt_graphkit.widgets.guide``.
+"""
+
+from __future__ import annotations
+
+from contextlib import contextmanager
+
+from graphkit_core.perspective.trail import AGENT
+from qt_graphkit.widgets import GuideDisplay
+
+
+def guide_display(window) -> GuideDisplay:
+    """The guide over the main window, with its targets named."""
+    display = GuideDisplay(window)
+
+    @contextmanager
+    def as_agent():  # the steps a press makes are the agent's in the trail (D35)
+        before, window.gk.driver = window.gk.driver, AGENT
+        try:
+            yield
+        finally:
+            window.gk.driver = before
+
+    display.pressing = as_agent
+
+    for name, switch in window.panel_switches.items():
+        title = f"{switch.dock.windowTitle()}: show or hide its panel"
+        display.add(f"panel.{name}", title, switch.button, safe=True)
+
+    pane = window.lenses
+    display.add_list("lenses.list", "The saved lenses", pane.lenses, safe=True)
+    display.add_list("lenses.members", "The picked lens's members", pane.members, safe=True)
+    for name, title, widget, safe in [
+        ("lenses.combine", "How several picked lenses combine", pane.combine, False),
+        ("lenses.state", "Which members are listed, by review state", pane.state, False),
+        ("lenses.highlight", "Highlight the members in the view", pane.highlight, True),
+        ("lenses.detail", "The picked member's record: the model's answer", pane.detail, False),
+        ("lenses.summary", "What the picked lens holds", pane.summary, False),
+        ("lenses.show", "Show in view", pane.show_button, True),
+        ("lenses.refresh", "Refresh the lenses", pane.refresh_button, True),
+        ("lenses.new", "New lens...", pane.new_button, False),
+        ("lenses.note", "A note saved with the verdict", pane.note, False),
+        ("lenses.accept", "Accept: saves your verdict", pane.accept_button, False),
+        ("lenses.reject", "Reject: saves your verdict", pane.reject_button, False),
+        ("lenses.correct", "Correct...: saves your verdict", pane.correct_button, False),
+        ("work-items", "Work items", window.work_items, False),
+        ("chat", "The app's chat", window.chat, False),
+        ("console", "The Python console", window.console_dock, False),
+        ("properties", "The selected node's properties", window.graph_widget.properties, False),
+        ("graph", "The graph", window.graph_widget.sync.node_graph.viewer(), False),
+        ("message", "The graph's last message", window.graph_widget.status, False),
+    ]:
+        display.add(name, title, widget, safe=safe)
+    display.add_nodes(window.graph_widget)
+    return display

@@ -3,8 +3,8 @@ graph, and review a model's answers one node at a time.
 
 Thin: lens files, membership, combining, results and verdicts are graphkit-core's ``lens``. The
 pane lists the saved lenses (several may be picked: together they are the nodes in all of them,
-or in any); the members list shows each node with its review state, and Show in view shows,
-selects and frames them (``show_members``). Picking a member selects it in the graph
+or in any); the members list shows each node with its review state, and Show in view shows
+them alone (``show_members``). Picking a member selects it in the graph
 (``show_member``) and shows its record: the model's answer, the fields as reviewed and the
 latest verdict. Accept, Reject and Correct... record the person's verdict (a review record
 beside the results; the run never changes).
@@ -90,7 +90,7 @@ class CorrectDialog(QtWidgets.QDialog):
 
 
 class LensesPane(QtWidgets.QWidget):
-    show_members = Signal(object)  # list of node uids: show, select and frame them
+    show_members = Signal(object)  # list of node uids: show them, in place of the rest
     show_member = Signal(str)  # one node uid: select and frame it
     reviewed = Signal(object)  # the review record written
     # the picked lenses changed, or a verdict: (member ids to highlight, their results
@@ -156,7 +156,7 @@ class LensesPane(QtWidgets.QWidget):
         split.addWidget(self.lenses)
         split.addWidget(self.members)
         split.addWidget(self.detail)
-        split.setSizes([90, 200, 220])
+        split.setSizes([80, 320, 180])
         grid = QtWidgets.QGridLayout()
         for i, b in enumerate(
             (
@@ -278,6 +278,7 @@ class LensesPane(QtWidgets.QWidget):
             self.summary.setText("Pick a lens (Ctrl+click for several).")
             return
         text = f"{len(self.uids)} members"
+        about = self.about()
         if self.results is not None:
             c, p = self.results.counts(), self.results.precision()
             text += (
@@ -286,7 +287,17 @@ class LensesPane(QtWidgets.QWidget):
             )
             if p["reviewed"]:
                 text += f"; precision {p['strict']:.0%} strict, {p['lenient']:.0%} lenient"
-        self.summary.setText(text + ".")
+        self.summary.setText(f"{about}\n{text}." if about else f"{text}.")
+
+    def about(self) -> str:
+        """What the picked lens says it selects (its description), when one is picked."""
+        items = self.lenses.selectedItems()
+        return items[0].toolTip().strip() if len(items) == 1 else ""
+
+    def picked_title(self) -> str:
+        """The picked lenses by name, for a message."""
+        items = self.lenses.selectedItems()
+        return f'"{items[0].text()}"' if len(items) == 1 else f"{len(items)} lenses"
 
     def current_uid(self) -> str | None:
         item = self.members.currentItem()

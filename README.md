@@ -279,7 +279,7 @@ work items folder's `lenses/` (graphkit-core `lens`); **New lens...** writes one
 or a chat proposes one with `save_lens`. Pick one lens, or several (Ctrl+click) to combine them
 (in all, or in any). The members are listed with their review state (unreviewed, accepted,
 corrected, rejected), which can filter the list, with the run's counts and precision; **Show in
-view** shows them all, and a member shows its record (the model's answer, corrections, the
+view** shows them alone, in place of what was shown, and a member shows its record (the model's answer, corrections, the
 latest verdict) and is selected in the view. **Accept**, **Reject** and **Correct...** (the
 fields that should have been different) record your verdict, with an optional note, and move to
 the next member, so a sample can be walked; a member's right-click menu in the view offers the
@@ -295,6 +295,12 @@ never written to the source. They are greyed, and `dag-mutation.stale` is true, 
 was judged at another revision than the graph was read at. Perspective rules see overlay values
 like properties (quote the name: `where = { "dag-mutation.directness" = "direct" }`) and match
 lens members with `match = { lens = "dag-mutators" }` (a results lens, by its file name).
+
+An agent can **show you something in the window** (guided display, decision D39): over the editor
+link, Claude Code asks to start, moves a pointer of its own to a button, a row or a node, explains
+it in a callout, presses what only changes the view, and waits for your answer. Accept, Reject,
+Correct... and anything else that saves stay yours to press. Your own click or key press pauses
+it (**Carry on** resumes), and **Stop** ends it. See `docs/editor-link.md`.
 
 The **local chat** is offered only the read-only tools (graph, work items, parts, materials: 12),
 which keeps its prompt short; Claude is offered every tool, and the job draft tools while a job

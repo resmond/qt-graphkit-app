@@ -85,8 +85,8 @@ class LinkServer(QtCore.QObject):
             sock.disconnected.connect(lambda s=sock: self._drop(s))
 
     def _drop(self, sock: QtNetwork.QLocalSocket) -> None:
-        self._clients.pop(sock, None)
-        sock.deleteLater()
+        if self._clients.pop(sock, None) is not None:  # else stopped: it goes with the server
+            sock.deleteLater()
 
     def _read(self, sock: QtNetwork.QLocalSocket) -> None:
         if sock not in self._clients:
@@ -103,6 +103,11 @@ class LinkServer(QtCore.QObject):
             del buf[: end + 1]
             if not line.strip():
                 continue
-            reply = self.dispatcher.handle(session, line)
-            if reply is not None and sock in self._clients:
-                sock.write((reply + "\n").encode("utf-8"))
+            # some replies come later (a tool that waits for the person): the same way out
+            reply = self.dispatcher.handle(session, line, lambda r: self._send(sock, r))
+            if reply is not None:
+                self._send(sock, reply)
+
+    def _send(self, sock: QtNetwork.QLocalSocket, line: str) -> None:
+        if sock in self._clients:  # it may have left meanwhile
+            sock.write((line + "\n").encode("utf-8"))

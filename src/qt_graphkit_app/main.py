@@ -38,6 +38,9 @@ from graphkit_core.lens import (
 from graphkit_core.lens.results import git_source_lines
 from graphkit_core.lens.tools import lens_tools
 from qt_graphkit_app.lenses_widget import LensesPane
+from qt_graphkit_app.guide_targets import guide_display
+from graphkit_core.guide import GROUP as GUIDE_GROUP
+from graphkit_core.guide import guide_tools
 from graphkit_core.view_material import ViewMaterial, keep_view_tool, view_material
 from graphkit_core.graph_tools import graph_tools, perspective_file_tools, perspective_tools
 from graphkit_core.perspective import VIEWPOINTS, PerspectiveError, PerspectiveStore
@@ -226,7 +229,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.lens_query,
             self.author,
         )
-        self.lenses.show_members.connect(self.show_anchors)
+        self.lenses.show_members.connect(self.show_lens_members)
         self.lenses.show_member.connect(lambda uid: self.show_anchors([uid]))
         self.lenses.picked_changed.connect(self._lens_picked)
         self.graph_widget.on_node_menu(
@@ -362,6 +365,8 @@ class MainWindow(QtWidgets.QMainWindow):
             dock.visibilityChanged.connect(self._bottom_changed)  # bound: dropped with the window
         dress(self)  # big detach and close buttons (the visible boundaries: appearance)
         self._panel_switches()
+        # an agent points, explains and asks here, over the editor link (graphkit_core.guide)
+        self.guide_display = guide_display(self)
         # a journey's guesses as buttons along the bottom of the graph (experimental, D29)
         self.journeys = JourneyHost(self)
         last = app_state.load().get("last_journey")
@@ -1053,7 +1058,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 sp.SP_FileDialogContentsView,
                 "Lenses (Ctrl+Shift+L)",
                 "top-left",
-                (0.3, 0.45),
+                (0.3, 0.7),
                 right,
                 None,
                 True,
@@ -1394,6 +1399,34 @@ class MainWindow(QtWidgets.QMainWindow):
             self.gk.select(*shown)
             self.gk.frame(*shown)
 
+    def show_lens_members(self, uids: list) -> None:
+        """Show in view: a lens's members alone, in place of what was shown, fitted beside
+        the panel (Highlight marks them; none is selected, so no one node's card opens)."""
+        ids, missing = [], 0
+        for uid in uids:
+            try:
+                ids.append(self.gk.canonical(uid))
+            except (KeyError, ValueError):
+                missing += 1
+        try:
+            if ids:
+                self.gk.show(*ids)
+        except (KeyError, ValueError):  # a source that only says so when asked: one by one
+            wanted, ids = ids, []
+            for node_id in wanted:
+                try:
+                    self.gk.show(node_id, replace=not ids)
+                    ids.append(node_id)
+                except (KeyError, ValueError):
+                    missing += 1
+        if ids:
+            self.graph_widget.fit_all()
+        what = "member" if len(ids) == 1 else "members"
+        text = f"{len(ids)} {what} of {self.lenses.picked_title()} shown"
+        if missing:
+            text += f"; not in this source: {missing}"
+        self.graph_widget.status.setText(text)
+
     def ask_in_chat(self, text: str) -> None:
         """Put a prompt in the chat's box for the user to edit and send (never sent here)."""
         self.chat_dock_widget.show()
@@ -1412,12 +1445,17 @@ class MainWindow(QtWidgets.QMainWindow):
             if self.link is not None:
                 self.presenter.closing()
                 self.presenter.cancel()
+                self.guide_display.guide.finish()
                 self.link.stop()
                 self.link = None
         elif self.link is None:
             dispatcher = Dispatcher(
                 LinkServer.new_token(),
-                lambda: [*self.toolbox.all_specs, self.editor_focus.spec()],
+                lambda: [
+                    *self.toolbox.all_specs,
+                    self.editor_focus.spec(),
+                    *guide_tools(self.guide_display.guide),  # over the link only, for now
+                ],
                 self._link_offered,
                 approver=lambda spec, args: bool(
                     self.toolbox.approver and self.toolbox.approver(spec, args)
@@ -1425,6 +1463,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 info=self._link_info,
                 called=self._link_called,
                 calling=self._link_calling,
+                refuse=self.guide_display.guide.refuse,  # paused or stopped: hands off the view
             )
             dispatcher.add_method("view.show", self._link_show)
             dispatcher.add_method("window.raise", self._link_raise)
@@ -1468,7 +1507,9 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _link_called(self, name: str, args, outcome, _initiator: str) -> None:
         self._link_caller = None
-        self.toolbox.called.emit(name, args, outcome)  # as if the chat had called it
+        self.gk.driver = PERSON  # the call is over
+        if not name.startswith(f"{GUIDE_GROUP}_"):  # a guide is seen in the window already
+            self.toolbox.called.emit(name, args, outcome)  # as if the chat had called it
 
     def _link_show(self, params) -> dict:
         nodes = [str(n) for n in params.get("nodes", [])]
