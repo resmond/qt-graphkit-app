@@ -101,6 +101,32 @@ this user can reach the socket), and a JSON export of `Looks` with positions.
   later, Python 3.11+, `pyopenxr` and PyOpenGL.
 - All versions again: these projects move fast.
 
+## Aside: FPV drone video on the headset
+
+Not a graphkit use; kept here with the other notes on the headset. Nothing tested.
+
+**Short answer:** yes, as a large virtual screen. Good for watching, filming and relaxed flying;
+not a replacement for FPV goggles for racing or flying close to things.
+
+| Drone's video | Route to the headset | Verdict |
+|---|---|---|
+| **Analog** | USB (UVC) video receiver into the headset, shown by Meta's HDMI Link app | easiest and cheapest; people have flown this way |
+| **Digital with HDMI out** (some HDZero, Walksnail, DJI goggles and receivers) | HDMI into a USB capture card, same app | should work; check the exact unit has HDMI out |
+| **OpenIPC** | the PixelPilot app and a supported USB WiFi adapter | lists Quest 2 and 3, as a flat screen |
+| **DJI without HDMI out** | no direct route found | use DJI's own goggles |
+
+- **Limits:** delay (one pilot's estimate is at least 50 ms for capture alone, others notice none;
+  no proper measurement found); a flat picture, with no head tracking unless the drone has a
+  gimbal linked to it; some capture devices go blank on a weak signal, where analog goggles show
+  static; bright sun can upset tracking, and sun through the lenses can burn the displays; heavy,
+  and the receiver takes the only USB port and drains the battery.
+- **Better than goggles for:** video in a window with the surroundings visible (passthrough),
+  simulators, a passenger view for a friend.
+- **Check first:** that the Quest 3S behaves like the Quest 3 (the sources mostly name the 3);
+  the delay, and what a weak signal looks like, on the ground; local rules on a spotter, which
+  passthrough may not change.
+- **Open:** which drone or video system; that decides the route.
+
 ## Sources (read 2026-12-12)
 
 - FreeCAD XR workbench <https://github.com/kwahoo2/freecad-xr-workbench> (LGPL-3.0, last push
@@ -111,3 +137,8 @@ this user can reach the socket), and a JSON export of `Looks` with positions.
   <https://developers.meta.com/horizon/documentation/web/webxr-mixed-reality/>; hands
   <https://developers.meta.com/vr/documentation/web/webxr-hands/>; a lathe display in VR with
   LinuxCNC <https://hackaday.com/2022/02/16/vr-display-shows-cnc-lathe-operations-in-real-time>
+- FPV, search summaries only, pages not opened: flying in mixed reality
+  <https://hackaday.com/2025/01/03/fpv-flying-in-mixed-reality-is-easier-than-youd-think>; forum
+  thread <https://intofpv.com/t-using-the-quest3-as-fpv-goggles?page=2>; HDMI Link
+  <https://www.meta.com/help/quest/1350679463006443/>; PixelPilot
+  <https://github.com/OpenIPC/PixelPilot>
