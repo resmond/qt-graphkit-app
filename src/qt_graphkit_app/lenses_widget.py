@@ -6,7 +6,8 @@ pane lists the saved lenses (several may be picked: together they are the nodes 
 or in any); the members list shows each node with its review state, and Show in view shows
 them alone (``show_members``). Picking a member selects it in the graph
 (``show_member``) and shows its record: the model's answer, the fields as reviewed and the
-latest verdict. Accept, Reject and Correct... record the person's verdict (a review record
+latest verdict, as one formatted page (``graphkit_core.lens.page``); with no member picked the
+page is about the lens. Accept, Reject and Correct... record the person's verdict (a review record
 beside the results; the run never changes).
 """
 
@@ -22,6 +23,9 @@ from graphkit_core.lens import (
     Results,
     ResultsError,
     combine,
+    combined_page,
+    lens_page,
+    member_page,
     members,
 )
 from graphkit_core.lens.results import SourceLines
@@ -105,6 +109,7 @@ class LensesPane(QtWidgets.QWidget):
         source_lines: Callable[[Results], SourceLines | None] = lambda r: None,
         run_query: Callable[[str, Mapping[str, Any]], list[str]] | None = None,
         author: Callable[[], str] = lambda: "",
+        is_stale: Callable[[Results, str], bool] = lambda results, uid: False,
         parent: QtWidgets.QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -114,6 +119,7 @@ class LensesPane(QtWidgets.QWidget):
         self.source_lines = source_lines
         self.run_query = run_query
         self.author = author
+        self.is_stale = is_stale  # judged at another revision than the graph's
         self.uids: list[str] = []  # the members shown
         self.results: Results | None = None  # their results collection (one lens or several)
         self.collections: list[Results] = []  # every results collection behind the picked
@@ -128,9 +134,12 @@ class LensesPane(QtWidgets.QWidget):
         for s in ("unreviewed", "accepted", "corrected", "rejected"):
             self.state.addItem(s, s)
         self.members = QtWidgets.QListWidget()
-        self.detail = QtWidgets.QPlainTextEdit()
-        self.detail.setReadOnly(True)
-        self.summary = QtWidgets.QLabel()
+        for rows in (self.lenses, self.members):  # a long name keeps its end: the function
+            rows.setTextElideMode(Qt.TextElideMode.ElideLeft)
+            rows.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.detail = QtWidgets.QTextBrowser()  # the page: about the lens, or the member
+        self.detail.setOpenLinks(False)
+        self.summary = QtWidgets.QLabel()  # what went wrong, or what to do first
         self.summary.setWordWrap(True)
         self.note = QtWidgets.QLineEdit()
         self.note.setPlaceholderText("a note with the verdict (optional)")
@@ -148,33 +157,45 @@ class LensesPane(QtWidgets.QWidget):
         self.reject_button = QtWidgets.QPushButton("Reject")
         self.correct_button = QtWidgets.QPushButton("Correct...")
 
-        top = QtWidgets.QHBoxLayout()
-        top.addWidget(self.combine)
-        top.addWidget(self.state)
-        top.addWidget(self.highlight)
+        def row(*widgets) -> QtWidgets.QHBoxLayout:
+            line = QtWidgets.QHBoxLayout()
+            for w in widgets:
+                line.addWidget(w)
+            return line
+
+        def part(*things) -> QtWidgets.QWidget:
+            box = QtWidgets.QWidget()
+            column = QtWidgets.QVBoxLayout(box)
+            column.setContentsMargins(0, 0, 0, 0)
+            for t in things:
+                if isinstance(t, QtWidgets.QLayout):
+                    column.addLayout(t)
+                else:
+                    column.addWidget(t, int(isinstance(t, QtWidgets.QAbstractScrollArea)))
+            return box
+
+        # each part with the controls that act on it: the lenses, their members, the answer
+        filters = row(self.combine, self.state, self.highlight)
+        filters.addStretch(1)
         split = QtWidgets.QSplitter(Qt.Orientation.Vertical)
-        split.addWidget(self.lenses)
-        split.addWidget(self.members)
-        split.addWidget(self.detail)
-        split.setSizes([80, 320, 180])
-        grid = QtWidgets.QGridLayout()
-        for i, b in enumerate(
-            (
-                self.show_button,
-                self.new_button,
-                self.refresh_button,
-                self.accept_button,
-                self.reject_button,
-                self.correct_button,
+        split.addWidget(
+            part(self.lenses, row(self.show_button, self.new_button, self.refresh_button))
+        )
+        split.addWidget(part(filters, self.members))
+        split.addWidget(
+            part(
+                self.detail,
+                self.note,
+                row(self.accept_button, self.reject_button, self.correct_button),
             )
-        ):
-            grid.addWidget(b, i // 3, i % 3)
+        )
+        for i, share in enumerate((2, 4, 6)):
+            split.setStretchFactor(i, share)
+        split.setSizes([160, 320, 480])
+        self.split = split
         layout = QtWidgets.QVBoxLayout(self)
-        layout.addLayout(top)
         layout.addWidget(split, 1)
         layout.addWidget(self.summary)
-        layout.addWidget(self.note)
-        layout.addLayout(grid)
 
         self.lenses.itemSelectionChanged.connect(self.pick)
         self.combine.currentIndexChanged.connect(lambda _: self.pick())
@@ -198,7 +219,7 @@ class LensesPane(QtWidgets.QWidget):
             entries = self.store().entries()
         except OSError as exc:
             entries = []
-            self.summary.setText(str(exc))
+            self._say(str(exc))
         for e in entries:
             text = e.get("name", e["file"]) + (f"  ({e['kind']})" if "kind" in e else "")
             item = QtWidgets.QListWidgetItem(text if "error" not in e else f"{e['file']} (error)")
@@ -207,12 +228,12 @@ class LensesPane(QtWidgets.QWidget):
             self.lenses.addItem(item)
             item.setSelected(e["file"] in keep)
         self.lenses.blockSignals(False)
+        self.pick()
         if not entries:
-            self.summary.setText(
+            self._say(
                 f"No lenses in {self.store().root}: New lens... writes one from a results "
                 "collection."
             )
-        self.pick()
 
     def picked(self) -> list[str]:
         return [i.data(Qt.ItemDataRole.UserRole) for i in self.lenses.selectedItems()]
@@ -238,9 +259,9 @@ class LensesPane(QtWidgets.QWidget):
         if len(collections) == 1:
             self.results = next(iter(collections.values()))
         self.collections = list(collections.values())
+        self.combine.setVisible(len(names) > 1)  # it says something about several only
         self._fill_members()
-        if problems:
-            self.summary.setText("\n".join(problems))
+        self._say("\n".join(problems))
         self._tell_view()
 
     def _tell_view(self) -> None:
@@ -270,24 +291,28 @@ class LensesPane(QtWidgets.QWidget):
         ]
         self.members.setCurrentRow(rows.index(keep) if keep in rows else -1)
         self.members.blockSignals(False)
-        self._summarise()
         self._member_chosen(emit=False)
 
-    def _summarise(self) -> None:
-        if not self.picked():
-            self.summary.setText("Pick a lens (Ctrl+click for several).")
-            return
-        text = f"{len(self.uids)} members"
-        about = self.about()
-        if self.results is not None:
-            c, p = self.results.counts(), self.results.precision()
-            text += (
-                f" from {self.results.name}. In the run: {c['unreviewed']} unreviewed, "
-                f"{c['accepted']} accepted, {c['corrected']} corrected, {c['rejected']} rejected"
-            )
-            if p["reviewed"]:
-                text += f"; precision {p['strict']:.0%} strict, {p['lenient']:.0%} lenient"
-        self.summary.setText(f"{about}\n{text}." if about else f"{text}.")
+    def _say(self, text: str) -> None:
+        """What went wrong, or what to do first; nothing to say takes no room."""
+        if not text and not self.picked():
+            text = "Pick a lens (Ctrl+click for several)."
+        self.summary.setText(text)
+        self.summary.setVisible(bool(text))
+
+    def _page(self) -> str:
+        """The page for what is picked: a member's answer, else the lens, else nothing."""
+        uid, res = self.current_uid(), self.results
+        if uid is not None and res is not None and uid in res.records:
+            return member_page(res, uid, self.is_stale(res, uid))
+        if uid is not None:
+            return f"`{uid}`"
+        titles = [i.text().split("  (")[0] for i in self.lenses.selectedItems()]
+        if not titles:
+            return ""
+        if len(titles) > 1:
+            return combined_page(titles, len(self.uids), self.combine.currentData())
+        return lens_page(titles[0], self.about(), len(self.uids), self.results)
 
     def about(self) -> str:
         """What the picked lens says it selects (its description), when one is picked."""
@@ -309,28 +334,9 @@ class LensesPane(QtWidgets.QWidget):
         for b in (self.accept_button, self.reject_button, self.correct_button):
             b.setEnabled(can_review)
         self.show_button.setEnabled(bool(self.uids))
-        if uid is None:
-            self.detail.setPlainText("")
-            return
-        if emit:
+        self.detail.setMarkdown(self._page())
+        if uid is not None and emit:
             self.show_member.emit(uid)
-        if not can_review:
-            self.detail.setPlainText(uid)
-            return
-        rec = res.records[uid]
-        lines = [rec.symbol, f"{rec.file}:{rec.line}-{rec.end}  at {rec.revision}", ""]
-        fields = res.fields(uid)
-        for k, v in fields.items():
-            was = rec.answer.get(k)
-            mark = f"   (model: {json.dumps(was, ensure_ascii=False)})" if was != v else ""
-            lines.append(f"{k}: {json.dumps(v, ensure_ascii=False)}{mark}")
-        r = res.reviews.get(uid)
-        lines += ["", f"review: {res.state(uid)}"]
-        if r is not None:
-            lines.append(f"  by {r.reviewer or '?'} at {r.at}" + (f": {r.note}" if r.note else ""))
-        if rec.problems:
-            lines.append("problems: " + ", ".join(rec.problems))
-        self.detail.setPlainText("\n".join(lines))
 
     # ---- reviewing -------------------------------------------------------------------------
     def review(
@@ -349,7 +355,7 @@ class LensesPane(QtWidgets.QWidget):
                 self.source_lines(res),
             )
         except (ResultsError, OSError) as exc:
-            self.summary.setText(str(exc))
+            self._say(str(exc))
             return None
         self.note.clear()
         self.reviewed.emit(out)

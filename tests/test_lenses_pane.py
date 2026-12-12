@@ -71,8 +71,10 @@ def test_lenses_are_listed_and_picked(pane):
     ]
     pick(pane, "Direct")
     assert pane.uids == ["add", "link"]
-    assert pane.results is not None and "2 members" in pane.summary.text()
-    assert "1 accepted" in pane.summary.text()
+    assert pane.results is not None and "2 members" in pane.detail.toPlainText()
+    text = pane.detail.toPlainText()
+    assert "Direct" in text and "Accepted" in text and pane.summary.isHidden()
+    assert pane.combine.isHidden()  # only for several lenses
 
 
 def test_lenses_combine_all_or_any(pane):
@@ -88,7 +90,7 @@ def test_a_member_shows_its_record_and_is_framed(pane, qtbot):
         pane.members.setCurrentRow(1)
     assert sig.args == ["link"]
     assert "App::link" in pane.detail.toPlainText()
-    assert "review: unreviewed" in pane.detail.toPlainText()
+    assert "Your review: not reviewed yet" in pane.detail.toPlainText()
     with qtbot.waitSignal(pane.show_members) as sig:
         pane.show_button.click()
     assert sig.args == [["add", "link"]]
@@ -166,3 +168,25 @@ def test_review_from_a_node_menu(pane):
     empty = QtWidgets.QMenu()
     pane.fill_node_menu(empty, "touch")  # not a member of the picked lens
     assert empty.actions() == []
+
+
+def test_panels_share_one_text_size_and_keep_the_persons_size(qtbot, tmp_path):
+    from dataclasses import replace
+
+    from graphkit_core.settings.store import Settings
+    from qt_graphkit._qt import QtWidgets
+
+    from qt_graphkit_app import state
+    from qt_graphkit_app.main import MainWindow
+
+    state.remember_panel_share("lenses", 0.5, 0.6)
+    w = MainWindow(llms={}, settings=Settings(work_items_dir=str(tmp_path / ".work-items")))
+    qtbot.addWidget(w)
+    base = QtWidgets.QApplication.font().pointSizeF()
+    for widget in (w.lenses.members, w.lenses.detail, w.graph_widget.properties, w.work_items):
+        assert widget.font().pointSizeF() == pytest.approx(base * 1.4, abs=0.1)
+    w.apply_settings(replace(w.settings, panel_text=200))
+    assert w.lenses.members.font().pointSizeF() == pytest.approx(base * 2, abs=0.1)
+    assert w.panel_switches["lenses"].card.size_share == (0.5, 0.6)
+    w.panel_switches["lenses"].set_placement("docked")
+    assert w.lenses.members.font().pointSizeF() == pytest.approx(base * 2, abs=0.1)

@@ -11,7 +11,7 @@ the application once, and again when the palette changes so its colours follow).
 
 from __future__ import annotations
 
-from qt_graphkit._qt import QtGui, QtWidgets
+from qt_graphkit._qt import Qt, QtGui, QtWidgets
 
 THEMES = ("light", "dark")
 SEPARATOR = 6  # px: the band between docked panels
@@ -67,6 +67,8 @@ def apply_theme(theme: str, app: QtWidgets.QApplication | None = None) -> None:
     app = app or QtWidgets.QApplication.instance()
     if app is None:
         return
+    # with a style sheet in use, a panel's font reaches what is in it only if Qt is told so
+    app.setAttribute(Qt.ApplicationAttribute.AA_UseStyleSheetPropagationInWidgetStyles)
     if _original is None:
         _original = (app.style().name(), QtGui.QPalette(app.palette()))
     global _style_name

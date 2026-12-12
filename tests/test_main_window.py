@@ -221,6 +221,7 @@ def shown(qtbot, tmp_path):
             work_items_dir=str(tmp_path / ".work-items"),
             classic_panels=True,
             properties_floating=False,  # the centring tests need the panel beside the graph
+            panel_text=100,  # larger text needs wider panels than these tests make
         )
     )
     qtbot.addWidget(w)

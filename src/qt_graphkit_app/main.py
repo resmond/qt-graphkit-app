@@ -35,7 +35,7 @@ from graphkit_core.lens import (
     overlay_values,
     runs_in,
 )
-from graphkit_core.lens.results import git_source_lines
+from graphkit_core.lens.results import git_source_lines, same_revision
 from graphkit_core.lens.tools import lens_tools
 from qt_graphkit_app.lenses_widget import LensesPane
 from qt_graphkit_app.guide_targets import guide_display
@@ -228,6 +228,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.lens_source_lines,
             self.lens_query,
             self.author,
+            self.is_stale,
         )
         self.lenses.show_members.connect(self.show_lens_members)
         self.lenses.show_member.connect(lambda uid: self.show_anchors([uid]))
@@ -369,6 +370,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.guide_display = guide_display(self)
         # a journey's guesses as buttons along the bottom of the graph (experimental, D29)
         self.journeys = JourneyHost(self)
+        self.apply_panel_text(self.settings.panel_text)  # every panel is made by now
         last = app_state.load().get("last_journey")
         if isinstance(last, str) and Path(last).is_file():
             self.open_journey(last, remember=False)
@@ -758,6 +760,18 @@ class MainWindow(QtWidgets.QMainWindow):
         self.graph_widget.status.set_size(settings.message_size)
         self.graph_widget.properties_card.set_opacity(settings.properties_opacity)
 
+    def apply_panel_text(self, percent: int) -> None:
+        """The text size of every panel, docked or floating, and of the guide's callouts."""
+        font = QtGui.QFont(QtWidgets.QApplication.font())
+        font.setPointSizeF(max(font.pointSizeF() * percent / 100, 6.0))
+        for panel in [*self.findChildren(QtWidgets.QDockWidget), *self.graph_widget.cards]:
+            panel.setFont(font)
+        self.graph_widget.properties.setFont(font)  # in its card or its side panel
+        card = self.graph_widget.properties_card
+        if not card.moved:
+            card.resize(round(320 * max(percent, 100) / 100), card.height())
+        self.guide_display.set_text_scale(percent / 100)
+
     def _properties_mode_changed(self, mode: str) -> None:
         app_state.remember(properties_mode=mode)
         if mode == "docked":
@@ -881,6 +895,7 @@ class MainWindow(QtWidgets.QMainWindow):
         previous, self.settings = self.settings, settings
         apply_theme(settings.theme)
         self.apply_overlay_settings(settings)
+        self.apply_panel_text(settings.panel_text)
         if settings.properties_floating != previous.properties_floating:  # a new choice wins
             self.graph_widget.set_properties_mode(
                 "floating" if settings.properties_floating else "docked"
@@ -942,6 +957,11 @@ class MainWindow(QtWidgets.QMainWindow):
             except Exception:  # noqa: BLE001 - a source that cannot say: no revision
                 self._revisions[key] = None
         return self._revisions[key]
+
+    def is_stale(self, results: Results, uid: str) -> bool:
+        """Whether a result was judged at another revision than the graph's (if known)."""
+        revision = self.graph_revision(results.project)
+        return bool(revision) and not same_revision(results.records[uid].revision, revision)
 
     def _lens_picked(self, uids: list[str], collections: list[Results]) -> None:
         """The picked lenses in the view: members highlighted, their results as an overlay."""
@@ -1058,7 +1078,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 sp.SP_FileDialogContentsView,
                 "Lenses (Ctrl+Shift+L)",
                 "top-left",
-                (0.3, 0.7),
+                (0.4, 0.88),
                 right,
                 None,
                 True,
@@ -1074,6 +1094,9 @@ class MainWindow(QtWidgets.QMainWindow):
                 else "Put it in the side panel",
                 closable=True,
             )
+            if (share := app_state.panel_share(name)) is not None:
+                card.set_share(*share)
+            card.share_changed.connect(lambda w, h, n=name: app_state.remember_panel_share(n, w, h))
             button = self.graph_widget.add_panel_button(name, theme_icon(icons, fallback), tip)
             switch = PanelSwitch(
                 name,

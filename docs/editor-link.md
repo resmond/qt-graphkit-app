@@ -106,6 +106,8 @@ qt-graphkit's `GuideDisplay`, and the names of what can be pointed at `guide_tar
 | `guide_press {target, want}` | presses a target that only changes the view |
 | `guide_ask {text, target, choices, reply, until_pressed, wait}` | asks, and waits for a button, typed words, or the person's own press |
 | `guide_answer {wait}` | waits on: the answer, or **Carry on** after a pause |
+| `guide_marks {}` | what the person numbered with Ctrl+Alt+click: title, text, size, the panel it is in; works without a start |
+| `guide_mark {target, title}` | puts a number on a target, to ask about it |
 | `guide_look {max_side}` | a picture of the whole window |
 | `guide_stop {}` | ends it |
 

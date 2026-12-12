@@ -68,6 +68,23 @@ def panel_placement(name: str) -> str | None:
     return value if value in ("floating", "docked") else None
 
 
+def panel_share(name: str) -> tuple[float, float] | None:
+    """The size the person gave a floating panel, as shares of the graph view."""
+    value = load().get("panel_share", {})
+    value = value.get(name) if isinstance(value, dict) else None
+    try:
+        width, height = (float(v) for v in value)
+    except (TypeError, ValueError):
+        return None
+    return (width, height) if 0 < width <= 1 and 0 < height <= 1 else None
+
+
+def remember_panel_share(name: str, width: float, height: float) -> None:
+    shares = load().get("panel_share", {})
+    shares = dict(shares) if isinstance(shares, dict) else {}
+    remember(panel_share=shares | {name: [round(width, 3), round(height, 3)]})
+
+
 def remember_panel_placement(name: str, placement: str) -> None:
     placements = load().get("panel_placement", {})
     placements = dict(placements) if isinstance(placements, dict) else {}

@@ -302,6 +302,15 @@ it in a callout, presses what only changes the view, and waits for your answer. 
 Correct... and anything else that saves stay yours to press. Your own click or key press pauses
 it (**Carry on** resumes), and **Stop** ends it. See `docs/editor-link.md`.
 
+**Marks** let you say exactly what you mean: **Ctrl+Alt+click** numbers a button, a row, a node, a
+text box or a menu, so you can write "#1 is too small" to an agent that reads the marks. The same
+click takes a mark away, with **Shift** too it marks the whole list or panel around, and **Esc**
+clears them all. Marking presses nothing. Windows of their own (a detached panel, a dialog) cannot
+be marked.
+
+**Settings > Panel text** sets the text size of every panel (140 % of the desktop's at first). A
+floating panel keeps the size you drag it to, as a share of the graph view.
+
 The **local chat** is offered only the read-only tools (graph, work items, parts, materials: 12),
 which keeps its prompt short; Claude is offered every tool, and the job draft tools while a job
 is open in graphkit-core's Job Builder.
