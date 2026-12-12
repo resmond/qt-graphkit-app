@@ -100,13 +100,13 @@ qt-graphkit's `GuideDisplay`, and the names of what can be pointed at `guide_tar
 
 | Tool | What it does |
 |---|---|
-| `guide_start {title, why}` | asks the person, in the window, whether to start |
-| `guide_targets {within}` | the names of what can be pointed at now; a list's name gives its rows, `node:` the shown nodes |
-| `guide_point {target, text}` | moves the pointer, lights the target and explains it |
+| `guide_start {title, why, spoken}` | asks the person, in the window, whether to start |
+| `guide_targets {within}` | the names of what can be pointed at now; a list's name gives its rows, `node:` the shown nodes; and `talk`, the person's choices for Speaking, Listening and Selecting |
+| `guide_point {target, text, spoken}` | moves the pointer, lights the target and explains it |
 | `guide_press {target, want}` | presses a target that only changes the view |
-| `guide_ask {text, target, choices, reply, until_pressed, wait}` | asks, and waits for a button, typed words, or the person's own press |
+| `guide_ask {text, target, choices, reply, until_pressed, spoken, wait}` | asks, and waits for a button, typed words, or the person's own press |
 | `guide_answer {wait}` | waits on: the answer, or **Carry on** after a pause |
-| `guide_marks {}` | what the person numbered with Ctrl+Alt+click: title, text, size, the panel it is in; works without a start |
+| `guide_marks {}` | what the person numbered with Ctrl+Alt+click or Selecting: title, text, size, the panel it is in; works without a start |
 | `guide_mark {target, title}` | puts a number on a target, to ask about it |
 | `guide_look {max_side}` | a picture of the whole window |
 | `guide_stop {}` | ends it |
@@ -116,6 +116,12 @@ qt-graphkit's `GuideDisplay`, and the names of what can be pointed at `guide_tar
 - **Pause and stop.** The person's click or key press pauses the guide, except while a question
   is open. While it is paused or stopped, every agent call that changes the view is refused, in
   the other tools too; the person's own (`user`) calls are not.
+- **Text.** Callouts show Markdown: bold, italics, code, paragraphs, simple lists. HTML is shown as
+  written; pictures and links become their words.
+- **Read aloud.** With Speaking on (D40), callouts are read without their marks. `spoken` gives
+  other words for the ear, where the text has code or symbols. Choices are not read.
+- **The talk panel is the person's.** Its buttons (`talk.<row>.<choice>`) can be pointed at, and
+  `until_pressed` can wait for one. No tool turns Speaking, Listening or Selecting on or off.
 - **Limits.** Panels detached into windows of their own, menus and dialogs cannot be pointed at.
   There is one guide per window.
 

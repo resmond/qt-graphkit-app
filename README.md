@@ -308,6 +308,18 @@ click takes a mark away, with **Shift** too it marks the whole list or panel aro
 clears them all. Marking presses nothing. Windows of their own (a detached panel, a dialog) cannot
 be marked.
 
+The **talk panel** (bottom right at first; drag it anywhere, **View > Talk panel** hides it) has
+three choices, each **Off**, **On** or **Once** (decision D40):
+
+- **Speaking**: the app reads an agent's callouts aloud. It uses this computer's own voice
+  (speech-dispatcher's `spd-say`, on Linux); **Settings > Speaking speed** sets how fast. Without
+  it the row says why, and everything else works. What was said is logged beside the app's state
+  file (`spoken.jsonl`), on this computer only.
+- **Listening**: the app would hear you. There is no recogniser yet, so the buttons do nothing
+  more; the app never opens the microphone.
+- **Selecting**: a plain click marks, as Ctrl+Alt+click does, while the window has a coloured edge.
+  **Esc** turns it off and keeps the marks; **Esc** again clears them.
+
 **Settings > Panel text** sets the text size of every panel (140 % of the desktop's at first). A
 floating panel keeps the size you drag it to, as a share of the graph view.
 

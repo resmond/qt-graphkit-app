@@ -85,6 +85,28 @@ def remember_panel_share(name: str, width: float, height: float) -> None:
     remember(panel_share=shares | {name: [round(width, 3), round(height, 3)]})
 
 
+def spoken_log() -> Path:
+    """What was read aloud, as JSON lines (D40): beside the state file, on this computer only."""
+    return state_path().parent / "spoken.jsonl"
+
+
+def talk() -> dict[str, Any]:
+    """The talk panel as it was left (D40): ``speaking``, ``shown`` and ``place``."""
+    kept = load().get("talk", {})
+    kept = dict(kept) if isinstance(kept, dict) else {}
+    try:
+        x, y = (float(v) for v in kept.pop("place"))
+    except (KeyError, TypeError, ValueError):
+        return kept
+    return kept | {"place": (x, y)} if 0 <= x <= 1 and 0 <= y <= 1 else kept
+
+
+def remember_talk(**values: Any) -> None:
+    kept = talk()
+    if any(kept.get(key) != value for key, value in values.items()):
+        remember(talk=kept | values)
+
+
 def remember_panel_placement(name: str, placement: str) -> None:
     placements = load().get("panel_placement", {})
     placements = dict(placements) if isinstance(placements, dict) else {}

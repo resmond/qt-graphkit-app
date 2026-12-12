@@ -2,7 +2,9 @@
 
 ``safe`` marks what only changes the view: an agent may press it. Everything else is the
 person's to press, above all what saves (Accept, Reject, Correct..., New lens...) and what opens
-a dialog. The rules are ``graphkit_core.guide``, the drawing ``qt_graphkit.widgets.guide``.
+a dialog. The talk panel's buttons (Speaking, Listening, Selecting: D40) are targets too, named by
+``GuideDisplay`` itself, and the person's alone to press.
+The rules are ``graphkit_core.guide``, the drawing ``qt_graphkit.widgets.guide``.
 """
 
 from __future__ import annotations

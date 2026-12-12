@@ -44,6 +44,7 @@ def test_menus(window):
         "Ctrl+Shift+L",
         "Ctrl+Shift+P",
         "Ctrl+Shift+K",
+        "",  # the talk panel
         "Ctrl+0",
         "Ctrl+L",
         "Ctrl+E",

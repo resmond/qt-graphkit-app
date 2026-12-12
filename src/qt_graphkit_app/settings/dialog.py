@@ -28,6 +28,7 @@ from graphkit_core.settings.store import (
     SettingsError,
     save_settings,
 )
+from graphkit_core.talk.speech import RATES
 from qt_graphkit._qt import QtCore, QtWidgets, Signal
 
 NAME_CHARS = set("abcdefghijklmnopqrstuvwxyz0123456789-_")
@@ -416,6 +417,13 @@ class SettingsDialog(QtWidgets.QDialog):
         self.panel_text.setSuffix(" % of the desktop's text size")
         self.panel_text.setValue(settings.panel_text)
         form.addRow("Panel text:", self.panel_text)
+        self.speech_rate = QtWidgets.QSpinBox()  # callouts read aloud (D40)
+        self.speech_rate.setRange(*RATES)
+        self.speech_rate.setSingleStep(10)
+        self.speech_rate.setSuffix("   (0: the voice's own speed)")
+        self.speech_rate.setToolTip("-100 is the slowest, 100 the fastest")
+        self.speech_rate.setValue(settings.speech_rate)
+        form.addRow("Speaking speed:", self.speech_rate)
         self.properties_floating = QtWidgets.QCheckBox("Float over the graph (else a side panel)")
         self.properties_floating.setChecked(settings.properties_floating)
         self.properties_opacity = QtWidgets.QSpinBox()
@@ -512,6 +520,7 @@ class SettingsDialog(QtWidgets.QDialog):
             shared_parts_dir=self.shared_parts_dir.text().strip(),
             message_size=self.message_size.currentData(),
             panel_text=self.panel_text.value(),
+            speech_rate=self.speech_rate.value(),
             properties_floating=self.properties_floating.isChecked(),
             properties_opacity=self.properties_opacity.value() / 100,
         )

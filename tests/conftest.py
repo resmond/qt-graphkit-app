@@ -20,6 +20,33 @@ def no_user_config(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg-cache"))
 
 
+class SilentVoice:
+    """Tests make no sound and start no speech program: this only notes what it would say."""
+
+    name = "silent"
+
+    def __init__(self, _after=None, rate=0):
+        self.rate, self.said, self.stops = rate, [], 0
+
+    @property
+    def settings(self):
+        return {"rate": self.rate}
+
+    def available(self):
+        return ""
+
+    def speak(self, text, done):
+        self.said.append(text)
+
+    def stop(self):
+        self.stops += 1
+
+
+@pytest.fixture(autouse=True)
+def silent_voice(monkeypatch):
+    monkeypatch.setattr("qt_graphkit_app.main.system_voice", SilentVoice)
+
+
 @pytest.fixture
 def run_core(tmp_path):
     """Start graphkit-core in this process for a work items directory (as the extension would

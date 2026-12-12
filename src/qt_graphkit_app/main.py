@@ -41,6 +41,7 @@ from qt_graphkit_app.lenses_widget import LensesPane
 from qt_graphkit_app.guide_targets import guide_display
 from graphkit_core.guide import GROUP as GUIDE_GROUP
 from graphkit_core.guide import guide_tools
+from graphkit_core.talk import SpdSay, SpokenLog
 from graphkit_core.view_material import ViewMaterial, keep_view_tool, view_material
 from graphkit_core.graph_tools import graph_tools, perspective_file_tools, perspective_tools
 from graphkit_core.perspective import VIEWPOINTS, PerspectiveError, PerspectiveStore
@@ -368,6 +369,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._panel_switches()
         # an agent points, explains and asks here, over the editor link (graphkit_core.guide)
         self.guide_display = guide_display(self)
+        self._talk_panel()
         # a journey's guesses as buttons along the bottom of the graph (experimental, D29)
         self.journeys = JourneyHost(self)
         self.apply_panel_text(self.settings.panel_text)  # every panel is made by now
@@ -461,6 +463,11 @@ class MainWindow(QtWidgets.QMainWindow):
         act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+K"))
         act.setToolTip("This view's query, perspective and settings as a graph, tuned live")
         act.triggered.connect(lambda _=False: self.show_backstage())
+        self.talk_action = view.addAction("&Talk panel")
+        self.talk_action.setCheckable(True)
+        self.talk_action.setChecked(self.guide_display.talk_panel.isVisibleTo(self))
+        self.talk_action.setToolTip("Speaking, Listening and Selecting: off, on or once")
+        self.talk_action.toggled.connect(self.set_talk_panel_shown)
         view.addSeparator()
         # the same toggle at the right of the status bar, as the console can be hidden
         toggle = QtWidgets.QToolButton()
@@ -755,6 +762,25 @@ class MainWindow(QtWidgets.QMainWindow):
             self.resizeDocks([self.viewer_dock], [share], Qt.Orientation.Vertical)
             QtCore.QTimer.singleShot(0, self.center_graph)  # once the docks have their sizes
 
+    def _talk_panel(self) -> None:
+        """Speaking, Listening and Selecting (D40), as they were left: Speaking's choice, the
+        panel's place and whether it shows. There is no recogniser yet."""
+        talk, panel = self.guide_display.guide.talk, self.guide_display.talk_panel
+        talk.voice = system_voice(self.guide_display.after, self.settings.speech_rate)
+        talk.log = SpokenLog(app_state.spoken_log())
+        kept = app_state.talk()
+        talk.restore(kept)
+        talk.watch(lambda: app_state.remember_talk(**talk.remembered()))
+        panel.set_share(*kept.get("place", panel.share))
+        panel.placed.connect(lambda x, y: app_state.remember_talk(place=(round(x, 4), round(y, 4))))
+        panel.refresh()
+        panel.setVisible(kept.get("shown") is not False)
+
+    def set_talk_panel_shown(self, shown: bool) -> None:
+        self.guide_display.talk_panel.setVisible(shown)
+        self.guide_display.raise_parts()
+        app_state.remember_talk(shown=shown)
+
     def apply_overlay_settings(self, settings: Settings) -> None:
         """Message size and the floating property card's opacity (D27)."""
         self.graph_widget.status.set_size(settings.message_size)
@@ -833,6 +859,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if self.backstage_window is not None:
             self.backstage_window.close()
         self.set_editor_link(False)
+        self.guide_display.guide.talk.close()  # silent, also if the guide was not over the link
         self.core.close()
         self.chat.shutdown()
         super().closeEvent(event)
@@ -896,6 +923,7 @@ class MainWindow(QtWidgets.QMainWindow):
         apply_theme(settings.theme)
         self.apply_overlay_settings(settings)
         self.apply_panel_text(settings.panel_text)
+        self.guide_display.guide.talk.voice.rate = settings.speech_rate  # from the next callout
         if settings.properties_floating != previous.properties_floating:  # a new choice wins
             self.graph_widget.set_properties_mode(
                 "floating" if settings.properties_floating else "docked"
@@ -1642,6 +1670,11 @@ def _written_item(content: str) -> str | None:
     except ValueError:
         return None
     return data.get("id") if isinstance(data, dict) else None
+
+
+def system_voice(after, rate: int) -> SpdSay:
+    """The voice callouts are read with: this computer's own (tests put a silent one here)."""
+    return SpdSay(after, rate)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
