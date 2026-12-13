@@ -1,12 +1,11 @@
 """What an agent may point at in this window, by name (app glue for guided display).
 
 ``safe`` marks what only changes the view: an agent may press it. Everything else is the
-person's to press, above all what saves (the three verdicts on a claim, New lens...), what opens a
-dialog, and *Show doubt*, so that a person has looked at the code first. Lines and words in the
-code window are targets by their place (``code:lines=12``: ``evidence.py``), those of a proposed
-change by file and side (``change:src/a.h;new=12``: ``changes.py``). The talk panel's
-buttons (Speaking, Listening, Selecting: D40) are targets too, named by ``GuideDisplay`` itself,
-and the person's alone to press.
+person's to press, above all what saves (the verdicts, New lens...) and what opens a dialog. Lines
+and words in the code window are targets by their place (``code:lines=12``: ``evidence.py``),
+those of a proposed change by file and side (``change:src/a.h;new=12``: ``changes.py``). The talk
+panel's buttons (Speaking, Listening, Selecting: D40) are targets too, named by
+``GuideDisplay`` itself, and the person's alone to press.
 The rules are ``graphkit_core.guide``, the drawing ``qt_graphkit.widgets.guide``.
 """
 
@@ -18,34 +17,48 @@ from graphkit_core.perspective.trail import AGENT
 from qt_graphkit.widgets import GuideDisplay
 
 
-def _review_targets(display: GuideDisplay, pane) -> None:
-    """A proposed change's review (D45): an agent may walk through it, never judge it."""
-    display.add_list("review.list", "The proposed changes to judge", pane.list, safe=True)
-    change, reasons = pane.orders.values()
+def _steps(display: GuideDisplay, prefix: str, judging, verdicts) -> None:
+    """The steps of a review (D45, D50), the same for a proposed change and a finding: an agent may
+    walk through them, never judge."""
+    j = judging
     for name, title, widget, safe in [
-        ("review.title", "The list's title: opens it or folds it", pane.folds.line("change"), True),
-        ("review.intro", "The introduction: what is judged, and how", pane.intro, False),
-        ("review.order.change", "Change first: the change, then why", change, True),
-        ("review.order.reasons", "Reasons first: why, then the change", reasons, True),
+        (f"{prefix}.intro", "The introduction: what is judged, and how", j.intro, False),
         *(
-            (f"review.step:{step}", f"The step {step}", button, True)
-            for step, button in pane.steps.items()
-        ),
-        ("review.first", "First: to the first step", pane.first, True),
-        ("review.previous", "Previous: one step back", pane.previous, True),
-        ("review.next", "Next: one step on", pane.next, True),
-        ("review.final", "Final: straight to the verdict", pane.final, True),
-        ("review.page", "The page of the step", pane.page, False),
-        ("review.note", "A note saved with the verdict", pane.note, False),
-        ("review.message", "What was saved, or what went wrong", pane.message, False),
-        *(
-            (f"review.{name}", f"{button.text()}: saves the person's verdict", button, False)
-            for name, button in zip(
-                ("approve", "request", "comment"), pane.buttons.values(), strict=True
+            (
+                f"{prefix}.order.{order.partition(' ')[0]}",
+                f"{order.capitalize()}: {j.kind.about[order]}",
+                button,
+                True,
             )
+            for order, button in j.orders.items()
+        ),
+        *(
+            (f"{prefix}.step:{step}", f"The step {step}", button, True)
+            for step, button in j.steps.items()
+        ),
+        (f"{prefix}.first", "First: to the first step", j.first, True),
+        (f"{prefix}.previous", "Previous: one step back", j.previous, True),
+        (f"{prefix}.next", "Next: one step on", j.next, True),
+        (f"{prefix}.final", "Final: straight to the verdict", j.final, True),
+        (f"{prefix}.page", "The page of the step", j.page, False),
+        (f"{prefix}.note", "A note saved with the verdict", j.note, False),
+        *(
+            (f"{prefix}.{name}", f"{b.text()}: saves the person's verdict", b, False)
+            for name, b in zip(verdicts, j.buttons.values(), strict=True)
         ),
     ]:
         display.add(name, title, widget, safe=safe)
+    for page in (j.page, j.intro):
+        display.add_text(page)
+
+
+def _review_targets(display: GuideDisplay, pane) -> None:
+    """A proposed change's review (D45)."""
+    display.add_list("review.list", "The proposed changes to judge", pane.list, safe=True)
+    title = "The list's title: opens it or folds it"
+    display.add("review.title", title, pane.folds.line("change"), safe=True)
+    display.add("review.message", "What was saved, or what went wrong", pane.message)
+    _steps(display, "review", pane.judging, ("approve", "request", "comment"))
 
 
 def guide_display(window) -> GuideDisplay:
@@ -75,48 +88,27 @@ def guide_display(window) -> GuideDisplay:
     for name, title, widget, safe in [
         ("lenses.title", "The lens list's title: opens the list or folds it", lens_line, True),
         ("lenses.member_title", "The member list's title, the same", member_line, True),
-        ("lenses.previous", "The previous member", pane.previous_button, True),
-        ("lenses.next", "The next member", pane.next_button, True),
+        ("lenses.member_previous", "The previous member", pane.previous_button, True),
+        ("lenses.member_next", "The next member", pane.next_button, True),
         ("lenses.combine", "How several picked lenses combine", pane.combine, False),
         ("lenses.state", "Which members are listed, by review state", pane.state, False),
         ("lenses.highlight", "Highlight the members in the view", pane.highlight, True),
-        ("lenses.detail", "The page about the picked lens or member", pane.detail, False),
+        ("lenses.detail", "The page about the picked lens", pane.detail, False),
         ("lenses.summary", "What went wrong, or what to do first", pane.summary, False),
         ("lenses.show", "Show in view", pane.show_button, True),
         ("lenses.refresh", "Refresh the lenses", pane.refresh_button, True),
         ("lenses.new", "New lens...", pane.new_button, False),
-        ("lenses.order", "The order of the members", pane.order, False),
-        ("lenses.steps", "The review's steps: claim, code, doubt, verdict", pane.steps, False),
+        ("lenses.sort", "The order of the members", pane.order, False),
         (
             "lenses.code",
-            "Show code: its evidence lines shaded",
+            "Show code, of a member without an answer",
             pane.code_button,
             True,
         ),
-        ("lenses.doubt", "Show doubt: the person's step, after the code", pane.doubt_button, False),
         (
             "lenses.opinions",
             "Other opinions: who the claim is compared with",
             pane.opinions_button,
-            False,
-        ),
-        ("lenses.note", "A note saved with the verdict", pane.note, False),
-        (
-            "lenses.accept",
-            "The claim is right: saves your verdict (accepted)",
-            pane.accept_button,
-            False,
-        ),
-        (
-            "lenses.reject",
-            "The claim is wrong: saves your verdict (rejected)",
-            pane.reject_button,
-            False,
-        ),
-        (
-            "lenses.correct",
-            "Partly right...: saves your verdict (corrected)",
-            pane.correct_button,
             False,
         ),
         ("lenses.claim", "The claim a verdict is about, in one line", pane.claim, False),
@@ -129,7 +121,8 @@ def guide_display(window) -> GuideDisplay:
     ]:
         display.add(name, title, widget, safe=safe)
     _review_targets(display, window.review)
-    for page in (pane.detail, window.review.page, window.review.intro):
-        display.add_text(page)
+    display.stand_clear(pane, pane.judging.box)
+    _steps(display, "lenses", pane.judging, ("accept", "reject", "correct"))
+    display.add_text(pane.detail)
     display.add_nodes(window.graph_widget)
     return display

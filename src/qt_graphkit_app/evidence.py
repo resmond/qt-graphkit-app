@@ -47,7 +47,6 @@ class CodeExhibits:
         self.windows.beside = self._lenses_rect
         self.windows.remembered.connect(app_state.remember_code_window)
         window.guide_display.add_places(self.windows)
-        self.windows.shown.connect(lambda ex: window.lenses.code_shown(ex.origin))
         window.lenses.member_changed.connect(self._member_changed)
         window.graph_widget.on_node_menu(self.fill_node_menu)
 

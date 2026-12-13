@@ -280,8 +280,8 @@ or a chat proposes one with `save_lens`. Pick one lens, or several (Ctrl+click) 
 (in all, or in any). The members are listed with their review state (unreviewed, accepted,
 corrected, rejected), which can filter the list, with the run's counts and precision; **Show in
 view** shows them alone, in place of what was shown, and a member shows its record (the model's answer, corrections, the
-latest verdict) and is selected in the view. **The claim is right**, **The claim is
-wrong** and **Partly right...** (the fields that should have been different) record your verdict
+latest verdict) and is selected in the view. **Right**, **Wrong** and **Partly
+right...** (the fields that should have been different) record your verdict on its claim
 (accepted, rejected, corrected), with an optional note, and move to
 the next member, so a sample can be walked; a member's right-click menu in the view offers the
 same verdicts. Verdicts are review records written beside the run
@@ -289,23 +289,26 @@ same verdicts. Verdicts are review records written beside the run
 `review_result`, which you approve. The source names its results folders in `sources.toml`
 (`results`, below).
 
-A review goes in **steps** (decision D41): the claim, its code, the doubt, your verdict.
+A finding is judged in **steps**, like a proposed change (decision D50, provisional). The
+**introduction** says what you judge and lets you choose an order: **Claim first** (Claim, Evidence,
+Doubt, Verdict) or **Evidence first** (Evidence, Claim, Doubt, Verdict). It is remembered, and you can
+switch at any step. **First**, **Previous**, **Next**, **Final** and the steps' names lead through it; no
+step is closed.
 
-1. **The claim** is the member's page. Its evidence lines are links to the code. **Show the rule**
-   unfolds the instructions the model was given (decision D44), when a file with that name and the
-   same hash is found: in the results collection, in the folder the collection is in, or in one of
-   `rule_folders = ["~/prompts"]` in the settings file.
-2. **Show code** opens the function in a floating window beside the panel, at the revision it was
-   judged at, with the evidence lines shaded.
-3. **Show doubt** can be pressed once the code has been shown. It begins with your **earlier
-   verdicts on similar claims** in this collection: the same kind of function and the same kind of
-   answer, by the rule stated there. Each is a link to that member, whose page leads back. Then it lists reasons, not a score: which
-   other models (or a static analysis) answered differently, on which field and with what value, and
-   evidence that is missing or outside the function. **Other opinions** names who is compared, one
-   run a model, read from the collections in the same folder; untick any you don't want to count.
-   That several agree is not proof.
-4. **Your verdict**, with the three buttons. The claim stands in one line just above them. They work
-   at any step, and again later: the later verdict counts, the earlier one stays in the file.
+- **Claim** is the model's answer. **Show the rule** unfolds the instructions the model was given
+  (decision D44), when a file with that name and the same hash is found: in the results collection,
+  in the folder the collection is in, or in one of `rule_folders = ["~/prompts"]` in the settings file.
+- **Evidence** opens the function in a window beside the panel, at the revision it was judged at, with
+  the evidence lines shaded; the lines named in the panel are links to it.
+- **Doubt** begins with your **earlier verdicts on similar claims** in this collection: the same kind of
+  function and the same kind of answer, by the rule stated there. Each is a link to that member, whose
+  page leads back. Then it lists reasons, not a score: which other models (or a static analysis)
+  answered differently, on which field and with what value, and evidence that is missing or outside
+  the function. **Other opinions** names who is compared, one run a model, read from the collections
+  in the same folder; untick any you don't want to count. That several agree is not proof.
+- **Verdict** names the steps you have not seen and has the three buttons, the claim in one line just
+  above them. You can judge again later: the later verdict counts, the earlier one stays in the file.
+  The order you used and the steps you saw are saved with it.
 
 The list can be ordered **most doubtful first**. Without other collections, or without a checkout to
 show code from, the rest of the panel works the same.

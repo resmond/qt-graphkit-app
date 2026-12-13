@@ -101,7 +101,7 @@ qt-graphkit's `GuideDisplay`, and the names of what can be pointed at `guide_tar
 | Tool | What it does |
 |---|---|
 | `guide_start {title, why, spoken, spoken_more}` | asks the person, in the window, whether to start |
-| `guide_targets {within}` | the names of what can be pointed at now; a list's name gives its rows, `node:` the shown nodes; and `talk`, the person's choices for Speaking, Listening and Selecting; `review`, the order and the step the person is on; `path.<n>`, the stages opened so far. A target that is off the stage says so in its note, and pointing at it goes there |
+| `guide_targets {within}` | the names of what can be pointed at now; a list's name gives its rows, `node:` the shown nodes; and `talk`, the person's choices for Speaking, Listening and Selecting; `review`, the order and the step the person is on (with `finding`, the member, if it is a finding: D50); `path.<n>`, the stages opened so far. A target that is off the stage says so in its note, and pointing at it goes there |
 | `guide_point {target, text, spoken, spoken_more}` | moves the pointer, lights the target and explains it |
 | `guide_press {target, want}` | presses a target that only changes the view |
 | `guide_ask {text, question, target, choices, reply, until_pressed, spoken, spoken_more, wait}` | explains (`text`), asks (`question`, shown apart), and waits for a button, typed words, or the person's own press |
@@ -119,6 +119,11 @@ qt-graphkit's `GuideDisplay`, and the names of what can be pointed at `guide_tar
 - **A guide script the person started** (D49) leads by itself: `guide_targets` says so in `script` (its title, its
   step, whether it leads), and every `guide_*` call but the reading ones is refused, as are other tools that
   change the view. Once they have left it, `guide_start` asks whether you may go on from there.
+- **Steps of a review** (D45, D50). A proposed change has `review.step:Change`, `review.order.reasons`,
+  `review.next`; a finding the same under `lenses.`: `lenses.step:Evidence`, `lenses.order.evidence`,
+  `lenses.first`, `lenses.previous`, `lenses.next`, `lenses.final`. An agent may press those. The
+  verdicts (`review.approve`..., `lenses.accept`, `lenses.reject`, `lenses.correct`) are the person's, and
+  are shown at the step Verdict only. `lenses.member_next` goes to the next member of the list.
 - **Text.** Callouts show Markdown: bold, italics, code, paragraphs, simple lists. HTML is shown as
   written; pictures and links become their words.
 - **Read aloud.** With Speaking on (D40), callouts are read without their marks, unless the agent
@@ -161,7 +166,7 @@ graphkit-core's `exhibit`, the window qt-graphkit's `EvidenceWindows`, and what 
   scrolls meanwhile, the page is theirs and the answer says `in_view: false`.
 - **Marks** on a line are named after it (`guide_marks`: "line 12 of ...", with the code).
 - **The person's alone:** resolving, editing and dropping comments, sharing where the mouse rests,
-  opening VS Code, *Show doubt* and the verdicts.
+  opening VS Code and the verdicts.
 - **Comments are written without a question in the app.** They are marked as the agent's, kept on
   this computer, and never change the code. A bridge started with `--read-only` does not offer
   `exhibit_comment`.

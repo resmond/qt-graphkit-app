@@ -16,6 +16,7 @@ import os
 import runpy
 import sys
 from pathlib import Path
+from typing import Any
 
 import qt_graphkit
 from qt_graphkit import _qt, api
@@ -248,7 +249,9 @@ class MainWindow(QtWidgets.QMainWindow):
             lambda results, uid: self.code.no_code(results, uid) if self.code else "not ready",
             lambda uid, place: self.code.show_member(uid, place),
             lambda: self.settings.rule_folders,
+            lambda: app_state.load().get("finding_order", ""),
         )
+        self.lenses.order_picked.connect(lambda o: app_state.remember(finding_order=o))
         self.lenses.show_members.connect(self.show_lens_members)
         self.lenses.show_member.connect(lambda uid: self.show_anchors([uid]))
         self.lenses.picked_changed.connect(self._lens_picked)
@@ -1055,7 +1058,8 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _review_signals(self) -> None:
         guide = self.guide_display.guide
-        guide.review = self.changes.where
+        guide.review = self._judged_now
+        self.lenses.moved.connect(guide.review_moved)
         self.review.changed.connect(guide.review_moved)
         self.review.order_picked.connect(lambda _order: guide.review_moved())
         self.review.given.connect(
@@ -1075,12 +1079,17 @@ class MainWindow(QtWidgets.QMainWindow):
         other.shown_changed.connect(lambda on: self._one_review(other, one, on))
         self._show_play_pen()
 
+    def _judged_now(self) -> dict[str, Any] | None:
+        """For an agent and a script: the proposed change or the finding that is in view."""
+        lenses = self.panel_switches["lenses"].shown()
+        return self.changes.where() or (self.lenses.where() if lenses else None)
+
     def _one_review(self, one: PanelSwitch, other: PanelSwitch, shown: bool) -> None:
         """Review and Lenses float at the same place: the one opened takes it."""
         if not shown:
             if one is self.panel_switches["review"]:
                 self.changes.windows.rest(True)
-                self.guide_display.guide.review_moved()
+            self.guide_display.guide.review_moved()
             return
         if one.placement == other.placement == "floating" and other.shown():
             other.set_shown(False)

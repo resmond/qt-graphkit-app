@@ -115,46 +115,56 @@ def rows(window):
     return [pane.item(i).text().split("  ")[0] for i in range(pane.count())]
 
 
-def test_a_review_goes_claim_code_doubt(window, root):
+def test_a_review_goes_claim_evidence_doubt(window, root):
     pane = window.lenses
-    assert not pane.doubt_button.isVisible()  # no member yet: nothing to review
+    assert pane.walk is None and not pane.judging.isVisible()  # no member yet: nothing to review
     pane.choose("link")
-    assert pane.steps_done.step == "claim" and not pane.doubt_button.isEnabled()
-    assert "First look" in pane.doubt_button.toolTip()
-    assert not pane.show_doubt() and "Doubt" not in pane.detail.toPlainText()
-    pane.code_button.click()
+    assert pane.judging.isVisible() and window.code.windows.current() is None
+    pane.judging.next.click()
+    assert pane.walk.at == "Claim" and "m2 answers" not in pane.page.toPlainText()
+    pane.judging.next.click()
     code = window.code.windows.current()
     assert code.isVisible() and code.title.text() == "1  Demo::link"
     assert [str(s.place) for s in code.exhibit.shades] == ["lines=52"]
     assert not code.geometry().intersects(window.code._lenses_rect())  # the claim stays in view
-    assert pane.steps_done.step == "code"
-    pane.doubt_button.click()
-    text = pane.detail.toPlainText()
+    assert window.guide_display.guide.review()["step"] == "Evidence"
+    assert not pane.opinions_button.isVisible()
+    pane.judging.next.click()
+    text = pane.page.toPlainText()
     assert "m2 answers differently" in text and "Directness" in text
-    assert pane.doubt_button.text() == "Hide doubt"
-    pane.doubt_button.click()
-    assert "m2 answers" not in pane.detail.toPlainText()
+    assert pane.opinions_button.isVisible() and code.isVisible()
     assert not (root / "reviews").exists()  # looking writes no verdict
     pane.refresh()
-    assert pane.current_uid() == "link" and pane.doubt_button.isEnabled()  # its code was seen
+    assert pane.current_uid() == "link" and pane.walk.at == "Doubt"
 
 
-def test_another_member_starts_with_its_claim(window):
+def test_another_member_starts_at_its_introduction(window):
     pane, code = window.lenses, window.code
     pane.choose("link")
-    pane.code_button.click()
+    pane.go("Evidence")
     pane.choose("add")
-    assert pane.steps_done.step == "claim" and code.windows.current() is None
-    pane.code_button.click()
+    assert pane.walk.at == "" and code.windows.current() is None
+    pane.go("Evidence")
     code.windows.current().pin.setChecked(True)
-    pane.choose("link")  # seen already: its doubt may be opened
+    pane.choose("link")
     assert code.windows.current().title.text() == "2  Demo::add"  # pinned: it stays
-    assert pane.doubt_button.isEnabled()
+    assert pane.walk.at == "Evidence"
+
+
+def test_the_code_comes_back_when_its_step_is_pressed_again(window):
+    window.lenses.choose("link")
+    window.lenses.go("Evidence")
+    window.code.desk.close()
+    window.lenses.steps["Evidence"].click()
+    assert window.code.windows.current().isVisible()
+    window.code.desk.close()
+    window.lenses.page.anchorClicked.emit(QtCore.QUrl("ev:code:show"))
+    assert window.code.windows.current().isVisible()
 
 
 def test_a_comment_being_written_keeps_its_window(window):
     window.lenses.choose("link")
-    window.lenses.code_button.click()
+    window.lenses.go("Evidence")
     code = window.code.windows.current()
     from graphkit_core.exhibit import Lines
 
@@ -175,25 +185,24 @@ def test_opinions_can_be_unticked_and_the_order_changed(window, root):
     assert rows(window) == ["Demo::add", "Demo::link"]
     assert pane.opinions_button.text() == "Other opinions: 0 of 1"
     pane.choose("link")
-    pane.code_button.click()
-    pane.doubt_button.click()
-    assert "all are unticked" in pane.detail.toPlainText()
+    pane.go("Doubt")
+    assert "all are unticked" in pane.page.toPlainText()
     pane.order.setCurrentIndex(1)
     shutil.rmtree(root / "runs" / "r2")
     pane.refresh()  # the collections beside it are read again, in this order too
     assert pane.opinions_button.text() == "Other opinions: none"
     assert not pane.opinions_button.isEnabled() and len(rows(window)) == 2
-    assert "no other collection" in pane.detail.toPlainText()
+    assert "no other collection" in pane.page.toPlainText()
     assert pane.accept_button.isEnabled()
 
 
 def test_an_evidence_line_on_the_page_opens_the_code_there(window):
 
     window.lenses.choose("add")
-    window.lenses.detail.anchorClicked.emit(QtCore.QUrl("ev:lines:22"))
+    window.lenses.page.anchorClicked.emit(QtCore.QUrl("ev:lines:22"))
     assert 22 in window.code.windows.current().page.in_view()
     window.code.desk.close()
-    window.lenses.detail.anchorClicked.emit(QtCore.QUrl("https://example.org/"))
+    window.lenses.page.anchorClicked.emit(QtCore.QUrl("https://example.org/"))
     assert window.code.windows.current() is None
 
 
@@ -203,10 +212,10 @@ def test_without_a_checkout_the_review_still_works(window):
     window.code._checkouts = ("real", Checkouts({}))
     pane = window.lenses
     pane.choose("add")
-    assert not pane.code_button.isEnabled() and "no checkout" in pane.code_button.toolTip()
-    assert pane.doubt_button.isEnabled()  # there is nothing to look at first
-    pane.doubt_button.click()
-    assert "Says the same: m2" in pane.detail.toPlainText()
+    pane.go("Evidence")
+    assert "no checkout" in pane.page.toPlainText() and window.code.windows.current() is None
+    pane.go("Doubt")
+    assert "Says the same: m2" in pane.page.toPlainText()
 
 
 def test_a_nodes_menu_shows_its_code(window):
@@ -271,11 +280,13 @@ def test_the_link_offers_the_exhibit_tools_and_the_chat_does_not(window):
     assert not any(t.name.startswith("exhibit_") for t in window.toolbox.all_specs)
 
 
-def test_an_agent_may_open_the_code_but_not_the_doubt(window):
+def test_an_agent_may_walk_through_a_finding_but_not_judge_it(window):
     window.lenses.choose("link")
     targets = {t.name: t for t in window.guide_display.targets()}
-    assert targets["lenses.code"].safe and not targets["lenses.doubt"].safe
-    assert not targets["lenses.accept"].safe
+    walk = ("step:Evidence", "step:Doubt", "next", "final", "order.claim", "order.evidence")
+    assert all(targets[f"lenses.{name}"].safe for name in walk)
+    assert not any(targets[f"lenses.{n}"].safe for n in ("accept", "reject", "correct", "note"))
+    assert window.guide_display.target("lenses.members:Demo::link").safe  # without its state
 
 
 def settle():
@@ -291,7 +302,8 @@ def click(widget):
 def open_code(window):
     window.lenses.choose("link")
     settle()
-    click(window.lenses.code_button)
+    click(window.lenses.judging.final)
+    click(window.lenses.steps["Evidence"])
     return window.code.windows.current()
 
 

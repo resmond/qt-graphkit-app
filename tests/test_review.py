@@ -148,7 +148,7 @@ def test_a_broken_file_and_a_missing_folder_say_so(qtbot, window, tmp_path):
     assert pane.session is None and "base" in pane.message.text()
     window.sources["demo"] = dataclasses.replace(window.sources["demo"], changes=None)
     pane.refresh()
-    assert "changes =" in pane.message.text() and not pane.parts.isVisible()
+    assert "changes =" in pane.message.text() and not pane.judging.isVisible()
 
 
 def test_properties_give_way_while_the_change_is_on_the_screen(qtbot, window):

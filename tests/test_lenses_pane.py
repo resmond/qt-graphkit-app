@@ -5,11 +5,12 @@ import json
 
 import pytest
 from graphkit_core.lens import LensStore, Results
-from qt_graphkit._qt import Qt
+from graphkit_core.review.kinds import FINDING
+from qt_graphkit._qt import Qt, QtCore
 
 REV = "weekly-2026.12.02-17-gcbe00e709f"
 
-VERDICT_WORDS = ["The claim is right", "The claim is wrong", "Partly right..."]
+VERDICT_WORDS = ["Right", "Wrong", "Partly right..."]
 
 
 def record(uid, mutates, directness="direct"):
@@ -92,8 +93,7 @@ def test_a_member_shows_its_record_and_is_framed(pane, qtbot):
     with qtbot.waitSignal(pane.show_member) as sig:
         pane.members.setCurrentRow(1)
     assert sig.args == ["link"]
-    assert "App::link" in pane.detail.toPlainText()
-    assert "Your review: not reviewed yet" in pane.detail.toPlainText()
+    assert "App::link" in pane.intro.toPlainText() and "Is this true?" in pane.intro.toPlainText()
     with qtbot.waitSignal(pane.show_members) as sig:
         pane.show_button.click()
     assert sig.args == [["add", "link"]]
@@ -102,7 +102,7 @@ def test_a_member_shows_its_record_and_is_framed(pane, qtbot):
 def test_a_verdict_is_written_beside_the_run_and_moves_on(pane, qtbot):
     pick(pane, "Direct")
     pane.members.setCurrentRow(0)
-    pane.note.setText("checked by hand")
+    pane.note.setPlainText("checked by hand")
     with qtbot.waitSignal(pane.reviewed) as sig:
         pane.accept_button.click()
     assert sig.args[0]["uid"] == "add" and sig.args[0]["reviewer"] == "Ada"
@@ -165,7 +165,7 @@ def test_review_from_a_node_menu(pane):
     menu = QtWidgets.QMenu()
     pane.fill_node_menu(menu, "Function:link", "Function")  # a Neo4j id: <type>:<uid>
     labels = [a.text() for a in menu.actions() if not a.isSeparator()]
-    assert labels == ["dag-mutation: unreviewed", *VERDICT_WORDS]
+    assert labels == ["dag-mutation: unreviewed", *(v.alone for v in FINDING.verdicts.values())]
     next(a for a in menu.actions() if a.text() == "The claim is wrong").trigger()
     assert pane.results.state("link") == "rejected"
     empty = QtWidgets.QMenu()
@@ -212,10 +212,10 @@ def test_the_verdict_buttons_say_what_they_accept(pane):
     assert [b.text() for b in buttons] == VERDICT_WORDS
     for b, stored in zip(buttons, ("accepted", "rejected", "corrected"), strict=True):
         assert b.toolTip().endswith(stored)
-    assert pane.claim.isHidden()
     pick(pane, "Direct")
     pane.members.setCurrentRow(1)
-    assert pane.claim.text() == "Claim: changes links, directly" and pane.judged.isHidden()
+    pane.go("Verdict")
+    assert pane.claim.text() == "Claim: changes links, directly"
     pane.resize(700, 900)
     pane.show()
     below = pane.claim.mapTo(pane, pane.claim.rect().bottomLeft()).y()
@@ -229,8 +229,10 @@ def test_a_member_is_judged_again_and_the_later_verdict_counts(pane, monkeypatch
     pane.choose("link")
     pane.accept_button.click()
     assert pane.choose("add") and pane.choose("link")
-    assert "Judged already: accepted" in pane.judged.text() and pane.reject_button.isEnabled()
-    assert "The later verdict counts" in pane.detail.toPlainText()
+    assert pane.walk.at == "" and pane.reject_button.isEnabled()
+    pane.go("Verdict")
+    said = pane.page.toPlainText()
+    assert "Judged already" in said and "Right by Ada" in said and "later verdict counts" in said
     seen = []
 
     def partly(field, value):
@@ -267,16 +269,17 @@ def test_the_rule_folds_open_on_the_page(pane, tmp_path):
     r["provenance"] |= {"prompt": "p.md", "prompt_sha": sha}
     folder = fill(pane, [r])
     pane.choose("add")
-    assert "is not with these results (p.md)" in pane.detail.toPlainText()
+    pane.go("Claim")
+    assert "is not with these results (p.md)" in pane.page.toPlainText()
     (tmp_path / "prompts").mkdir()
     (tmp_path / "prompts" / "p.md").write_text(text)
     pane.rule_folders = lambda: [tmp_path / "prompts"]
     pane.refresh()
-    assert pane.current_uid() == "add" and "Show the rule" in pane.detail.toPlainText()
-    pane.detail.anchorClicked.emit(QtCore.QUrl("ev:rule:toggle"))
-    shown = pane.detail.toPlainText()
+    assert pane.current_uid() == "add" and "Show the rule" in pane.page.toPlainText()
+    pane.page.anchorClicked.emit(QtCore.QUrl("ev:rule:toggle"))
+    shown = pane.page.toPlainText()
     assert "Hide the rule" in shown and "<img src='http://x.invalid/a.png'>" in shown
-    assert "<img" not in pane.detail.toHtml()
+    assert "<img" not in pane.page.toHtml()
     assert not (folder / "p.md").exists()
 
 
@@ -290,35 +293,36 @@ def test_similar_verdicts_come_before_the_decision_and_lead_there_and_back(pane)
     pane.refresh()
     assert pane.uids == ["A::A"]  # the other one is not in this lens
     pane.choose("A::A")
-    assert "B::B" not in pane.detail.toPlainText()  # not before its step
-    assert pane.show_doubt()
-    text = pane.detail.toPlainText()
+    pane.go("Evidence")
+    assert "B::B" not in pane.page.toPlainText()  # not before its step
+    pane.go("Doubt")
+    text = pane.page.toPlainText()
     assert "1 rejected." in text and "a declaration only" in text and "not mean the same" in text
 
     def follow(words):
         from qt_graphkit._qt import QtCore
 
-        block = pane.detail.document().begin()
+        block = pane.page.document().begin()
         while block.isValid():
             it = block.begin()
             while not it.atEnd():
                 piece = it.fragment()
                 if piece.charFormat().isAnchor() and words in piece.text():
-                    pane.detail.anchorClicked.emit(QtCore.QUrl(piece.charFormat().anchorHref()))
+                    pane.page.anchorClicked.emit(QtCore.QUrl(piece.charFormat().anchorHref()))
                     return
                 it += 1
             block = block.next()
         raise AssertionError(words)
 
     follow("B::B")
-    assert pane.current_uid() == uid and "Judged already: rejected" in pane.judged.text()
+    assert pane.current_uid() == uid and pane.walk.at == "Claim"
     assert pane.members.currentItem().text().endswith("(not in this lens)")
     assert pane.member_for(uid) == uid  # its code can be shown
     pane.reject_button.click()
     assert pane.current_uid() == uid  # judged again there: it does not move on
     follow("Back to")
-    assert pane.current_uid() == "A::A" and pane.steps_done.step == "doubt"
-    assert pane.members.count() == 1 and "Back to" not in pane.detail.toPlainText()
+    assert pane.current_uid() == "A::A" and pane.walk.at == "Doubt"
+    assert pane.members.count() == 1 and "Back to" not in pane.page.toPlainText()
 
 
 def test_the_lists_fold_to_titles_that_keep_what_matters(pane, qtbot):
@@ -330,7 +334,7 @@ def test_the_lists_fold_to_titles_that_keep_what_matters(pane, qtbot):
     assert not pane.lenses.isVisible() and pane.members.isVisible()
     assert lens.text() == "Lens  Direct  2" and "2 listed" in member.text()
     pane.members.setCurrentRow(0)
-    assert not pane.members.isVisible() and pane.detail.height() > 500
+    assert not pane.members.isVisible() and pane.intro.height() > 500
     assert member.text() == "Member  App::add  accepted  1 of 2"
     assert not pane.previous_button.isEnabled()
     pane.next_button.click()
@@ -347,3 +351,33 @@ def test_several_lenses_on_one_line(pane):
     pane.combine.setCurrentIndex(1)
     assert pane.folds.line("lens").text() == "Lens  2 lenses, any of them  2"
     assert pane.lenses.isHidden() or not pane.lenses.isVisibleTo(pane)
+
+
+def test_the_steps_the_orders_and_what_is_saved_of_them(pane, qtbot):
+    pane.first_order = lambda: "evidence first"
+    pick(pane, "Direct")
+    pane.choose("link")
+    assert "You judge a finding" in pane.intro.toPlainText() and pane.walk.at == ""
+    assert pane.where() == {
+        "finding": "App::link",
+        "order": "evidence first",
+        "step": "Introduction",
+        "next": "Evidence",
+    }
+    pane.judging.next.click()
+    assert pane.walk.at == "Evidence" and "no code" in pane.page.toPlainText()
+    with qtbot.waitSignal(pane.order_picked) as sig:
+        pane.orders["claim first"].click()
+    assert sig.args == ["claim first"] and pane.walk.at == "Evidence"
+    pane.judging.final.click()
+    assert "You have not seen: Claim, Doubt" in pane.page.toPlainText()
+    pane.page.anchorClicked.emit(QtCore.QUrl("ev:step:Claim"))
+    assert pane.walk.at == "Claim" and "Changes links, directly" in pane.page.toPlainText()
+    pane.choose("add")
+    pane.choose("link")
+    assert pane.walk.at == "Claim"  # where the person was
+    with qtbot.waitSignal(pane.reviewed) as sig:
+        pane.reject_button.click()
+    record = sig.args[0]
+    assert (record["order"], record["seen"]) == ("claim first", ["Evidence", "Verdict", "Claim"])
+    assert record["not_seen"] == ["Doubt"] and "Saved: wrong, App::link" in pane.summary.text()

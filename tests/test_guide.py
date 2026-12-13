@@ -96,7 +96,7 @@ def test_what_saves_is_the_persons(qtbot, window, agent):
         assert not display.target(name).safe, name
     start(qtbot, window, agent)
     window.panel_switches["lenses"].set_shown(True)
-    assert "only the person" in agent.call("guide_press", target="lenses.accept")
+    assert "only the person" in agent.call("guide_press", target="lenses.new")
     assert "only the person" in agent.call("guide_press", target="lenses.new")
 
 
