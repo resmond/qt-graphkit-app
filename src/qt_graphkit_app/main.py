@@ -70,6 +70,7 @@ from qt_graphkit_app.viewer.widget import ViewerWidget
 from qt_graphkit_app.appearance import apply_theme
 from qt_graphkit_app.console_panel import ConsolePanel
 from qt_graphkit_app.panels import PanelSwitch, TypeIntoInput, dress, theme_icon, title_controls
+from qt_graphkit_app.scripts import GuideScripts
 from qt_graphkit_app.journeys import JourneyError, JourneyHost, journey_files
 from qt_graphkit_app.preview import PreviewPane
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
@@ -404,6 +405,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.room.apply(self.settings.make_room, self.settings.make_room_movement)
         self.stages = Stages(self)
         self._talk_panel()
+        self.scripts = GuideScripts(self)
         self.presenters = PresentersWindow(self)  # for the second screen, once it is opened (D49)
         # a journey's guesses as buttons along the bottom of the graph (experimental, D29)
         self.journeys = JourneyHost(self)
@@ -657,7 +659,7 @@ class MainWindow(QtWidgets.QMainWindow):
     # ---- journeys (experimental, qt-graphkit D29) ------------------------------------------
     def _build_journey_menu(self) -> None:
         """The example journeys (read when the menu opens), a file, and closing the one open;
-        then the open journey's guesses, as its buttons offer them."""
+        then the open journey's guesses, as its buttons offer them. Below, the guide scripts."""
         menu = self.journey_menu
         menu.clear()
         host = getattr(self, "journeys", None)
@@ -679,6 +681,8 @@ class MainWindow(QtWidgets.QMainWindow):
                 act.setCheckable(True)
                 act.setChecked(g.name == host.current)
                 act.triggered.connect(lambda _=False, n=g.name: host.show_guess(n))
+        menu.addSection("Guide scripts")
+        self.scripts.fill(menu, self.scripts.start, self)
 
     def open_journey(self, path, remember: bool = True) -> None:
         try:
@@ -944,6 +948,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt override
         if self.backstage_window is not None:
             self.backstage_window.close()
+        self.scripts.close()
         self.presenters.close()
         self.set_editor_link(False)
         self.guide_display.guide.talk.close()  # silent, also if the guide was not over the link

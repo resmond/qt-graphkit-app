@@ -1,29 +1,21 @@
 """The presenter's window beside this one (D49, proposed; app glue): what it shows now, where it
-opens, and the guide scripts it can present. The window is qt-graphkit's ``PresenterWindow``; a
+opens. The window is qt-graphkit's ``PresenterWindow``; a
 review as a sequence is ``graphkit_core.review.track``, a guide that follows a script is
-``graphkit_core.sequence.run``.
+``graphkit_core.sequence.run`` (``scripts.py`` has the open one).
 
-Nothing is made or listened to until the window is opened, and it stops when the window is closed.
+Nothing is made or listened to until the window is opened, and it stops when the window is
+closed. A script goes on without it.
 """
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from graphkit_core.review.track import ReviewTrack
 from graphkit_core.sequence import Track, screen_for
 from graphkit_core.sequence.run import ScriptRun
-from graphkit_core.sequence.script import ScriptError, load_script
 from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets
 from qt_graphkit.widgets import PresenterWindow
 
 from qt_graphkit_app import state as app_state
-
-EXAMPLES = Path(__file__).resolve().parents[2] / "examples" / "scripts"
-
-
-def script_files(folder: Path = EXAMPLES) -> list[Path]:
-    return sorted(folder.glob("*.toml")) if folder.is_dir() else []
 
 
 class Presses(QtCore.QObject):
@@ -59,7 +51,6 @@ class PresentersWindow:
     def __init__(self, window) -> None:
         self.window = window
         self.shown: PresenterWindow | None = None
-        self.run: ScriptRun | None = None
         self._review: ReviewTrack | None = None
         self._font: QtGui.QFont | None = None
 
@@ -143,7 +134,6 @@ class PresentersWindow:
     def _closed(self) -> None:
         win = self.shown
         QtWidgets.QApplication.instance().removeEventFilter(self.presses)
-        self.close_script()
         app_state.remember_presenter_window(
             geometry=bytes(win.saveGeometry().toBase64()).decode("ascii"),
             screen=win.screen().name(),
@@ -154,45 +144,19 @@ class PresentersWindow:
         """The main window closes."""
         if self.shown is not None:
             self.shown.close()
-        self.close_script()
 
     # ---- scripts ---------------------------------------------------------------------------------
+    @property
+    def run(self) -> ScriptRun | None:
+        return self.window.scripts.run
+
     def _fill_menu(self) -> None:
-        menu = self.shown.menu
-        menu.clear()
-        for path in script_files():
-            menu.addAction(path.stem).triggered.connect(lambda _=False, p=path: self.open_script(p))
-        menu.addAction("Open a file...").triggered.connect(lambda _=False: self._ask_file())
-        menu.addSeparator()
-        close = menu.addAction("Close the script")
-        close.setEnabled(self.run is not None)
-        close.triggered.connect(lambda _=False: self.close_script())
+        self.shown.menu.clear()
+        self.window.scripts.fill(self.shown.menu, self.window.scripts.open, self.shown)
 
-    def _ask_file(self) -> None:
-        path, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self.shown, "Open a guide script", str(EXAMPLES), "Guide scripts (*.toml)"
-        )
-        if path:
-            self.open_script(Path(path))
-
-    def open_script(self, path: Path) -> bool:
-        """Ready to be presented: the person begins it here and accepts it in the main window."""
-        try:
-            script = load_script(Path(path))
-        except ScriptError as exc:
-            self.shown.tell(str(exc))
-            return False
-        self.shown.tell("")
-        self.close_script()
-        self.run = ScriptRun(script, self.window.guide_display.guide)
-        self.follow()
-        return True
-
-    def close_script(self) -> None:
-        run, self.run = self.run, None
-        if run is not None:
-            run.close()
-            self.follow()
+    def tell(self, what: str) -> None:
+        if self.shown is not None:
+            self.shown.tell(what)
 
 
-__all__ = ["EXAMPLES", "PresentersWindow", "script_files"]
+__all__ = ["PresentersWindow"]

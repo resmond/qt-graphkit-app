@@ -130,7 +130,9 @@ def play_pen(changes: Path, checkouts: Mapping[str, Path]):
 
     from qt_graphkit_app.main import MainWindow
 
-    entry = dataclasses.replace(BUILTIN["demo"], checkouts=dict(checkouts), changes=changes)
+    entry = dataclasses.replace(
+        BUILTIN["demo"], checkouts=dict(checkouts), changes=changes, scripts=SCRIPT.parent
+    )
     kept = Settings(author="Play-pen", play_pen=True, work_items_dir=str(changes.parent / "items"))
     window = MainWindow({"demo": entry}, llms={}, settings=kept)
     window.resize(1600, 1000)
@@ -145,7 +147,7 @@ def run_test(window, script, each: Callable[[str], None] = lambda step: None):
 
     presenters = window.presenters
     window.guide_display.glide_ms = 60
-    run = presenters.run = ScriptRun(script, window.guide_display.guide, StandIn(window))
+    run = window.scripts.run = ScriptRun(script, window.guide_display.guide, StandIn(window))
     presenters.open()
     run.watch(lambda what: each(run.cursor.at) if what == "step" else None)
     run.next()
@@ -217,7 +219,7 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
     window.open_source("demo")
     if args.open:
         window.presenters.open()
-        window.presenters.open_script(args.script)
+        window.scripts.open(args.script)
         return app.exec()
     run = run_test(window, script)
     print("\n".join(run.report()))

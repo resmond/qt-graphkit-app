@@ -392,8 +392,18 @@ only lets the app name the screen of a window that fills it, so with two screens
 Escape ends it.
 
 A **guide script** is a file of steps that a guide follows: what to press to get there, what to point at, the
-words, what to wait for, and what should be true afterwards. Pick one with **Script** in the presenter's window,
-press **Begin**, and accept it in the main window. `examples/scripts/proposed-change.toml` is one, over a made-up
+words, what to wait for, and what should be true afterwards. Name a folder of them in the source's entry
+(`scripts = "~/scripts"` in `sources.toml`), then pick one in the **Journey** menu and press **Start**; or use
+**Script** and **Begin** in the presenter's window, which need not be open otherwise. In the Journey menu you can also
+
+- **leave the script** at any step, and go on by hand or with an agent (the guide's **Stop** leaves it too);
+- **go on with the script**, at the step for what is in view now;
+- **prepare the voice:** the recordings of all its lines are made now, so that none has to wait later.
+
+Move the review by hand, and the script follows; if it has no step for that place, it says so and waits. An
+agent on the editor link cannot move a script that you started.
+
+`examples/scripts/proposed-change.toml` is one, over a made-up
 change. It can be tried in a play-pen of its own, or run as a hidden test:
 
 ```sh
@@ -579,6 +589,7 @@ start = { query = "class_callers", name = "PartDesign::FeatureExtrude" }
 # results = "~/.cache/codegraph/llm-runs"  # model jobs' results collections, for lenses
 # reviews = "~/reviews"                    # where verdicts go (default: beside each run)
 # changes = "~/changes"                    # proposed changes to judge, one file each
+# scripts = "~/scripts"                    # guide scripts for the Journey menu, one file each
 ```
 
 ```

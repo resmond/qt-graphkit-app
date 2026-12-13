@@ -116,6 +116,9 @@ qt-graphkit's `GuideDisplay`, and the names of what can be pointed at `guide_tar
 - **Pause and stop.** The person's click or key press pauses the guide, except while a question
   is open. While it is paused or stopped, every agent call that changes the view is refused, in
   the other tools too; the person's own (`user`) calls are not.
+- **A guide script the person started** (D49) leads by itself: `guide_targets` says so in `script` (its title, its
+  step, whether it leads), and every `guide_*` call but the reading ones is refused, as are other tools that
+  change the view. Once they have left it, `guide_start` asks whether you may go on from there.
 - **Text.** Callouts show Markdown: bold, italics, code, paragraphs, simple lists. HTML is shown as
   written; pictures and links become their words.
 - **Read aloud.** With Speaking on (D40), callouts are read without their marks, unless the agent

@@ -11,7 +11,6 @@ from test_guide import press
 from test_review import changes, click, lines, make_window, pick  # noqa: F401 - changes: a fixture
 
 from qt_graphkit_app import state as app_state
-from qt_graphkit_app.presenting import script_files
 from qt_graphkit_app.script_check import SCRIPT, Silence, StandIn, make_example, play_pen, run_test
 
 
@@ -108,7 +107,7 @@ def test_a_script_is_presented(qtbot, example):
     win, guide = example.presenters.open(), example.guide_display.guide
     example.presenters._fill_menu()
     assert "proposed-change" in [a.text() for a in win.menu.actions()]
-    assert script_files() == [SCRIPT] and example.presenters.open_script(SCRIPT)
+    assert example.scripts.files() == [SCRIPT] and example.scripts.open(SCRIPT)
     run, buttons = example.presenters.run, win.strip.buttons
     assert win.strip.line.strip.title == "Judging a proposed change"
     click(qtbot, buttons["next"])
@@ -125,7 +124,7 @@ def test_a_script_is_presented(qtbot, example):
     click(qtbot, buttons["next"])  # a presenter's Next is a Next, and pauses nothing
     assert run.cursor.at == "change" and guide.state == "driving"
     click(qtbot, buttons["end"])
-    example.presenters.close_script()
+    example.scripts.close()
     assert guide.state == "idle" and win.strip.track is not run
     assert not example.review.verdicts("stop-the-pump")  # nobody gave one
 
@@ -149,7 +148,7 @@ def test_a_test_needs_a_play_pen(window):
     with pytest.raises(ValueError, match="play-pen"):
         StandIn(window)
     window.presenters.open()
-    assert window.presenters.open_script(SCRIPT)
+    assert window.scripts.open(SCRIPT)
     assert isinstance(window.presenters.run, ScriptRun) and window.presenters.run.person is None
     assert Silence().available()
 
@@ -157,5 +156,5 @@ def test_a_test_needs_a_play_pen(window):
 def test_a_script_that_cannot_be_read_says_so(window, tmp_path):
     win = window.presenters.open()
     (tmp_path / "bad.toml").write_text('kind = "guide script"')
-    assert not window.presenters.open_script(tmp_path / "bad.toml")
+    assert not window.scripts.open(tmp_path / "bad.toml")
     assert "bad.toml" in win.pressed.text() and window.presenters.run is None
