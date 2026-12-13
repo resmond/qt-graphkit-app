@@ -414,6 +414,17 @@ uv run python -m qt_graphkit_app.script_check --open    # two windows
 uv run python -m qt_graphkit_app.script_check           # the test: passed or failed for each step
 ```
 
+**Words that point** (provisional, decision D53). A step's `cues` tie words of what is spoken to nodes of the graph.
+When the voice comes to them, the nodes light up, with their links if you like, and the rest steps back a little; what
+was named before stays faintly lit until the callout ends. With Speaking off they come at reading pace. Your selection,
+highlight and lenses are not touched, and the view moves only when none of the nodes is in it.
+`examples/modules/scripts/part.toml` is an example, on a small made-up graph:
+
+```sh
+uv run python -m qt_graphkit_app.script_check examples/modules/scripts/part.toml \
+    --graph examples/modules/graph.toml --open
+```
+
 ### One thing at a time, and the way back
 
 Also provisional (decision D47). When you open a review, or the code of a lens's member, the graph leaves

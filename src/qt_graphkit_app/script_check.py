@@ -2,6 +2,7 @@
 
     python -m qt_graphkit_app.script_check                     a hidden test of the example
     python -m qt_graphkit_app.script_check --open              the same, presented in two windows
+    python -m qt_graphkit_app.script_check my.toml --graph FILE      over a small graph from a file
     python -m qt_graphkit_app.script_check my.toml --changes DIR --checkout NAME=PATH
 
 Both use a play-pen of their own: a new folder with copies of the proposed changes and with the
@@ -23,6 +24,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
@@ -56,6 +58,23 @@ def make_example(folder: Path) -> tuple[Path, dict[str, Path]]:
         text = text.replace(f"{{{name}}}", commit)
     (changes / "stop-the-pump.toml").write_text(text, encoding="utf-8")
     return changes, {"garden": root}
+
+
+def read_graph(path: Path):
+    """A small graph from a file (``examples/modules`` has one), as a source and its nodes' ids."""
+    from graphkit_core.model import Edge, EdgeType, Graph, Node, NodeType, TypeRegistry
+    from graphkit_core.sources import InMemorySource
+
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    types = [NodeType(t, t, style={"color": c}) for t, c in data["types"].items()]
+    graph = Graph()
+    for node_id, (kind, name, files) in data["nodes"].items():
+        graph.add_node(Node(node_id, kind, name, {"files": files}))
+    for user, used in data["uses"].items():
+        for node_id, n in used.items():
+            graph.add_edge(Edge(f"{user}>{node_id}", "USES", user, node_id, {"n": n}))
+    source = InMemorySource(graph, TypeRegistry(types, [EdgeType("USES")]), data["title"])
+    return source, tuple(data["nodes"])
 
 
 def isolate(folder: Path, hidden: bool) -> None:
@@ -121,18 +140,28 @@ class StandIn:
             self.display.callout_box.buttons["Next"].click()
 
 
-def play_pen(changes: Path, checkouts: Mapping[str, Path]):
-    """A main window that says PLAY-PEN, over the demo graph and these proposed changes."""
+def play_pen(changes: Path, checkouts: Mapping[str, Path], graph: Path | None = None):
+    """A main window that says PLAY-PEN, over these proposed changes and the demo graph, or the
+    one in the file ``graph``."""
     import dataclasses
 
     from graphkit_core.settings.store import Settings
-    from graphkit_core.source_config import BUILTIN
+    from graphkit_core.source_config import BUILTIN, Start
 
     from qt_graphkit_app.main import MainWindow
 
     entry = dataclasses.replace(
         BUILTIN["demo"], checkouts=dict(checkouts), changes=changes, scripts=SCRIPT.parent
     )
+    if graph is not None:
+        source, ids = read_graph(graph)
+        entry = dataclasses.replace(
+            entry,
+            factory=lambda: source,
+            start=Start(seeds=ids),
+            describe=source.describe,
+            scripts=graph.parent / "scripts",
+        )
     kept = Settings(author="Play-pen", play_pen=True, work_items_dir=str(changes.parent / "items"))
     window = MainWindow({"demo": entry}, llms={}, settings=kept)
     window.resize(1600, 1000)
@@ -168,6 +197,7 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     )
     ap.add_argument("script", nargs="?", type=Path, default=SCRIPT, help="a guide script")
     ap.add_argument("--open", action="store_true", help="present it in windows you can see")
+    ap.add_argument("--graph", type=Path, help="a small graph to show (as in examples/modules)")
     ap.add_argument("--changes", type=Path, help="a folder of proposed changes (a copy is used)")
     ap.add_argument(
         "--checkout", action="append", default=[], metavar="NAME=PATH", help="read only"
@@ -211,7 +241,7 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
     if not args.open:
         app_main.system_voice = app_main.system_player = Silence
-    window = play_pen(changes, checkouts)
+    window = play_pen(changes, checkouts, args.graph)
     if args.open:
         window.showMaximized()
     else:

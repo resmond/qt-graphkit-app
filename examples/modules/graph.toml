@@ -1,0 +1,54 @@
+# A made-up graph of modules, in the shape of a real one: the same names, invented numbers.
+# For the guide script scripts/part.toml:
+#   python -m qt_graphkit_app.script_check examples/modules/scripts/part.toml --graph examples/modules/graph.toml
+title = "Modules (made up)"
+
+[types]  # with their colours
+Module = "#3f6fa8"
+Core = "#5f8f3a"
+Library = "#c47a2c"
+
+[nodes]  # what it is, its name, its files
+"Component:Mod/Part" = ["Module", "Part", 826]
+"Component:Mod/PartDesign" = ["Module", "PartDesign", 430]
+"Component:Mod/Sketcher" = ["Module", "Sketcher", 356]
+"Component:Mod/Import" = ["Module", "Import", 282]
+"Component:Mod/Measure" = ["Module", "Measure", 319]
+"Component:Mod/TechDraw" = ["Module", "TechDraw", 356]
+"Component:Mod/Fem" = ["Module", "Fem", 171]
+"Component:Mod/Surface" = ["Module", "Surface", 319]
+"Component:Mod/CAM" = ["Module", "CAM", 171]
+"Component:Mod/Assembly" = ["Module", "Assembly", 356]
+"Component:Mod/MeshPart" = ["Module", "MeshPart", 356]
+"Component:Mod/ReverseEngineering" = ["Module", "ReverseEngineering", 726]
+"Component:Mod/Robot" = ["Module", "Robot", 245]
+"Component:Mod/Inspection" = ["Module", "Inspection", 430]
+"Component:Mod/Spreadsheet" = ["Module", "Spreadsheet", 467]
+"Component:Mod/Start" = ["Module", "Start", 245]
+"Component:Mod/Web" = ["Module", "Web", 171]
+"Component:Gui" = ["Core", "Gui", 700]
+"Component:App" = ["Core", "App", 400]
+"Component:Base" = ["Core", "Base", 200]
+"Component:lib:qt6" = ["Library", "Qt 6", 0]
+"Component:lib:GL" = ["Library", "OpenGL", 0]
+
+[uses]  # whom, and how often
+"Component:Mod/PartDesign" = { "Component:Mod/Part" = 412, "Component:Gui" = 30 }
+"Component:Mod/Sketcher" = { "Component:Mod/Part" = 188, "Component:Gui" = 28 }
+"Component:Mod/Import" = { "Component:Mod/Part" = 96, "Component:Gui" = 26 }
+"Component:Mod/Measure" = { "Component:Mod/Part" = 44, "Component:Gui" = 27 }
+"Component:Mod/TechDraw" = { "Component:Mod/Part" = 120, "Component:Gui" = 28 }
+"Component:Mod/Fem" = { "Component:Mod/Part" = 131, "Component:Gui" = 23 }
+"Component:Mod/Surface" = { "Component:Mod/Part" = 73, "Component:Gui" = 27 }
+"Component:Mod/CAM" = { "Component:Mod/Part" = 154, "Component:Gui" = 23 }
+"Component:Mod/Assembly" = { "Component:Mod/Part" = 58, "Component:Gui" = 28 }
+"Component:Mod/MeshPart" = { "Component:Mod/Part" = 37, "Component:Gui" = 28 }
+"Component:Mod/ReverseEngineering" = { "Component:Mod/Part" = 29, "Component:Gui" = 38 }
+"Component:Mod/Robot" = { "Component:Mod/Part" = 25, "Component:Gui" = 25 }
+"Component:Mod/Inspection" = { "Component:Mod/Part" = 12, "Component:Gui" = 30 }
+"Component:Mod/Part" = { "Component:Gui" = 310, "Component:App" = 420, "Component:Base" = 510, "Component:lib:qt6" = 90, "Component:lib:GL" = 8 }
+"Component:Mod/Spreadsheet" = { "Component:Gui" = 30, "Component:App" = 25 }
+"Component:Mod/Start" = { "Component:Gui" = 30, "Component:App" = 25 }
+"Component:Mod/Web" = { "Component:Gui" = 30, "Component:App" = 25 }
+"Component:Gui" = { "Component:App" = 900, "Component:lib:qt6" = 1500, "Component:lib:GL" = 60 }
+"Component:App" = { "Component:Base" = 700 }
