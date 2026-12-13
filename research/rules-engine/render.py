@@ -1,10 +1,11 @@
-"""Writes facts.md from facts.yaml: the YAML is the one to edit."""
+"""Writes facts.md and our-graph.md, each from the YAML of its name: the YAML is the one to edit."""
 
 from pathlib import Path
 
 import yaml
 
 HERE = Path(__file__).parent
+PAIRS = ("facts", "our-graph")
 
 
 def item_lines(item: dict) -> list[str]:
@@ -20,21 +21,38 @@ def item_lines(item: dict) -> list[str]:
 SPELLINGS = (("clips", "CLIPS"), ("python", "Python (fork)"))
 
 
-def render(data: dict) -> str:
+PREFACE = (
+    "Each fact ends with how we know it: *manual* (stated in the CLIPS manual), *docs*\n"
+    "(stated by the project), *source* (read in the code) or *inferred* (follows from what\n"
+    "was read, not tried). The numbers, such as A17, are for referring to a fact."
+)
+
+
+def table_lines(table: dict) -> list[str]:
+    rows = [table["columns"], ["---"] * len(table["columns"]), *table["rows"]]
+    return ["| " + " | ".join(row) + " |" for row in rows]
+
+
+def source_line(key: str, source: dict) -> str:
+    name = f"[{source['name']}]({source['url']})" if "url" in source else source["name"]
+    return f"- **{key}**: {name}"
+
+
+def render(data: dict, name: str = "facts") -> str:
     out = [
-        "<!-- Made by render.py from facts.yaml: edit that file, not this one. -->",
+        f"<!-- Made by render.py from {name}.yaml: edit that file, not this one. -->",
         f"# {data['title']}",
         "",
         f"{data['date']}. {data['status']}",
         "",
-        "Each fact ends with how we know it: *manual* (stated in the CLIPS manual), *docs*",
-        "(stated by the project), *source* (read in the code) or *inferred* (follows from what",
-        "was read, not tried). The numbers, such as A17, are for referring to a fact.",
+        data.get("preface", PREFACE),
     ]
     for section in data["sections"]:
         out += ["", f"## {section['id']}. {section['title']}"]
         if "intro" in section:
             out += ["", section["intro"]]
+        if "table" in section:
+            out += ["", *table_lines(section["table"])]
         for group in section["groups"]:
             out += ["", f"### {group['title']}", ""]
             for item in group["items"]:
@@ -42,12 +60,17 @@ def render(data: dict) -> str:
         if "next" in section:
             out += ["", "### Next conversations", ""]
             out += [f"{n}. {question}" for n, question in enumerate(section["next"], 1)]
-    out += ["", "## Corrections", ""] + [f"- {text}" for text in data["corrections"]]
+    if "questions" in data:
+        out += ["", "## Questions for you", ""]
+        out += [f"{n}. {question}" for n, question in enumerate(data["questions"], 1)]
+    if "corrections" in data:
+        out += ["", "## Corrections", ""] + [f"- {text}" for text in data["corrections"]]
     out += ["", "## Sources", ""]
-    out += [f"- **{key}**: [{s['name']}]({s['url']})" for key, s in data["sources"].items()]
+    out += [source_line(key, source) for key, source in data["sources"].items()]
     return "\n".join(out) + "\n"
 
 
 if __name__ == "__main__":
-    facts = yaml.safe_load((HERE / "facts.yaml").read_text(encoding="utf-8"))
-    (HERE / "facts.md").write_text(render(facts), encoding="utf-8")
+    for pair in PAIRS:
+        read = yaml.safe_load((HERE / f"{pair}.yaml").read_text(encoding="utf-8"))
+        (HERE / f"{pair}.md").write_text(render(read, pair), encoding="utf-8")

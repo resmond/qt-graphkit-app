@@ -15,3 +15,4 @@ Third-party screenshots are linked, not copied in.
 | [2026-12-11-knowledge-graph-community.md](2026-12-11-knowledge-graph-community.md) | 2026-12-11 | TrustGraph, context graphs, OntoGPT, small models on Hugging Face; X1-X10 ranked and elevated |
 | [2026-12-12-quest-3s-integration.md](2026-12-12-quest-3s-integration.md) | 2026-12-12 | A Quest 3S with the app, VS Code, FreeCAD and LinuxCNC: viewing, input, limits, order to try (waits for the headset); aside: FPV drone video |
 | [rules-engine/facts.md](rules-engine/facts.md) | 2026-12-13 | CLIPS from Python: syntax, how it runs, loops and blame; facts to choose from (made from `facts.yaml`) |
+| [rules-engine/our-graph.md](rules-engine/our-graph.md) | 2026-12-13 | Our own graph in memory, from Cypher record to screen: classes, context, costs, then choices and work items (made from `our-graph.yaml`) |

@@ -1,0 +1,442 @@
+# How our own graph is held in memory today, from the Cypher record to the screen.
+# Edit this file, then run `uv run python research/rules-engine/render.py`: our-graph.md is made from it.
+#
+# basis:  source    read in our code at the commits below
+#         measured  run off screen with made-up graphs (see section E)
+#         inferred  follows from the code as read; not tried
+#         proposal  an idea for discussion, not decided
+title: "Our graph in memory: ground truths"
+date: 2026-12-13
+status: >-
+  How it is now, for discussion. Sections A to E describe; F and G are proposals, and nothing in
+  them is decided.
+preface: >-
+  Read at graphkit-core `c6d2159`, qt-graphkit `72db33c` and qt-graphkit-app `a3c5b67` (local,
+  not pushed yet). Each item ends with how we know it: *source* (read in our code), *measured*
+  (run), *inferred* (follows from the code, not tried) or *proposal*. The numbers, such as B7,
+  are for referring to an item.
+
+sources:
+  graph: {name: "graphkit-core: graphkit_core/model/graph.py"}
+  types: {name: "graphkit-core: graphkit_core/model/types.py"}
+  labels: {name: "graphkit-core: graphkit_core/model/labels.py"}
+  neo4j: {name: "graphkit-core: graphkit_core/sources/neo4j.py"}
+  protocol: {name: "graphkit-core: graphkit_core/sources/protocol.py"}
+  explore: {name: "graphkit-core: graphkit_core/sources/explore.py"}
+  resolve: {name: "graphkit-core: graphkit_core/perspective/resolve.py"}
+  format: {name: "graphkit-core: graphkit_core/perspective/format.py"}
+  trail: {name: "graphkit-core: graphkit_core/perspective/trail.py"}
+  tuning: {name: "graphkit-core: graphkit_core/backstage/tuning.py"}
+  schema: {name: "graphkit-core: graphkit_core/schema/model.py"}
+  sync: {name: "qt-graphkit: qt_graphkit/view/sync.py"}
+  items: {name: "qt-graphkit: qt_graphkit/view/items.py"}
+  widget: {name: "qt-graphkit: qt_graphkit/widgets/graph_widget.py"}
+  backstage: {name: "qt-graphkit: qt_graphkit/widgets/backstage.py"}
+  session: {name: "qt-graphkit: qt_graphkit/api/session.py"}
+  engine: {name: "NodeGraphQt 0.6.44: base/model.py, nodes/base_node.py, qgraphics/"}
+
+sections:
+  - id: A
+    title: From a Cypher query to our nodes and edges
+    intro: "One query result passes through seven hands before anything is drawn:"
+    table:
+      columns: [Step, Object, Where it lives, What happens]
+      rows:
+        - ["1", "`GraphQuery`", core, "What to fetch: a neighbourhood, a named query or a walk, always with a limit"]
+        - ["2", "driver record", Neo4j driver, "Rows with the driver's own node and relationship objects; used once, then dropped"]
+        - ["3", "`Node`, `Edge`", core, "Our own objects, made by the mapping; nothing of the driver is kept in them"]
+        - ["4", "`Subgraph`", core, "The result as one package: nodes, edges, whether cut short, the total, the rings"]
+        - ["5", "`Graph`", core, "What is shown now. The result is merged in and one `GraphChange` is announced"]
+        - ["6", "`Looks`", core, "How each node and edge should look: a new set for the whole graph, every time"]
+        - ["7", "scene objects", Qt, "`ViewSync` makes and adjusts the drawn items to match"]
+    groups:
+      - title: Nodes
+        items:
+          - id: A1
+            say: "The mapping picks **one** label per node, the most specific it knows. That becomes the node's `type`."
+            notes: ["The node's other labels are dropped: a rule cannot ask \"is this also a Symbol?\""]
+            basis: source
+            source: neo4j 151, 156
+          - id: A2
+            say: "The node's id is `<type>:<key>`, such as `Function:u1`, so it is the same after every reload."
+            notes: ["The database's own id is kept in the source object, not in the node."]
+            basis: source
+            source: neo4j 156, 381
+          - id: A3
+            say: "Values are **cut for display while the node is made**: text at 200 characters, lists after 8 entries (then \"... 4 more\" as a ninth entry)."
+            notes: ["So a rule that counts a list, or searches a long text, sees the cut value. Display has leaked into the facts."]
+            basis: measured
+            source: neo4j 43, 221
+          - id: A4
+            say: "Nodes a query *computes* (a Component, counts) become ordinary nodes too. That they are computed is known only to the source object."
+            basis: source
+            source: neo4j 173, 528
+      - title: Edges
+        items:
+          - id: A5
+            say: "After a neighbourhood, a walk or a list of nodes, a **second query** fetches the edges among what came back and what is already on screen."
+            basis: source
+            source: neo4j 267, 485
+          - id: A6
+            say: "An edge's id is the database's own id; a computed edge gets one made from its type, ends and ports."
+            notes: ["Unlike a node's id, a stored edge's id is not promised to survive a reload of the database."]
+            basis: source
+            source: neo4j 173, 485
+      - title: What the result knows that the graph forgets
+        items:
+          - id: A7
+            say: "Whether the result was cut short and how many matched go into a message for the person, not into the graph. No node knows \"13 more callers were left out\"."
+            basis: source
+            source: explore 75, 131; widget `describe_load`
+          - id: A8
+            say: "The ring of each node (steps from a walk's start) is kept in the session object, beside the graph. Rules cannot see it."
+            basis: source
+            source: session 87, 389
+          - id: A9
+            say: "The schema (how many of what, typical and worst fan-out) is loaded separately and is not connected to the nodes."
+            basis: source
+            source: schema 72; session 404
+      - title: Threads
+        items:
+          - id: A10
+            say: "The app's usual load runs the query on one worker thread; merging, rules and drawing happen on the window's thread. One query runs at a time."
+            basis: source
+            source: widget `load_async`, `_submit`
+
+  - id: B
+    title: Nodes and edges in memory
+    intro: "Both are small, read-only records. They hold facts and no behaviour, and refer to each other by id, never directly."
+    table:
+      columns: [Class, Holds, Methods]
+      rows:
+        - ["`Node`", "`id`, `type`, `label`, `properties`", none]
+        - ["`Edge`", "`id`, `type`, `source` and `target` (node ids), `properties`, `source_port`, `target_port`", none]
+        - ["`NodeType`", "`name`, `title`, `ports`, `style`", "`port`"]
+        - ["`EdgeType`", "`name`, `title`, `directed`, `style`", none]
+        - ["`TypeRegistry`", "the types by name", "`node_type`, `edge_type` (an unknown name gives a plain type, never an error)"]
+        - ["`Graph`", "nodes by id, edges by id, outgoing and incoming edge ids per node, listeners", "`node`, `edges_of`, `neighbors`, `add_node`, `update_node`, `add_edge`, `remove_node`, `remove_edge`, `merge`, `clear`, `batch`, `subscribe`"]
+        - ["`GraphChange`", "`added_nodes`, `updated_nodes`, `removed_nodes`, `added_edges`, `removed_edges`", "`merge`"]
+    groups:
+      - title: How they behave
+        items:
+          - id: B1
+            say: "**A node or edge never changes.** A new value means a new `Node` under the same id, put in the old one's place."
+            notes: ["Safe to hand to another thread or keep as history. But a kept reference goes stale without notice: keep the id."]
+            basis: source
+            source: graph 20, 176
+          - id: B2
+            say: "The read-only promise stops at the first level: a list inside `properties` can still be changed in place, and nobody is told."
+            basis: measured
+            source: graph 26
+          - id: B3
+            say: "A node cannot be put in a Python set or used as a key, because its properties cannot be hashed. Ids are used everywhere instead."
+            basis: measured
+            source: graph 20
+          - id: B4
+            say: "A node does not know its edges, and an edge does not know its nodes. Every step goes through `Graph`, which looks up ids, sorts them and builds a new list."
+            basis: source
+            source: graph 115, 127
+      - title: Events
+        items:
+          - id: B5
+            say: "The **graph** has the only event: `subscribe` calls back with each `GraphChange`. Nodes and edges have none of their own."
+            basis: source
+            source: graph 137, 162
+          - id: B6
+            say: "`batch()` gathers many changes into one event, so a whole query result is announced once."
+            basis: source
+            source: graph 143
+          - id: B7
+            say: "An event says *which* node changed, not *which property*, nor what it was before."
+            basis: source
+            source: graph 59, 176
+          - id: B8
+            say: "There is no \"edge updated\": a changed edge is announced as added."
+            basis: measured
+            source: graph 183
+          - id: B9
+            say: "**A defect:** a node added and then removed inside one batch stays drawn, although the graph no longer has it, because the event loses the order."
+            notes: ["I found nothing of ours that does that today, so probably nobody has seen it. An engine that adds and withdraws results in one cascade would."]
+            basis: measured
+            source: graph 77; sync 385
+      - title: Loading again
+        items:
+          - id: B10
+            say: "When a new result replaces the old, a node in both keeps its place, and keeps old properties that the new result does not mention."
+            notes: ["Good for a smooth move. But a value can outlive the query that gave it, with nothing recording where it came from."]
+            basis: source
+            source: explore 75
+
+  - id: C
+    title: From nodes and edges to the screen
+    intro: "The view is a projection: facts go one way, towards the screen. The scene never becomes the truth about a node."
+    table:
+      columns: [Object, One per, Holds, Made or changed by]
+      rows:
+        - ["`NodeLook`", "node, every restyle", "form, card lines, colours, opacity, tier, distance, depth, scale, emphasis, position, size, ports, and which rules matched", "`resolve()`; read-only"]
+        - ["`EdgeLook`", "edge, every restyle", "colour, line style, opacity", "`resolve()`; read-only"]
+        - ["`Looks`", "graph, every restyle", "all of the above, the focus, camera, labels, boxes", "`resolve()`; replaced whole"]
+        - ["`GraphkitNode`", node, "NodeGraphQt's node: name, ports, colours in its own `NodeModel`", "`ViewSync`"]
+        - ["`GraphkitNodeItem`", node, "what is painted: form, lines, size, emphasis, tooltip", "`ViewSync.restyle`"]
+        - ["pipe, with a `PipeText`", "pair of ports", "the drawn line and its label", "`ViewSync`; several edges may share one"]
+    groups:
+      - title: How they are connected
+        items:
+          - id: C1
+            say: "`ViewSync` holds the connection in tables: node id to scene node and back, edge id to its pair of ports, pair of ports to its edges. The scene objects themselves do not refer to our `Node` or `Edge`."
+            basis: source
+            source: sync 180, 1367, 1499
+          - id: C2
+            say: "Each node therefore exists four times: our `Node`, its `NodeLook`, NodeGraphQt's node with its data record, and the painted item (with seven smaller items inside it)."
+            basis: measured
+            source: sync 105, 1367; engine
+          - id: C3
+            say: "Edges between the same two ports share one drawn line with a label such as \"×3 calls\". The line takes the look of the first of them."
+            basis: source
+            source: sync 913, 1527; labels 34
+      - title: How a look is worked out
+        items:
+          - id: C4
+            say: "`resolve()` is one plain function: the perspective, the graph, the types, the selection and the extra values in; `Looks` out. It knows nothing of Qt."
+            basis: source
+            source: resolve 242
+          - id: C5
+            say: "Order for a node: the type's colour, then distance and tier, then each rule from top to bottom, later ones winning, then the highlight."
+            basis: source
+            source: resolve 242
+          - id: C6
+            say: "A node rule can match on type, id, selected, tier, lens and properties. It **cannot** match on neighbours, number of edges, ring, the schema, or what an earlier rule set."
+            notes: ["So rules do not chain today: each looks at the facts alone, once."]
+            basis: source
+            source: resolve 196; format 220
+          - id: C7
+            say: "An edge rule can match on type and properties, **not on the nodes at its ends**. One effect does cross an edge: it is never drawn stronger than its fainter end."
+            basis: source
+            source: resolve 220, 242
+          - id: C8
+            say: "Distance from the focus is the only thing that spreads along edges. It is written by hand, spreads one step at a time and visits each node once, so circles do no harm."
+            basis: source
+            source: resolve 163
+          - id: C9
+            say: "Each `NodeLook` keeps the numbers of the rules that matched it. That is what Backstage's \"why\" shows. Edges keep none, and neither says which rule set which value."
+            basis: source
+            source: resolve 37, 62; session 464
+      - title: What is recalculated, and when
+        items:
+          - id: C10
+            say: "Everything. A changed graph, overlay, lens, highlight or perspective, and a new selection if a rule depends on it, gives new looks for every node and edge, and goes through every drawn item."
+            notes: ["The `GraphChange` says what changed, but `restyle()` is not given it."]
+            basis: source
+            source: sync 362, 385, 866
+          - id: C11
+            say: "Values are compared before most node items are touched. Lines are not: every drawn line is redrawn on every restyle, changed or not."
+            basis: measured
+            source: sync 866; items 438
+          - id: C12
+            say: "Sizes run backwards: how large a node is drawn is known only to its painted item, and the layout asks for it there. With a pose, looks may be worked out twice for that reason."
+            basis: source
+            source: sync 866, 932, 1215
+          - id: C13
+            say: "The choice between a name and a card by available space (\"roll-out\") is made in `ViewSync`, after the rules and only without a perspective. The looks do not mention it."
+            basis: source
+            source: sync 866, 1171
+
+  - id: D
+    title: The context around them
+    intro: "What we keep beside the graph that says what is going on. Most of it is state; the last column says where behaviour has settled."
+    table:
+      columns: [Context, Object, Owner, Tells others, Behaviour in it]
+      rows:
+        - ["What is shown", "`Graph`", "`GraphWidget`", "yes, `GraphChange`", "keeping edges and ends consistent"]
+        - ["What can still be fetched", "`Explorer`", "`GraphWidget`", "no", "builds queries, merges results, remembers which nodes have no more"]
+        - ["Database ids, computed nodes", "`Neo4jSource`", "`Explorer`", "no", "finds a node by key, runs queries"]
+        - ["Selection", "the Qt scene", "`ViewSync`", "yes, ids", none]
+        - ["Perspective, looks, camera", "fields", "`ViewSync` (Qt)", "no", "`restyle`, `layout`, all movement"]
+        - ["Extra values, lens members, highlight", "fields", "`ViewSync` (Qt)", "no", "each setter restyles"]
+        - ["Walk, rings, schema, tunings", "fields", "`Graphkit` session (Qt package)", "one \"Backstage changed\" call", "loading and checking a walk, `why`, `trace`"]
+        - ["History of steps", "`Trail`", "`Graphkit` session", "yes, last step", "going back; who made each step (person, chat or agent)"]
+        - ["Who is driving now", "`driver`", "`Graphkit` session", "no", "marks each trail step"]
+        - ["Everything Backstage tunes", "`Backstage`", "made anew on each request", "no", "none: a read-only snapshot"]
+        - ["Subject on stage, way back", "`Path`, `Stage`", "app window", "through the window", "what opens, what comes back"]
+        - ["Which panel has attention and room", "`Attention`, `Plan`, `Presence`", "app window", "through the window", "panels ask for room and are granted it"]
+        - ["What the guide points at", "`Guide`, `Marks`, `CueRun`", "app window", "through the window", "one callout at a time, cues in step with speech"]
+    groups:
+      - title: What stands out
+        items:
+          - id: D1
+            say: "There is **no single object for the situation**: target, zoom and free space, selection, perspective, walk and schema are spread over the scene, `ViewSync`, the session and the window."
+            basis: source
+            source: sync 156; session 65
+          - id: D2
+            say: "Selection, extra values, perspective and looks live in the Qt layer. Without a window there is nowhere to keep them, so a rule chain for prompts or batch work could not reuse them."
+            basis: inferred
+            source: sync 156
+          - id: D3
+            say: "The graph, the selection, the trail and Backstage each announce changes in their own way; zoom, perspective and looks announce nothing. Nobody can ask \"what depends on the zoom?\""
+            basis: source
+            source: graph 137; sync 338; trail 65; session 454
+          - id: D4
+            say: "Backstage shows its cards with **the same classes**: its own `Graph`, `ViewSync` and scene, and a second set for the trace. What we build for one view, all get."
+            basis: source
+            source: backstage 445, 469
+          - id: D5
+            say: "The panels already work by wishes and grants of room. The graph's nodes do not."
+            basis: source
+            source: "graphkit-core: graphkit_core/space.py 55, 82"
+      - title: Where behaviour lives
+        items:
+          - id: D6
+            say: "Almost all view behaviour is in one class of about 1,400 lines, `ViewSync`: matching the graph, styling, layout, camera, text and movement."
+            basis: source
+            source: sync 155
+          - id: D7
+            say: "In short: **facts are passive, the rules are one function, and behaviour sits in the managers around them.** In the C# design, as I understand it, the nodes and edges carry the behaviour themselves."
+            basis: inferred
+            source: "sections B to D"
+
+  - id: E
+    title: What it costs now
+    intro: >-
+      Made-up graphs, a perspective with five rules, off screen, on the desktop machine (Python
+      3.13). Middle value of at least three runs (making the items: one run), in milliseconds.
+      Painting on a real screen comes on top and was not measured.
+    table:
+      columns: [Step, "56 nodes, 400 edges", "300 nodes, 900 edges", "1,000 nodes, 3,000 edges"]
+      rows:
+        - ["Merge a result into `Graph`", "0.4", "1.1", "3.8"]
+        - ["Work out all looks", "2.9", "10", "34"]
+        - ["Select another node, all of it", "17", "45", "154"]
+        - ["The same, leaving unchanged lines alone (tried)", "5.6", "16", "53"]
+        - ["Place the nodes (layered layout)", "1", "3", "12"]
+        - ["Make the drawn items, once", "135", "430", "1,450"]
+        - ["Find every node's neighbours, through `Graph`", "0.15", "0.49", "1.6"]
+        - ["The same, with direct references (tried)", "0.02", "0.06", "0.19"]
+        - ["Build those references, once", "0.05", "0.21", "0.56"]
+    groups:
+      - title: What the numbers say
+        items:
+          - id: E1
+            say: "**The rules are not the slow part.** At 300 nodes they take 10 of 45 ms. The rest is handing the result to the scene."
+            basis: measured
+            source: sync 866
+          - id: E2
+            say: "Leaving unchanged lines alone makes a new selection about three times faster. It is a change of a few lines."
+            basis: measured
+            source: items 438
+          - id: E3
+            say: "Direct references make following edges about eight times faster, and building them costs less than one walk through `Graph`. This is the part of the C# idea that carries over at once."
+            basis: measured
+            source: graph 127
+          - id: E4
+            say: "With five rules, a new target changed the looks of 164 of 300 nodes but 11 of 900 edges. How much lazy work saves depends on the rules: \"everything else fades\" touches nearly everything."
+            basis: measured
+            source: resolve 242
+          - id: E5
+            say: "Making drawn items is the largest cost by far: about 1.4 ms per node with its edges in the two larger graphs. Nodes folded into a count are never made, so folding saves more than any faster rule."
+            basis: inferred
+            source: sync 1367
+
+  - id: F
+    title: Choices to discuss
+    intro: "My suggestion comes first in each. None is decided."
+    groups:
+      - title: The shape of the engine
+        items:
+          - id: F1
+            say: "**Where does the behaviour go?**"
+            steps:
+              - "*Suggested:* a live partner for each fact. `Node` and `Edge` stay read-only facts; beside each stands a live object with direct references to its neighbours, its calculated values and the rule-chaining interface."
+              - "Put the interface on `Node` and `Edge` themselves, closest to the C# design. Facts and conclusions then mix, and every source and test is affected."
+              - "Keep passive facts and grow `resolve()`. Least work, but rules still would not chain along edges."
+            basis: proposal
+            source: B1, B4, D7
+          - id: F2
+            say: "**What does an edge do in the chain?**"
+            steps:
+              - "*Suggested:* it carries values. Per relationship type it says what passes, which way, and how it changes on the way (distance plus one, worth times a half, opacity no more than its ends)."
+              - "It only connects, and the nodes' rules look across it."
+            basis: proposal
+            source: C7, C8
+          - id: F3
+            say: "**How are values calculated?**"
+            steps:
+              - "*Suggested:* mark now, calculate when asked. A change marks what depends on it, along the edges; the screen asks first for what it shows, and the rest is filled in during pauses."
+              - "Calculate everything that changed at once, in order."
+            basis: proposal
+            source: C10, E4
+          - id: F4
+            say: "**How does it stay general** where the C# one was rebuilt per use?"
+            steps:
+              - "*Suggested:* the live objects are the same everywhere; what differs is data: one record per property (who may set it, from what, allowed values), taken from the schema where it can be."
+              - "A class per node type and relationship, written by hand. Faster to run and easier to read one by one, but refactored per use."
+            basis: proposal
+            source: A9, C6
+          - id: F5
+            say: "**What about circles?** Our graphs have them (recursion, mutual calls)."
+            steps:
+              - "*Suggested:* a value may travel round a circle only if it can get better and never worse, such as the shortest distance. Any other rule that depends on itself is refused when it is loaded, with the circle named."
+              - "A limit on the number of rounds, with a warning."
+            basis: proposal
+            source: C8
+          - id: F6
+            say: "**One object for the situation?**"
+            steps:
+              - "*Suggested:* yes, in the core and without Qt: target, selection, zoom and room, perspective, walk, schema. Its values are facts like any other, so rules can depend on them, and prompts and batch work get the same engine."
+              - "Leave them where they are, and pass them in on each run."
+            basis: proposal
+            source: D1, D2, D3
+
+  - id: G
+    title: Possible work items
+    intro: "In the order I would take them. The first three are worth doing whatever we choose in F."
+    groups:
+      - title: Repairs that help either way
+        items:
+          - id: G1
+            say: "Leave unchanged lines alone when restyling. Small; about three times faster on each selection."
+            basis: proposal
+            source: C11, E2
+          - id: G2
+            say: "Make a batch announce its net result, with edges updated and, for nodes, which properties changed. This also cures the ghost node."
+            basis: proposal
+            source: B7, B8, B9
+          - id: G3
+            say: "Keep facts whole: all labels, uncut values, whether computed, and how many were left out. Cut for display where the text is drawn."
+            basis: proposal
+            source: A1, A3, A4, A7
+      - title: The smallest engine that earns its place
+        items:
+          - id: G4
+            say: "Live partners for nodes and edges with direct references, kept in step with `Graph`. No Qt."
+            basis: proposal
+            source: F1
+          - id: G5
+            say: "One chain on top: target, then distance, then tier, the same result as today. It must give exactly the same answers as `resolve()`, which makes today's code the test."
+            basis: proposal
+            source: F2, F3, C8
+          - id: G6
+            say: "Every calculated value remembers what it came from, so \"why\" can walk back through the chain, and a loop can be blamed on a rule."
+            basis: proposal
+            source: C9, F5
+          - id: G7
+            say: "The first thing we cannot do today: many similar neighbours become one counted node, using the schema's fan-out."
+            basis: proposal
+            source: A9, E5
+      - title: Growing from there
+        items:
+          - id: G8
+            say: "The situation object, first with target, selection and room."
+            basis: proposal
+            source: F6
+          - id: G9
+            say: "Forms as wishes, granted from the room there is, as the panels do."
+            basis: proposal
+            source: C13, D5
+          - id: G10
+            say: "Draw Backstage through the same chain, as our yardstick."
+            basis: proposal
+            source: D4
+
+questions:
+  - "In the C# engine, did each *kind* of relationship have its own class with its own chaining behaviour, or did every edge instance carry its own?"
+  - "What stopped a cascade there when it came round to a node it had already visited?"
