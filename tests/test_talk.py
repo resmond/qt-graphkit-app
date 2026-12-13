@@ -31,6 +31,7 @@ def make(qtbot, tmp_path):
 
 
 def press(qtbot, w, name, choice):
+    w.open_talk_panel()
     button = w.guide_display.talk_panel.buttons[name, choice]
     qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
 
@@ -42,20 +43,25 @@ def choices(w):
 def test_the_panel_shows_at_first_and_its_place_choice_and_absence_are_remembered(qtbot, make):
     w = make()
     panel = w.guide_display.talk_panel
-    assert panel.isVisible() and w.talk_action.isChecked() and choices(w) == ["off"] * 3
+    chip = w.guide_display.receding.chip
+    assert chip.isVisible() and w.talk_action.isChecked() and choices(w) == ["off"] * 3
     for name in ("speaking", "listening", "selecting"):
         press(qtbot, w, name, "on")
     panel.set_share(0.25, 0.5)
     panel.placed.emit(0.25, 0.5)
     w.talk_action.trigger()
-    assert not panel.isVisible()
+    assert not panel.isVisible() and not chip.isVisible()
     w.close()
     again = make()
     assert choices(again) == ["on", "off", "off"]
     assert again.guide_display.talk_panel.share == (0.25, 0.5)
     assert not again.guide_display.talk_panel.isVisible() and not again.talk_action.isChecked()
     again.talk_action.trigger()
-    assert again.guide_display.talk_panel.isVisible()
+    assert again.guide_display.receding.chip.isVisible()
+    again.guide_display.receding.open()
+    again.guide_display.talk_panel.pin.click()
+    again.close()
+    assert make().guide_display.talk_panel.isVisible()  # it was pinned
 
 
 def test_a_state_file_with_nonsense_is_no_problem(make):
@@ -91,6 +97,7 @@ def test_the_old_speed_is_the_first_pace_and_the_slider_is_remembered(qtbot, mak
     panel.details["all"].click()
     w.close()
     again = make(speech_rate=-30)
+    again.open_talk_panel()
     panel = again.guide_display.talk_panel
     assert again.guide_display.guide.talk.speaker.pace == 1.25 and panel.pace.value() == 125
     assert panel.how.isVisible() and again.guide_display.guide.talk.detail == "all"
@@ -157,4 +164,4 @@ def test_an_agent_reads_the_rows_and_the_buttons_are_not_its_to_press(make):
         "activity": "idle",
         "not_ready": "no recogniser yet",
     }
-    assert len(found["targets"]) == 18 and all(t["person_only"] for t in found["targets"])
+    assert len(found["targets"]) == 19 and all(t["person_only"] for t in found["targets"])

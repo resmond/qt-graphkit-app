@@ -109,17 +109,22 @@ def talk() -> dict[str, Any]:
     open)."""
     kept = load().get("talk", {})
     kept = dict(kept) if isinstance(kept, dict) else {}
+    kept.pop("place", None)  # from before the panel could rest: chosen for its full size
     try:
-        x, y = (float(v) for v in kept.pop("place"))
+        x, y = (float(v) for v in kept.pop("rest_place"))
     except (KeyError, TypeError, ValueError):
         return kept
     return kept | {"place": (x, y)} if 0 <= x <= 1 and 0 <= y <= 1 else kept
 
 
 def remember_talk(**values: Any) -> None:
+    """``place`` is in the file as ``rest_place`` (D48)."""
     kept = talk()
     if any(kept.get(key) != value for key, value in values.items()):
-        remember(talk=kept | values)
+        made = kept | values
+        if "place" in made:
+            made["rest_place"] = made.pop("place")
+        remember(talk=made)
 
 
 def code_window(name: str = "code_window") -> dict[str, Any]:

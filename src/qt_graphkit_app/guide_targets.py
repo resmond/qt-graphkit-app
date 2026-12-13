@@ -129,5 +129,7 @@ def guide_display(window) -> GuideDisplay:
     ]:
         display.add(name, title, widget, safe=safe)
     _review_targets(display, window.review)
+    for page in (pane.detail, window.review.page, window.review.intro):
+        display.add_text(page)
     display.add_nodes(window.graph_widget)
     return display

@@ -68,6 +68,13 @@ class ProposedChanges:
         order = app_state.load().get("review_order", CHANGE_FIRST)
         return ReviewSession(subject, self.window.code.checkouts(), order)
 
+    def where(self) -> dict[str, Any] | None:
+        """For an agent: the change that is judged now, the order and the step (None: none is)."""
+        s = self.pane.session
+        if s is None or not self.window.panel_switches["review"].shown():
+            return None
+        return {"change": s.subject.title} | s.walk.describe()
+
     def _store(self) -> VerdictStore | None:
         folder = self.folder()
         return VerdictStore(folder.root) if folder is not None else None

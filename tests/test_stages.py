@@ -23,7 +23,7 @@ def same(one, other):
 def test_the_review_takes_the_stage_and_the_start_gives_it_back(qtbot, window):  # noqa: F811
     graph, stages = window.graph_widget, window.stages
     window.gk.select(next(iter(window.gk.graph.nodes)))
-    settle()
+    qtbot.wait(1600)  # the first nodes glide to their places
     before = shown(graph)
     assert stages.bar.isHidden()
     pane = pick(window)
@@ -108,9 +108,34 @@ def test_nothing_covers_the_line_or_the_sign(qtbot, changes):  # noqa: F811
         sign = w.play_pen_sign
         corner = QtCore.QRect(sign.mapTo(w, QtCore.QPoint(0, 0)), sign.size())
         diff = w.changes.windows.current()
+        w.open_talk_panel()
+        settle()
         for part in (diff, w.guide_display.talk_panel):
             assert not part.geometry().intersects(line.united(corner))
         assert not w.guide_display.marker_bar.geometry().intersects(corner)
         card = w.panel_switches["review"].card
         assert card.mapTo(w, QtCore.QPoint(0, 0)).y() > line.bottom()
         w.guide_display.clear()
+
+
+def test_a_question_about_next_ends_when_the_person_takes_another_step(qtbot, window):  # noqa: F811
+    pane = pick(window)
+    guide = window.guide_display.guide
+    window.guide_display.glide_ms = 0
+    guide.start("Judging")
+    window.guide_display.callout_box.buttons["Start"].click()
+    at = guide.describe("review")["review"]
+    assert at == {"change": "Say more", "order": "change first", "step": "Introduction"} | {
+        "next": "Change"
+    }
+    guide.ask("Press Next.", "review.next", until_pressed=True)
+    click(qtbot, pane.next)
+    settle()
+    assert guide.answer()["pressed"] == "review.next"
+    assert guide.answer()["review"]["step"] == "Change"
+    guide.ask("Press Next.", "review.next", until_pressed=True)
+    click(qtbot, pane.orders["reasons first"])
+    qtbot.waitUntil(lambda: not guide.describe().get("question_open"))
+    assert guide.answer()["moved"]["order"] == "reasons first"
+    assert not window.guide_display.callout_box.isVisible()
+    guide.finish()

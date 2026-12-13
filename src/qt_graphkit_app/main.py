@@ -429,7 +429,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.statusBar().showMessage(
             "Qt bindings: "
             + ", ".join(f"{k}={v}" for k, v in self.bindings.items())
-            + (f"; {settings_problem}" if settings_problem else "")
+            + (f"; {settings_problem}" if settings_problem else ""),
+            0 if settings_problem else 10000,  # good news goes away
         )
 
     @property
@@ -501,9 +502,13 @@ class MainWindow(QtWidgets.QMainWindow):
         act.triggered.connect(lambda _=False: self.show_backstage())
         self.talk_action = view.addAction("&Talk panel")
         self.talk_action.setCheckable(True)
-        self.talk_action.setChecked(self.guide_display.talk_panel.isVisibleTo(self))
+        self.talk_action.setChecked(self.guide_display.receding.presence.shown)
         self.talk_action.setToolTip("Speaking, Listening and Selecting: off, on or once")
         self.talk_action.toggled.connect(self.set_talk_panel_shown)
+        act = view.addAction("Open the talk panel")
+        act.setShortcut(QtGui.QKeySequence("Alt+T"))
+        act.setToolTip("Opens it and moves the keyboard there; Escape sends it back to rest")
+        act.triggered.connect(lambda _=False: self.open_talk_panel())
         view.addSeparator()
         # the same toggle at the right of the status bar, as the console can be hidden
         toggle = QtWidgets.QToolButton()
@@ -828,13 +833,15 @@ class MainWindow(QtWidgets.QMainWindow):
             kept["pace"] = pace_of(self.settings.speech_rate)
         talk.restore(kept)
         talk.watch(lambda: app_state.remember_talk(**talk.remembered()))
-        if "place" in kept:  # the person put it there; else it may step aside for the code (D44)
+        if "place" in kept:  # the person put it there; else it rests in the status bar (D48)
             panel.set_share(*kept["place"])
         panel.placed.connect(lambda x, y: app_state.remember_talk(place=(round(x, 4), round(y, 4))))
         panel.show_how(kept.get("how") is True)
         panel.how_shown.connect(lambda shown: app_state.remember_talk(how=shown))
         panel.refresh()
-        panel.setVisible(kept.get("shown") is not False)
+        receding = self.guide_display.receding
+        receding.pinned.connect(lambda on: app_state.remember_talk(pinned=on))
+        receding.start(kept.get("shown") is not False, kept.get("pinned") is True)
 
     def _use_voices(self, settings: Settings) -> None:
         self.recordings.max_bytes = settings.recordings_mb * 1_000_000
@@ -842,9 +849,13 @@ class MainWindow(QtWidgets.QMainWindow):
         speaker.set_voices(settings.voices, settings.voices_in_order())
 
     def set_talk_panel_shown(self, shown: bool) -> None:
-        self.guide_display.talk_panel.setVisible(shown)
+        self.guide_display.receding.show(shown)
         self.guide_display.raise_parts()
         app_state.remember_talk(shown=shown)
+
+    def open_talk_panel(self) -> None:
+        self.talk_action.setChecked(True)
+        self.guide_display.receding.open()
 
     def apply_overlay_settings(self, settings: Settings) -> None:
         """Message size and the floating property card's opacity (D27)."""
@@ -1031,6 +1042,9 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _review_signals(self) -> None:
         guide = self.guide_display.guide
+        guide.review = self.changes.where
+        self.review.changed.connect(guide.review_moved)
+        self.review.order_picked.connect(lambda _order: guide.review_moved())
         self.review.given.connect(
             lambda r: guide.verdict_given({k: r[k] for k in ("verdict", "subject", "note")})
         )
@@ -1053,6 +1067,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if not shown:
             if one is self.panel_switches["review"]:
                 self.changes.windows.rest(True)
+                self.guide_display.guide.review_moved()
             return
         if one.placement == other.placement == "floating" and other.shown():
             other.set_shown(False)
