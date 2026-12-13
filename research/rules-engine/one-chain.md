@@ -1,15 +1,15 @@
 <!-- Made by render.py from one-chain.yaml: edit that file, not this one. -->
 # One chain, from the database to the screen
 
-2026-12-13. Version 2: it joins the documents about our graph, LINQ and NodeGraphQt, and adds the Neo4j driver. Sections A to D describe; E to G are proposals, and nothing in them is decided.
+2026-12-13. Version 2: it joins the documents about our graph, LINQ and NodeGraphQt, and adds the Neo4j driver. Sections A to D describe; E to G are proposals, except where an item says *agreed*.
 
-Read at the Neo4j Python driver 6.4.1, graphkit-core `c6d2159`, qt-graphkit `72db33c` and NodeGraphQt 0.6.44. Items of the other documents are cited as "graph B4", "LINQ H12" and "NGQ F1". Each item ends with how we know it: *source* (read in the code), *measured* (run), *inferred* (follows from the code, not tried) or *proposal*.
+Read at the Neo4j Python driver 6.4.1, graphkit-core `c6d2159`, qt-graphkit `72db33c` and NodeGraphQt 0.6.44. Items of the other documents are cited as "graph B4", "LINQ H12" and "NGQ F1". Each item ends with how we know it: *source* (read in the code), *measured* (run), *inferred* (follows from the code, not tried), *proposal*, or *agreed* with you.
 
 **In short**
 
 1. Three systems each make their own copy of a node. They can share **one live object** instead, which lives in our core and knows nothing of Qt or Neo4j.
 2. NodeGraphQt's classes can be extended to read that object, by subclassing and without a fork. A throwaway trial worked, and made unchanged lines almost free to restyle.
-3. The driver has a callback inside, but it is private, and it would save little. **Asking for fewer properties saves far more**, through the public interface.
+3. **Our own object can be the first and the last**, made straight from the decoded data. The public interface allows it; the driver's private callback is not needed, and is slower.
 4. The fetch is about 3% of the time to show 300 nodes. Building and painting the scene is nearly all of the rest.
 
 ## A. The chain as it is
@@ -123,6 +123,19 @@ sequenceDiagram
 - **C8** Neo4j publishes a Rust extension that replaces this reading step, with no change to our code. It claims up to ten times faster. Not installed and not tried.
   - *source: rust*
 
+### Our own object, straight from the decoded data
+
+- **C10** **Yes, and without the private callback.** If the query returns a node's id, labels and properties in place of the node itself, the driver makes no node. It hands us the very dictionary it filled while decoding, and our node keeps that one as its facts.
+  - Checked: it is the same dictionary in memory, and the facts are the same as by the private way, for 3,000 functions.
+  - *measured: bench*
+- **C11** **It is faster than both other ways.** All properties: 111 ms, against 139 now and 150 with the private callback. Three properties: 54 ms.
+  - Nothing is left for the garbage collector. The private way is slower because the driver first packs the node in a wrapper of its own.
+  - *measured: bench*
+- **C12** Two small things are still temporary: the row itself, and a node's dictionary when that node is already in memory. Then our object stays and takes the new facts.
+  - *inferred: result 235*
+- **C13** **Agreed: we build our objects this way.** The same holds for edges: ask for type, ends and properties.
+  - *agreed: your answer of 2026-12-13*
+
 ### One thing to watch
 
 - **C9** The fetch runs on a second thread. Live objects must be handed to the window's thread in whole batches, never changed while they are being painted.
@@ -212,6 +225,80 @@ flowchart LR
 - **E7** **Closer contact with NodeGraphQt's insides.** A new version could break us, as already today (NGQ B7). The pinned version and a small test per replaced class would show it at once.
   - *proposal: D; NGQ B7*
 
+### What is inside one live node
+
+**Diagram 4. One live node, opened up.** Values flow from left to right, and rules do the two steps inside. The painted node reads only the last part. Green: the core. Blue: Qt.
+
+```mermaid
+flowchart LR
+  DB["Source"] --> F
+  NB["Neighbours,<br/>along the edges"] --> C
+  SIT["Situation<br/>target, room, zoom"] --> C
+  subgraph LN["One LiveNode"]
+    F["Facts<br/>name, file"] -- "rules" --> C["Conclusions<br/>distance, tier"]
+    C -- "rules" --> K["Look<br/>colour, form"]
+  end
+  K -- "read when<br/>painting" --> P["Painted node"]
+  P -. "size, selection" .-> SIT
+  classDef core fill:#bfe3bf,stroke:#3f8a3f,color:#222
+  classDef qt fill:#bcd3f0,stroke:#3c669c,color:#222
+  class F,C,K,SIT,NB core
+  class P qt
+```
+
+- **E8** **Facts** come from the source, and no rule changes them.
+  - *proposal: E4*
+- **E9** **Conclusions** are what the rules worked out, and other rules may build on them. This is where the chain lives: the target gives a distance, the distance a tier, the tier a look.
+  - *proposal: graph F1, F2*
+- **E10** **The look** is the last conclusion, in words the painter understands. The painted node never asks *why* it is orange, and holds no rule.
+  - *proposal: NGQ H1*
+
+### What happens when you choose another target
+
+**Diagram 5. One change, step by step.** Green is the core, blue is Qt. The only thing that crosses upward is a list of the nodes whose look changed.
+
+```mermaid
+sequenceDiagram
+  actor P as Person
+  participant V as View, on Qt
+  participant S as Situation
+  participant R as Rules
+  participant L as Live nodes
+  participant I as Painted nodes
+  P->>V: clicks a node
+  V->>S: target is now this one
+  rect rgb(191, 227, 191)
+  S->>R: the target changed
+  R->>L: distance, along the edges
+  R->>L: tier, where distance changed
+  R->>L: look, where tier changed
+  end
+  R->>V: these 83 of 300 look different
+  rect rgb(188, 211, 240)
+  V->>I: repaint these 83
+  I->>L: what is my colour now?
+  end
+  I->>P: new picture
+```
+
+- **E11** **Each rule stops where nothing changed.** In a trial with 300 nodes, a new target changed 167 distances, 88 tiers and 83 looks. Choosing the same target again reached no painted node.
+  - *measured: bench*
+- **E12** **It took 0.16 ms**, rules and telling the view together, but without the painting. Today's rules and restyling take 45 ms with a full perspective; the trial had three simple rules, so expect a smaller gain.
+  - *measured: bench; graph E1*
+- **E13** **Reading alone is not enough:** Qt paints only when it is told to. So the core sends one batch, *these changed*, to whoever listens. It does not know that a view is listening.
+  - *proposal: NGQ D4*
+- **E14** **Some values must be handed over, not read:** place, size, scale and opacity. Qt needs them before it paints, to know what lies where. The same batch carries them.
+  - *proposal: E6; NGQ C*
+
+### What it costs to keep Qt in the upper layer
+
+- **E15** **Almost nothing.** Reading a colour through our object takes 63 billionths of a second, against 48 for a copy of its own.
+  - *measured: bench*
+- **E16** What it does cost is care: the core never paints and never asks Qt, so a text's width has to come back as part of the situation (A3).
+  - *inferred: A3; graph C12*
+- **E17** **Agreed: Qt stays in the upper layer**, as long as it does not cost dearly. By E15 it does not.
+  - *agreed: your answer of 2026-12-13*
+
 ## F. How it would read
 
 A sketch, to judge the shape. None of it exists.
@@ -221,12 +308,20 @@ A sketch, to judge the shape. None of it exists.
 class LiveNode:
     fact: Node  # what the source said; replaced on reload
     edges: LiveEdges  # direct references; the count is known first
-    look: NodeLook  # calculated when asked, and remembered
+    distance: int  # conclusions, written by rules
+    tier: int
+    look: NodeLook  # the last conclusion, read by the painted node
 
 
-# graphkit-core, the Neo4j source: the public loop, and only the fields that are needed
-for batch in source.stream(query, fields=rules.needs() | form.needs(), size=200):
-    live.take(batch)  # on the window's thread, one batch at a time
+# a rule reads facts, conclusions, neighbours and the situation, and writes one conclusion
+@rule(gives="tier")
+def tier(node, situation):
+    return min(node.distance, 3)
+
+
+# graphkit-core, the Neo4j source: the decoded properties become the node's facts
+for key, labels, properties in result:  # the driver's public loop
+    batch.append(LiveNode(key, labels, properties))  # first and final object
 
 
 # qt-graphkit: NodeGraphQt's classes, reading ours
@@ -246,7 +341,7 @@ class LiveViewer(NodeViewer):  # passed to NodeGraph(viewer=...)
 
 - **F1** **The rules say which fields they need**, and the query asks for those. The rest of a node is fetched when somebody opens it: your lazy calculation, taken back to the database.
   - *proposal: C5*
-- **F2** **A callback of our own** sits at `live.take`. Rules can start on the first batch, while the rest is still arriving.
+- **F2** Batches are handed to the window's thread. Rules can start on the first one, while the rest is still arriving.
   - *proposal: C1*
 
 ## G. Choices and work items
@@ -265,11 +360,14 @@ My suggestion comes first in each. None is decided.
   1. *Suggested:* the painted node and line read the live object, and `NodeModel` stays as it is with a minimum in it. That needs no private name. The few places where our code still reads `NodeModel` would move to the live object.
   2. `NodeModel` reads it too, as in the trial. Complete, but through a private name until upstream offers a way.
   - *proposal: D1, E7*
-- **G3** **How do we read from Neo4j?**
-  1. *Suggested:* the public loop, in batches, asking only for needed fields.
-  2. The driver's private converter table. It saves about an eighth, and can break with each driver version.
-  3. Add Neo4j's Rust extension. It can be combined with either, and is worth a measurement once we read thousands of nodes.
-  - *proposal: C4, C5, C8*
+- **G3** **How much do we ask for at first?** That our object is made directly is agreed (C13).
+  1. *Suggested:* the fields that rules and forms need, and the rest when a node is opened. Half the time and memory.
+  2. Everything at once. Simpler, and no node is ever incomplete.
+  - *proposal: C11*
+- **G10** **When are looks worked out?**
+  1. *Suggested:* after each change, at once for the nodes in view, and for the others in pauses or when they come into view.
+  2. At once for all. With 300 nodes the difference cannot be felt; with a whole module in memory it could.
+  - *proposal: E11; LINQ E1*
 
 ### Work items, in the order I would take them
 
@@ -288,7 +386,7 @@ My suggestion comes first in each. None is decided.
 
 ## Questions for you
 
-1. Does the direction in E1 fit: NodeGraphQt's classes refer to our live object, and the live object knows nothing of them? The other way, with our data inside their classes, would tie the rules to Qt.
+1. Which options do you choose in G1, G2, G3 and G10?
 2. May I build G4, the line and view classes, as a branch for you to try?
 3. In the C# engine, did the client feed your nodes directly, or through temporary objects as here?
 
