@@ -102,9 +102,9 @@ qt-graphkit's `GuideDisplay`, and the names of what can be pointed at `guide_tar
 |---|---|
 | `guide_start {title, why, spoken, spoken_more}` | asks the person, in the window, whether to start |
 | `guide_targets {within}` | the names of what can be pointed at now; a list's name gives its rows, `node:` the shown nodes; and `talk`, the person's choices for Speaking, Listening and Selecting; `review`, the order and the step the person is on (with `finding`, the member, if it is a finding: D50); `path.<n>`, the stages opened so far. A target that is off the stage says so in its note, and pointing at it goes there |
-| `guide_point {target, text, spoken, spoken_more}` | moves the pointer, lights the target and explains it |
+| `guide_point {target, text, spoken, spoken_more, cues}` | moves the pointer, lights the target and explains it. `cues`: nodes that light up when the voice comes to the words `say` (D53) |
 | `guide_press {target, want}` | presses a target that only changes the view |
-| `guide_ask {text, question, target, choices, reply, until_pressed, spoken, spoken_more, wait}` | explains (`text`), asks (`question`, shown apart), and waits for a button, typed words, or the person's own press |
+| `guide_ask {text, question, target, choices, reply, until_pressed, spoken, spoken_more, cues, wait}` | explains (`text`), asks (`question`, shown apart), and waits for a button, typed words, or the person's own press |
 | `guide_answer {wait}` | waits on: the answer, or **Carry on** after a pause. If the question waited for a press in the review and the person went on another way: `{"moved": {"order", "step", ...}}` |
 | `guide_heard {wait}` | listens: the next sentence the person sends with **Go** from the capture window (D51), unless it answers an open question: `said`, `time`, `marks` (number, target, title), `view` (what is shown) and `more` (how many are left). Works without a start and allows nothing more |
 | `guide_marks {}` | what the person numbered with Ctrl+Alt+click or Selecting: title, text, size, the panel it is in; works without a start |
