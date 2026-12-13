@@ -2,11 +2,12 @@
 agent. The voice is ``conftest``'s silent one."""
 
 import json
-from dataclasses import replace
+import sys
+import wave
 
 import pytest
-from graphkit_core.settings.store import Settings
-from graphkit_core.talk import SpdSay
+from graphkit_core.settings.store import Settings, load_settings, save_settings, settings_path
+from graphkit_core.talk import FoundPlayer, SpdSay, read_voices
 from qt_graphkit._qt import Qt
 
 from qt_graphkit_app import state
@@ -76,23 +77,76 @@ def test_a_callout_is_read_and_logged_beside_the_state_file(qtbot, make):
     assert voice.stops == 1
 
 
-def test_the_speed_is_a_setting(qtbot, make):
-    w = make(speech_rate=20)
-    voice = w.guide_display.guide.talk.voice
-    assert voice.rate == 20
+def test_the_old_speed_is_the_first_pace_and_the_slider_is_remembered(qtbot, make):
+    w = make(speech_rate=-30)
+    talk, panel = w.guide_display.guide.talk, w.guide_display.talk_panel
+    assert talk.speaker.pace == 0.85 and panel.pace.value() == 85
+    press(qtbot, w, "speaking", "on")
+    w.guide_display.guide.start("Lenses")
+    assert talk.voice.rate == -30
     dialog = SettingsDialog(w.settings, {}, w)
-    dialog.speech_rate.setValue(-30)
-    assert dialog.collect() == replace(w.settings, speech_rate=-30)
-    w.apply_settings(dialog.collect())
-    assert voice.rate == -30
+    assert dialog.collect() == w.settings  # the old value stays, for an older version
+    qtbot.mouseClick(panel.fold, Qt.MouseButton.LeftButton)
+    panel.pace.setValue(125)
+    panel.details["all"].click()
+    w.close()
+    again = make(speech_rate=-30)
+    panel = again.guide_display.talk_panel
+    assert again.guide_display.guide.talk.speaker.pace == 1.25 and panel.pace.value() == 125
+    assert panel.how.isVisible() and again.guide_display.guide.talk.detail == "all"
+
+
+@pytest.fixture
+def narrator(tmp_path):
+    """A voice of the settings: a command that writes a sound file. (Nothing plays it.)"""
+    sound = tmp_path / "sound.wav"
+    with wave.open(str(sound), "wb") as f:
+        f.setparams((1, 2, 8000, 0, "NONE", ""))
+        f.writeframes(b"\0\0" * 80)
+    script = (
+        "import pathlib, sys; sys.stdin.read(); "
+        f"sys.stdout.buffer.write(pathlib.Path({str(sound)!r}).read_bytes())"
+    )
+    program = [sys.executable, "-c", script]
+    return {"title": "Narrator", "kind": "command", "command": program, "paid": True}
+
+
+def test_a_voice_of_the_settings_speaks_and_its_recording_is_kept(qtbot, make, narrator):
+    w = make(voices=read_voices({"narrator": narrator}))
+    talk = w.guide_display.guide.talk
+    press(qtbot, w, "speaking", "on")
+    w.guide_display.guide.start("Lenses", spoken="May I show you the lenses?")
+    qtbot.waitUntil(lambda: bool(talk.speaker.player.played))
+    path, _ = talk.speaker.player.played[0]
+    assert path.parent == state.data_dir() / "speech" / "recordings" and path.is_file()
+    assert w.guide_display.talk_panel.statuses["speaking"].text() == "Narrator"
+    dialog = SettingsDialog(w.settings, {}, w, recordings=w.recordings)
+    row = [dialog.voices.item(0, x).text() for x in range(dialog.voices.columnCount())]
+    assert row[:3] == ["Narrator", "command, remote, paid", "26"] and row[-1] == "ready"
+    assert "Recordings: 1," in dialog.recordings_text.text()
+    assert not dialog.delete_free.isEnabled()  # it was paid for
+
+
+def test_voices_written_by_hand_meanwhile_are_not_lost_by_the_dialog(make):
+    w = make()
+    save_settings(w.settings)
+    with settings_path().open("a") as f:
+        f.write("[voices.workshop]\nkind = 'http'\nurl = 'http://127.0.0.1:1'\n")
+    dialog = SettingsDialog(w.settings, {}, w, recordings=w.recordings)
+    assert dialog.voices.item(0, 0).text() == "workshop"
+    dialog.accept()
+    assert "workshop" in load_settings().voices
+    w.apply_settings(dialog.settings)
+    assert w.guide_display.guide.talk.speaker.order == ("workshop",)
 
 
 def test_the_apps_own_voice_is_this_computers(monkeypatch):
     monkeypatch.undo()  # the real one, only made: it starts nothing until it speaks
-    from qt_graphkit_app.main import system_voice
+    from qt_graphkit_app.main import system_player, system_voice
 
     voice = system_voice(None, 10)
     assert isinstance(voice, SpdSay) and voice.settings == {"rate": 10}
+    assert isinstance(system_player(None), FoundPlayer)
 
 
 def test_an_agent_reads_the_rows_and_the_buttons_are_not_its_to_press(make):
@@ -103,4 +157,4 @@ def test_an_agent_reads_the_rows_and_the_buttons_are_not_its_to_press(make):
         "activity": "idle",
         "not_ready": "no recogniser yet",
     }
-    assert len(found["targets"]) == 10 and all(t["person_only"] for t in found["targets"])
+    assert len(found["targets"]) == 18 and all(t["person_only"] for t in found["targets"])

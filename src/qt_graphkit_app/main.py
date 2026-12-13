@@ -43,7 +43,14 @@ from qt_graphkit_app.evidence import CodeExhibits
 from graphkit_core.exhibit.tools import GROUP as EXHIBIT_GROUP
 from graphkit_core.guide import GROUP as GUIDE_GROUP
 from graphkit_core.guide import guide_tools
-from graphkit_core.talk import SpdSay, SpokenLog
+from graphkit_core.talk import (
+    FoundPlayer,
+    Preferences,
+    Recordings,
+    SpdSay,
+    SpokenLog,
+    pace_of,
+)
 from graphkit_core.view_material import ViewMaterial, keep_view_tool, view_material
 from graphkit_core.graph_tools import graph_tools, perspective_file_tools, perspective_tools
 from graphkit_core.perspective import VIEWPOINTS, PerspectiveError, PerspectiveStore
@@ -771,18 +778,33 @@ class MainWindow(QtWidgets.QMainWindow):
             QtCore.QTimer.singleShot(0, self.center_graph)  # once the docks have their sizes
 
     def _talk_panel(self) -> None:
-        """Speaking, Listening and Selecting (D40), as they were left: Speaking's choice, the
-        panel's place and whether it shows. There is no recogniser yet."""
+        """Speaking, Listening and Selecting (D40), as they were left: Speaking's choice and how
+        it speaks, the panel's place and whether it shows. There is no recogniser yet. The voices
+        are the settings' and this computer's own (D42)."""
         talk, panel = self.guide_display.guide.talk, self.guide_display.talk_panel
-        talk.voice = system_voice(self.guide_display.after, self.settings.speech_rate)
+        after, speech = self.guide_display.after, app_state.speech_dir()
+        talk.voice = system_voice(after, self.settings.speech_rate)
         talk.log = SpokenLog(app_state.spoken_log())
+        talk.preferences = Preferences(speech / "preferences.jsonl")
+        self.recordings = Recordings(speech)
+        talk.speaker.connect(after, self.recordings, system_player(after))
+        self._use_voices(self.settings)
         kept = app_state.talk()
+        if "pace" not in kept:  # the setting from before the slider
+            kept["pace"] = pace_of(self.settings.speech_rate)
         talk.restore(kept)
         talk.watch(lambda: app_state.remember_talk(**talk.remembered()))
         panel.set_share(*kept.get("place", panel.share))
         panel.placed.connect(lambda x, y: app_state.remember_talk(place=(round(x, 4), round(y, 4))))
+        panel.show_how(kept.get("how") is True)
+        panel.how_shown.connect(lambda shown: app_state.remember_talk(how=shown))
         panel.refresh()
         panel.setVisible(kept.get("shown") is not False)
+
+    def _use_voices(self, settings: Settings) -> None:
+        self.recordings.max_bytes = settings.recordings_mb * 1_000_000
+        speaker = self.guide_display.guide.talk.speaker
+        speaker.set_voices(settings.voices, settings.voices_in_order())
 
     def set_talk_panel_shown(self, shown: bool) -> None:
         self.guide_display.talk_panel.setVisible(shown)
@@ -920,7 +942,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def open_settings(self) -> bool:
         """The Settings dialog; on OK, applies what changed (a chat whose settings or key
         changed starts a new conversation)."""
-        dialog = SettingsDialog(self.settings, self.file_llms, self)
+        dialog = SettingsDialog(self.settings, self.file_llms, self, recordings=self.recordings)
         if not dialog.exec():
             return False
         self.apply_settings(dialog.settings, dialog.changed_keys)
@@ -932,7 +954,8 @@ class MainWindow(QtWidgets.QMainWindow):
         apply_theme(settings.theme)
         self.apply_overlay_settings(settings)
         self.apply_panel_text(settings.panel_text)
-        self.guide_display.guide.talk.voice.rate = settings.speech_rate  # from the next callout
+        self._use_voices(settings)  # from the next callout
+        self.guide_display.talk_panel.refresh()
         if settings.properties_floating != previous.properties_floating:  # a new choice wins
             self.graph_widget.set_properties_mode(
                 "floating" if settings.properties_floating else "docked"
@@ -1680,6 +1703,11 @@ def _written_item(content: str) -> str | None:
     except ValueError:
         return None
     return data.get("id") if isinstance(data, dict) else None
+
+
+def system_player(after) -> FoundPlayer:
+    """What plays the recordings of the settings' voices (D42)."""
+    return FoundPlayer(after)
 
 
 def system_voice(after, rate: int) -> SpdSay:

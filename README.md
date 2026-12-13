@@ -344,14 +344,66 @@ be marked.
 The **talk panel** (bottom right at first; drag it anywhere, **View > Talk panel** hides it) has
 three choices, each **Off**, **On** or **Once** (decision D40):
 
-- **Speaking**: the app reads an agent's callouts aloud. It uses this computer's own voice
-  (speech-dispatcher's `spd-say`, on Linux); **Settings > Speaking speed** sets how fast. Without
-  it the row says why, and everything else works. What was said is logged beside the app's state
-  file (`spoken.jsonl`), on this computer only.
+- **Speaking**: the app reads an agent's callouts aloud, in this computer's own voice
+  (speech-dispatcher's `spd-say`, on Linux) or in voices you add (below). Without a voice the row
+  says why, and everything else works. What was said is logged beside the app's state file
+  (`spoken.jsonl`), on this computer only.
 - **Listening**: the app would hear you. There is no recogniser yet, so the buttons do nothing
   more; the app never opens the microphone.
 - **Selecting**: a plain click marks, as Ctrl+Alt+click does, while the window has a coloured edge.
   **Esc** turns it off and keeps the marks; **Esc** again clears them.
+
+**Voice** in the Speaking row unfolds how it speaks (decision D42):
+
+- **Pace**, for every voice, from the next line on.
+- **Detail**: *Summary* reads one sentence of each callout, and **Space** (or **More** in the
+  callout) reads the rest; again stops it. *All* reads both. In a box for typing, Space is a space.
+- **Speak questions**: a callout's question is only shown unless you turn this on.
+- With voices of your own: who speaks **First**, **Say it again as** (the last line in another
+  voice), and **I prefer this one** (noted in a small file on this computer).
+
+### Voices of your own
+
+Voices are written by hand in `settings.toml` (see Settings above), any number of them, each a
+command or a server. The names here are made up:
+
+```toml
+voice_order = ["narrator", "workshop"]   # who is tried first; this computer's own voice is last
+recordings_mb = 500                      # the size the recordings should stay under
+
+[voices.narrator]
+title = "Narrator"                       # the name shown
+kind = "command"
+command = ["~/bin/narrate", "--voice", "warm"]
+remote = true                            # the text leaves this computer (the default)
+paid = true                              # its recordings are never deleted by the app
+monthly_characters = 20000               # send no more than this in a month; 0: no limit
+slow_after = 6                           # seconds until the next voice speaks instead
+timeout = 60                             # seconds until it is ended
+
+[voices.workshop]
+title = "Workshop"
+kind = "http"
+url = "http://127.0.0.1:8880"            # POST <url>/v1/audio/speech
+voice = "one"
+remote = false
+settings = { model = "small" }           # sent along; a change here makes new recordings
+```
+
+- **A command** is run without a shell. It gets the text on its standard input (UTF-8), writes one
+  WAV or MP3 file to its standard output and ends with 0. If it cannot, it ends with another code,
+  and the last line on its standard error is shown as the reason.
+- **A server** is sent `input`, `voice`, `response_format` (`wav`) and the `settings`, as JSON. No
+  key can be given; a service that needs one is reached by a command that keeps it.
+- **A remote voice** is given only what an agent wrote to be spoken. Text made from a callout, a
+  question, a comment or code is said by the next voice that is not remote.
+- **Recordings** are made once and kept in the app's data folder (`speech/`). The app deletes none
+  by itself. **Settings > Voices** shows them, with the characters sent to each voice by month (UTC).
+- **Playing** needs `ffplay`, or `pw-play`, `paplay` or `aplay`. Without `ffplay` or `ffmpeg` the
+  pace of recordings cannot be changed, and the panel says so.
+- The file is read at the start, and again when you press OK in Settings, which also writes it
+  anew: your voices stay, comments in the file do not. A key this version does not
+  know changes nothing. Versions from before this one refuse a file with voices in it.
 
 **Settings > Panel text** sets the text size of every panel (140 % of the desktop's at first). A
 floating panel keeps the size you drag it to, as a share of the graph view.

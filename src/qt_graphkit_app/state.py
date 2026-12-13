@@ -97,8 +97,16 @@ def spoken_log() -> Path:
     return state_path().parent / "spoken.jsonl"
 
 
+def speech_dir() -> Path:
+    """The recordings, their index, what was sent and which voice was preferred (D42): with what
+    the person wrote, since a recording may have cost money."""
+    return data_dir() / "speech"
+
+
 def talk() -> dict[str, Any]:
-    """The talk panel as it was left (D40): ``speaking``, ``shown`` and ``place``."""
+    """The talk panel as it was left (D40): ``speaking``, ``shown``, ``place``, and how it
+    speaks (D42): ``pace``, ``detail``, ``voice``, ``questions``, and ``how`` (that part is
+    open)."""
     kept = load().get("talk", {})
     kept = dict(kept) if isinstance(kept, dict) else {}
     try:

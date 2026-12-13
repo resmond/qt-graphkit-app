@@ -100,11 +100,11 @@ qt-graphkit's `GuideDisplay`, and the names of what can be pointed at `guide_tar
 
 | Tool | What it does |
 |---|---|
-| `guide_start {title, why, spoken}` | asks the person, in the window, whether to start |
+| `guide_start {title, why, spoken, spoken_more}` | asks the person, in the window, whether to start |
 | `guide_targets {within}` | the names of what can be pointed at now; a list's name gives its rows, `node:` the shown nodes; and `talk`, the person's choices for Speaking, Listening and Selecting |
-| `guide_point {target, text, spoken}` | moves the pointer, lights the target and explains it |
+| `guide_point {target, text, spoken, spoken_more}` | moves the pointer, lights the target and explains it |
 | `guide_press {target, want}` | presses a target that only changes the view |
-| `guide_ask {text, target, choices, reply, until_pressed, spoken, wait}` | asks, and waits for a button, typed words, or the person's own press |
+| `guide_ask {text, question, target, choices, reply, until_pressed, spoken, spoken_more, wait}` | explains (`text`), asks (`question`, shown apart), and waits for a button, typed words, or the person's own press |
 | `guide_answer {wait}` | waits on: the answer, or **Carry on** after a pause |
 | `guide_marks {}` | what the person numbered with Ctrl+Alt+click or Selecting: title, text, size, the panel it is in; works without a start |
 | `guide_mark {target, title}` | puts a number on a target, to ask about it |
@@ -118,9 +118,15 @@ qt-graphkit's `GuideDisplay`, and the names of what can be pointed at `guide_tar
   the other tools too; the person's own (`user`) calls are not.
 - **Text.** Callouts show Markdown: bold, italics, code, paragraphs, simple lists. HTML is shown as
   written; pictures and links become their words.
-- **Read aloud.** With Speaking on (D40), callouts are read without their marks. `spoken` gives
-  other words for the ear, where the text has code or symbols. Choices are not read.
-- **The talk panel is the person's.** Its buttons (`talk.<row>.<choice>`) can be pointed at, and
+- **Read aloud.** With Speaking on (D40), callouts are read without their marks, unless the agent
+  wrote words for the ear, in two tiers (D42). `spoken` is the summary: one sentence that is
+  enough by itself. `spoken_more` is the rest: two to four sentences that go on from it. The person
+  hears the summary, and the rest on request (Space, or **More**), or both if they chose that. A
+  `question` is read only if they turned that on; choices never are.
+- **What may leave the computer.** `spoken` and `spoken_more` may be sent to a speech service, if
+  the person has set one up. Nothing else is, so anything private belongs in `text` only.
+- **The talk panel is the person's.** Its buttons (`talk.<row>.<choice>`, `talk.how`,
+  `talk.pace`, `talk.detail.<summary or all>`, `talk.questions`, `talk.voice`...) can be pointed at, and
   `until_pressed` can wait for one. No tool turns Speaking, Listening or Selecting on or off.
 - **Limits.** Panels detached into windows of their own, menus and dialogs cannot be pointed at.
   There is one guide per window.

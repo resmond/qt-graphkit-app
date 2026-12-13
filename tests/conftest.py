@@ -52,9 +52,30 @@ class SilentVoice:
         self.stops += 1
 
 
+class SilentPlayer:
+    """No recording sounds in a test, and no program is started: what would play is noted."""
+
+    def __init__(self, _after=None):
+        self.played, self.stops = [], 0
+
+    def available(self):
+        return ""
+
+    def note(self, pace):
+        return ""
+
+    def play(self, path, pace, done):
+        self.played.append((path, pace))
+        self.done = done
+
+    def stop(self):
+        self.stops += 1
+
+
 @pytest.fixture(autouse=True)
 def silent_voice(monkeypatch):
     monkeypatch.setattr("qt_graphkit_app.main.system_voice", SilentVoice)
+    monkeypatch.setattr("qt_graphkit_app.main.system_player", SilentPlayer)
 
 
 @pytest.fixture
