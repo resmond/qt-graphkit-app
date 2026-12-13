@@ -156,11 +156,10 @@ def test_properties_give_way_while_the_change_is_on_the_screen(qtbot, window):
     window.gk.select(next(iter(window.gk.graph.nodes)))
     graph = window.graph_widget
     part = graph.properties_card if graph.properties_mode == "floating" else graph.properties_box
-    assert part.isVisible()
     click(qtbot, pane.next)
     assert not part.isVisible()
     window.panel_switches["review"].set_shown(False)
-    assert not window.changes._open() and part.isVisible()
+    assert not window.changes.windows.current().isVisible() and part.isVisible()
 
 
 def test_review_and_lenses_take_turns(window):

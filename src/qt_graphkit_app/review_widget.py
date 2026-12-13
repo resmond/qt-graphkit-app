@@ -240,6 +240,15 @@ class ReviewPane(QtWidgets.QWidget):
         self._picked()
         self.folds.picked(CHANGES)
 
+    def choose(self, name: str) -> bool:
+        """Pick the proposed change with this name; whether there is one."""
+        for row, e in enumerate(self.entries):
+            if e.name == name:
+                if self.session is None or self.session.subject.name != name:
+                    self.list.setCurrentRow(row)
+                return True
+        return False
+
     def _fit_list(self) -> None:
         rows = min(max(self.list.count(), 1), ROWS)
         high = self.list.sizeHintForRow(0) if self.list.count() else 20
@@ -301,6 +310,7 @@ class ReviewPane(QtWidgets.QWidget):
     def _show(self) -> None:
         s = self.session
         self.parts.setVisible(s is not None)
+        self.layout().setStretch(self.layout().count() - 1, 0 if s is not None else 1)
         if s is None:
             return
         w = s.walk

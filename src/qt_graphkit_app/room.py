@@ -32,6 +32,7 @@ class Room:
         for windows in (window.code.windows, window.changes.windows):
             windows.shown.connect(lambda _exhibit, w=windows: self._code(w))
             windows.gone.connect(lambda _number: self._code_gone())
+            windows.rested.connect(lambda on, w=windows: self._rested(w, on))
             windows.pinned.connect(make.keep)
         for switch in self.switches:
             self._panel(switch, switch.shown())
@@ -63,6 +64,14 @@ class Room:
         if card is not None and not card.number:
             self.make.closed("code")
 
+    def _rested(self, windows, on: bool) -> None:
+        """The code left with its stage, or came back with it (D47)."""
+        card = self.make.card("code")
+        if on and card is not None and card.resting:
+            self.make.closed("code")
+        elif not on and windows.current() is not None:
+            self._code(windows)
+
     def plan(self, names: Sequence[str]) -> Plan:
         code = {}
         if "code" in names:
@@ -76,4 +85,5 @@ class Room:
             max(LENSES[0] * text.averageCharWidth(), least.width()),
             max(LENSES[1] * text.lineSpacing(), least.height()),
         )
-        return review_plan({n: self.make.strip_size(n) for n in names}, code, lenses)
+        graph = not self.window.graph_widget.aside
+        return review_plan({n: self.make.strip_size(n) for n in names}, code, lenses, graph)

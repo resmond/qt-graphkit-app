@@ -188,7 +188,6 @@ def test_opinions_can_be_unticked_and_the_order_changed(window, root):
 
 
 def test_an_evidence_line_on_the_page_opens_the_code_there(window):
-    from qt_graphkit._qt import QtCore
 
     window.lenses.choose("add")
     window.lenses.detail.anchorClicked.emit(QtCore.QUrl("ev:lines:22"))
@@ -308,7 +307,7 @@ def test_the_code_window_is_useful_at_once_also_without_the_setting(window):
 
 
 @pytest.mark.parametrize("size", [(3440, 1380), (1920, 1000), (1280, 700)])
-def test_make_room_for_the_code_and_for_the_graph(window, size):
+def test_make_room_for_the_code(window, size):
     """Make room for what is in focus (D43), at the sizes of qt-graphkit's docs/space.md."""
     window.resize(*size)
     window.apply_settings(replace(window.settings, make_room=True, make_room_movement=False))
@@ -324,12 +323,8 @@ def test_make_room_for_the_code_and_for_the_graph(window, size):
     if make.forms["lenses"] == "strip":
         click(make._panels["lenses"].strip)
         assert lenses.card.isVisible() and make.attention.focus == "lenses"
-    view = window.graph_widget.sync.node_graph.viewer().viewport()
-    QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=QtCore.QPoint(view.width() // 2, 4))
-    settle()
-    assert make.attention.focus == "graph"
-    cards = [c for c in (lenses.card, code) if c.isVisible()]
-    assert max([c.geometry().right() for c in cards], default=0) < view.width() - 800
+    graph = window.graph_widget
+    assert graph.aside and graph.ground.isVisible()  # the code has the stage (D47)
     if code.isHidden():
         place = window.guide_display.target("code:lines=52")
         assert not place.visible and "press strip.code" in place.note
@@ -340,7 +335,7 @@ def test_make_room_for_the_code_and_for_the_graph(window, size):
     settle()
     window.apply_settings(replace(window.settings, make_room=False))
     settle()
-    assert lenses.card.isVisible() and lenses.card._granted is None
+    assert lenses.card.isVisible() and lenses.card._granted is None and not graph.aside
 
 
 def test_a_pinned_code_window_and_a_docked_panel_are_left_alone(window):
@@ -362,3 +357,38 @@ def test_a_pinned_code_window_and_a_docked_panel_are_left_alone(window):
     settle()
     assert not window.panel_switches["lenses"].shown()
     assert not window.room.make._panels["lenses"].strip.isVisible()
+
+
+def test_a_members_code_takes_the_stage_and_show_in_view_gives_it_back(window):
+    graph, path = window.graph_widget, window.stages.path
+    window.panel_switches["lenses"].set_shown(True)
+    assert not graph.aside and window.stages.bar.isHidden()  # browsing: the graph stays
+    code = open_code(window)
+    assert graph.aside and path.now.kind == "code" and window.stages.bar.isVisible()
+    assert window.lenses.isVisible() and code.isVisible()
+    window.lenses.show_button.click()
+    settle()
+    assert not graph.aside and not code.isVisible() and window.lenses.isVisible()
+    assert [c.where for c in path.crumbs()[0]] == ["here", "later"]
+    window.stages.step(1)
+    settle()
+    assert graph.aside and code.isVisible() and code.number
+    code.close_button.click()
+    settle()
+    assert not graph.aside and path.at == 0
+    window.stages.step(1)  # it was closed: opened again
+    settle()
+    assert graph.aside and path.now.kind == "code"
+
+
+def test_code_opened_from_the_graph_belongs_to_the_graph(window):
+    window.code.show("link")
+    settle()
+    code = window.code.windows.current()
+    assert code.isVisible() and not window.graph_widget.aside
+    window.panel_switches["review"].set_shown(True)
+    settle()
+    assert not code.isVisible() and window.graph_widget.aside
+    window.go_back()
+    settle()
+    assert code.isVisible() and not window.graph_widget.aside

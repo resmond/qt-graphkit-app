@@ -80,6 +80,7 @@ from graphkit_core.settings import keys
 from qt_graphkit_app.settings.dialog import SettingsDialog
 from graphkit_core.settings.store import Settings, SettingsError, load_settings
 from qt_graphkit_app.sources import SourceEntry, load_llms, registry
+from qt_graphkit_app.stages import Stages
 import yaml
 from graphkit_core.job_builder import PartsCatalog, part_tools, project_places
 from graphkit_core.job_builder.tools import draft_tools
@@ -397,8 +398,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.code = CodeExhibits(self)  # code in a window, for the person and for an agent
         self.changes.connect()
         self._review_signals()
+        self.stages: Stages | None = None  # whose stage it is, and the way back (D47)
         self.room = Room(self)  # panels give way to the one in focus, if the setting is on (D43)
         self.room.apply(self.settings.make_room, self.settings.make_room_movement)
+        self.stages = Stages(self)
         self._talk_panel()
         # a journey's guesses as buttons along the bottom of the graph (experimental, D29)
         self.journeys = JourneyHost(self)
@@ -630,9 +633,12 @@ class MainWindow(QtWidgets.QMainWindow):
             act.setShortcut(QtGui.QKeySequence(shortcut))
             act.triggered.connect(lambda _=False, y=yaw, p=pitch: self.turn_view(y, p))
         menu.addSeparator()
-        back = menu.addAction("&Back a step")
+        back = menu.addAction("&Back (a stage, or else a step of the view)")
         back.setShortcut(QtGui.QKeySequence("Alt+Left"))
-        back.triggered.connect(self.perspective_back)
+        back.triggered.connect(self.go_back)
+        forward = menu.addAction("&Forward to the next stage")
+        forward.setShortcut(QtGui.QKeySequence("Alt+Right"))
+        forward.triggered.connect(self.go_forward)
         save = menu.addAction("&Save perspective...")
         save.setEnabled(self.gk.perspective is not None and store is not None)
         save.triggered.connect(self.save_perspective)
@@ -705,6 +711,15 @@ class MainWindow(QtWidgets.QMainWindow):
     def turn_view(self, yaw: float, pitch: float) -> None:
         if not self.gk.pivot(yaw, pitch):
             self.statusBar().showMessage("The perspective arranges nothing to turn", 5000)
+
+    def go_back(self) -> None:
+        """Alt+Left: to the earlier stage (D47); on the first one, the last step in the graph."""
+        if not self.stages.step(-1):
+            self.perspective_back()
+
+    def go_forward(self) -> None:
+        if not self.stages.step(1):
+            self.statusBar().showMessage("There is no later stage", 5000)
 
     def perspective_back(self) -> None:
         if len(self.gk.trail):
@@ -849,6 +864,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.guide_display.set_text_scale(percent / 100)
         self.code.windows.set_font(font)
         self.changes.windows.set_font(font)
+        self.stages.set_font(font)
 
     def _properties_mode_changed(self, mode: str) -> None:
         app_state.remember(properties_mode=mode)
@@ -932,6 +948,7 @@ class MainWindow(QtWidgets.QMainWindow):
         except Exception as exc:  # noqa: BLE001 - the graph still opens, without text
             text = None
             self.console.repl.write(f"\n{name}: no node text: {exc}\n", style="output_first_line")
+        self.stages.restart()
         self.gk.open(source, text)
         self.gk.load_schema()  # cached per revision; else probed off the GUI thread (D35)
         self.source_name = name
@@ -950,6 +967,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 f"\n{name}: {len(warnings)} warning(s)\n{text}", style="output_first_line"
             )
         start = entry.start
+        self.stages.starts_at(start.seeds, start.params if start.query else {})
         if start.query:
             self.graph_widget.load_async(named=start.query, params=dict(start.params))
         elif start.seeds:
@@ -1024,6 +1042,7 @@ class MainWindow(QtWidgets.QMainWindow):
         for windows in (self.code.windows, self.changes.windows):
             windows.shown.connect(lambda _ex: self._code_in_view())
             windows.gone.connect(lambda _n: self._code_in_view())
+            windows.rested.connect(lambda _on: self._code_in_view())
         one, other = self.panel_switches["review"], self.panel_switches["lenses"]
         one.shown_changed.connect(lambda on: self._one_review(one, other, on))
         other.shown_changed.connect(lambda on: self._one_review(other, one, on))
@@ -1033,17 +1052,18 @@ class MainWindow(QtWidgets.QMainWindow):
         """Review and Lenses float at the same place: the one opened takes it."""
         if not shown:
             if one is self.panel_switches["review"]:
-                self.changes.close()
+                self.changes.windows.rest(True)
             return
         if one.placement == other.placement == "floating" and other.shown():
             other.set_shown(False)
         if one is self.panel_switches["review"]:
             self.changes.refresh()
+            self.changes.windows.rest(False)
 
     def _code_in_view(self) -> None:
         """Code or a change is on the screen: the property panel leaves it the room."""
         some = [*self.code.windows.windows, *self.changes.windows.windows]
-        self.graph_widget.hold_properties(any(w.number for w in some))
+        self.graph_widget.hold_properties(any(w.number and not w.resting for w in some))
 
     def _show_play_pen(self) -> None:
         """The sign that this is only trying things out."""
@@ -1756,6 +1776,8 @@ class MainWindow(QtWidgets.QMainWindow):
             self.gk.expand(node_id)
 
     def hide_selected(self) -> None:
+        if self.graph_widget.aside:  # nobody sees what would go
+            return
         self.gk.hide(*self.gk.selected)
 
     def show_text_selected(self) -> None:

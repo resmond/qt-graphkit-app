@@ -403,7 +403,7 @@ def test_perspective_menu(qtbot, tmp_path, monkeypatch):
     assert acts["Viewpoint"].isEnabled() and acts["Save perspective..."].isEnabled()
     acts["Turn right"].trigger()
     assert w.gk.camera.yaw == 30
-    actions()["Back a step"].trigger()
+    actions()["Back (a stage, or else a step of the view)"].trigger()
     assert w.gk.camera.yaw == 0
     actions()["Plain look"].trigger()
     assert w.gk.perspective is None
