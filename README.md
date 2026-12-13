@@ -381,6 +381,18 @@ verdicts are yours to press.
 **Play-pen:** with `play_pen = true` in the settings file the window says PLAY-PEN, and every verdict
 and log line written carries `play_pen: true`, so that trying things out is not mistaken for work.
 
+### One thing at a time, and the way back
+
+Also provisional (decision D47). When you open a review, or the code of a lens's member, the graph leaves
+the view with everything that belongs to it, and the review or the code has the whole window. Nothing is
+lost: the graph comes back exactly as it was, and no query runs again.
+
+- A **line at the top** names where you are and how you got there, from the second piece on:
+  *Start: PartDesign::Pad › Review: ...*. Click a piece to go there; **Alt+Left** and **Alt+Right** do
+  the same. What you came back from stays to the right until you open something new.
+- The panels' buttons are at the right end of that line while the graph is away.
+- What needs the graph brings it back by itself: **Show in view**, a journey, a query, another source.
+
 ### Make room for what is in focus
 
 An experiment (decision D43), off until you turn it on in **Settings > General** (`make_room = true`
@@ -395,9 +407,7 @@ in the settings file). It is about Lenses, the code window and the graph:
   its window in place.
 - **Show the movement** (`make_room_movement`) can be turned off.
 
-The properties and the other panels take no part yet, and can lie over the code. The talk panel
-steps aside for the code window and its buttons, with this setting on or off, unless you have
-dragged it somewhere yourself.
+The properties and the other panels take no part yet, and can lie over the code.
 
 With **Highlight** on, the picked lenses' members get a highlight border in the view, and their
 results collections' answers are put on the nodes as an **overlay**: values named by job
@@ -420,8 +430,10 @@ click takes a mark away, with **Shift** too it marks the whole list or panel aro
 clears them all. Marking presses nothing. Windows of their own (a detached panel, a dialog) cannot
 be marked.
 
-The **talk panel** (bottom right at first; drag it anywhere, **View > Talk panel** hides it) has
-three choices, each **Off**, **On** or **Once** (decision D40):
+The **talk panel** rests as one line at the bottom right that says what is on (decision D48,
+provisional). Move the pointer near it, or press **Alt+T**, and it opens; it goes back shortly after
+you leave it, or with **Esc**. **Pin** keeps it open, you can drag it anywhere, and **View > Talk
+panel** hides it. It has three choices, each **Off**, **On** or **Once** (decision D40):
 
 - **Speaking**: the app reads an agent's callouts aloud, in this computer's own voice
   (speech-dispatcher's `spd-say`, on Linux) or in voices you add (below). Without a voice the row

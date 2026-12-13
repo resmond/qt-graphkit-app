@@ -101,11 +101,11 @@ qt-graphkit's `GuideDisplay`, and the names of what can be pointed at `guide_tar
 | Tool | What it does |
 |---|---|
 | `guide_start {title, why, spoken, spoken_more}` | asks the person, in the window, whether to start |
-| `guide_targets {within}` | the names of what can be pointed at now; a list's name gives its rows, `node:` the shown nodes; and `talk`, the person's choices for Speaking, Listening and Selecting |
+| `guide_targets {within}` | the names of what can be pointed at now; a list's name gives its rows, `node:` the shown nodes; and `talk`, the person's choices for Speaking, Listening and Selecting; `review`, the order and the step the person is on; `path.<n>`, the stages opened so far. A target that is off the stage says so in its note, and pointing at it goes there |
 | `guide_point {target, text, spoken, spoken_more}` | moves the pointer, lights the target and explains it |
 | `guide_press {target, want}` | presses a target that only changes the view |
 | `guide_ask {text, question, target, choices, reply, until_pressed, spoken, spoken_more, wait}` | explains (`text`), asks (`question`, shown apart), and waits for a button, typed words, or the person's own press |
-| `guide_answer {wait}` | waits on: the answer, or **Carry on** after a pause |
+| `guide_answer {wait}` | waits on: the answer, or **Carry on** after a pause. If the question waited for a press in the review and the person went on another way: `{"moved": {"order", "step", ...}}` |
 | `guide_marks {}` | what the person numbered with Ctrl+Alt+click or Selecting: title, text, size, the panel it is in; works without a start |
 | `guide_mark {target, title}` | puts a number on a target, to ask about it |
 | `guide_look {max_side}` | a picture of the whole window |
