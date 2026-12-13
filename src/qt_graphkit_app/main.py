@@ -39,6 +39,7 @@ from graphkit_core.lens.results import git_source_lines, same_revision
 from graphkit_core.lens.tools import lens_tools
 from qt_graphkit_app.lenses_widget import LensesPane
 from qt_graphkit_app.guide_targets import guide_display
+from qt_graphkit_app.room import Room
 from qt_graphkit_app.evidence import CodeExhibits
 from graphkit_core.exhibit.tools import GROUP as EXHIBIT_GROUP
 from graphkit_core.guide import GROUP as GUIDE_GROUP
@@ -384,6 +385,8 @@ class MainWindow(QtWidgets.QMainWindow):
         # an agent points, explains and asks here, over the editor link (graphkit_core.guide)
         self.guide_display = guide_display(self)
         self.code = CodeExhibits(self)  # code in a window, for the person and for an agent
+        self.room = Room(self)  # panels give way to the one in focus, if the setting is on (D43)
+        self.room.apply(self.settings.make_room, self.settings.make_room_movement)
         self._talk_panel()
         # a journey's guesses as buttons along the bottom of the graph (experimental, D29)
         self.journeys = JourneyHost(self)
@@ -891,6 +894,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.backstage_window.close()
         self.set_editor_link(False)
         self.guide_display.guide.talk.close()  # silent, also if the guide was not over the link
+        self.room.make.set_on(False)
         self.core.close()
         self.chat.shutdown()
         super().closeEvent(event)
@@ -954,6 +958,7 @@ class MainWindow(QtWidgets.QMainWindow):
         apply_theme(settings.theme)
         self.apply_overlay_settings(settings)
         self.apply_panel_text(settings.panel_text)
+        self.room.apply(settings.make_room, settings.make_room_movement)
         self._use_voices(settings)  # from the next callout
         self.guide_display.talk_panel.refresh()
         if settings.properties_floating != previous.properties_floating:  # a new choice wins

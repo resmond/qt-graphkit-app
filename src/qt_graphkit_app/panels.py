@@ -128,6 +128,7 @@ class PanelSwitch(QtCore.QObject):
         self.name, self.dock, self.card, self.button = name, dock, card, button
         self.content = dock.widget()
         self.controls, self.show_title = controls, show_title
+        self.folded = False  # open, but a strip now (qt_graphkit_app.room)
         self.placement = "docked"  # where the content is now (made in its dock)
         bar = dock.titleBarWidget()
         if not isinstance(bar, DockTitleBar):
@@ -154,13 +155,17 @@ class PanelSwitch(QtCore.QObject):
 
     def shown(self) -> bool:
         if self.placement == "floating":
-            return not self.card.isHidden()
+            return self.folded or not self.card.isHidden()
         return not self.dock.isHidden()
 
     def toggle(self) -> None:
         self.set_shown(not self.shown())
 
+    def set_folded(self, folded: bool) -> None:
+        self.folded = folded
+
     def set_shown(self, shown: bool) -> None:
+        self.folded = False
         if self.placement == "floating":
             self.card.setVisible(shown)
             if shown:
@@ -182,6 +187,7 @@ class PanelSwitch(QtCore.QObject):
         self.set_shown(True)
 
     def _move(self, placement: str) -> None:
+        self.folded = False
         if placement == "floating":
             self.dock.hide()
             self.card.set_content(self.content)

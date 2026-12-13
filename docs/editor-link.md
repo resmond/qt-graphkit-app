@@ -128,6 +128,10 @@ qt-graphkit's `GuideDisplay`, and the names of what can be pointed at `guide_tar
 - **The talk panel is the person's.** Its buttons (`talk.<row>.<choice>`, `talk.how`,
   `talk.pace`, `talk.detail.<summary or all>`, `talk.questions`, `talk.voice`...) can be pointed at, and
   `until_pressed` can wait for one. No tool turns Speaking, Listening or Selecting on or off.
+- **Folded panels** (D43, if the person turned that on). A target in a folded panel is not `visible`,
+  and its `note` names the button that shows the panel again, `strip.lenses` or `strip.code`. An agent
+  may press those. `exhibit_show` unfolds the code window too. The pointer arriving in a panel gives
+  it the focus, and so the room.
 - **Limits.** Panels detached into windows of their own, menus and dialogs cannot be pointed at.
   There is one guide per window.
 

@@ -435,6 +435,22 @@ class SettingsDialog(QtWidgets.QDialog):
         row.addWidget(self.properties_opacity)
         row.addStretch(1)
         form.addRow("Properties:", row)
+        self.make_room = QtWidgets.QCheckBox("Make room for what is in focus")
+        self.make_room.setChecked(settings.make_room)
+        self.make_room.setToolTip(
+            "Lenses, the code window and the graph: the one you click in or open gets the room it "
+            "needs, and the others fold to a strip at the left edge if they must. Close it, and "
+            "everything goes back. What you move, resize or pin stays."
+        )
+        self.make_room_movement = QtWidgets.QCheckBox("Show the movement")
+        self.make_room_movement.setChecked(settings.make_room_movement)
+        self.make_room_movement.setEnabled(settings.make_room)
+        self.make_room.toggled.connect(self.make_room_movement.setEnabled)
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(self.make_room)
+        row.addWidget(self.make_room_movement)
+        row.addStretch(1)
+        form.addRow("Space:", row)
         self.author = QtWidgets.QLineEdit(settings.author)
         self.author.setPlaceholderText("written in the work item versions you save")
         form.addRow("Your name:", self.author)
@@ -607,6 +623,8 @@ class SettingsDialog(QtWidgets.QDialog):
             panel_text=self.panel_text.value(),
             properties_floating=self.properties_floating.isChecked(),
             properties_opacity=self.properties_opacity.value() / 100,
+            make_room=self.make_room.isChecked(),
+            make_room_movement=self.make_room_movement.isChecked(),
         )
 
     def key_changes(self) -> list[tuple[str, str, str | None]]:

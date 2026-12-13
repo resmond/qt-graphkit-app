@@ -307,6 +307,8 @@ The **code window** shows any node with source text (its menu: **Show code in a 
 checkouts the source names. The line under its title says which file, lines and revision you see,
 and whether the graph's revision is the same there.
 
+- It opens large enough for 100 characters by 30 lines at your text size, if the window has the
+  room. Move or resize it, and it opens that way from then on.
 - It shows the function and a few lines around it; links above and below show more. **Find**
   searches the whole file; Ctrl+wheel or **A−**/**A+** changes the size.
 - **Pin** keeps it open, and the next code gets a window of its own.
@@ -319,6 +321,22 @@ and whether the graph's revision is the same there.
   only and never in a checkout.
 - **Share where my mouse rests** lets an agent ask which line your mouse is on. It is off at every
   start, shows a sign while on, and nothing is logged.
+
+### Make room for what is in focus
+
+An experiment (decision D43), off until you turn it on in **Settings > General** (`make_room = true`
+in the settings file). It is about Lenses, the code window and the graph:
+
+- Click in one of them, or open it, and it gets the room it needs. The guide's pointer arriving does
+  the same; a mouse passing over does nothing.
+- If the others no longer fit, they fold to **a strip at the left edge**. A click on it shows the
+  panel again, and then that one has the focus.
+- Close the panel in focus, or turn the setting off, and everything goes back to where you had it.
+- What you move, resize or **Pin** stays as it is until you close it. A comment you are writing keeps
+  its window in place.
+- **Show the movement** (`make_room_movement`) can be turned off.
+
+The talk panel, the properties and the other panels take no part yet, and can lie over the code.
 
 With **Highlight** on, the picked lenses' members get a highlight border in the view, and their
 results collections' answers are put on the nodes as an **overlay**: values named by job

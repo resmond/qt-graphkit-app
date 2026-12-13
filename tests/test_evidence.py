@@ -4,6 +4,7 @@ a guided review, the agent's exhibit tools over the editor link, and who wrote a
 import json
 import shutil
 import subprocess
+from dataclasses import replace
 
 import pytest
 from graphkit_core.guide import DRIVING
@@ -12,7 +13,9 @@ from graphkit_core.node_text import SourceText
 from graphkit_core.settings.store import Settings
 from graphkit_core.source_config import SourceEntry, Start
 from graphkit_core.sources import InMemorySource
-from qt_graphkit._qt import QtWidgets
+from PySide6.QtTest import QTest
+from qt_graphkit._qt import Qt, QtCore, QtWidgets
+from qt_graphkit.widgets.evidence import code_column
 
 from qt_graphkit_app import state
 
@@ -274,3 +277,88 @@ def test_an_agent_may_open_the_code_but_not_the_doubt(window):
     targets = {t.name: t for t in window.guide_display.targets()}
     assert targets["lenses.code"].safe and not targets["lenses.doubt"].safe
     assert not targets["lenses.accept"].safe
+
+
+def settle():
+    for _ in range(5):
+        QtWidgets.QApplication.processEvents()
+
+
+def click(widget):
+    QTest.mouseClick(widget, Qt.MouseButton.LeftButton)
+    settle()
+
+
+def open_code(window):
+    window.lenses.choose("link")
+    settle()
+    click(window.lenses.code_button)
+    return window.code.windows.current()
+
+
+def test_the_code_window_is_useful_at_once_also_without_the_setting(window):
+    window.resize(2600, 1300)
+    settle()
+    code = open_code(window)
+    row = code.page.line_rect(50).height()
+    assert code.page.columns() - code_column(code.exhibit) >= 100
+    assert code.page.viewport().height() >= 30 * row
+    assert not code.geometry().intersects(window.code._lenses_rect())
+    assert not window.room.make.on and window.guide_display.target("strip.lenses") is None
+
+
+@pytest.mark.parametrize("size", [(3440, 1380), (1920, 1000), (1280, 700)])
+def test_make_room_for_the_code_and_for_the_graph(window, size):
+    """Make room for what is in focus (D43), at the sizes of qt-graphkit's docs/space.md."""
+    window.resize(*size)
+    window.apply_settings(replace(window.settings, make_room=True, make_room_movement=False))
+    settle()
+    lenses, button = window.panel_switches["lenses"], window.panel_switches["lenses"].button
+    code = open_code(window)  # the click that opened it was in Lenses: the code has the focus
+    make = window.room.make
+    assert make.attention.focus == "code"
+    if size[0] > 1280:  # (the panels' text is larger than the window's)
+        assert code.page.columns() - code_column(code.exhibit) >= 100
+        assert code.page.viewport().height() >= 25 * code.page.line_rect(50).height()
+    assert lenses.shown() and button.isChecked()  # also as a strip
+    if make.forms["lenses"] == "strip":
+        click(make._panels["lenses"].strip)
+        assert lenses.card.isVisible() and make.attention.focus == "lenses"
+    view = window.graph_widget.sync.node_graph.viewer().viewport()
+    QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=QtCore.QPoint(view.width() // 2, 4))
+    settle()
+    assert make.attention.focus == "graph"
+    cards = [c for c in (lenses.card, code) if c.isVisible()]
+    assert max([c.geometry().right() for c in cards], default=0) < view.width() - 800
+    if code.isHidden():
+        place = window.guide_display.target("code:lines=52")
+        assert not place.visible and "press strip.code" in place.note
+        window.code.show_member("link")  # shown again: it unfolds
+        settle()
+        assert code.isVisible() and make.forms["code"] != "strip"
+    code.close_button.click()
+    settle()
+    window.apply_settings(replace(window.settings, make_room=False))
+    settle()
+    assert lenses.card.isVisible() and lenses.card._granted is None
+
+
+def test_a_pinned_code_window_and_a_docked_panel_are_left_alone(window):
+    window.resize(1920, 1000)
+    window.apply_settings(replace(window.settings, make_room=True, make_room_movement=False))
+    code = open_code(window)
+    code.pin.setChecked(True)
+    settle()
+    at = code.geometry()
+    click(window.lenses.members)
+    assert code.geometry() == at and code.isVisible()
+    window.panel_switches["lenses"].set_placement("docked")
+    settle()
+    assert window.room.make.card("lenses") is None and window.lenses.isVisible()
+    window.panel_switches["lenses"].set_placement("floating")
+    settle()
+    assert window.room.make.card("lenses") is window.panel_switches["lenses"].card
+    window.panel_switches["lenses"].button.click()
+    settle()
+    assert not window.panel_switches["lenses"].shown()
+    assert not window.room.make._panels["lenses"].strip.isVisible()
