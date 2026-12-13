@@ -495,6 +495,11 @@ guide's question if that expects words; else it goes to the agent that listens o
 (`guide_heard`); else it copies the line, to paste anywhere. The line says which, before and after. **Esc** discards;
 on an empty line it stops listening. If the app cannot hear, the line says why.
 
+**Trigger word**, under Listening in the talk panel, lets you send the line by voice (decision D52,
+provisional). It is off at first; the word is `go` until you write another, of up to three words. It
+counts only by itself, after a pause: "Tell me about this part." (pause) "Go." If you have just
+changed the line by hand, press Go instead.
+
 It needs a speech server that speaks the Wyoming protocol, written by hand in `settings.toml`:
 
 ```toml
@@ -506,7 +511,7 @@ server = "speech-box.local:10300"
 The recorder writes 16 kHz, mono, 16 bit sound without a header to its output, from the desktop's usual
 microphone. What you say is sent to that server; silence is not, and nothing is heard while the app
 itself speaks. No sound is kept. Each Go is noted in `heard.jsonl` in the app's data folder: what was
-heard, what you sent, when, and how long Go waited.
+heard, what you sent, where and when, whether Go was pressed or spoken, and how long it waited.
 
 ### Voices of your own
 

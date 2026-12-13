@@ -164,4 +164,4 @@ def test_an_agent_reads_the_rows_and_the_buttons_are_not_its_to_press(make):
         "activity": "idle",
         "not_ready": "no speech server in the settings",
     }
-    assert len(found["targets"]) == 19 and all(t["person_only"] for t in found["targets"])
+    assert len(found["targets"]) == 21 and all(t["person_only"] for t in found["targets"])

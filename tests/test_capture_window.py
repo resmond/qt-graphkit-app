@@ -123,6 +123,30 @@ def test_it_stands_above_the_row_of_choices(w, qtbot):
     assert bar.y() == low
 
 
+def test_the_trigger_word_is_the_persons_and_is_remembered(w, qtbot, copied):
+    panel, display = w.guide_display.talk_panel, w.guide_display
+    w.open_talk_panel()
+    assert not panel.trigger.isChecked() and panel.word.text() == "go"
+    qtbot.mouseClick(panel.trigger, Qt.MouseButton.LeftButton)
+    panel.word.selectAll()
+    qtbot.keyClicks(panel.word, "send it")
+    qtbot.keyClick(panel.word, Qt.Key.Key_Return)
+    assert state.talk()["triggers"] == {"send": {"on": True, "phrase": "send it"}}
+    panel.word.clear()
+    qtbot.keyClick(panel.word, Qt.Key.Key_Return)
+    assert panel.word.text() == "send it"  # an empty one will not do
+    for name in ("talk.trigger", "talk.trigger.word"):
+        assert not display.target(name).safe
+    say(w, "Tell me about Part.")
+    say(w, "Send it.")
+    assert copied == ["Tell me about Part."]
+    say(w, "The second won")
+    qtbot.keyClicks(w.capture_bar.field, "!")
+    say(w, "Send it.")
+    assert len(copied) == 1 and w.capture_bar.said.isVisible()
+    assert w.capture_bar.said.text() == "You changed the line: press Go"
+
+
 def test_words_that_may_change_are_fainter_and_the_cursor_stays(w, qtbot):
     field = w.capture_bar.field
     say(w, "the pump stops now", False)
