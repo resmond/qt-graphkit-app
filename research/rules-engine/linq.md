@@ -23,6 +23,29 @@ Each item ends with how we know it: *docs* (stated by the project, or by the own
 
 ### One vocabulary, several engines
 
+**Diagram 1. One description, several engines.** LINQ on the left, our `Walk` on the right: the same shape (A6 to A8).
+
+```mermaid
+flowchart TB
+  subgraph Ours
+    direction TB
+    W["Walk<br/>a query as data"] --> C["Checked against<br/>the schema"]
+    C --> RW["run_walk()"]
+    C --> WC["walk_cypher()"]
+    RW --> G[("Graph in memory")]
+    WC -- "Cypher" --> N[("Neo4j")]
+  end
+  subgraph LINQ
+    direction TB
+    Q["Query<br/>operators in a chain"]
+    Q -- "IEnumerable" --> F["Functions, run<br/>one by one"]
+    Q -- "IQueryable" --> T["Expression tree<br/>the code as data"]
+    T --> P["Provider"]
+    F --> MEM[("Objects in memory")]
+    P -- "SQL, for example" --> DB[("Database")]
+  end
+```
+
 - **A6** Over objects in memory (`IEnumerable`) the operators run ordinary functions.
   - *docs: operators*
 - **A7** Over another kind of source (`IQueryable`) the query is kept as an **expression tree**: the code as data. A **provider** translates it, for example to SQL.
@@ -74,6 +97,34 @@ Three things our chain needs are not in LINQ itself. Others have added each, kee
   - *source: rx, Ix.NET Operators/Expand.cs*
 
 ### Following changes
+
+**Diagram 2. Three ways to follow a change.** LINQ asks again, Rx and DynamicData push, and the engine we might build marks first and calculates when asked (C3 to C5, D1, F4). The last is a proposal.
+
+```mermaid
+sequenceDiagram
+  participant S as Source
+  participant Q as Calculated value
+  participant V as Screen
+  rect rgba(120,150,200,0.15)
+    Note over S,V: LINQ: ask again, all of it
+    V->>Q: read
+    Q->>S: read everything
+    S-->>Q: all elements
+    Q-->>V: all results
+  end
+  rect rgba(120,180,120,0.15)
+    Note over S,V: Rx, DynamicData: push
+    S->>Q: the new value, or what changed
+    Q->>V: the new result, or what changed
+  end
+  rect rgba(230,180,90,0.2)
+    Note over S,V: Proposed: mark now, calculate when asked
+    S->>Q: mark as out of date
+    V->>Q: read, when it is drawn
+    Q->>S: read only what it depends on
+    Q-->>V: result, kept until marked again
+  end
+```
 
 - **C3** A LINQ query keeps nothing: read it twice and it runs twice. It cannot say "only this changed".
   - *inferred: intro*
@@ -195,6 +246,19 @@ rule("fold many users")
     .yield_(wish(form="count"))
 ```
 
+**Diagram 3. The same rule as a chain.** A sketch, not decided. The first steps pass nodes on one at a time; `group_by` must read them all first (A3).
+
+```mermaid
+flowchart TB
+  A["given<br/>the target"] --> B["follow CALLS, in<br/>its callers"]
+  B --> C["where<br/>not selected"]
+  C --> D["group_by type<br/>one group per type"]
+  D --> E{"where<br/>more than 12?"}
+  E -- "yes" --> F["yield_<br/>wish: show one counted node"]
+  E -- "no" --> G["no wish<br/>nodes shown one by one"]
+  H["rule no longer holds<br/>the target moved, say"] -. "withdraws the wish" .-> F
+```
+
 ### What the sketch shows
 
 - **G1** Each line is one LINQ operator except `given`, `follow` and `yield_`.
@@ -224,6 +288,18 @@ Added after the first discussion. The C# system is a source of parts to reuse, n
 
 ### Neo4j's record format, which our version uses by default
 
+**Diagram 4. One relationship record, two lists.** Three functions and three calls. Each node points at the first record of its list; each record sits on the lists of both its ends (H6, H7).
+
+```mermaid
+flowchart TB
+  A(["Node A"]) -- "first" --> R1["Record 1<br/>A calls C"]
+  B(["Node B"]) -- "first" --> R2["Record 2<br/>A calls B"]
+  C(["Node C"]) -- "first" --> R3["Record 3<br/>C calls B"]
+  R1 <-- "A's list" --> R2
+  R2 <-- "B's list" --> R3
+  R3 <-- "C's list" --> R1
+```
+
 - **H5** Records have a fixed size: a node 15 bytes, a relationship 34, a block of properties 41. An id is a position, so finding one needs no index.
   - *source: neo4j_source*
 - **H6** **A relationship is one record on two linked lists**, one for each end. It holds the previous and next relationship of both its nodes, so it can be followed either way.
@@ -241,6 +317,17 @@ Added after the first discussion. The C# system is a source of parts to reuse, n
   - *docs: neo4j_formats*
 
 ### What carries over to us
+
+**Diagram 5. Count first, then choose the form.** A proposal, not decided (H12).
+
+```mermaid
+flowchart TB
+  T["Attention target"] --> N["Count its neighbours<br/>per edge type and direction"]
+  N --> Q{"Few enough<br/>for the room?"}
+  Q -- "yes" --> S["Fetch them and<br/>show one by one"]
+  Q -- "no" --> F["Show one counted node<br/>per type, fetch nothing"]
+  F -- "opened by the person" --> S
+```
 
 - **H11** Our edge counts are just as uneven. Of 93,801 functions, at least half have no recorded caller, 95 in 100 have four or fewer, and one has 3,535.
   - *measured: schema*
