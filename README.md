@@ -491,7 +491,8 @@ panel** hides it. It has three choices, each **Off**, **On** or **Once** (decisi
 **Ctrl+Shift+Space** (**View > Listen**), or **Listening > On**, opens a line low in the window (decision D51,
 provisional). Speak: the words appear, fainter while they may still change. Click into the line to
 edit it; what you change stays. Nothing leaves it until you press **Go** (Enter). Go answers the
-guide's question if that expects words; else it copies the line, to paste anywhere. **Esc** discards;
+guide's question if that expects words; else it goes to the agent that listens over the editor link
+(`guide_heard`); else it copies the line, to paste anywhere. The line says which, before and after. **Esc** discards;
 on an empty line it stops listening. If the app cannot hear, the line says why.
 
 It needs a speech server that speaks the Wyoming protocol, written by hand in `settings.toml`:

@@ -106,6 +106,7 @@ qt-graphkit's `GuideDisplay`, and the names of what can be pointed at `guide_tar
 | `guide_press {target, want}` | presses a target that only changes the view |
 | `guide_ask {text, question, target, choices, reply, until_pressed, spoken, spoken_more, wait}` | explains (`text`), asks (`question`, shown apart), and waits for a button, typed words, or the person's own press |
 | `guide_answer {wait}` | waits on: the answer, or **Carry on** after a pause. If the question waited for a press in the review and the person went on another way: `{"moved": {"order", "step", ...}}` |
+| `guide_heard {wait}` | listens: the next sentence the person sends with **Go** from the capture window (D51), unless it answers an open question: `said`, `time`, `marks` (number, target, title), `view` (what is shown) and `more` (how many are left). Works without a start and allows nothing more |
 | `guide_marks {}` | what the person numbered with Ctrl+Alt+click or Selecting: title, text, size, the panel it is in; works without a start |
 | `guide_mark {target, title}` | puts a number on a target, to ask about it |
 | `guide_look {max_side}` | a picture of the whole window |
@@ -124,6 +125,10 @@ qt-graphkit's `GuideDisplay`, and the names of what can be pointed at `guide_tar
   `lenses.first`, `lenses.previous`, `lenses.next`, `lenses.final`. An agent may press those. The
   verdicts (`review.approve`..., `lenses.accept`, `lenses.reject`, `lenses.correct`) are the person's, and
   are shown at the step Verdict only. `lenses.member_next` goes to the next member of the list.
+- **Listening** (D51). The window tells the person that an agent listens while `guide_heard` waits and for a
+  minute after, so call it again after each sentence. Otherwise their sentences are copied to
+  the clipboard, and no agent gets them later. After a sentence the line says that it waits for an answer, until
+  a callout or the question of `guide_start` comes. The name shown is the one the MCP client gives itself.
 - **Text.** Callouts show Markdown: bold, italics, code, paragraphs, simple lists. HTML is shown as
   written; pictures and links become their words.
 - **Read aloud.** With Speaking on (D40), callouts are read without their marks, unless the agent

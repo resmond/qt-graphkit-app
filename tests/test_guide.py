@@ -134,6 +134,43 @@ def test_the_whole_window_as_a_picture(window, agent):
     assert not out["error"] and out["blocks"][1]["type"] == "image"
 
 
+def test_an_agent_hears_what_the_person_sends(qtbot, window, agent):
+    from graphkit_core.heard import NOBODY
+
+    capture, guide = window.capture, window.guide_display.guide
+
+    def go(text):
+        capture.edited(text)
+        capture.go()
+
+    go("Hello?")
+    assert capture.hint == NOBODY
+    hello = {"jsonrpc": "2.0", "id": 1, "method": "initialize"}
+    agent.bridge.handle(hello | {"params": {"clientInfo": {"name": "claude-code"}}})
+    out = agent.begin("guide_heard", wait=8)
+    qtbot.waitUntil(lambda: guide.heard.listening, timeout=5000)
+    capture.note = ""
+    assert capture.hint == "Speak, or type. Claude is listening."
+    guide.marks.add("panel.lenses", "Lenses")
+    go("Tell me about part number one.")
+    assert (
+        capture.hint == "Sent to Claude, waiting for an answer" and window.capture_bar.isVisible()
+    )
+    got = agent.end(out)
+    assert got["said"] == "Tell me about part number one." and got["time"]
+    assert got["marks"] == [{"number": 1, "target": "panel.lenses", "title": "Lenses"}]
+    assert got["view"]["shows"] == "graph"
+    assert "guide_start" in agent.call("guide_point", text="Here.")  # hearing allows no more
+    out = agent.begin("guide_start", title="Part one", wait=8)
+    press(qtbot, window, "Start")
+    agent.end(out)
+    assert not capture.outlet.status
+    go("And the second?")  # it does not wait at this moment: kept
+    assert capture.outlet.status and agent.call("guide_heard", wait=1)["said"] == "And the second?"
+    agent.bridge.app.drop()
+    qtbot.waitUntil(lambda: not guide.heard.listening, timeout=5000)
+
+
 def test_closing_the_link_ends_the_guide(qtbot, window, agent):
     start(qtbot, window, agent)
     window.set_editor_link(False)

@@ -4,6 +4,7 @@ words are put into the line by the test; nothing records and no server is asked.
 import json
 
 import pytest
+from graphkit_core.heard import NOBODY
 from graphkit_core.settings.store import Settings
 from graphkit_core.talk import HearingConfig
 from qt_graphkit._qt import Qt, QtWidgets
@@ -69,10 +70,10 @@ def test_go_copies_the_line_and_logs_what_was_heard(w, qtbot, copied):
     assert bar.field.toPlainText() == "Show me the second one Please" and not copied
     qtbot.keyClick(bar.field, Qt.Key.Key_Return)
     assert copied == ["Show me the second one Please"]
-    assert bar.field.toPlainText() == "" and bar.field.hint == "Copied"
+    assert bar.field.toPlainText() == "" and bar.field.hint == NOBODY
     entry = json.loads(state.heard_log().read_text())
-    assert entry["heard"] == "Show me the second won. Please" and entry["to"] == "Copied"
-    qtbot.waitUntil(lambda: not bar.isVisible(), timeout=3000)
+    assert entry["heard"] == "Show me the second won. Please" and entry["to"] == "clipboard"
+    qtbot.waitUntil(lambda: not bar.isVisible(), timeout=9000)
 
 
 def test_go_answers_a_question_that_expects_words(w, qtbot, copied):
@@ -106,6 +107,20 @@ def test_neither_the_callout_nor_the_talk_panel_covers_it(w, qtbot):
     listen(w)
     qtbot.wait(50)
     assert bar.isVisible() and bar.y() > high  # back at its place
+
+
+def test_it_stands_above_the_row_of_choices(w, qtbot):
+    bar, row = w.capture_bar, w.graph_widget.choices
+    listen(w)
+    qtbot.wait(50)
+    low = bar.y()
+    w.graph_widget.set_choices([("a", "Overview", ""), ("b", "Qt in its parts", "")])
+    qtbot.wait(50)
+    top = row.mapTo(w, row.rect().topLeft()).y()
+    assert row.isVisible() and bar.geometry().bottom() < top and bar.y() < low
+    w.graph_widget.set_choices([])
+    qtbot.wait(50)
+    assert bar.y() == low
 
 
 def test_words_that_may_change_are_fainter_and_the_cursor_stays(w, qtbot):

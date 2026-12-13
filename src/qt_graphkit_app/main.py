@@ -48,6 +48,7 @@ from qt_graphkit_app.presenting import PresentersWindow
 from graphkit_core.exhibit.tools import GROUP as EXHIBIT_GROUP
 from graphkit_core.guide import GROUP as GUIDE_GROUP
 from graphkit_core.guide import guide_tools
+from graphkit_core.heard import Outlet
 from graphkit_core.talk import (
     LISTENING,
     OFF,
@@ -851,13 +852,17 @@ class MainWindow(QtWidgets.QMainWindow):
         self.recordings = Recordings(speech)
         talk.speaker.connect(after, self.recordings, system_player(after))
         self._use_voices(self.settings)
-        self.capture = Capture(talk, after, self._send_words)
+        guide, display = self.guide_display.guide, self.guide_display
+        guide.view = self._view_facts
+        outlet = Outlet(guide, display.expects_words, display.reply, lambda t: copy_text(t))
+        self.capture = Capture(talk, after, outlet)
         self.capture.log = HeardLog(app_state.heard_log())
         self.capture.log.extra = self.tag()
         self.capture_bar = CaptureBar(self, self.capture)
         add_capture_targets(self.capture_bar, self.guide_display.add)
         self.guide_display.lead_from(self.capture_bar)  # a click in it does not pause a guide
         self.capture_bar.stand_above(panel)
+        self.capture_bar.stand_above(self.graph_widget.choices)
         self.capture_bar.stood.connect(self.guide_display.room_changed)
         kept = app_state.talk()
         if "pace" not in kept:  # the setting from before the slider
@@ -886,12 +891,13 @@ class MainWindow(QtWidgets.QMainWindow):
             talk.choose(LISTENING, OFF)
             talk.recogniser = Hearing(self.guide_display.after, settings.hearing)
 
-    def _send_words(self, text: str) -> str:
-        """The capture window's Go: to the guide's question if it expects words, else copied."""
-        if self.guide_display.take_reply(text):
-            return "Answered"
-        copy_text(text)
-        return "Copied"
+    def _view_facts(self) -> dict:
+        """What is shown while the person says something, for the agent that hears it (D51)."""
+        stage = self.stages.path.now
+        facts = {"source": self.source_name, "shows": stage.kind, "title": stage.title}
+        if stage.kind == "graph":
+            facts["selected"] = list(self.gk.selected)[:20]
+        return {k: v for k, v in facts.items() if v}
 
     def set_talk_panel_shown(self, shown: bool) -> None:
         self.guide_display.receding.show(shown)
@@ -1717,6 +1723,8 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.presenter.closing()
                 self.presenter.cancel()
                 self.guide_display.guide.finish()
+                heard = self.guide_display.guide.heard
+                heard.left(heard.key)
                 self.link.stop()
                 self.link = None
         elif self.link is None:
@@ -1743,6 +1751,8 @@ class MainWindow(QtWidgets.QMainWindow):
             for name, method in self.presenter.methods().items():
                 dispatcher.add_method(name, method)
             link = LinkServer(dispatcher, str(self.work_items_dir()), self)
+            heard = self.guide_display.guide.heard
+            heard.caller, link.left = lambda: link.caller, heard.left
             try:
                 name = link.start()
             except OSError as exc:

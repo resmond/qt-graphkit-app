@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import os
 import secrets
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +29,8 @@ class LinkServer(QtCore.QObject):
         self.server.setSocketOptions(QtNetwork.QLocalServer.SocketOption.UserAccessOption)
         self.server.newConnection.connect(self._accept)
         self._clients: dict[QtNetwork.QLocalSocket, tuple[Session, bytearray]] = {}
+        self.caller: tuple[object, str] = (None, "")  # whose request is read now, and its agent
+        self.left: Callable[[object], None] = lambda sock: None  # a connection closed
         self.socket_name = ""
         self.discovery_file: Path | None = None
 
@@ -87,6 +89,7 @@ class LinkServer(QtCore.QObject):
     def _drop(self, sock: QtNetwork.QLocalSocket) -> None:
         if self._clients.pop(sock, None) is not None:  # else stopped: it goes with the server
             sock.deleteLater()
+            self.left(sock)
 
     def _read(self, sock: QtNetwork.QLocalSocket) -> None:
         if sock not in self._clients:
@@ -103,6 +106,7 @@ class LinkServer(QtCore.QObject):
             del buf[: end + 1]
             if not line.strip():
                 continue
+            self.caller = (sock, session.agent)
             # some replies come later (a tool that waits for the person): the same way out
             reply = self.dispatcher.handle(session, line, lambda r: self._send(sock, r))
             if reply is not None:
