@@ -1,0 +1,110 @@
+# A guide script (qt-graphkit D49, proposed): judging the made-up change in ../proposed-change.
+# To present it, or to run it as a test:  python -m qt_graphkit_app.script_check [--open]
+kind = "guide script"
+title = "Judging a proposed change"
+about = "A change to a small program is waiting for a verdict. This takes about three minutes."
+spoken = "A change to a small program is waiting for your verdict. It takes about three minutes."
+
+[[step]]
+name = "open"
+title = "Open"
+press = ["panel.review"]
+target = "review.list"
+text = "Proposed changes wait here. Each one is a **question**: should this be made?"
+spoken = "Proposed changes wait here. Each one is a question: should this be made?"
+[step.expect]
+open = ["review"]
+closed = ["lenses"]
+
+[[step]]
+name = "pick"
+title = "Pick one"
+press = ["panel.review"]
+target = "review.list:Stop the pump when the tank is empty"
+text = "One change is waiting."
+question = "Click it."
+spoken = "One change is waiting. Click it to begin."
+wait = "press"
+[step.expect]
+step = "Introduction"
+shown = ["review.intro"]
+
+[[step]]
+name = "intro"
+title = "What is judged"
+press = ["panel.review", "review.list:Stop the pump when the tank is empty"]
+target = "review.intro"
+text = "First, what you judge, how large it is, and what your verdict does. **Nothing is merged here.**"
+spoken = "First you see what you are judging, and what your verdict does."
+spoken_more = "A verdict is a recommendation. Nothing is merged here, whatever you press."
+[step.expect]
+shown = ["review.intro"]
+
+[[step]]
+name = "change"
+title = "Change"
+key = true
+press = ["panel.review", "review.list:Stop the pump when the tank is empty", "review.step:Change"]
+target = "change:src/pump.cpp;new=5"
+text = "This is the heart of it: the pump now also asks whether the tank has water."
+spoken = "This line is the heart of it. The pump now also asks whether there is water in the tank."
+spoken_more = "Before, it only looked at the soil. Dry soil and an empty tank meant a pump running on air."
+[step.expect]
+step = "Change"
+order = "change first"
+shown = ["change:src/pump.cpp;new=5"]
+
+[[step]]
+name = "reason"
+title = "Reason"
+press = ["panel.review", "review.list:Stop the pump when the tank is empty", "review.step:Reason"]
+target = "review.page"
+text = "Why should it change? A pump that runs dry **breaks**."
+spoken = "Why should it change? Because a pump that runs dry breaks within minutes."
+[step.expect]
+step = "Reason"
+
+[[step]]
+name = "evidence"
+title = "Evidence"
+press = ["panel.review", "review.list:Stop the pump when the tank is empty", "review.step:Evidence"]
+target = "change:tests/test_pump.cpp;new=11-18"
+text = "A new test says the same in code: dry soil, an empty tank, and the motor stays off."
+spoken = "A new test says the same thing in code. Dry soil, an empty tank, and the motor stays off."
+[step.expect]
+step = "Evidence"
+shown = ["change:tests/test_pump.cpp;new=11-18"]
+
+[[step]]
+name = "doubt"
+title = "Doubt"
+press = ["panel.review", "review.list:Stop the pump when the tank is empty", "review.step:Doubt"]
+target = "change:src/pump.h;new=11"
+text = "Now the other side. Every place that makes a pump must hand it a tank."
+question = "Is that a price worth paying?"
+spoken = "Now the other side. Every place that makes a pump has to change too."
+[step.expect]
+step = "Doubt"
+
+[[step]]
+name = "verdict"
+title = "Your verdict"
+key = true
+press = ["panel.review", "review.list:Stop the pump when the tank is empty", "review.step:Verdict"]
+target = "review.approve"
+text = "**It is yours.** Approve it, ask for changes, or only comment."
+spoken = "Now it is yours. Approve it, ask for changes, or only comment."
+wait = "verdict"
+test_press = "review.approve"
+[step.expect]
+step = "Verdict"
+verdict = "approved"
+
+[[step]]
+name = "after"
+title = "What was kept"
+target = "review.message"
+text = "Your verdict is saved in a file beside the change. Thank you."
+spoken = "Your verdict is saved beside the change. Thank you."
+[step.expect]
+shown = ["review.message"]

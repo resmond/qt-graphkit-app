@@ -150,6 +150,19 @@ def remember_code_window(kept: dict[str, Any], name: str = "code_window") -> Non
     remember(**{name: {"share": share, "zoom": round(float(kept["zoom"]), 3)}})
 
 
+def presenter_window() -> dict[str, Any]:
+    """The presenter's window as it was left (D49): ``geometry``, ``screen`` (its name) and
+    ``full`` (it filled the screen)."""
+    kept = load().get("presenter_window", {})
+    kept = kept if isinstance(kept, dict) else {}
+    out = {k: kept[k] for k in ("geometry", "screen") if isinstance(kept.get(k), str)}
+    return out | {"full": kept.get("full") is True}
+
+
+def remember_presenter_window(**values: Any) -> None:
+    remember(presenter_window=presenter_window() | values)
+
+
 def remember_panel_placement(name: str, placement: str) -> None:
     placements = load().get("panel_placement", {})
     placements = dict(placements) if isinstance(placements, dict) else {}

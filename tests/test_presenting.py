@@ -1,0 +1,161 @@
+"""The presenter's window (D49, proposed): it shows the review of the main window and moves it, it
+stays private, and a guide script is presented or run as a test."""
+
+import pytest
+from graphkit_core.review import REASONS_FIRST
+from graphkit_core.sequence import DONE, NOW
+from graphkit_core.sequence.run import ScriptRun
+from graphkit_core.sequence.script import load_script, read_script
+from qt_graphkit._qt import Qt
+from test_guide import press
+from test_review import changes, click, lines, make_window, pick  # noqa: F401 - changes: a fixture
+
+from qt_graphkit_app import state as app_state
+from qt_graphkit_app.presenting import script_files
+from qt_graphkit_app.script_check import SCRIPT, Silence, StandIn, make_example, play_pen, run_test
+
+
+@pytest.fixture
+def window(qtbot, changes):  # noqa: F811
+    w = make_window(qtbot, changes)
+    yield w
+    w.presenters.close()
+
+
+def test_nothing_is_there_before_it_is_opened(window):
+    presenters = window.presenters
+    assert presenters.shown is None and presenters.run is None
+    pick(window)
+    assert presenters.shown is None and "presenter_window" not in app_state.load()
+
+
+def test_both_windows_show_one_cursor_and_either_moves_it(qtbot, window):
+    win = window.presenters.open()
+    assert win.pages.currentWidget() is win.empty
+    pane = pick(window)
+    assert win.pages.currentWidget() is win.parts and win.title.text() == "Say more"
+    moves = []
+    pane.changed.connect(lambda: moves.append(pane.session.walk.at))
+    click(qtbot, win.strip.buttons["next"])  # here: the main window follows, with its diff
+    assert pane.steps["Change"].isChecked() and window.changes._open()
+    click(qtbot, pane.next)  # there: this one follows
+    assert win.strip.line.strip.at == "Reason" and win.step.text() == "Why should it change?"
+    assert moves == ["Change", "Reason"]  # once each: nothing echoes
+    click(qtbot, pane.orders[REASONS_FIRST])
+    assert [m.key for m in win.strip.line.strip.marks][:3] == ["Reason", "Evidence", "Change"]
+    assert [m.state for m in win.strip.line.strip.marks][:3] == [NOW, "ahead", DONE]
+    assert "Last pressed in the main window: Reasons first" in win.pressed.text()
+    window.panel_switches["review"].set_shown(False)
+    assert win.pages.currentWidget() is win.empty
+
+
+def test_the_verdict_is_given_in_the_main_window_only(qtbot, window, changes):  # noqa: F811
+    win, pane = window.presenters.open(), pick(window)
+    click(qtbot, win.strip.buttons["end"])
+    assert "main window" in win.beside.toPlainText() and not lines(changes)
+    words = [b.text() for b in win.findChildren(type(win.again))]
+    assert not {"Approve", "Request changes", "Comment"} & set(words)
+    click(qtbot, pane.buttons["approved"])
+    assert "Approved" in win.beside.toPlainText() and win.strip.line.strip.end == "Approved"
+    assert len(lines(changes)) == 1
+
+
+def test_it_is_private(qtbot, window):
+    win = window.presenters.open()
+    display = window.guide_display
+    assert win.parentWidget() is None and not window.isAncestorOf(win)
+    assert not any("presenter" in t.name for t in display.targets("", 500))
+
+
+def test_an_agent_that_guides_pauses_when_the_review_is_moved_there(qtbot, window):
+    win = window.presenters.open()
+    pick(window)
+    guide = window.guide_display.guide
+    guide.start("A tour")
+    press(qtbot, window, "Start")
+    click(qtbot, win.again)  # the time is no business of the guide's
+    assert guide.state == "driving"
+    click(qtbot, win.strip.buttons["next"])
+    assert guide.state == "paused"
+
+
+def test_it_remembers_its_place_and_stops_listening(qtbot, window):
+    win = window.presenters.open()
+    win.resize(700, 500)
+    win.close()
+    assert {"geometry", "screen"} <= set(app_state.presenter_window())
+    click(qtbot, pick(window).next)
+    assert win.strip.track is None and win.pressed.text() == ""
+    assert window.presenters.open() is win and win.size().width() == 700
+    assert win.strip.line.strip.at == "Change"
+    window.close()
+    assert not win.isVisible()
+
+
+# ---- scripts ----
+@pytest.fixture
+def example(qtbot, tmp_path):
+    w = play_pen(*make_example(tmp_path / "example"))
+    qtbot.addWidget(w)
+    w.show()
+    w.open_source("demo")
+    w.guide_display.glide_ms = 20
+    yield w
+    w.presenters.close()
+
+
+def test_a_script_is_presented(qtbot, example):
+    win, guide = example.presenters.open(), example.guide_display.guide
+    example.presenters._fill_menu()
+    assert "proposed-change" in [a.text() for a in win.menu.actions()]
+    assert script_files() == [SCRIPT] and example.presenters.open_script(SCRIPT)
+    run, buttons = example.presenters.run, win.strip.buttons
+    assert win.strip.line.strip.title == "Judging a proposed change"
+    click(qtbot, buttons["next"])
+    assert guide.state == "offered"  # accepted in the main window, not here
+    press(qtbot, example, "Start")
+    qtbot.waitUntil(lambda: guide.asking)
+    assert example.panel_switches["review"].shown()
+    press(qtbot, example, "Next")
+    qtbot.waitUntil(lambda: run.cursor.at == "pick" and guide.asking)
+    row = example.review.list.visualItemRect(example.review.list.item(0)).center()
+    port = example.review.list.viewport()
+    qtbot.mouseClick(port, Qt.MouseButton.LeftButton, pos=row)  # what it waits for
+    qtbot.waitUntil(lambda: run.cursor.at == "intro" and guide.asking)
+    click(qtbot, buttons["next"])  # a presenter's Next is a Next, and pauses nothing
+    assert run.cursor.at == "change" and guide.state == "driving"
+    click(qtbot, buttons["end"])
+    example.presenters.close_script()
+    assert guide.state == "idle" and win.strip.track is not run
+    assert not example.review.verdicts("stop-the-pump")  # nobody gave one
+
+
+def test_the_example_passes_as_a_test(qtbot, example):
+    run = run_test(example, load_script(SCRIPT))
+    assert run.strip().says == "Finished: 9 passed", run.report()
+    (verdict,) = example.review.verdicts("stop-the-pump")
+    assert verdict["verdict"] == "approved" and verdict["play_pen"] is True
+
+
+def test_a_wrong_expectation_fails_and_so_does_a_press_that_is_the_persons(example):
+    text = SCRIPT.read_text().replace('step = "Doubt"', 'step = "Reason"')
+    text = text.replace('target = "review.message"', 'press = ["review.comment"]')
+    run = run_test(example, read_script(text))
+    failed = {name: r.why for name, r in run.results.items() if r.state == "failed"}
+    assert set(failed) == {"doubt", "after"} and "only the person may press" in failed["after"]
+
+
+def test_a_test_needs_a_play_pen(window):
+    with pytest.raises(ValueError, match="play-pen"):
+        StandIn(window)
+    window.presenters.open()
+    assert window.presenters.open_script(SCRIPT)
+    assert isinstance(window.presenters.run, ScriptRun) and window.presenters.run.person is None
+    assert Silence().available()
+
+
+def test_a_script_that_cannot_be_read_says_so(window, tmp_path):
+    win = window.presenters.open()
+    (tmp_path / "bad.toml").write_text('kind = "guide script"')
+    assert not window.presenters.open_script(tmp_path / "bad.toml")
+    assert "bad.toml" in win.pressed.text() and window.presenters.run is None

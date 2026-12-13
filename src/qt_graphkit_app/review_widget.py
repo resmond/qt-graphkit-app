@@ -268,7 +268,8 @@ class ReviewPane(QtWidgets.QWidget):
         else:
             s = entry.subject
             if s not in self.sessions or self.sessions[s].change is None:
-                self.sessions[s] = self.start(s)
+                self.sessions[s] = made = self.start(s)
+                made.walk.watch(lambda what, m=made: self._moved(m, what))
             self.session = self.sessions[s]
             if before is not self.session and before is not None:
                 self.note.clear()
@@ -290,18 +291,27 @@ class ReviewPane(QtWidgets.QWidget):
     def go(self, step: str | None) -> None:
         if self.session is None or step is None:
             return
-        self.session.walk.go(step)
-        self.say("")
-        self._show()
-        self.changed.emit()
+        if not self.session.walk.go(step):  # shown again: its diff may have been closed
+            self._moved(self.session, "step")
+
+    def _moved(self, session: ReviewSession, what: str) -> None:
+        """The walk is at another step or in another order, whichever window moved it (D49)."""
+        if session is not self.session:
+            return
+        if what == "step":
+            self.say("")
+            self._show()
+            self.changed.emit()
+        elif what == "order":
+            self._show()
+            self.order_picked.emit(session.walk.order)
 
     def set_order(self, order: str) -> None:
         """The other order; the step stays."""
         if self.session is None:
             return
-        self.session.walk.set_order(order)
-        self._show()
-        self.order_picked.emit(order)
+        if not self.session.walk.set_order(order):
+            self._show()  # its button stays down
 
     @property
     def dark(self) -> bool:
@@ -392,6 +402,7 @@ class ReviewPane(QtWidgets.QWidget):
             self.note.setFocus()
             return
         self.note.clear()
+        s.judged(record)
         self._show()
         self.say(f"Saved: {VERDICTS[verdict].past.lower()}. Nothing was merged.")
         self.given.emit(record)
