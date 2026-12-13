@@ -510,11 +510,12 @@ sections:
             source: A2; graph G3
           - id: G6
             say: "**Live nodes and edges in the core**, with target, distance and tier as the first chain. It must give the same answers as today's code."
-            notes: ["Built as D57 on the branch `live`: the same distances and tiers as today, checked after each of 150 steps in 60 random histories. With 300 nodes a new target takes 0.27 ms and one more edge 0.02. The view does not use it yet; that is G7."]
+            notes: ["Built as D57 on the branch `live`: the same distances and tiers as today, checked after each of 150 steps in 60 random histories. With 300 nodes a new target takes 0.27 ms and one more edge 0.02. The view uses it since G7."]
             basis: proposal
             source: graph G4, G5
           - id: G7
             say: "**The painted items read the live objects**, one value at a time: colour first, then name, form and lines."
+            notes: ["Built as D58 on the branch `live`. Nodes read their colours and lines their colour and style; form and text are handed over when they change, because they decide the size. With 300 nodes and 900 lines another target takes 4 ms where it took 20, and with its painting 48 where it took 70. The pictures are the same."]
             basis: proposal
             source: E5
           - id: G8

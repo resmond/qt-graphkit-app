@@ -378,9 +378,10 @@ You went with the first option in each choice, on 13 December 2026.
   - Built as D56 on the branch `live`. Old and new code gave the same nodes, edges and order for every named query, the neighbourhoods and a walk on the live graph. All fields are still fetched; asking for fewer is G8.
   - *proposal: A2; graph G3*
 - **G6** **Live nodes and edges in the core**, with target, distance and tier as the first chain. It must give the same answers as today's code.
-  - Built as D57 on the branch `live`: the same distances and tiers as today, checked after each of 150 steps in 60 random histories. With 300 nodes a new target takes 0.27 ms and one more edge 0.02. The view does not use it yet; that is G7.
+  - Built as D57 on the branch `live`: the same distances and tiers as today, checked after each of 150 steps in 60 random histories. With 300 nodes a new target takes 0.27 ms and one more edge 0.02. The view uses it since G7.
   - *proposal: graph G4, G5*
 - **G7** **The painted items read the live objects**, one value at a time: colour first, then name, form and lines.
+  - Built as D58 on the branch `live`. Nodes read their colours and lines their colour and style; form and text are handed over when they change, because they decide the size. With 300 nodes and 900 lines another target takes 4 ms where it took 20, and with its painting 48 where it took 70. The pictures are the same.
   - *proposal: E5*
 - **G8** **The feeder:** count first, then fields in batches, then folding by count.
   - *proposal: F1; LINQ H12; graph G7*
