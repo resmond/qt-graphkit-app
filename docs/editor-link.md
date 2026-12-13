@@ -139,7 +139,7 @@ qt-graphkit's `GuideDisplay`, and the names of what can be pointed at `guide_tar
 - **What may leave the computer.** `spoken` and `spoken_more` may be sent to a speech service, if
   the person has set one up. Nothing else is, so anything private belongs in `text` only.
 - **The talk panel is the person's.** Its buttons (`talk.<row>.<choice>`, `talk.how`,
-  `talk.pace`, `talk.detail.<summary or all>`, `talk.questions`, `talk.voice`, `talk.trigger`...) can be pointed at, and
+  `talk.pace`, `talk.detail.<summary or all>`, `talk.questions`, `talk.voice`, `talk.trigger`, `talk.answers`...) can be pointed at, and
   `until_pressed` can wait for one. No tool turns Speaking, Listening or Selecting on or off.
   So are the capture window's (D51): `capture.line`, `capture.microphone`, `capture.discard`,
   `capture.go`. Words the person sends from it answer a `guide_ask` with `reply`.

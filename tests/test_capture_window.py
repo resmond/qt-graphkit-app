@@ -131,7 +131,7 @@ def test_the_trigger_word_is_the_persons_and_is_remembered(w, qtbot, copied):
     panel.word.selectAll()
     qtbot.keyClicks(panel.word, "send it")
     qtbot.keyClick(panel.word, Qt.Key.Key_Return)
-    assert state.talk()["triggers"] == {"send": {"on": True, "phrase": "send it"}}
+    assert state.talk()["triggers"]["send"] == {"on": True, "phrase": "send it"}
     panel.word.clear()
     qtbot.keyClick(panel.word, Qt.Key.Key_Return)
     assert panel.word.text() == "send it"  # an empty one will not do
@@ -145,6 +145,60 @@ def test_the_trigger_word_is_the_persons_and_is_remembered(w, qtbot, copied):
     say(w, "Send it.")
     assert len(copied) == 1 and w.capture_bar.said.isVisible()
     assert w.capture_bar.said.text() == "You changed the line: press Go"
+
+
+class Microphone:
+    """A recogniser whose words the test says."""
+
+    name = "microphone"
+
+    def available(self):
+        return ""
+
+    def start(self, ears):
+        self.ears = ears
+
+    def stop(self):
+        return False
+
+    def says(self, text):
+        self.ears.hearing()
+        self.ears.working()
+        self.ears.heard(text)
+
+
+def test_an_offer_is_answered_by_voice_and_a_verdict_is_not(w, qtbot, copied):
+    display = w.guide_display
+    guide, panel, box = display.guide, display.talk_panel, display.callout_box
+    guide.talk.recogniser = mic = Microphone()
+    w.open_talk_panel()
+    assert not panel.answers.isChecked() and not display.target("talk.answers").safe
+    listen(w)
+    guide.start("The overview")
+    mic.says("Yes.")
+    assert guide.state == "offered" and w.capture.line.shown == "Yes."  # off at first
+    w.capture.discard()
+    tall = box.height()
+    qtbot.mouseClick(panel.answers, Qt.MouseButton.LeftButton)
+    assert state.talk()["triggers"]["answer"] == {"on": True}
+    assert box.aloud.isVisible() and "yes" in box.aloud.text() and box.height() > tall
+    assert not box.geometry().intersects(w.capture_bar.geometry())
+    mic.says("Yes.")
+    assert guide.state == "driving" and w.capture_bar.field.hint == "Yes: Start"
+    assert not box.aloud.isVisible() and "Start" in box.said.text()
+    got = []
+    guide.ask("What do you say?", until_verdict=True, choices=["Approve", "Skip"]).then(
+        lambda r, e: got.append(r)
+    )
+    for said in ("Approve.", "Skip."):
+        mic.says(said)
+        assert w.capture.line.shown == said
+        w.capture.discard()
+    assert guide.asking and not got and not copied
+    guide.take_back()
+    guide.ask("Ready?").then(lambda r, e: got.append(r))
+    mic.says("Next.")
+    assert got[-1] == {"answer": "Next"} and w.capture_bar.field.hint == "Next"
 
 
 def test_words_that_may_change_are_fainter_and_the_cursor_stays(w, qtbot):

@@ -857,7 +857,7 @@ class MainWindow(QtWidgets.QMainWindow):
         guide, display = self.guide_display.guide, self.guide_display
         guide.view = self._view_facts
         outlet = Outlet(guide, display.expects_words, display.reply, lambda t: copy_text(t))
-        self.capture = Capture(talk, after, outlet)
+        self.capture = Capture(talk, after, outlet, display.answers)
         self.capture.log = HeardLog(app_state.heard_log())
         self.capture.log.extra = self.tag()
         self.capture_bar = CaptureBar(self, self.capture)

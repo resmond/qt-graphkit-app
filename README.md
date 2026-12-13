@@ -512,6 +512,12 @@ counts only by itself, after a pause: "Tell me about this part." (pause) "Go." A
 if the recogniser makes "Go." a sentence of its own. If you have just changed the line by hand, press
 Go instead.
 
+**Spoken answers**, beside it, lets you answer the callout on the screen by voice (decision D54,
+provisional); it is off at first too. At an offer to show you something say "yes" or "no"; at a
+question, one of its choices as it is written, such as "next"; "more" reads the rest. Say nothing
+else with it, and pause after it. No trigger word is needed. With earlier words still in the line it
+is dictation. A verdict is always given by hand. The app does not hear you while it speaks itself.
+
 It needs a speech server that speaks the Wyoming protocol, written by hand in `settings.toml`:
 
 ```toml
