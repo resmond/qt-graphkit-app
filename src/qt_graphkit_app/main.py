@@ -15,6 +15,7 @@ import json
 import os
 import runpy
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -65,6 +66,7 @@ from graphkit_core.talk import (
 from graphkit_core.view_material import ViewMaterial, keep_view_tool, view_material
 from graphkit_core.graph_tools import graph_tools, perspective_file_tools, perspective_tools
 from graphkit_core.perspective import VIEWPOINTS, PerspectiveError, PerspectiveStore
+from graphkit_core.perspective import load as load_perspective
 from graphkit_core.perspective.palette import PaletteError, load_palette, use_palette
 from graphkit_core.backstage import TemplateStore, TuningStore
 from graphkit_core.schema import SchemaStore
@@ -1034,10 +1036,25 @@ class MainWindow(QtWidgets.QMainWindow):
             )
         start = entry.start
         self.stages.starts_at(start.seeds, start.params if start.query else {})
-        if start.query:
+        if start.perspective is not None:
+            self._start_with(start.perspective, start.params)
+        elif start.query:
             self.graph_widget.load_async(named=start.query, params=dict(start.params))
         elif start.seeds:
             self.gk.show(*start.seeds, depth=1)
+
+    def _start_with(self, path: Path, params: Mapping[str, object]) -> None:
+        """A source's start is a perspective: draw with it at once, and fetch what it selects
+        off the GUI thread, so that the window does not wait for a database."""
+        try:
+            perspective = load_perspective(path)
+            selection = perspective.bind(**params).selection
+            self.gk.use(perspective, fetch=False, **params)
+        except (PerspectiveError, OSError, ValueError, KeyError) as exc:
+            self.graph_widget.status.setText(f"{self.source_name}: cannot start with {path}: {exc}")
+            return
+        if selection is not None and selection.query is not None:
+            self.graph_widget.load_async(named=selection.query, params=dict(selection.args))
 
     def use_chat_backend(self, name: str) -> None:
         """Switch the chat dock to a backend in ``chat_backends``; starts a new conversation."""

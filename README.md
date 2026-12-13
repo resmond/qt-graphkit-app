@@ -627,6 +627,7 @@ preset = "codegraph"                     # qt_graphkit.sources.presets
 # query_defaults = { project = "openscad" }   # codegraph holds several projects (default freecad)
 auth_command = "ssh dbhost grep ^NEO4J_AUTH /srv/neo4j/.env"
 start = { query = "class_callers", name = "PartDesign::FeatureExtrude" }
+# start = { perspective = "~/views/overview.toml" }   # or a perspective's file, with its parameters
 # results = "~/.cache/codegraph/llm-runs"  # model jobs' results collections, for lenses
 # reviews = "~/reviews"                    # where verdicts go (default: beside each run)
 # changes = "~/changes"                    # proposed changes to judge, one file each
