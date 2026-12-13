@@ -89,15 +89,34 @@ def test_go_answers_a_question_that_expects_words(w, qtbot, copied):
     assert copied == ["Yes."] and guide.last_answer is None
 
 
+def test_neither_the_callout_nor_the_talk_panel_covers_it(w, qtbot):
+    display, bar = w.guide_display, w.capture_bar
+    display.guide.start("A look")
+    display.callout_box.answer("choice", "Start")
+    w.open_talk_panel()
+    display.guide.ask("Which one?", target="talk", reply=True)
+    qtbot.waitUntil(display.callout_box.isVisible)
+    listen(w)
+    qtbot.wait(150)
+    for part in (display.callout_box, display.talk_panel):
+        assert part.isVisible() and not part.geometry().intersects(bar.geometry())
+    high = bar.y()
+    display.guide.stop()
+    w.talk_action.trigger()
+    listen(w)
+    qtbot.wait(50)
+    assert bar.isVisible() and bar.y() > high  # back at its place
+
+
 def test_words_that_may_change_are_fainter_and_the_cursor_stays(w, qtbot):
     field = w.capture_bar.field
-    say(w, "the pump stops", False)
+    say(w, "the pump stops now", False)
     assert field._tail == 14
     (faint,) = field.extraSelections()
     solid, back = field.palette().text().color(), w.capture_bar.palette().window().color()
     shade = faint.format.foreground().color().lightness()
     assert min(abs(shade - solid.lightness()), abs(shade - back.lightness())) > 60
-    say(w, "the pump stops when", False)
+    say(w, "the pump stops when it", False)
     assert w.capture.line.text == "the pump stops"
     qtbot.keyClicks(field, "!")  # at the end of the settled words
     assert field.toPlainText() == "the pump stops! when"

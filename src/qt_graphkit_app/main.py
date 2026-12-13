@@ -857,7 +857,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.capture_bar = CaptureBar(self, self.capture)
         add_capture_targets(self.capture_bar, self.guide_display.add)
         self.guide_display.lead_from(self.capture_bar)  # a click in it does not pause a guide
-        self.guide_display.stand_clear(self.capture_bar, self.capture_bar)
+        self.capture_bar.stand_above(panel)
+        self.capture_bar.stood.connect(self.guide_display.room_changed)
         kept = app_state.talk()
         if "pace" not in kept:  # the setting from before the slider
             kept["pace"] = pace_of(self.settings.speech_rate)

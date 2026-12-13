@@ -472,8 +472,8 @@ panel** hides it. It has three choices, each **Off**, **On** or **Once** (decisi
   (speech-dispatcher's `spd-say`, on Linux) or in voices you add (below). Without a voice the row
   says why, and everything else works. What was said is logged beside the app's state file
   (`spoken.jsonl`), on this computer only.
-- **Listening**: the app would hear you. There is no recogniser yet, so the buttons do nothing
-  more; the app never opens the microphone.
+- **Listening**: the app hears you, once the settings name a speech server (below). The microphone is
+  open only while this is on, and your words wait in the capture window.
 - **Selecting**: a plain click marks, as Ctrl+Alt+click does, while the window has a coloured edge.
   **Esc** turns it off and keeps the marks; **Esc** again clears them.
 
@@ -485,6 +485,27 @@ panel** hides it. It has three choices, each **Off**, **On** or **Once** (decisi
 - **Speak questions**: a callout's question is only shown unless you turn this on.
 - With voices of your own: who speaks **First**, **Say it again as** (the last line in another
   voice), and **I prefer this one** (noted in a small file on this computer).
+
+### The capture window
+
+**Ctrl+Shift+Space** (**View > Listen**), or **Listening > On**, opens a line low in the window (decision D51,
+provisional). Speak: the words appear, fainter while they may still change. Click into the line to
+edit it; what you change stays. Nothing leaves it until you press **Go** (Enter). Go answers the
+guide's question if that expects words; else it copies the line, to paste anywhere. **Esc** discards;
+on an empty line it stops listening. If the app cannot hear, the line says why.
+
+It needs a speech server that speaks the Wyoming protocol, written by hand in `settings.toml`:
+
+```toml
+[hearing]
+server = "speech-box.local:10300"
+# recorder = "arecord -q -t raw -f S16_LE -r 16000 -c 1"   # default: pw-record, else arecord
+```
+
+The recorder writes 16 kHz, mono, 16 bit sound without a header to its output, from the desktop's usual
+microphone. What you say is sent to that server; silence is not, and nothing is heard while the app
+itself speaks. No sound is kept. Each Go is noted in `heard.jsonl` in the app's data folder: what was
+heard, what you sent, when, and how long Go waited.
 
 ### Voices of your own
 
