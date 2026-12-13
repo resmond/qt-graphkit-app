@@ -3,7 +3,7 @@
 
 2026-12-13. Facts for discussion, then choices. Nothing here is adopted, and no library named here has been installed or run.
 
-Each item ends with how we know it: *docs* (stated by the project), *source* (read in the code), *measured* (run by us), *inferred* (follows from what was read, not tried) or *proposal*. Items in the second document, our graph in memory, are cited as "graph B4".
+Each item ends with how we know it: *docs* (stated by the project, or by the owner about their own system), *source* (read in the code), *measured* (run by us), *inferred* (follows from what was read, not tried) or *proposal*. Items in the second document, our graph in memory, are cited as "graph B4".
 
 ## A. What LINQ is, in its own words
 
@@ -206,11 +206,55 @@ rule("fold many users")
 - **G4** **Suggested first step:** these operators over live objects, and today's distance and tier written with them, checked against today's answers (graph G4, G5). Then this fold.
   - *proposal: F2; graph G7*
 
+## H. Earlier practice, and how Neo4j does it
+
+Added after the first discussion. The C# system is a source of parts to reuse, not a pattern to follow: it was built for several hundred million edges.
+
+### From the C# system
+
+- **H1** It combined LINQ's own operators with several `IQueryable` implementations of its own.
+  - *docs: owner*
+- **H2** **Edges were objects with their own conditions.** A few classes served different purposes and memory sizes: a key-value pair, a one-way edge, a two-way edge held as one object.
+  - *docs: owner*
+- **H3** Loading had two phases: read and **count** first, then make the objects, choosing each node's kind of edge list from the known edge type and count.
+  - *docs: owner*
+- **H4** A query chose a few **anchors**, then an extended LINQ query cascaded from them.
+  - Our walks start the same way, from a focus.
+  - *docs: owner*
+
+### Neo4j's record format, which our version uses by default
+
+- **H5** Records have a fixed size: a node 15 bytes, a relationship 34, a block of properties 41. An id is a position, so finding one needs no index.
+  - *source: neo4j_source*
+- **H6** **A relationship is one record on two linked lists**, one for each end. It holds the previous and next relationship of both its nodes, so it can be followed either way.
+  - *source: neo4j_source, RelationshipRecordFormat*
+- **H7** A node holds only its first relationship. A **dense** node (50 or more by default) gets a group record per type, with separate lists for out, in and loops.
+  - *source: neo4j_source, RelationshipGroupRecordFormat; Neo4j configuration settings*
+
+### Neo4j's newer block format
+
+- **H8** Each node has one 128-byte block: half for labels and properties, half for relationships. Up to about five relationships fit inside it.
+  - *docs: neo4j_formats*
+- **H9** More go to a larger record, and dense ones to a tree of their own, sorted by type and direction. **The container is chosen by count**, as in H3.
+  - *docs: neo4j_formats*
+- **H10** It became the default for the free edition only in version 2026.11. We run 5.26.
+  - *docs: neo4j_formats*
+
+### What carries over to us
+
+- **H11** Our edge counts are just as uneven. Of 93,801 functions, at least half have no recorded caller, 95 in 100 have four or fewer, and one has 3,535.
+  - *measured: schema*
+- **H12** **Count first, then choose the form.** With a few hundred nodes on screen the kind of list does not matter. What the count should choose is whether neighbours are shown one by one or folded, before any are fetched or drawn.
+  - *proposal: H3, H9; graph E5*
+- **H13** **Rules can stop at the edge:** `edges("CALLS", "in")` gives the edges, with their own conditions, and `follow` is the short form that goes straight to the nodes.
+  - *proposal: H2; graph C7*
+- **H14** One live edge object serves both its ends, as in H2 and H6. Memory is no reason for more edge classes here; different behaviour could be.
+  - *proposal: H2, H6*
+
 ## Questions for you
 
-1. Which LINQ parts carried your production system: the operators over objects in memory, your own provider behind `IQueryable`, or both?
-2. Did your edges appear in queries as objects with their own conditions, or only as the way to the next node?
-3. Still open from the last document: what stopped a cascade when it came back to a node it had already visited?
+1. Does the sketch in section G read as you would want to write a rule?
+2. Is counting first, then choosing between single nodes and a fold, the right first use of the chain?
 
 ## Sources
 
@@ -235,6 +279,10 @@ rule("fold many users")
 - **nemo**: [Nemo, commit 7706c48](https://github.com/knowsys/nemo)
 - **pydbsp**: [pydbsp, commit 5be5ac9](https://github.com/brurucy/pydbsp)
 - **pypi**: [PyPI release records, read 2026-12-13](https://pypi.org/)
+- **neo4j_formats**: [Neo4j: Store formats](https://neo4j.com/docs/operations-manual/current/database-internals/store-formats/)
+- **neo4j_source**: [Neo4j 5.26.34 source: record-storage-engine, store/format/standard](https://github.com/neo4j/neo4j/tree/release/5.26.34)
+- **schema**: ours: the FreeCAD graph's schema, counted 2026-12-13
+- **owner**: The owner's account of their C# system, 2026-12-13
 - **walk**: ours, graphkit-core: graphkit_core/schema/walk.py
 - **resolve**: ours, graphkit-core: graphkit_core/perspective/resolve.py
 - **chain**: ours: a throwaway chain class of about ten lines, for the timing in E
