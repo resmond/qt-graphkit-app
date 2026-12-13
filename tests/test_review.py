@@ -226,7 +226,7 @@ def test_the_list_folds_once_a_change_is_picked(qtbot, window):
     at = pane.list.visualItemRect(pane.list.item(row)).center()
     qtbot.mouseClick(pane.list.viewport(), Qt.MouseButton.LeftButton, pos=at)
     qtbot.waitUntil(lambda: not pane.list.isVisible())
-    assert "Say more" in pane.folds.line("change").text()
+    assert pane.folds.line("change").text() == "Change  2 of 2"
     target = window.guide_display.target("review.list:Say more")
     assert target.visible and "folded" in target.note
     click(qtbot, pane.folds.line("change"))

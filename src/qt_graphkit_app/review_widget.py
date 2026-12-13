@@ -259,7 +259,7 @@ class ReviewPane(QtWidgets.QWidget):
         entry = self.entries[row] if 0 <= row < len(self.entries) else None
         before = self.session
         usable = entry is not None and entry.subject is not None
-        title = change_title(entry.title if usable else "", len(self.entries))
+        title = change_title(row if usable else -1, len(self.entries))
         self.folds.put(CHANGES, usable, title)
         if entry is None or entry.subject is None:
             self.session = None
