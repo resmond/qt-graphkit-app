@@ -14,10 +14,10 @@ key = true
 target = "node:Component:Mod/Part"
 text = """**Part** makes solid shapes. 13 other modules build on it; **Part Design** uses it most.
 
-It has 826 files, and rests on **Gui**, **Base** and **App** and on outside libraries."""
+It has 826 source files, and rests on **Gui**, **Base** and **App** and on outside libraries."""
 spoken = """This is Part, the module that makes solid shapes. Thirteen other modules build on it, and \
 Part Design uses it the most."""
-spoken_more = """It has eight hundred and twenty six files. It rests on the three core layers, Gui, Base \
+spoken_more = """It has eight hundred and twenty six source files. It rests on the three core layers, Gui, Base \
 and App, and on outside libraries."""
 
 [[step.cues]]
