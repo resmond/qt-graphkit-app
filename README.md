@@ -508,8 +508,9 @@ on an empty line it stops listening. If the app cannot hear, the line says why.
 
 **Trigger word**, under Listening in the talk panel, lets you send the line by voice (decision D52,
 provisional). It is off at first; the word is `go` until you write another, of up to three words. It
-counts only by itself, after a pause: "Tell me about this part." (pause) "Go." If you have just
-changed the line by hand, press Go instead.
+counts only by itself, after a pause: "Tell me about this part." (pause) "Go." A short pause will do
+if the recogniser makes "Go." a sentence of its own. If you have just changed the line by hand, press
+Go instead.
 
 It needs a speech server that speaks the Wyoming protocol, written by hand in `settings.toml`:
 
