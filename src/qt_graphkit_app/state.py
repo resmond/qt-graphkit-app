@@ -97,6 +97,11 @@ def spoken_log() -> Path:
     return state_path().parent / "spoken.jsonl"
 
 
+def heard_log() -> Path:
+    """What was heard and what the person made of it (D51), as JSON lines: text only."""
+    return data_dir() / "heard.jsonl"
+
+
 def speech_dir() -> Path:
     """The recordings, their index, what was sent and which voice was preferred (D42): with what
     the person wrote, since a recording may have cost money."""

@@ -22,7 +22,8 @@ import qt_graphkit
 from qt_graphkit import _qt, api
 from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets
 from qt_graphkit.api import Graphkit
-from qt_graphkit.widgets import GraphWidget, BackstageWindow
+from qt_graphkit.widgets import GraphWidget, BackstageWindow, CaptureBar
+from qt_graphkit.widgets.capture import add_targets as add_capture_targets
 
 from pyqtgraph.console import ConsoleWidget
 
@@ -48,7 +49,12 @@ from graphkit_core.exhibit.tools import GROUP as EXHIBIT_GROUP
 from graphkit_core.guide import GROUP as GUIDE_GROUP
 from graphkit_core.guide import guide_tools
 from graphkit_core.talk import (
+    LISTENING,
+    OFF,
+    Capture,
     FoundPlayer,
+    HeardLog,
+    Hearing,
     Preferences,
     Recordings,
     SpdSay,
@@ -516,6 +522,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.talk_action.setChecked(self.guide_display.receding.presence.shown)
         self.talk_action.setToolTip("Speaking, Listening and Selecting: off, on or once")
         self.talk_action.toggled.connect(self.set_talk_panel_shown)
+        act = view.addAction("L&isten")
+        act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+Space"))
+        act.setToolTip("Say something: the words wait in a line for Go. Again: stop listening")
+        act.triggered.connect(lambda _=False: self.capture_bar.toggle())
         act = view.addAction("Open the talk panel")
         act.setShortcut(QtGui.QKeySequence("Alt+T"))
         act.setToolTip("Opens it and moves the keyboard there; Escape sends it back to rest")
@@ -830,8 +840,8 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _talk_panel(self) -> None:
         """Speaking, Listening and Selecting (D40), as they were left: Speaking's choice and how
-        it speaks, the panel's place and whether it shows. There is no recogniser yet. The voices
-        are the settings' and this computer's own (D42)."""
+        it speaks, the panel's place and whether it shows. The voices are the settings' and this
+        computer's own (D42). What is heard waits in the capture window (D51)."""
         talk, panel = self.guide_display.guide.talk, self.guide_display.talk_panel
         after, speech = self.guide_display.after, app_state.speech_dir()
         talk.voice = system_voice(after, self.settings.speech_rate)
@@ -841,6 +851,13 @@ class MainWindow(QtWidgets.QMainWindow):
         self.recordings = Recordings(speech)
         talk.speaker.connect(after, self.recordings, system_player(after))
         self._use_voices(self.settings)
+        self.capture = Capture(talk, after, self._send_words)
+        self.capture.log = HeardLog(app_state.heard_log())
+        self.capture.log.extra = self.tag()
+        self.capture_bar = CaptureBar(self, self.capture)
+        add_capture_targets(self.capture_bar, self.guide_display.add)
+        self.guide_display.lead_from(self.capture_bar)  # a click in it does not pause a guide
+        self.guide_display.stand_clear(self.capture_bar, self.capture_bar)
         kept = app_state.talk()
         if "pace" not in kept:  # the setting from before the slider
             kept["pace"] = pace_of(self.settings.speech_rate)
@@ -860,6 +877,20 @@ class MainWindow(QtWidgets.QMainWindow):
         self.recordings.max_bytes = settings.recordings_mb * 1_000_000
         speaker = self.guide_display.guide.talk.speaker
         speaker.set_voices(settings.voices, settings.voices_in_order())
+        self._use_hearing(settings)
+
+    def _use_hearing(self, settings: Settings) -> None:
+        talk = self.guide_display.guide.talk
+        if talk.recogniser is None or talk.recogniser.config != settings.hearing:
+            talk.choose(LISTENING, OFF)
+            talk.recogniser = Hearing(self.guide_display.after, settings.hearing)
+
+    def _send_words(self, text: str) -> str:
+        """The capture window's Go: to the guide's question if it expects words, else copied."""
+        if self.guide_display.take_reply(text):
+            return "Answered"
+        copy_text(text)
+        return "Copied"
 
     def set_talk_panel_shown(self, shown: bool) -> None:
         self.guide_display.receding.show(shown)
@@ -886,6 +917,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if not card.moved:
             card.resize(round(320 * max(percent, 100) / 100), card.height())
         self.guide_display.set_text_scale(percent / 100)
+        self.capture_bar.set_font(self.guide_display.talk_panel.font())
         self.code.windows.set_font(font)
         self.changes.windows.set_font(font)
         self.stages.set_font(font)
@@ -1860,6 +1892,11 @@ def _written_item(content: str) -> str | None:
     except ValueError:
         return None
     return data.get("id") if isinstance(data, dict) else None
+
+
+def copy_text(text: str) -> None:
+    """To the clipboard (tests put another one here)."""
+    QtWidgets.QApplication.clipboard().setText(text)
 
 
 def system_player(after) -> FoundPlayer:
