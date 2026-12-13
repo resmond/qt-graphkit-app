@@ -329,6 +329,12 @@ and whether the graph's revision is the same there.
 - **Share where my mouse rests** lets an agent ask which line your mouse is on. It is off at every
   start, shows a sign while on, and nothing is logged.
 
+**The two lists fold** (decision D46). Pick a lens and its list becomes one line; pick a member and that
+list does too, so that the page gets the height. The line keeps the name, the review state, which of how
+many, and a filter that is on. Click a line to open its list again, Escape to fold it; the arrows beside
+the members' line go to the previous and the next member. With Ctrl or Shift, or on the way through a
+list with the arrow keys, it waits until you press Enter or go elsewhere.
+
 ### Review a proposed change
 
 A provisional way of showing a review (decision D45). Name a folder of proposed changes for a source

@@ -23,6 +23,7 @@ def _review_targets(display: GuideDisplay, pane) -> None:
     display.add_list("review.list", "The proposed changes to judge", pane.list, safe=True)
     change, reasons = pane.orders.values()
     for name, title, widget, safe in [
+        ("review.title", "The list's title: opens it or folds it", pane.folds.line("change"), True),
         ("review.intro", "The introduction: what is judged, and how", pane.intro, False),
         ("review.order.change", "Change first: the change, then why", change, True),
         ("review.order.reasons", "Reasons first: why, then the change", reasons, True),
@@ -66,9 +67,16 @@ def guide_display(window) -> GuideDisplay:
         display.add(f"panel.{name}", title, switch.button, safe=True)
 
     pane = window.lenses
+    lens_line, member_line = pane.folds.line("lens"), pane.folds.line("member")
+    display.add_folds(pane.folds)
+    display.add_folds(window.review.folds)
     display.add_list("lenses.list", "The saved lenses", pane.lenses, safe=True)
     display.add_list("lenses.members", "The picked lens's members", pane.members, safe=True)
     for name, title, widget, safe in [
+        ("lenses.title", "The lens list's title: opens the list or folds it", lens_line, True),
+        ("lenses.member_title", "The member list's title, the same", member_line, True),
+        ("lenses.previous", "The previous member", pane.previous_button, True),
+        ("lenses.next", "The next member", pane.next_button, True),
         ("lenses.combine", "How several picked lenses combine", pane.combine, False),
         ("lenses.state", "Which members are listed, by review state", pane.state, False),
         ("lenses.highlight", "Highlight the members in the view", pane.highlight, True),

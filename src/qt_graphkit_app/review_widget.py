@@ -15,6 +15,7 @@ from typing import Any
 
 from graphkit_core.exhibit.change_page import STANDARD
 from graphkit_core.exhibit.page import event_of
+from graphkit_core.fold import change_title
 from graphkit_core.review import (
     INTRO,
     ORDERS,
@@ -26,9 +27,11 @@ from graphkit_core.review import (
 from graphkit_core.review.page import ReviewPage, paper
 from graphkit_core.review.subject import Entry, ProposedChange
 from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets, Signal
+from qt_graphkit.widgets import Accordion
 from qt_graphkit.widgets.guide import markdown_html
 
 SEEN = "\u2713"
+CHANGES = "change"  # the one list that folds
 ROWS = 4  # of the list, at most: the page needs the room
 
 
@@ -47,7 +50,7 @@ class Page(QtWidgets.QTextBrowser):
 class Wrap(QtWidgets.QLayout):
     """Widgets side by side, on as many lines as they need."""
 
-    def __init__(self, gap: int = 5) -> None:
+    def __init__(self, gap: int = 4) -> None:
         super().__init__()
         self.gap, self._items = gap, []
         self.setContentsMargins(0, 0, 0, 0)
@@ -181,12 +184,13 @@ class ReviewPane(QtWidgets.QWidget):
         inside.addLayout(line)
         column.addWidget(self.box)
         layout = QtWidgets.QVBoxLayout(self)
-        layout.addWidget(self.list)
+        self.folds = Accordion((CHANGES,), self)  # the list folds once a change is picked (D46)
+        layout.addWidget(self.folds.add(CHANGES, self.list, self.list))
         layout.addWidget(self.parts, 1)
         layout.addWidget(self.message)
         layout.addStretch(0)
 
-        self.list.itemSelectionChanged.connect(self._picked)
+        self.list.itemSelectionChanged.connect(self._list_picked)
         for order, b in self.orders.items():
             b.clicked.connect(lambda _=False, o=order: self.set_order(o))
         for step, b in self.steps.items():
@@ -232,6 +236,10 @@ class ReviewPane(QtWidgets.QWidget):
             self.say("" if self.list.selectedItems() else "Pick a proposed change to judge it.")
         self._picked(say=False)
 
+    def _list_picked(self) -> None:
+        self._picked()
+        self.folds.picked(CHANGES)
+
     def _fit_list(self) -> None:
         rows = min(max(self.list.count(), 1), ROWS)
         high = self.list.sizeHintForRow(0) if self.list.count() else 20
@@ -241,6 +249,9 @@ class ReviewPane(QtWidgets.QWidget):
         row = self.list.currentRow() if self.list.selectedItems() else -1
         entry = self.entries[row] if 0 <= row < len(self.entries) else None
         before = self.session
+        usable = entry is not None and entry.subject is not None
+        title = change_title(entry.title if usable else "", len(self.entries))
+        self.folds.put(CHANGES, usable, title)
         if entry is None or entry.subject is None:
             self.session = None
             if entry is not None:
@@ -333,10 +344,10 @@ class ReviewPane(QtWidgets.QWidget):
             p.setColor(QtGui.QPalette.ColorRole.Base, QtGui.QColor(c.back))
             p.setColor(QtGui.QPalette.ColorRole.Text, QtGui.QColor(c.text))
             page.setPalette(p)
-        pressed = f"background: {c.link}; color: {c.back}; border-radius: 4px; padding: 4px 6px;"
+        pressed = f"background: {c.link}; color: {c.back}; border-radius: 4px; padding: 4px 5px;"
         for b in (*self.orders.values(), *self.steps.values()):
             b.setStyleSheet(
-                f"QPushButton {{ padding: 4px 6px; }} QPushButton:checked {{ {pressed} }}"
+                f"QPushButton {{ padding: 4px 5px; }} QPushButton:checked {{ {pressed} }}"
             )
         self.next.setStyleSheet(f"QPushButton:enabled {{ {pressed} }}")
 

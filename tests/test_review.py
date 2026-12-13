@@ -217,3 +217,18 @@ def test_an_agent_walks_through_it_and_the_person_judges(qtbot, window, changes,
     finally:
         agent.bridge.app.drop()
         window.set_editor_link(False)
+
+
+def test_the_list_folds_once_a_change_is_picked(qtbot, window):
+    window.panel_switches["review"].set_shown(True)
+    pane = window.review
+    assert pane.list.isVisible()
+    row = [e.title for e in pane.entries].index("Say more")
+    at = pane.list.visualItemRect(pane.list.item(row)).center()
+    qtbot.mouseClick(pane.list.viewport(), Qt.MouseButton.LeftButton, pos=at)
+    qtbot.waitUntil(lambda: not pane.list.isVisible())
+    assert "Say more" in pane.folds.line("change").text()
+    target = window.guide_display.target("review.list:Say more")
+    assert target.visible and "folded" in target.note
+    click(qtbot, pane.folds.line("change"))
+    assert pane.list.isVisible()

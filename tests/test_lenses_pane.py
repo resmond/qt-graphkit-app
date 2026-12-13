@@ -5,6 +5,7 @@ import json
 
 import pytest
 from graphkit_core.lens import LensStore, Results
+from qt_graphkit._qt import Qt
 
 REV = "weekly-2026.12.02-17-gcbe00e709f"
 
@@ -318,3 +319,31 @@ def test_similar_verdicts_come_before_the_decision_and_lead_there_and_back(pane)
     follow("Back to")
     assert pane.current_uid() == "A::A" and pane.steps_done.step == "doubt"
     assert pane.members.count() == 1 and "Back to" not in pane.detail.toPlainText()
+
+
+def test_the_lists_fold_to_titles_that_keep_what_matters(pane, qtbot):
+    pane.resize(600, 900)
+    pane.show()
+    lens, member = pane.folds.line("lens"), pane.folds.line("member")
+    assert pane.lenses.isVisible() and not pane.members.isVisible()
+    pick(pane, "Direct")
+    assert not pane.lenses.isVisible() and pane.members.isVisible()
+    assert lens.text() == "Lens  Direct  2" and "2 listed" in member.text()
+    pane.members.setCurrentRow(0)
+    assert not pane.members.isVisible() and pane.detail.height() > 500
+    assert member.text() == "Member  App::add  accepted  1 of 2"
+    assert not pane.previous_button.isEnabled()
+    pane.next_button.click()
+    assert pane.current_uid() == "link" and not pane.members.isVisible()
+    assert not pane.next_button.isEnabled()
+    pane.state.setCurrentIndex(pane.state.findData("unreviewed"))
+    assert "only unreviewed" in member.text() and "1 of 1" in member.text()
+    qtbot.mouseClick(lens, Qt.MouseButton.LeftButton)
+    assert pane.lenses.isVisible() and pane.show_button.isVisible()
+
+
+def test_several_lenses_on_one_line(pane):
+    pick(pane, "Direct", "Links")
+    pane.combine.setCurrentIndex(1)
+    assert pane.folds.line("lens").text() == "Lens  2 lenses, any of them  2"
+    assert pane.lenses.isHidden() or not pane.lenses.isVisibleTo(pane)

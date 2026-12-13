@@ -28,6 +28,7 @@ from typing import Any
 from graphkit_core.exhibit import ExhibitError, Lines, parse_place
 from graphkit_core.exhibit.model import Origin
 from graphkit_core.exhibit.page import event_of
+from graphkit_core.fold import lens_title, member_title
 from graphkit_core.lens import (
     VERDICTS,
     LensError,
@@ -57,6 +58,7 @@ from graphkit_core.lens.page import EARLIER, RULE_HEAD
 from graphkit_core.lens.results import SourceLines, same_revision
 from graphkit_core.lens.steps import CLAIM, CODE, DOUBT
 from qt_graphkit._qt import Qt, QtCore, QtWidgets, Signal
+from qt_graphkit.widgets import Accordion
 
 NEW_LENS = """\
 name = "New lens"
@@ -70,6 +72,7 @@ review = "not-rejected"     # accepted | not-rejected | any
 """
 
 
+LENS, MEMBER = "lens", "member"  # the two lists, the outer first
 STEPS = ((CLAIM, "1 Claim"), (CODE, "2 Code"), (DOUBT, "3 Doubt"), ("", "4 Your verdict"))
 
 
@@ -260,11 +263,24 @@ class LensesPane(QtWidgets.QWidget):
         # each part with the controls that act on it: the lenses, their members, the answer
         filters = row(self.combine, self.state, self.order, self.highlight)
         filters.addStretch(1)
+        # a list folds to its title once something is picked in it (D46)
+        self.previous_button, self.next_button = QtWidgets.QToolButton(), QtWidgets.QToolButton()
+        for b, arrow, tip, by in (
+            (self.previous_button, Qt.ArrowType.UpArrow, "The previous member", -1),
+            (self.next_button, Qt.ArrowType.DownArrow, "The next member", 1),
+        ):
+            b.setArrowType(arrow)
+            b.setToolTip(tip)
+            b.setAccessibleName(tip)
+            b.clicked.connect(lambda _=False, by=by: self.walk(by))
+        self.folds = Accordion((LENS, MEMBER), self)
+        lens_part = part(self.lenses, row(self.show_button, self.new_button, self.refresh_button))
+        member_part = part(filters, self.members)
         split = QtWidgets.QSplitter(Qt.Orientation.Vertical)
-        split.addWidget(
-            part(self.lenses, row(self.show_button, self.new_button, self.refresh_button))
-        )
-        split.addWidget(part(filters, self.members))
+        split.setChildrenCollapsible(False)
+        split.addWidget(self.folds.add(LENS, self.lenses, lens_part))
+        beside = self.previous_button, self.next_button
+        split.addWidget(self.folds.add(MEMBER, self.members, member_part, beside))
         split.addWidget(
             part(
                 self.steps,
@@ -278,13 +294,18 @@ class LensesPane(QtWidgets.QWidget):
         )
         for i, share in enumerate((2, 4, 6)):
             split.setStretchFactor(i, share)
-        split.setSizes([160, 320, 480])
         self.split = split
+        self._shares: dict[str | None, list[int]] = {}  # heights the person gave, by open list
+        split.splitterMoved.connect(
+            lambda *_: self._shares.update({self.folds.levels.open: split.sizes()})
+        )
+        self.folds.changed.connect(self._share_height)
+        self._share_height()
         layout = QtWidgets.QVBoxLayout(self)
         layout.addWidget(split, 1)
         layout.addWidget(self.summary)
 
-        self.lenses.itemSelectionChanged.connect(self.pick)
+        self.lenses.itemSelectionChanged.connect(self._lens_chosen)
         self.combine.currentIndexChanged.connect(lambda _: self.pick())
         self.state.currentIndexChanged.connect(lambda _: self._fill_members())
         self.order.currentIndexChanged.connect(lambda _: self._fill_members())
@@ -292,13 +313,57 @@ class LensesPane(QtWidgets.QWidget):
         self.doubt_button.clicked.connect(lambda on: self.show_doubt(on))
         self.detail.anchorClicked.connect(self._link)
         self.highlight.toggled.connect(lambda _: self._tell_view())
-        self.members.currentRowChanged.connect(lambda _: self._member_chosen())
+        self.members.currentRowChanged.connect(lambda _: self._member_picked())
         self.show_button.clicked.connect(lambda: self.show_members.emit(list(self.uids)))
         self.new_button.clicked.connect(self.ask_new_lens)
         self.refresh_button.clicked.connect(lambda: self.refresh())
         for verdict, button in self.verdicts.items():
             button.clicked.connect(lambda _=False, v=verdict: self._judge(v))
         self.refresh()
+
+    # ---- lists that fold -------------------------------------------------------------------
+    def _share_height(self) -> None:
+        """The open list gets a good half, the page the rest; with none open, all of it."""
+        now, high = self.folds.levels.open, max(self.split.height(), 600)
+        sizes = self._shares.get(now)
+        if sizes is None:
+            part = round(high * 0.55)
+            sizes = [part if now == name else 30 for name in (LENS, MEMBER)]
+            sizes.append(high - sum(sizes))
+        self.split.setSizes(sizes)
+
+    def _titles(self) -> None:
+        """What is picked, on the two lists' titles."""
+        names = [i.text().split("  (")[0] for i in self.lenses.selectedItems()]
+        title = lens_title(names, len(self.uids), self.lenses.count(), self.combine.currentData())
+        self.folds.put(LENS, bool(names), title)
+        uid, res, row = self.current_uid(), self.results, self.members.currentRow()
+        known = self._record(uid)
+        title = member_title(
+            (res.records[uid].symbol if known else uid or ""),
+            res.state(uid) if known else "",
+            row if uid is not None else -1,
+            self.members.count(),
+            self.state.currentData() or "",
+            self.order.currentText() if self.order.currentData() else "",
+        )
+        self.folds.put(MEMBER, uid is not None, title)
+        self.previous_button.setEnabled(row > 0)
+        self.next_button.setEnabled(row + 1 < self.members.count())
+
+    def _lens_chosen(self) -> None:
+        self.pick()
+        self.folds.picked(LENS)
+
+    def _member_picked(self) -> None:
+        self._member_chosen()
+        self.folds.picked(MEMBER)
+
+    def walk(self, by: int) -> None:
+        """The next member (1) or the previous one (-1), in the order listed."""
+        row = self.members.currentRow() + by
+        if 0 <= row < self.members.count():
+            self.members.setCurrentRow(row)
 
     # ---- lenses ----------------------------------------------------------------------------
     def refresh(self, keep: list[str] | None = None) -> None:
@@ -457,6 +522,7 @@ class LensesPane(QtWidgets.QWidget):
         for label in (self.claim, self.judged):
             label.setVisible(bool(label.text()))
         self.show_button.setEnabled(bool(self.uids))
+        self._titles()
         of = str(res.run_dir) if res is not None else ""
         if of != self._steps_of:  # the same node in another collection is another claim
             self._steps_of, self.steps_done = of, Steps()
