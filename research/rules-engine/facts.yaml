@@ -1,0 +1,347 @@
+# Ground truths about CLIPS and its Python bindings, collected before choosing anything.
+# Edit this file, then run `uv run python research/rules-engine/render.py`: facts.md is made from it.
+#
+# basis:  manual    stated in the CLIPS 6.4.2 manual
+#         docs      stated in the project's own documentation
+#         source    read in the source code
+#         inferred  follows from the source as read; not tried
+# clips:  the CLIPS spelling.   python: the spelling in clipspyx's rule classes.
+title: "Rules engine: ground truths"
+date: 2026-12-13
+status: Facts for discussion. Nothing here is adopted, and nothing has been installed or run.
+
+sources:
+  bpg:
+    name: CLIPS 6.4.2 Basic Programming Guide
+    url: https://www.clipsrules.net/documentation/v642/bpg642.pdf
+  apg:
+    name: CLIPS 6.4.2 Advanced Programming Guide
+    url: https://www.clipsrules.net/documentation/v642/apg642.pdf
+  core:
+    name: CLIPS 6.4.2 core source
+    url: https://sourceforge.net/projects/clipsrules/files/CLIPS/6.4.2/
+  clipspy:
+    name: clipspy 1.0.6, commit 3253c27
+    url: https://github.com/noxdafox/clipspy
+  clipspyx:
+    name: clipspyx 0.10.7, commit 400ee3a (the fork)
+    url: https://github.com/inferal-oss/clipspyx
+
+sections:
+  - id: A
+    title: Syntax, and what it can do
+    groups:
+      - title: Facts
+        items:
+          - id: A1
+            say: "A **template** names a kind of fact and its slots. A slot holds one value, a multislot holds a list."
+            clips: "(deftemplate node (slot id) (slot kind) (multislot tags))"
+            python: "class Node(Template): id: str; kind: Symbol; tags: Multi[Symbol]"
+            basis: manual
+            source: bpg 3
+          - id: A2
+            say: "Slots can be limited by type, allowed values, number range and list length, and can have defaults."
+            clips: "(slot scale (type FLOAT) (range 0.25 2.0) (default 1.0))"
+            basis: manual
+            source: bpg 3.1, 11
+          - id: A3
+            say: "A fact without a template is just an ordered list."
+            clips: "(target n42)"
+            basis: manual
+            source: bpg 3.4
+          - id: A4
+            say: "Asserting a fact that already exists adds nothing. This can be switched off."
+            basis: manual
+            source: bpg 13.4.7
+          - id: A5
+            say: "A template cannot be redefined while a fact or a rule uses it."
+            basis: manual
+            source: bpg 3
+      - title: Matching one fact
+        items:
+          - id: A6
+            say: "A literal must match exactly; a wildcard matches anything."
+            clips: "(node (kind module) (id ?))"
+            python: 'Node(kind=Symbol("module"), id=_)'
+            basis: manual
+            source: bpg 5.4.1.1, 5.4.1.2
+          - id: A7
+            say: "A variable captures a value. Used again, in the same or another pattern, it must match the same value. This is how facts are joined."
+            clips: "(target ?t) (uses (user ?n) (used ?t))"
+            python: "Target(id=t); Uses(user=n, used=t)"
+            basis: manual
+            source: bpg 5.4.1.3
+          - id: A8
+            say: "Values combine with not, and, or."
+            clips: "(kind ~library)   (kind module|workbench)"
+            python: 'kind=not Symbol("library")   kind=Symbol("module") or Symbol("workbench")'
+            basis: manual
+            source: bpg 5.4.1.4
+          - id: A9
+            say: "A value can be tested by a function, or compared with a computed one."
+            clips: "(files ?f&:(>= ?f 300))   (width =(* ?w 2))"
+            python: "files=f and f >= 300   width=w * 2"
+            basis: manual
+            source: bpg 5.4.1.5, 5.4.1.6
+          - id: A10
+            say: "List patterns pick items out of a multislot at any position."
+            clips: "(tags $?before key $?after)"
+            python: 'tags=(*before, Symbol("key"), *after)'
+            basis: manual
+            source: bpg 5.4.1.2
+          - id: A11
+            say: "The matched fact itself can be captured, to change or remove it later."
+            clips: "?n <- (node (id ?id))"
+            python: "n = Node(id=id)"
+            basis: manual
+            source: bpg 5.4.1.8
+      - title: Combining conditions
+        items:
+          - id: A12
+            say: "All conditions of a rule must hold. Groups can be combined with and, or."
+            clips: "(or (selected ?n) (pinned ?n))"
+            python: "Selected(id=n) | Pinned(id=n)"
+            basis: manual
+            source: bpg 5.4.3, 5.4.4
+          - id: A13
+            say: "**not**: no such fact exists."
+            clips: "(not (pinned ?n))"
+            python: "~Pinned(id=n)"
+            basis: manual
+            source: bpg 5.4.5
+          - id: A14
+            say: "**exists**: at least one does. The rule fires once, however many there are."
+            clips: "(exists (target ?))"
+            python: "exists(Target(id=_))"
+            basis: manual
+            source: bpg 5.4.6
+          - id: A15
+            say: "**forall**: everything that matches the first condition also meets the rest."
+            clips: "(forall (node (id ?n)) (placed ?n))"
+            python: "forall(Node(id=n), Placed(id=n))"
+            basis: manual
+            source: bpg 5.4.7
+          - id: A16
+            say: "**test**: any expression over the captured values."
+            clips: "(test (> ?used ?room))"
+            python: "used > room"
+            basis: manual
+            source: bpg 5.4.2
+          - id: A17
+            say: "**logical**: what the rule concludes is withdrawn when its reason goes away, unless another reason still supports it."
+            clips: "(logical (target ?t) (uses (user ?n) (used ?t)))"
+            python: "logical(Target(id=t), Uses(user=n, used=t))"
+            basis: manual
+            source: bpg 5.4.8
+            notes:
+              - "Only the first conditions of a rule can be logical."
+              - "Modifying a supported fact makes it lose its support (bpg 12.9.3), so it is no longer withdrawn."
+      - title: What a rule does
+        items:
+          - id: A18
+            say: "Add, remove or change facts."
+            clips: "(assert (wish ?n fold))   (retract ?f)   (modify ?f (form card))"
+            python: 'asserts(Wish(...))   retracts(f)   modifies(f, form=Symbol("card"))'
+            basis: manual
+            source: bpg 12.9
+          - id: A19
+            say: "Ordinary programming is available too: if, while, loops, local and global variables, own functions."
+            clips: "(deffunction …)   (defglobal …)   (if … then … else …)"
+            python: "an __action__ method in plain Python, instead of asserts / retracts / modifies, never both"
+            basis: manual
+            source: bpg 6, 7, 12.6
+          - id: A20
+            say: "One rule can query or act on a whole set of facts, which is how totals are made without a loop of firings."
+            clips: "(do-for-all-facts ((?w wish)) (eq ?w:form card) …)"
+            basis: manual
+            source: bpg 12.9.12
+          - id: A21
+            say: "A rule can call a Python function."
+            clips: "(my_function ?n)"
+            basis: docs
+            source: clipspy, define_function
+      - title: Order and grouping
+        items:
+          - id: A22
+            say: "**Salience** is a rule's priority, from -10000 to 10000, 0 if not said. The manual advises five to ten values at most."
+            clips: "(declare (salience 10))"
+            python: "__salience__ = 10"
+            basis: manual
+            source: bpg 5.4.10.1
+          - id: A23
+            say: "The fork can order rules by name and work out the salience itself."
+            python: "before(OtherRule)   after(OtherRule)   concurrent(OtherRule)"
+            basis: docs
+            source: clipspyx docs/dsl.md
+          - id: A24
+            say: "Among equal priorities, seven strategies choose. The usual one, depth, takes the newest first. Random is meant for testing that order does not matter."
+            basis: manual
+            source: bpg 5.3
+          - id: A25
+            say: "**Modules** group rules. Each has its own agenda, and a stack says whose turn it is. Templates are shared by export and import."
+            clips: "(defmodule ROOM (import MAIN ?ALL))   (focus WISHES ROOM PLACE)"
+            basis: manual
+            source: bpg 10
+            notes:
+              - "A module cannot be deleted or redefined once made, except by clearing everything (bpg 10.1)."
+      - title: Only in CLIPS 7, through the fork
+        items:
+          - id: A26
+            say: "**Goals** (backward chaining): when a rule lacks a fact, the engine says which fact it needs, and another rule or Python can supply it."
+            clips: "(goal (source-text (node ?n)))"
+            python: "goal(SourceText(node=n))"
+            basis: docs
+            source: clipspyx docs/async-goals.md
+          - id: A27
+            say: "Also certainty factors, templates that inherit, and lookup tables."
+            basis: docs
+            source: clipspyx README
+          - id: A28
+            say: "The official site offers 6.4.2. I found no release announcement for CLIPS 7."
+            basis: inferred
+            source: clipsrules.net, 2026-12-13
+    next:
+      - "Which subset of their language is valuable to our immediate needs?"
+      - "Could we have a pseudo-lingo, less awkward to read and write, which might or might not map to theirs by a direct transform?"
+
+  - id: B
+    title: How it runs in Python
+    intro: "This follows the fork, clipspyx. Where clipspy does the same, it says so."
+    groups:
+      - title: From Python to a running rule
+        items:
+          - id: B1
+            say: "CLIPS's C code is compiled into a Python extension. An `Environment` is one complete, separate engine."
+            basis: source
+            source: clipspy and clipspyx
+          - id: B2
+            say: "The fork reads a rule class's **source code**, turns it into a small data model (`RuleDef`), writes that out as CLIPS text, and hands the text to the engine."
+            steps: [Python class, RuleDef, CLIPS text, "env.build(text)", matching network]
+            basis: source
+            source: clipspyx dsl/parser.py, ir.py, codegen.py, define.py
+          - id: B3
+            say: "A class made while running has no source file, so it cannot take that road as it is. `RuleDef` is plain data, so metadata could enter there, or write the CLIPS text directly."
+            basis: inferred
+            source: clipspyx dsl/parser.py, ir.py
+          - id: B4
+            say: "`asserts`, `retracts` and `modifies` run inside the engine. An `__action__` method is called back in Python each time the rule fires."
+            basis: docs
+            source: clipspyx docs/dsl.md
+      - title: The cycle
+        items:
+          - id: B5
+            say: "Facts are matched as they arrive, not when `run()` is called. Matching is incremental (Rete): a change costs about what it touches."
+            basis: manual
+            source: bpg 5.1, D.1
+          - id: B6
+            say: "`run()` repeats: take the top rule of the current module's agenda, fire it, update the agenda. It ends when there is nothing left, or at a given limit."
+            clips: "env.run()   env.run(limit=100)"
+            basis: manual
+            source: bpg 5.2
+          - id: B7
+            say: "`run()` holds the calling thread until it ends. The fork can also run in batches (10 rules, unless told otherwise) inside Python's async loop."
+            basis: source
+            source: clipspyx async_goals.py
+          - id: B8
+            say: "One environment must never be used by two threads at once. Different environments may run in different threads."
+            basis: manual
+            source: apg 1.2
+          - id: B9
+            say: "A periodic callback can look on between firings, for a time limit or progress. It must not change anything."
+            basis: docs
+            source: clipspyx docs/extensions.md
+      - title: Changing rules while it lives
+        items:
+          - id: B10
+            say: "A rule can be added at any time, and is matched at once against the facts already there."
+            basis: manual
+            source: bpg 5.1
+          - id: B11
+            say: "Defining a rule under an existing name replaces it. **The old rule is gone even if the new one has an error.**"
+            basis: manual
+            source: bpg 5.1
+          - id: B12
+            say: "A rule can be removed. What it concluded with `logical` stays, without that support."
+            basis: manual
+            source: bpg 5.4.8, 13.6.3
+          - id: B13
+            say: "Rules can be saved to a file and loaded. Neither project keeps versions, history or undo."
+            basis: source
+            source: clipspy environment.py; clipspyx environment.py
+      - title: Seeing why
+        items:
+          - id: B14
+            say: "CLIPS can list what a rule matches, fully and in part, and what a fact's support rests on."
+            clips: "(matches my-rule)   (dependencies ?f)"
+            basis: manual
+            source: bpg 13.6.4, 13.6.9
+          - id: B15
+            say: "With tracing on, the fork adds a fact for every firing: the rule, the facts it used, the facts it made. It must be on before the rules are defined."
+            python: "RuleFiring(rule, inputs, outputs)"
+            basis: source
+            source: clipspyx tracing.py
+          - id: B16
+            say: "The fork describes every template as facts, so rules can reason about the shape of the data."
+            basis: source
+            source: clipspyx meta.py
+      - title: The two projects
+        items:
+          - id: B17
+            say: "clipspy: BSD licence, last change October 2025, ready-made builds for Linux, macOS and Windows, Python 3.9 to 3.14."
+            basis: source
+            source: clipspy; pypi.org
+          - id: B18
+            say: "clipspyx: BSD licence, 20 releases in two weeks of March 2026 and none since, one author."
+            basis: source
+            source: clipspyx; pypi.org
+
+  - id: C
+    title: Loops, and who is to blame
+    groups:
+      - title: Loops in short
+        items:
+          - id: C1
+            say: "A rule fires once for the same set of facts, which is what lets a run end."
+            basis: manual
+            source: bpg 5.3
+          - id: C2
+            say: "A removed and re-added fact, or a modified one, counts as new. That is where endless loops come from."
+            basis: manual
+            source: bpg 6, 12.9.3
+          - id: C3
+            say: "The engine does not look for loops by itself. `run(limit)` stops one without explaining it."
+            basis: manual
+            source: bpg 5.2, 6
+      - title: Blame, as the fork does it
+        items:
+          - id: C4
+            say: "It works on the firing records of B15, with three CLIPS rules of its own:"
+            steps:
+              - "A made a fact that B used, so A triggers B"
+              - "A triggers B and B triggers C, so A triggers C"
+              - "A triggers A, so A is in a loop"
+            basis: source
+            source: clipspyx loops.py
+          - id: C5
+            say: "Between firings it counts how often each looping rule has fired. Over the threshold (3, unless told otherwise) it halts the run and raises `RuleLoopError`, with the rule's name and the count."
+            basis: source
+            source: clipspyx loops.py
+          - id: C6
+            say: "It names **one** rule, not the whole chain. The chain is there to be read, in the `RuleTriggered` facts."
+            basis: source
+            source: clipspyx loops.py
+          - id: C7
+            say: "It sees modified facts too, because CLIPS reports a modify as a retract and an assert."
+            basis: source
+            source: core tmpltfun.c ReplaceFact, factmngr.c AssertDriver
+          - id: C8
+            say: "**Likely false alarms.** A modified fact keeps its identity, so a rule that modifies what it matched looks like A triggers A. The count covers all its firings, so modifying four different nodes once each could be reported as a loop."
+            basis: inferred
+            source: clipspyx tracing.py, loops.py; core tmpltfun.c
+          - id: C9
+            say: "The cost: a record per firing, kept until removed, and all of them searched by the rules of C4. The seven tests use small cases and none of them modifies a fact."
+            basis: source
+            source: clipspyx loops.py, tests/test_loops.py
+
+corrections:
+  - "In conversation on 2026-12-13 it was said that the fork's loop check seems to miss modified facts. The source says otherwise: see C7 and C8."
