@@ -240,8 +240,10 @@ My suggestion comes first in each. None is decided.
   2. Calculate everything that changed at once, in order.
   - *proposal: C10, E4*
 - **F4** **How does it stay general** where the C# one was rebuilt per use?
-  1. *Suggested:* the live objects are the same everywhere; what differs is data: one record per property (who may set it, from what, allowed values), taken from the schema where it can be.
-  2. A class per node type and relationship, written by hand. Faster to run and easier to read one by one, but refactored per use.
+  1. *Suggested:* a few specialised classes where **behaviour** differs, such as a container, and data for everything else: one record per property (who may set it, from what, allowed values), taken from the schema where it can be. A new class has to show behaviour that data cannot express.
+  2. One class for all nodes and one for all edges, with only data to tell them apart.
+  3. A class per node type and relationship. Easier to read one by one, but refactored per use.
+  - *From the C# engine:* node classes went at least two layers above the base `Node`; edge classes were shallower. Most instances were covered by these. Unique classes with extra interfaces were mostly experiments. Specialised classes are in scope here, with "less is more".
   - *proposal: A9, C6*
 - **F5** **What about circles?** Our graphs have them (recursion, mutual calls).
   1. *Suggested:* a value may travel round a circle only if it can get better and never worse, such as the shortest distance. Any other rule that depends on itself is refused when it is loaded, with the circle named.
@@ -287,8 +289,7 @@ In the order I would take them. The first three are worth doing whatever we choo
 
 ## Questions for you
 
-1. In the C# engine, did each *kind* of relationship have its own class with its own chaining behaviour, or did every edge instance carry its own?
-2. What stopped a cascade there when it came round to a node it had already visited?
+1. What stopped a cascade in the C# engine when it came round to a node it had already visited?
 
 ## Sources
 

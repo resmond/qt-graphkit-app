@@ -1,0 +1,338 @@
+# LINQ's vocabulary and abilities lined up with what our execution chain needs, and what exists for Python.
+# Edit this file, then run `uv run python research/rules-engine/render.py`: linq.md is made from it.
+#
+# basis:  docs      stated in the project's own documentation
+#         source    read in source code (theirs or ours)
+#         measured  run by us, see section E
+#         inferred  follows from what was read; not tried
+#         proposal  an idea for discussion, not decided
+title: "LINQ for our execution chain: ground truths"
+date: 2026-12-13
+status: >-
+  Facts for discussion, then choices. Nothing here is adopted, and no library named here has been
+  installed or run.
+preface: >-
+  Each item ends with how we know it: *docs* (stated by the project), *source* (read in the code),
+  *measured* (run by us), *inferred* (follows from what was read, not tried) or *proposal*. Items in
+  the second document, our graph in memory, are cited as "graph B4".
+
+sources:
+  intro: {name: "Microsoft: Introduction to LINQ queries", url: "https://learn.microsoft.com/en-us/dotnet/csharp/linq/get-started/introduction-to-linq-queries"}
+  operators: {name: "Microsoft: Standard query operators", url: "https://learn.microsoft.com/en-us/dotnet/csharp/linq/standard-query-operators/"}
+  enumerable: {name: "Microsoft: the Enumerable class", url: "https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable"}
+  queryable: {name: "Microsoft: IQueryable", url: "https://learn.microsoft.com/en-us/dotnet/api/system.linq.iqueryable"}
+  trees: {name: "Microsoft: Expression trees", url: "https://learn.microsoft.com/en-us/dotnet/csharp/advanced-topics/expression-trees/"}
+  lookup: {name: "Microsoft: ToLookup", url: "https://learn.microsoft.com/en-us/dotnet/api/system.linq.enumerable.tolookup"}
+  rx: {name: "Rx and Ix for .NET, commit 4008ef6", url: "https://github.com/dotnet/reactive"}
+  nrules: {name: "NRules, commit 1980708: docs/articles and NRules.Fluent/Dsl", url: "https://github.com/NRules/NRules"}
+  dynamicdata: {name: "DynamicData", url: "https://github.com/reactivemarbles/DynamicData"}
+  dbsp: {name: "DBSP: Automatic Incremental View Maintenance (2022)", url: "https://arxiv.org/abs/2203.16684"}
+  incr: {name: "incr, commit 793eafb", url: "https://github.com/Anyesh/incr"}
+  reaktiv: {name: "reaktiv, commit 4924996", url: "https://github.com/buiapp/reaktiv"}
+  pyochain: {name: "pyochain, commit 23c269f", url: "https://github.com/OutSquareCapital/pyochain"}
+  types_linq: {name: "types-linq, commit 63a4a05", url: "https://github.com/cleoold/types-linq"}
+  py_linq: {name: "py-linq, commit aa3446f", url: "https://github.com/viralogic/py-enumerable"}
+  asq: {name: "asq, commit f2b6ad1", url: "https://github.com/sixty-north/asq"}
+  rustworkx: {name: "rustworkx, commit 50c363d", url: "https://github.com/Qiskit/rustworkx"}
+  pathway: {name: "Pathway", url: "https://github.com/pathwaycom/pathway"}
+  nemo: {name: "Nemo, commit 7706c48", url: "https://github.com/knowsys/nemo"}
+  pydbsp: {name: "pydbsp, commit 5be5ac9", url: "https://github.com/brurucy/pydbsp"}
+  pypi: {name: "PyPI release records, read 2026-12-13", url: "https://pypi.org/"}
+  walk: {name: "ours, graphkit-core: graphkit_core/schema/walk.py"}
+  resolve: {name: "ours, graphkit-core: graphkit_core/perspective/resolve.py"}
+  chain: {name: "ours: a throwaway chain class of about ten lines, for the timing in E"}
+
+sections:
+  - id: A
+    title: What LINQ is, in its own words
+    groups:
+      - title: A query is a description
+        items:
+          - id: A1
+            say: "Three separate steps: get the source, **create** the query, **execute** the query."
+            basis: docs
+            source: intro
+          - id: A2
+            say: "**Deferred execution:** creating the query does nothing. It runs when somebody starts reading the results."
+            notes: ["This is the \"calculate only when asked\" we want."]
+            basis: docs
+            source: intro
+          - id: A3
+            say: "**Streaming** operators pass on each result as they find it. **Nonstreaming** ones, such as sorting and grouping, must read everything first."
+            basis: docs
+            source: intro
+          - id: A4
+            say: "**Immediate** operators give a single value or a stored collection, and run at once: `Count`, `First`, `Any`, `ToList`, `ToLookup`."
+            basis: docs
+            source: intro
+          - id: A5
+            say: "Query syntax (`from … where … select`) is only another spelling: the compiler turns it into method calls."
+            basis: docs
+            source: operators
+      - title: One vocabulary, several engines
+        items:
+          - id: A6
+            say: "Over objects in memory (`IEnumerable`) the operators run ordinary functions."
+            basis: docs
+            source: operators
+          - id: A7
+            say: "Over another kind of source (`IQueryable`) the query is kept as an **expression tree**: the code as data. A **provider** translates it, for example to SQL."
+            basis: docs
+            source: queryable, trees
+          - id: A8
+            say: "**Our `Walk` already works this way.** It is a query held as data, checked against the schema, then either written as Cypher or run on the graph in memory."
+            basis: source
+            source: walk 190, 255
+          - id: A9
+            say: "A rule's `where` is data too (`layer = {ge = 3}`), so it could also be checked, translated or indexed. Today it is only run."
+            basis: source
+            source: resolve 120, 152
+
+  - id: B
+    title: LINQ's operators beside our needs
+    intro: "The dozen or so that our chain would use. The last column says what we have today."
+    table:
+      columns: [LINQ, How it runs, In our chain, Today]
+      rows:
+        - ["`Where`", streaming, "a rule's condition", "`match` and `where` in a rule"]
+        - ["`OfType`", streaming, "only nodes of one class, specialised ones included", "type by exact name"]
+        - ["`SelectMany`", streaming, "**follow edges**: each node to its neighbours", "`Graph.neighbors`, one node at a time"]
+        - ["`Select`", streaming, "a node to its look, or to a wish", "`resolve()`"]
+        - ["`Join`, `GroupJoin`", "first input streams", "bring in what has no edge: schema, lens members, saved pieces", "by hand"]
+        - ["`GroupBy`", nonstreaming, "**fold**: many similar neighbours into one counted node", "not built"]
+        - ["`Aggregate`, `Sum`, `Max`", immediate, "worth, the strongest wish, room used", "by hand"]
+        - ["`OrderBy`, `ThenBy`", nonstreaming, "who gets room first", "by distance only"]
+        - ["`Take`, `TakeWhile`", streaming, "stop when the room is used up", "limits in queries"]
+        - ["`Any`, `All`", immediate, "\"no caller is selected\", \"every user is a test\"", "cannot be said in a rule"]
+        - ["`FirstOrDefault`, `DefaultIfEmpty`", "immediate, streaming", "first rule that applies, else the type's default", "last rule wins"]
+        - ["`Distinct`, `Union`, `Except`", "streaming, partly both", "combine lenses and selections", "lenses: all or any"]
+        - ["`ToLookup`", immediate, "an **index**: nodes by type, edges by kind", "edges per node only"]
+    groups:
+      - title: How well it fits
+        items:
+          - id: B1
+            say: "With direct references between live nodes, following an edge is a plain `SelectMany`. No join is needed, which is the usual expense in a rules engine."
+            basis: inferred
+            source: "operators; graph E3"
+          - id: B2
+            say: "`ToLookup` gives a **one-to-many index**, where a dictionary holds one value per key."
+            basis: docs
+            source: lookup
+          - id: B3
+            say: "`OfType` and a small class hierarchy belong together: a rule for `Container` would also cover `Module` and `Class`."
+            notes: ["The database's labels already form such layers (a Function is also a Symbol), but we drop all but one (graph A1)."]
+            basis: inferred
+            source: operators
+
+  - id: C
+    title: What LINQ leaves out, and who added it
+    intro: "Three things our chain needs are not in LINQ itself. Others have added each, keeping the vocabulary."
+    groups:
+      - title: Going on until there is nothing new
+        items:
+          - id: C1
+            say: "LINQ has **no operator for recursion** or for walking a graph to the end."
+            basis: docs
+            source: enumerable
+          - id: C2
+            say: "Microsoft's extension library Ix adds `Expand`, which applies a step to its own results. **It does not remember what it has visited**, so on a circle it never ends."
+            basis: source
+            source: "rx, Ix.NET Operators/Expand.cs"
+      - title: Following changes
+        items:
+          - id: C3
+            say: "A LINQ query keeps nothing: read it twice and it runs twice. It cannot say \"only this changed\"."
+            basis: inferred
+            source: intro
+          - id: C4
+            say: "Rx turns it round: same operators, but the source **pushes** each new value through them."
+            basis: docs
+            source: rx
+          - id: C5
+            say: "DynamicData passes on **change sets** (added, updated, removed) through LINQ-like operators, with one that builds a live tree."
+            basis: docs
+            source: dynamicdata
+          - id: C6
+            say: "DBSP is the theory: a general way to turn a query into one that handles only the changes, covering joins, grouping and recursion."
+            basis: docs
+            source: dbsp
+      - title: Rules that chain
+        items:
+          - id: C7
+            say: "**NRules is the closest relative of your engine that I found:** a C# rules engine (Rete) whose conditions can be LINQ-like queries, which it calls *reactive LINQ queries*. They are kept up to date as facts come, change and go."
+            basis: docs
+            source: nrules, reactive-linq-queries.md
+          - id: C8
+            say: "It offers only `Match`, `From`, `Where`, `Select`, `SelectMany`, `GroupBy`, `Collect`, `ToLookup` and the orderings. A small set was enough."
+            basis: source
+            source: nrules, QueryExtensions.cs
+          - id: C9
+            say: "Rules chain with **`Yield`**: the result is a *linked fact*, updated when its inputs change and **withdrawn by itself** when the rule no longer holds."
+            notes: ["This is \"rules only add, never change\" from our first document, proven in a working product."]
+            basis: docs
+            source: nrules, forward-chaining.md
+          - id: C10
+            say: "Against endless loops it has change filters: a rule wakes only when a value it *names* has changed."
+            basis: docs
+            source: nrules, agenda-filters.md
+
+  - id: D
+    title: What exists for Python
+    table:
+      columns: [Library, Written in, What it gives us, Latest release, Licence, My reading]
+      rows:
+        - ["types-linq", Python, "LINQ's operators, closest to .NET, with `to_lookup`", "1.2.1, June 2023", BSD, "good to copy the shape from; quiet since"]
+        - ["py-linq", Python, "LINQ's operators", "1.4.0, Feb 2023", MIT, "repeatable results through a stored copy"]
+        - ["asq", Python, "LINQ's operators, with a parallel version", "2.0.0, Mar 2024", MIT, "the largest; quiet since"]
+        - ["pyochain", "**Rust**", "chained lazy operators, named after Rust's", "0.29.0, Dec 2026", MIT, "very active; needs Python 3.13; interface still changing"]
+        - ["rustworkx", "**Rust**", "a graph holding any Python object, with fast algorithms", "0.18.1, July 2026", "Apache 2.0", "solid; for heavy graph algorithms, not rules"]
+        - ["**incr**", "**Rust**", "**lazy recalculation, changes only, with LINQ-like collections**", "0.2.0b14, Nov 2026", "AGPL since b12; Apache to b11", "closest to our design; young, one author"]
+        - ["reaktiv", Python, "values that recalculate when asked, and know what they depend on", "0.25.0, Nov 2026", MIT, "small and active; a circle is an error"]
+        - ["pydbsp", Python, "DBSP, with incremental Datalog", "2.1.0, June 2026", MIT, "for research, by its own words"]
+        - ["Pathway", "**Rust**", "tables that follow changes, for data streams", "0.34.0, Dec 2026", "BSL, with limits", "too heavy, and the licence does not suit"]
+        - ["Nemo", "**Rust**", "Datalog rules in memory, with recursion", "0.10.1, Sep 2026", "Apache or MIT", "Python part is experimental; text rules in, tables out"]
+    groups:
+      - title: The one worth a closer look
+        items:
+          - id: D1
+            say: "`incr` does what I proposed for our engine (graph F3): a change **marks** what depends on it, and values are calculated when asked. If a recalculated value is the same, it stops there."
+            basis: docs
+            source: incr, README
+          - id: D2
+            say: "Its collections have ten operators: `filter`, `map`, `count`, `aggregate`, `reduce`, `sort_by_key`, `pairwise`, `window`, `group_by`, `join`. There is none for following edges."
+            basis: docs
+            source: incr, README
+          - id: D3
+            say: "**Circles are handled three ways:** the error names the members, or a fallback value is used, or it repeats until nothing changes, up to a limit. All three are offered in Python."
+            basis: source
+            source: incr, incr-python/src/lib.rs 1975
+          - id: D4
+            say: "It can also try a change and take it back exactly (an *overlay*), and show part of its own dependency graph. Both would suit Backstage."
+            basis: docs
+            source: incr, README
+          - id: D5
+            say: "Against it: a beta by one author, with 14 stars. The licence changed on 17 November 2026 to AGPL or a paid licence; our core is LGPL. Versions to 0.2.0b11 stay Apache 2.0."
+            basis: source
+            source: incr, NOTICE and CHANGELOG; pypi
+      - title: What no library can give us
+        items:
+          - id: D6
+            say: "C# can hand a lambda to a library **as a tree**. Python hands over only the finished function, which cannot be translated or explained."
+            notes: ["So libraries that need to see inside use recorded expressions or plain data instead. Our rules already are plain data (A9)."]
+            basis: inferred
+            source: trees
+          - id: D7
+            say: "A faster engine in Rust does not make **our** functions faster: each condition written in Python still runs in Python, once per element."
+            basis: inferred
+            source: pyochain
+
+  - id: E
+    title: What a chain costs in plain Python
+    intro: >-
+      "Nodes of type A, follow their edges, keep layer 3 and up, take the id", over made-up live
+      objects with direct references. Microseconds (a thousandth of a millisecond), middle of 200
+      runs, on the desktop machine.
+    table:
+      columns: [Way, "300 nodes, 900 edges", "1,000 nodes, 3,000 edges"]
+      rows:
+        - ["Written out by hand, in one expression", "10", "37"]
+        - ["As a chain: `where`, `select_many`, `where`, `select`", "26", "84"]
+        - ["The same, starting from an index by type", "16", "60"]
+        - ["Reading only the first result", "1", "0.7"]
+        - ["Building the chain, running nothing", "0.6", "0.6"]
+    groups:
+      - title: What it says
+        items:
+          - id: E1
+            say: "**A chain over all 300 nodes takes about 0.03 ms.** A selection today takes 45 ms (graph E). A hundred such rules would still be under 3 ms."
+            basis: measured
+            source: chain
+          - id: E2
+            say: "So at our sizes speed is no reason to choose Rust. The reasons would be what it *does*: following changes, handling circles and explaining itself."
+            basis: inferred
+            source: chain
+          - id: E3
+            say: "The picture could change with the whole code graph in memory, far beyond what is shown on screen. That was not measured."
+            basis: inferred
+            source: chain
+
+  - id: F
+    title: Choices to discuss
+    intro: "My suggestion comes first in each. None is decided."
+    groups:
+      - title: Vocabulary and engine
+        items:
+          - id: F1
+            say: "**Whose words do we use?**"
+            steps:
+              - "*Suggested:* LINQ's, in Python spelling: `where`, `select`, `select_many`, `of_type`, `group_by`, `order_by`, `take`, `to_lookup`. Two words are added: `follow` for edges, and `yield_` or a better name for a rule's result."
+              - "Rust's and Python's own words: `filter`, `map`, `flat_map`."
+            basis: proposal
+            source: B, C9
+          - id: F2
+            say: "**Who writes the engine?**"
+            steps:
+              - "*Suggested:* we do, small and in plain Python, with about a dozen operators over the live objects. It can be kept behind one interface, so a Rust engine could replace it later."
+              - "Build on `incr`, in its last Apache version, or accept its present licence."
+              - "Take a LINQ library as it is. That saves the easy part: none of them follows changes."
+            basis: proposal
+            source: D, E1
+          - id: F3
+            say: "**How are conditions written?**"
+            steps:
+              - "*Suggested:* as data in rules, as now, with plain Python functions allowed in our own code. Data can be checked against the schema, explained, saved and tuned."
+              - "As Python functions everywhere: shorter to write, but closed to all of that."
+            basis: proposal
+            source: A9, D6
+          - id: F4
+            say: "**How does it follow changes?**"
+            steps:
+              - "*Suggested:* in two steps. First, each calculated value remembers what it read, and is marked when that changes. Only later, if measuring calls for it, change sets through the operators."
+              - "Change sets from the start, as DynamicData and DBSP do."
+            basis: proposal
+            source: C5, C6, D1
+          - id: F5
+            say: "**How does `follow` end on a circle?**"
+            steps:
+              - "*Suggested:* it always remembers what it has visited, and for values that travel, only a better one may go round again (graph F5)."
+              - "As `incr`: repeat until nothing changes, with a limit and the members named."
+            basis: proposal
+            source: C2, D3
+
+  - id: G
+    title: How it would read
+    intro: >-
+      A sketch only, to judge the feel. First the fold we cannot do today: where more than twelve
+      nodes of one type use the target, show one counted node instead.
+    code: |
+      rule("fold many users")
+          .given(target)
+          .follow("CALLS", "in")
+          .where(selected=False)
+          .group_by("type")
+          .where(count={"gt": 12})
+          .yield_(wish(form="count"))
+    groups:
+      - title: What the sketch shows
+        items:
+          - id: G1
+            say: "Each line is one LINQ operator except `given`, `follow` and `yield_`."
+            basis: proposal
+            source: F1
+          - id: G2
+            say: "The result is a *wish*, not a drawing order. It disappears by itself when the target moves or a user is selected."
+            basis: proposal
+            source: C9
+          - id: G3
+            say: "The same rule could be written as data in a saved file, because nothing in it is a Python function."
+            basis: proposal
+            source: F3
+          - id: G4
+            say: "**Suggested first step:** these operators over live objects, and today's distance and tier written with them, checked against today's answers (graph G4, G5). Then this fold."
+            basis: proposal
+            source: "F2; graph G7"
+
+questions:
+  - "Which LINQ parts carried your production system: the operators over objects in memory, your own provider behind `IQueryable`, or both?"
+  - "Did your edges appear in queries as objects with their own conditions, or only as the way to the next node?"
+  - "Still open from the last document: what stopped a cascade when it came back to a node it had already visited?"

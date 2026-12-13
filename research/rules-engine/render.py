@@ -1,11 +1,11 @@
-"""Writes facts.md and our-graph.md, each from the YAML of its name: the YAML is the one to edit."""
+"""Writes each .md of PAIRS from the YAML of its name: the YAML is the one to edit."""
 
 from pathlib import Path
 
 import yaml
 
 HERE = Path(__file__).parent
-PAIRS = ("facts", "our-graph")
+PAIRS = ("facts", "our-graph", "linq")
 
 
 def item_lines(item: dict) -> list[str]:
@@ -53,6 +53,8 @@ def render(data: dict, name: str = "facts") -> str:
             out += ["", section["intro"]]
         if "table" in section:
             out += ["", *table_lines(section["table"])]
+        if "code" in section:
+            out += ["", "```python", section["code"].rstrip(), "```"]
         for group in section["groups"]:
             out += ["", f"### {group['title']}", ""]
             for item in group["items"]:

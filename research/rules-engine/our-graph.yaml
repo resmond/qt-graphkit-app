@@ -366,9 +366,12 @@ sections:
             source: C10, E4
           - id: F4
             say: "**How does it stay general** where the C# one was rebuilt per use?"
+            notes:
+              - "*From the C# engine:* node classes went at least two layers above the base `Node`; edge classes were shallower. Most instances were covered by these. Unique classes with extra interfaces were mostly experiments. Specialised classes are in scope here, with \"less is more\"."
             steps:
-              - "*Suggested:* the live objects are the same everywhere; what differs is data: one record per property (who may set it, from what, allowed values), taken from the schema where it can be."
-              - "A class per node type and relationship, written by hand. Faster to run and easier to read one by one, but refactored per use."
+              - "*Suggested:* a few specialised classes where **behaviour** differs, such as a container, and data for everything else: one record per property (who may set it, from what, allowed values), taken from the schema where it can be. A new class has to show behaviour that data cannot express."
+              - "One class for all nodes and one for all edges, with only data to tell them apart."
+              - "A class per node type and relationship. Easier to read one by one, but refactored per use."
             basis: proposal
             source: A9, C6
           - id: F5
@@ -438,5 +441,4 @@ sections:
             source: D4
 
 questions:
-  - "In the C# engine, did each *kind* of relationship have its own class with its own chaining behaviour, or did every edge instance carry its own?"
-  - "What stopped a cascade there when it came round to a node it had already visited?"
+  - "What stopped a cascade in the C# engine when it came round to a node it had already visited?"
