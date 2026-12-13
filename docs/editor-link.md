@@ -125,6 +125,35 @@ qt-graphkit's `GuideDisplay`, and the names of what can be pointed at `guide_tar
 - **Limits.** Panels detached into windows of their own, menus and dialogs cannot be pointed at.
   There is one guide per window.
 
+## Exhibits: the code both of you look at
+
+The `exhibit_*` tools (decision D41; offered over the link only, for now) open code in a window in
+the app, say what the person sees there, and read and write comments. The rules are
+graphkit-core's `exhibit`, the window qt-graphkit's `EvidenceWindows`, and what can be opened is
+`evidence.py` here: the members of the picked lens and the nodes in the view that have source text.
+
+| Tool | Effect | What it does |
+|---|---|---|
+| `exhibit_show {node, place, exhibit}` | view | opens a node's code by id, uid or name; or takes an open exhibit to a place |
+| `exhibit_look {}` | read | what the person has in front of them now: exhibit, file, revision, lines in view, the clicked line, the selection, and where the mouse rests if they share it |
+| `exhibit_read {place, exhibit}` | read | the code at a place, numbered, at most 200 lines a call |
+| `exhibit_shade {place, role, why, clear, exhibit}` | view | shades a place as evidence, doubt or focus; `clear` takes the agent's own shades away |
+| `exhibit_comments {state, exhibit}` | read | the saved comments on the file |
+| `exhibit_comment {text, place, purpose, answer_to, exhibit}` | write | a comment at a place, or an answer to one, under the agent's name |
+| `exhibit_close {exhibit}` | view | puts it away |
+
+- **Places** are `lines=12`, `lines=12-15` and `lines=12;text=word`. Lines count from 1.
+- **Pointing** is `guide_point` (or `guide_ask`) with `code:` before the place: `code:lines=12` in
+  the exhibit shown last, `code:2:lines=12` in number 2. The page scrolls there. If the person
+  scrolls meanwhile, the page is theirs and the answer says `in_view: false`.
+- **Marks** on a line are named after it (`guide_marks`: "line 12 of ...", with the code).
+- **The person's alone:** resolving, editing and dropping comments, sharing where the mouse rests,
+  opening VS Code, *Show doubt* and the verdicts.
+- **Comments are written without a question in the app.** They are marked as the agent's, kept on
+  this computer, and never change the code. A bridge started with `--read-only` does not offer
+  `exhibit_comment`.
+- While a guide is paused or stopped, the tools that change the view are refused, as all others.
+
 ## From Claude Code: the MCP bridge
 
 `qt-graphkit-mcp` is a stdio MCP server that passes Claude Code's tool calls on, as

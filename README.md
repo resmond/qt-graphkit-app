@@ -288,6 +288,38 @@ same verdicts. Verdicts are review records written beside the run
 `review_result`, which you approve. The source names its results folders in `sources.toml`
 (`results`, below).
 
+A review goes in **steps** (decision D41): the claim, its code, the doubt, your verdict.
+
+1. **The claim** is the member's page. Its evidence lines are links to the code.
+2. **Show code** opens the function in a floating window beside the panel, at the revision it was
+   judged at, with the evidence lines shaded.
+3. **Show doubt** can be pressed once the code has been shown. It lists reasons, not a score: which
+   other models (or a static analysis) answered differently, on which field and with what value, and
+   evidence that is missing or outside the function. **Other opinions** names who is compared, one
+   run a model, read from the collections in the same folder; untick any you don't want to count.
+   That several agree is not proof.
+4. **Your verdict**, with the buttons as before. They work at any step.
+
+The list can be ordered **most doubtful first**. Without other collections, or without a checkout to
+show code from, the rest of the panel works the same.
+
+The **code window** shows any node with source text (its menu: **Show code in a window**), from the
+checkouts the source names. The line under its title says which file, lines and revision you see,
+and whether the graph's revision is the same there.
+
+- It shows the function and a few lines around it; links above and below show more. **Find**
+  searches the whole file; Ctrl+wheel or **A−**/**A+** changes the size.
+- **Pin** keeps it open, and the next code gets a window of its own.
+- **Copy code** copies without line numbers and notes. **Open in VS Code** opens your working copy
+  at the line, and says when that is not the same text.
+- **Comment**: click a line number or select lines, then **Comment...**. A numbered mark on a line
+  becomes a comment in one click. Answer, edit, resolve or drop it under its line. When the file
+  changes, a comment follows its text, and says so, or is shown as detached when the text is gone.
+  Comments are files in `~/.local/share/qt-graphkit-app/comments` (`$XDG_DATA_HOME`), readable by you
+  only and never in a checkout.
+- **Share where my mouse rests** lets an agent ask which line your mouse is on. It is off at every
+  start, shows a sign while on, and nothing is logged.
+
 With **Highlight** on, the picked lenses' members get a highlight border in the view, and their
 results collections' answers are put on the nodes as an **overlay**: values named by job
 (`dag-mutation.directness`, `dag-mutation.review`), shown in italics in the property panel and
@@ -298,7 +330,8 @@ lens members with `match = { lens = "dag-mutators" }` (a results lens, by its fi
 
 An agent can **show you something in the window** (guided display, decision D39): over the editor
 link, Claude Code asks to start, moves a pointer of its own to a button, a row or a node, explains
-it in a callout, presses what only changes the view, and waits for your answer. Accept, Reject,
+it in a callout, presses what only changes the view, and waits for your answer. It can also point at
+a line or a word in the code window. Accept, Reject,
 Correct... and anything else that saves stay yours to press. Your own click or key press pauses
 it (**Carry on** resumes), and **Stop** ends it. See `docs/editor-link.md`.
 

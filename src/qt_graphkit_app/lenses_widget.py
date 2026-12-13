@@ -153,6 +153,7 @@ class LensesPane(QtWidgets.QWidget):
         self._steps_of = ""  # the collection they are about
         self.unticked: set[str] = set()  # other opinions the person left out, by collection
         self._found: tuple[str, list[Opinion], list[str]] = ("", [], [])  # for one collection
+        self._menu_for: list[Opinion] | None = None  # the opinions its menu lists
         self.uids: list[str] = []  # the members shown
         self.results: Results | None = None  # their results collection (one lens or several)
         self.collections: list[Results] = []  # every results collection behind the picked
@@ -267,7 +268,6 @@ class LensesPane(QtWidgets.QWidget):
     # ---- lenses ----------------------------------------------------------------------------
     def refresh(self, keep: list[str] | None = None) -> None:
         self._found = ("", [], [])  # a collection may have come beside the picked one
-        self._steps_of = ""
         keep = keep if keep is not None else self.picked()
         self.lenses.blockSignals(True)
         self.lenses.clear()
@@ -396,6 +396,7 @@ class LensesPane(QtWidgets.QWidget):
         of = str(res.run_dir) if res is not None else ""
         if of != self._steps_of:  # the same node in another collection is another claim
             self._steps_of, self.steps_done = of, Steps()
+        if self.opinions()[0] is not self._menu_for:
             self._fill_opinions()
         if (uid or "") != self.steps_done.uid or uid is None:
             self.steps_done.choose(uid, self._why_no_code(uid))
@@ -505,6 +506,7 @@ class LensesPane(QtWidgets.QWidget):
 
     def _fill_opinions(self) -> None:
         found, left_out = self.opinions()
+        self._menu_for = found
         self.opinions_menu.clear()
         head = self.opinions_menu.addAction("Compared with (agreement is not proof):")
         head.setEnabled(False)

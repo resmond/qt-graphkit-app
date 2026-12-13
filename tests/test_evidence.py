@@ -2,6 +2,7 @@
 a guided review, the agent's exhibit tools over the editor link, and who wrote a comment."""
 
 import json
+import shutil
 import subprocess
 
 import pytest
@@ -131,6 +132,8 @@ def test_a_review_goes_claim_code_doubt(window, root):
     pane.doubt_button.click()
     assert "m2 answers" not in pane.detail.toPlainText()
     assert not (root / "reviews").exists()  # looking writes no verdict
+    pane.refresh()
+    assert pane.current_uid() == "link" and pane.doubt_button.isEnabled()  # its code was seen
 
 
 def test_another_member_starts_with_its_claim(window):
@@ -158,7 +161,7 @@ def test_a_comment_being_written_keeps_its_window(window):
     assert code.isVisible() and code.words.toPlainText() == "half a thought"
 
 
-def test_opinions_can_be_unticked_and_the_order_changed(window):
+def test_opinions_can_be_unticked_and_the_order_changed(window, root):
     pane = window.lenses
     assert rows(window) == ["Demo::add", "Demo::link"]
     pane.order.setCurrentIndex(1)
@@ -172,6 +175,13 @@ def test_opinions_can_be_unticked_and_the_order_changed(window):
     pane.code_button.click()
     pane.doubt_button.click()
     assert "all are unticked" in pane.detail.toPlainText()
+    pane.order.setCurrentIndex(1)
+    shutil.rmtree(root / "runs" / "r2")
+    pane.refresh()  # the collections beside it are read again, in this order too
+    assert pane.opinions_button.text() == "Other opinions: none"
+    assert not pane.opinions_button.isEnabled() and len(rows(window)) == 2
+    assert "no other collection" in pane.detail.toPlainText()
+    assert pane.accept_button.isEnabled()
 
 
 def test_an_evidence_line_on_the_page_opens_the_code_there(window):
