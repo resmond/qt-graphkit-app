@@ -284,7 +284,7 @@ What we keep beside the graph that says what is going on. Most of it is state; t
 
 ## E. What it costs now
 
-Made-up graphs, a perspective with five rules, off screen, on the desktop machine (Python 3.13). Middle value of at least three runs (making the items: one run), in milliseconds. Painting on a real screen comes on top and was not measured.
+Made-up graphs, a perspective with five rules, off screen, on the desktop machine (Python 3.13). Middle value of at least three runs (making the items: one run), in milliseconds. Painting comes on top: it was measured later, and is often the larger part (the NodeGraphQt document, section G).
 
 | Step | 56 nodes, 400 edges | 300 nodes, 900 edges | 1,000 nodes, 3,000 edges |
 | --- | --- | --- | --- |

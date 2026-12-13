@@ -17,3 +17,4 @@ Third-party screenshots are linked, not copied in.
 | [rules-engine/facts.md](rules-engine/facts.md) | 2026-12-13 | CLIPS from Python: syntax, how it runs, loops and blame; facts to choose from (made from `facts.yaml`) |
 | [rules-engine/our-graph.md](rules-engine/our-graph.md) | 2026-12-13 | Our own graph in memory, from Cypher record to screen: classes, context, costs, then choices and work items (made from `our-graph.yaml`) |
 | [rules-engine/linq.md](rules-engine/linq.md) | 2026-12-13 | LINQ's vocabulary beside our chain's needs, its relatives that follow changes, and what exists for Python (made from `linq.yaml`) |
+| [rules-engine/nodegraphqt.md](rules-engine/nodegraphqt.md) | 2026-12-13 | NodeGraphQt as the last stage: steps from our node to pixels, what each property becomes, what is lost and added, costs of painting (made from `nodegraphqt.yaml`) |
