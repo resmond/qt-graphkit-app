@@ -381,6 +381,26 @@ verdicts are yours to press.
 **Play-pen:** with `play_pen = true` in the settings file the window says PLAY-PEN, and every verdict
 and log line written carries `play_pen: true`, so that trying things out is not mistaken for work.
 
+### The presenter's window, and guide scripts
+
+A prototype to try (decision D49, proposed). **View > Presenter's window** (Ctrl+Shift+N) opens a window for
+your second screen. During a review it shows the steps as a line, the present step with what there is to say,
+what comes next, the words of the voice, the time, and what was last pressed in the main window. Its buttons, a
+click on a step and the keys (Left, Right, Page Up, Page Down, Home, End) move the review in the main window.
+Verdicts are given there only, and nothing of this window is drawn there. **F11** fills the screen. A Wayland desktop
+only lets the app name the screen of a window that fills it, so with two screens it opens that way there;
+Escape ends it.
+
+A **guide script** is a file of steps that a guide follows: what to press to get there, what to point at, the
+words, what to wait for, and what should be true afterwards. Pick one with **Script** in the presenter's window,
+press **Begin**, and accept it in the main window. `examples/scripts/proposed-change.toml` is one, over a made-up
+change. It can be tried in a play-pen of its own, or run as a hidden test:
+
+```sh
+uv run python -m qt_graphkit_app.script_check --open    # two windows
+uv run python -m qt_graphkit_app.script_check           # the test: passed or failed for each step
+```
+
 ### One thing at a time, and the way back
 
 Also provisional (decision D47). When you open a review, or the code of a lens's member, the graph leaves

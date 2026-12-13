@@ -1,0 +1,44 @@
+# A made-up proposed change, for trying a review and the guide script beside it. The two commits are
+# made from before/ and after/ by `python -m qt_graphkit_app.script_check`, which fills in base and head.
+kind = "change"
+title = "Stop the pump when the tank is empty"
+project = "garden"
+base = "{base}"
+head = "{head}"
+summary = "The pump looks at the tank before it starts, so that it never runs dry."
+reason = """
+The pump starts when the soil is dry. **It does not ask whether there is water.**
+
+A pump that runs dry gets hot, and its seal fails after a few minutes. The tank can already say that it is \
+empty: only the pump never asked.
+"""
+
+[[evidence]]
+text = "**One condition is added.** With an empty tank the pump now takes the same way as with wet soil: the motor stops."
+file = "src/pump.cpp"
+side = "new"
+lines = "5"
+
+[[evidence]]
+text = "**A test shows it.** The soil is dry, the tank is empty, and the motor stays off."
+file = "tests/test_pump.cpp"
+side = "new"
+lines = "11-18"
+
+[[doubt]]
+text = "**Every place that makes a `Pump` has to change.** It needs a tank now. How many places are there?"
+file = "src/pump.h"
+side = "new"
+lines = "11"
+
+[[doubt]]
+text = "**What if the sensor in the tank is broken?** Then the bed is never watered, and nobody is told."
+
+[[check]]
+name = "Build"
+result = "passed"
+
+[[check]]
+name = "Pump tests"
+result = "passed"
+detail = "2 passed"

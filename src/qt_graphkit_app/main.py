@@ -42,6 +42,7 @@ from qt_graphkit_app.guide_targets import guide_display
 from qt_graphkit_app.room import Room
 from qt_graphkit_app.evidence import CodeExhibits
 from qt_graphkit_app.changes import ProposedChanges
+from qt_graphkit_app.presenting import PresentersWindow
 from graphkit_core.exhibit.tools import GROUP as EXHIBIT_GROUP
 from graphkit_core.guide import GROUP as GUIDE_GROUP
 from graphkit_core.guide import guide_tools
@@ -403,6 +404,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.room.apply(self.settings.make_room, self.settings.make_room_movement)
         self.stages = Stages(self)
         self._talk_panel()
+        self.presenters = PresentersWindow(self)  # for the second screen, once it is opened (D49)
         # a journey's guesses as buttons along the bottom of the graph (experimental, D29)
         self.journeys = JourneyHost(self)
         self.apply_panel_text(self.settings.panel_text)  # every panel is made by now
@@ -500,6 +502,10 @@ class MainWindow(QtWidgets.QMainWindow):
         act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+K"))
         act.setToolTip("This view's query, perspective and settings as a graph, tuned live")
         act.triggered.connect(lambda _=False: self.show_backstage())
+        act = view.addAction("Presenter's &window")
+        act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+N"))
+        act.setToolTip("For your second screen: the steps, the words and what comes next")
+        act.triggered.connect(lambda _=False: self.presenters.open())
         self.talk_action = view.addAction("&Talk panel")
         self.talk_action.setCheckable(True)
         self.talk_action.setChecked(self.guide_display.receding.presence.shown)
@@ -876,6 +882,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.code.windows.set_font(font)
         self.changes.windows.set_font(font)
         self.stages.set_font(font)
+        self.presenters.set_font(font)
 
     def _properties_mode_changed(self, mode: str) -> None:
         app_state.remember(properties_mode=mode)
@@ -937,6 +944,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt override
         if self.backstage_window is not None:
             self.backstage_window.close()
+        self.presenters.close()
         self.set_editor_link(False)
         self.guide_display.guide.talk.close()  # silent, also if the guide was not over the link
         self.room.make.set_on(False)
