@@ -41,6 +41,7 @@ from qt_graphkit_app.lenses_widget import LensesPane
 from qt_graphkit_app.guide_targets import guide_display
 from qt_graphkit_app.room import Room
 from qt_graphkit_app.evidence import CodeExhibits
+from qt_graphkit_app.changes import ProposedChanges
 from graphkit_core.exhibit.tools import GROUP as EXHIBIT_GROUP
 from graphkit_core.guide import GROUP as GUIDE_GROUP
 from graphkit_core.guide import guide_tools
@@ -265,6 +266,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self.lenses_dock.setWidget(self.lenses)
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.lenses_dock)
         self.lenses_dock.hide()
+        # Review (D45): a proposed change, judged step by step, with its diff in a window beside
+        self.changes = ProposedChanges(self)
+        self.review = self.changes.pane
+        self.review_dock = QtWidgets.QDockWidget("Review", self)
+        self.review_dock.setObjectName("review-dock")
+        self.review_dock.setWidget(self.review)
+        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.review_dock)
+        self.review_dock.hide()
         self.work_items_dock.visibilityChanged.connect(lambda _: self._center_timer.start())
 
         # Chat dock: the shared chat widget; the Chat menu picks its backend (plan: "Queued:
@@ -386,6 +395,8 @@ class MainWindow(QtWidgets.QMainWindow):
         # an agent points, explains and asks here, over the editor link (graphkit_core.guide)
         self.guide_display = guide_display(self)
         self.code = CodeExhibits(self)  # code in a window, for the person and for an agent
+        self.changes.connect()
+        self._review_signals()
         self.room = Room(self)  # panels give way to the one in focus, if the setting is on (D43)
         self.room.apply(self.settings.make_room, self.settings.make_room_movement)
         self._talk_panel()
@@ -473,6 +484,9 @@ class MainWindow(QtWidgets.QMainWindow):
         lenses = view.addAction("&Lenses")
         lenses.setShortcut(QtGui.QKeySequence("Ctrl+Shift+L"))
         lenses.triggered.connect(lambda _=False: self.panel_switches["lenses"].toggle())
+        review = view.addAction("&Review a proposed change")
+        review.setShortcut(QtGui.QKeySequence("Ctrl+Shift+R"))
+        review.triggered.connect(lambda _=False: self.panel_switches["review"].toggle())
         act = view.addAction("&Preview")
         act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+P"))
         act.triggered.connect(
@@ -789,6 +803,7 @@ class MainWindow(QtWidgets.QMainWindow):
         after, speech = self.guide_display.after, app_state.speech_dir()
         talk.voice = system_voice(after, self.settings.speech_rate)
         talk.log = SpokenLog(app_state.spoken_log())
+        talk.log.extra = self.tag()
         talk.preferences = Preferences(speech / "preferences.jsonl")
         self.recordings = Recordings(speech)
         talk.speaker.connect(after, self.recordings, system_player(after))
@@ -833,6 +848,7 @@ class MainWindow(QtWidgets.QMainWindow):
             card.resize(round(320 * max(percent, 100) / 100), card.height())
         self.guide_display.set_text_scale(percent / 100)
         self.code.windows.set_font(font)
+        self.changes.windows.set_font(font)
 
     def _properties_mode_changed(self, mode: str) -> None:
         app_state.remember(properties_mode=mode)
@@ -961,6 +977,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.apply_overlay_settings(settings)
         self.apply_panel_text(settings.panel_text)
         self.room.apply(settings.make_room, settings.make_room_movement)
+        self.changes.set_colours(settings.change_colours)
+        self._show_play_pen()
         self._use_voices(settings)  # from the next callout
         self.guide_display.talk_panel.refresh()
         if settings.properties_floating != previous.properties_floating:  # a new choice wins
@@ -988,6 +1006,64 @@ class MainWindow(QtWidgets.QMainWindow):
             return Path(self.settings.work_items_dir).expanduser()
         return find_directory(self.home or Path.cwd())
 
+    # ---- proposed changes and what they share with Lenses (D45) -----------------------------
+    def tag(self) -> dict[str, bool]:
+        """What every verdict and log line also says: nothing, or that it was play."""
+        return {"play_pen": True} if self.settings.play_pen else {}
+
+    def _review_signals(self) -> None:
+        guide = self.guide_display.guide
+        self.review.given.connect(
+            lambda r: guide.verdict_given({k: r[k] for k in ("verdict", "subject", "note")})
+        )
+        self.lenses.reviewed.connect(
+            lambda r: guide.verdict_given(
+                {"verdict": r["verdict"], "subject": r["symbol"], "note": r["note"]}
+            )
+        )
+        for windows in (self.code.windows, self.changes.windows):
+            windows.shown.connect(lambda _ex: self._code_in_view())
+            windows.gone.connect(lambda _n: self._code_in_view())
+        one, other = self.panel_switches["review"], self.panel_switches["lenses"]
+        one.shown_changed.connect(lambda on: self._one_review(one, other, on))
+        other.shown_changed.connect(lambda on: self._one_review(other, one, on))
+        self._show_play_pen()
+
+    def _one_review(self, one: PanelSwitch, other: PanelSwitch, shown: bool) -> None:
+        """Review and Lenses float at the same place: the one opened takes it."""
+        if not shown:
+            if one is self.panel_switches["review"]:
+                self.changes.close()
+            return
+        if one.placement == other.placement == "floating" and other.shown():
+            other.set_shown(False)
+        if one is self.panel_switches["review"]:
+            self.changes.refresh()
+
+    def _code_in_view(self) -> None:
+        """Code or a change is on the screen: the property panel leaves it the room."""
+        some = [*self.code.windows.windows, *self.changes.windows.windows]
+        self.graph_widget.hold_properties(any(w.number for w in some))
+
+    def _show_play_pen(self) -> None:
+        """The sign that this is only trying things out."""
+        sign = getattr(self, "play_pen_sign", None)
+        if sign is None:
+            sign = self.play_pen_sign = QtWidgets.QLabel("PLAY-PEN: nothing here counts")
+            sign.setStyleSheet(
+                "background: #ffd33d; color: #1f2328; font-weight: bold; padding: 3px 12px;"
+            )
+            self.menuBar().setCornerWidget(sign)
+        on = self.settings.play_pen
+        sign.setVisible(on)
+        self.menuBar().adjustSize()
+        self.setWindowTitle(
+            f"qt-graphkit app {qt_graphkit.__version__}" + (" (PLAY-PEN)" if on else "")
+        )
+        log = self.guide_display.guide.talk.log
+        if log is not None:
+            log.extra = self.tag()
+
     # ---- lenses (D26) ---------------------------------------------------------------------
     def _source_entry(self) -> SourceEntry | None:
         return self.sources.get(self.source_name or "")
@@ -1005,7 +1081,9 @@ class MainWindow(QtWidgets.QMainWindow):
         """A results collection by name (in the open source's results folders) or path, with
         the source's reviews folder."""
         e = self._source_entry()
-        return Results(find_run(run, e.results if e else ()), e.reviews if e else None)
+        found = Results(find_run(run, e.results if e else ()), e.reviews if e else None)
+        found.extra = self.tag()
+        return found
 
     def lens_source_lines(self, results: Results):
         """How a verdict's anchor reads its lines: the project's checkout, from the source."""
@@ -1146,6 +1224,18 @@ class MainWindow(QtWidgets.QMainWindow):
                 "Lenses (Ctrl+Shift+L)",
                 "top-left",
                 (0.4, 0.88),
+                right,
+                None,
+                True,
+            ),
+            (
+                "review",
+                self.review_dock,
+                ("vcs-diff", "document-edit-verify", "dialog-ok-apply"),
+                sp.SP_DialogApplyButton,
+                "Review a proposed change (Ctrl+Shift+R)",
+                "top-left",
+                (0.36, 0.94),
                 right,
                 None,
                 True,
@@ -1401,6 +1491,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if lenses is not None:  # another source: other lenses, results and reviews
             lenses.refresh()
             self.gk.widget.refresh_lenses()
+            self.changes.refresh()
 
     def show_work_items(self) -> None:
         self.work_items_dock.show()

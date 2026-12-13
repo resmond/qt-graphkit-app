@@ -20,31 +20,42 @@ LENSES = (46, 22)  # characters and lines the Lenses panel needs
 
 class Room:
     def __init__(self, window) -> None:
-        self.window, self.windows = window, window.code.windows
-        self.switch = window.panel_switches["lenses"]
+        self.window = window
+        # a review's panel and its code: Lenses with the code window, or Review with the change's
+        # (D45). One of each kind is open at a time, so they share a place in the plan.
+        self.switches = [window.panel_switches[n] for n in ("lenses", "review")]
         self.make = make = MakeRoom(window.graph_widget, window.guide_display, self.plan)
-        make.add("lenses", "Lenses", folded=self.switch.set_folded)
+        make.add("lenses", "Lenses", folded=self._folded)
         make.add("code", "Code", held=lambda w: w.has_draft or w.pin.isChecked())
-        self.switch.shown_changed.connect(self._lenses)
-        self.windows.shown.connect(lambda _exhibit: self._code())
-        self.windows.gone.connect(lambda _number: self._code_gone())
-        self.windows.pinned.connect(make.keep)
-        self._lenses(self.switch.shown())
+        for switch in self.switches:
+            switch.shown_changed.connect(lambda shown, s=switch: self._panel(s, shown))
+        for windows in (window.code.windows, window.changes.windows):
+            windows.shown.connect(lambda _exhibit, w=windows: self._code(w))
+            windows.gone.connect(lambda _number: self._code_gone())
+            windows.pinned.connect(make.keep)
+        for switch in self.switches:
+            self._panel(switch, switch.shown())
 
     def apply(self, on: bool, movement: bool) -> None:
         self.make.move_ms = MOVE_MS if movement else 0
         self.make.set_on(on)
         self.make.refresh(glide=False)  # the text may have another size
 
-    def _lenses(self, shown: bool) -> None:
-        if shown and self.switch.placement == "floating":
-            if self.make.card("lenses") is None:
-                self.make.opened("lenses", self.switch.card)
-        else:
+    def _folded(self, on: bool) -> None:
+        for switch in self.switches:
+            if self.make.card("lenses") is switch.card:
+                switch.set_folded(on)
+
+    def _panel(self, switch, shown: bool) -> None:
+        here = self.make.card("lenses")
+        if shown and switch.placement == "floating":
+            if here is not switch.card:
+                self.make.opened("lenses", switch.card, switch.card.title.text())
+        elif here is switch.card:
             self.make.closed("lenses")
 
-    def _code(self) -> None:
-        w = self.windows.current()
+    def _code(self, windows) -> None:
+        w = windows.current()
         self.make.opened("code", w, w.title.text())
 
     def _code_gone(self) -> None:
@@ -59,7 +70,7 @@ class Room:
             for form, size in (("part", PART), ("full", FULL), ("wish", WISH)):
                 needs = w.size_for(*size)
                 code[form] = needs.width(), needs.height()
-        card = self.switch.card
+        card = self.make.card("lenses") or self.switches[0].card
         text, least = QtGui.QFontMetrics(card.font()), card.minimumSizeHint()
         lenses = (
             max(LENSES[0] * text.averageCharWidth(), least.width()),

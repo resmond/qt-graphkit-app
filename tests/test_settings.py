@@ -263,3 +263,12 @@ def test_making_room_is_off_until_it_is_chosen(qtbot):
     d.accept()
     saved = load_settings()
     assert saved.make_room and not saved.make_room_movement
+
+
+def test_the_colours_of_a_change_and_play_pen_survive_the_dialog(qtbot):
+    d = dialog(qtbot, Settings(play_pen=True))
+    assert not d.change_colours.isChecked()
+    d.change_colours.setChecked(True)
+    d.accept()
+    saved = load_settings()
+    assert saved.change_colours == "colour-blind" and saved.play_pen

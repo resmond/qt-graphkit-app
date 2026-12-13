@@ -15,6 +15,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
+from graphkit_core.exhibit.change_page import COLOUR_BLIND, STANDARD
 from graphkit_core.local_llm import LLMConfigError, LocalLLMConfig
 from graphkit_core.settings import keys
 from graphkit_core.settings.store import (
@@ -451,6 +452,12 @@ class SettingsDialog(QtWidgets.QDialog):
         row.addWidget(self.make_room_movement)
         row.addStretch(1)
         form.addRow("Space:", row)
+        self.change_colours = QtWidgets.QCheckBox("Orange and blue instead of red and green")
+        self.change_colours.setChecked(settings.change_colours == COLOUR_BLIND)
+        self.change_colours.setToolTip(
+            "Removed and added lines of a proposed change. They have their signs in both cases."
+        )
+        form.addRow("Changes:", self.change_colours)
         self.author = QtWidgets.QLineEdit(settings.author)
         self.author.setPlaceholderText("written in the work item versions you save")
         form.addRow("Your name:", self.author)
@@ -625,6 +632,7 @@ class SettingsDialog(QtWidgets.QDialog):
             properties_opacity=self.properties_opacity.value() / 100,
             make_room=self.make_room.isChecked(),
             make_room_movement=self.make_room_movement.isChecked(),
+            change_colours=COLOUR_BLIND if self.change_colours.isChecked() else STANDARD,
         )
 
     def key_changes(self) -> list[tuple[str, str, str | None]]:

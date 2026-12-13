@@ -329,6 +329,52 @@ and whether the graph's revision is the same there.
 - **Share where my mouse rests** lets an agent ask which line your mouse is on. It is off at every
   start, shows a sign while on, and nothing is logged.
 
+### Review a proposed change
+
+A provisional way of showing a review (decision D45). Name a folder of proposed changes for a source
+(`changes = "~/changes"` in `sources.toml`), then open **View > Review a proposed change**
+(Ctrl+Shift+R) and pick one. Nothing here merges or changes code: a verdict is a recommendation.
+
+- The **introduction** says what you judge, how large it is and where, and what your verdict does.
+- Choose an order: **Change first** (Change, Reason, Evidence, Doubt, Verdict) or **Reasons first**
+  (Reason, Evidence, Change, Doubt, Verdict). It is remembered, and you can switch at any step.
+- **First**, **Previous**, **Next** and **Final** lead through the steps, and so does a click on a
+  step's name. **Final** goes straight to the verdict, which names the steps you have not seen.
+- The **diff** is in a window beside the panel: both line numbers, `-` and `+`, the changed words
+  stronger. Red and green mean removed and added, nothing else; **Settings > General > Changes** has
+  orange and blue instead. **Viewed** folds a file; links show more lines around a change.
+- Evidence and doubt are marked in the margin with their word, each from its own step on.
+- Click a line number, then **Comment...**: the comment stands under its line, on its side.
+- **Approve**, **Request changes** or **Comment**. The last two need a note. Verdicts are lines in
+  `<folder>/reviews/<name>/`, with the order you used and the steps you saw.
+
+A proposed change is a file `<folder>/<name>.toml`. `project` is a name from the source's checkouts:
+
+```toml
+title = "Say more in the greeting"
+project = "demo"
+base = "1111111"                  # the two commits to compare
+head = "2222222"
+summary = "One line in one file."
+reason = "Why, in Markdown."
+[[evidence]]
+text = "What supports it."
+file = "src/a.cpp"                # optional: a place in the change
+side = "new"                      # or "old"
+lines = "12-14"
+[[doubt]]
+text = "What speaks against it."
+[[check]]
+name = "Full build"
+result = "passed"
+```
+
+An agent that guides you may change the order and the step and point at any line, but the three
+verdicts are yours to press.
+
+**Play-pen:** with `play_pen = true` in the settings file the window says PLAY-PEN, and every verdict
+and log line written carries `play_pen: true`, so that trying things out is not mistaken for work.
+
 ### Make room for what is in focus
 
 An experiment (decision D43), off until you turn it on in **Settings > General** (`make_room = true`
@@ -494,6 +540,7 @@ auth_command = "ssh dbhost grep ^NEO4J_AUTH /srv/neo4j/.env"
 start = { query = "class_callers", name = "PartDesign::FeatureExtrude" }
 # results = "~/.cache/codegraph/llm-runs"  # model jobs' results collections, for lenses
 # reviews = "~/reviews"                    # where verdicts go (default: beside each run)
+# changes = "~/changes"                    # proposed changes to judge, one file each
 ```
 
 ```

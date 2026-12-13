@@ -42,6 +42,7 @@ def test_menus(window):
     assert shortcuts == [
         "Ctrl+`",
         "Ctrl+Shift+L",
+        "Ctrl+Shift+R",
         "Ctrl+Shift+P",
         "Ctrl+Shift+K",
         "",  # the talk panel

@@ -122,10 +122,10 @@ def remember_talk(**values: Any) -> None:
         remember(talk=kept | values)
 
 
-def code_window() -> dict[str, Any]:
-    """The code window's place and size (``share``, as shares of the main window) and ``zoom``,
-    as the person left them (D41); what is not usable is left out."""
-    kept = load().get("code_window", {})
+def code_window(name: str = "code_window") -> dict[str, Any]:
+    """The code window's place and size (``share``, as shares of the main window) and ``zoom``, as
+    the person left them (D41), or the ``change_window``'s (D45); what is not usable is left out."""
+    kept = load().get(name, {})
     out: dict[str, Any] = {}
     try:
         share = tuple(float(v) for v in kept["share"])
@@ -140,9 +140,9 @@ def code_window() -> dict[str, Any]:
     return out
 
 
-def remember_code_window(kept: dict[str, Any]) -> None:
+def remember_code_window(kept: dict[str, Any], name: str = "code_window") -> None:
     share = [round(float(v), 4) for v in kept["share"]]
-    remember(code_window={"share": share, "zoom": round(float(kept["zoom"]), 3)})
+    remember(**{name: {"share": share, "zoom": round(float(kept["zoom"]), 3)}})
 
 
 def remember_panel_placement(name: str, placement: str) -> None:

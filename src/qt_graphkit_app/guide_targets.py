@@ -3,7 +3,8 @@
 ``safe`` marks what only changes the view: an agent may press it. Everything else is the
 person's to press, above all what saves (the three verdicts on a claim, New lens...), what opens a
 dialog, and *Show doubt*, so that a person has looked at the code first. Lines and words in the
-code window are targets by their place (``code:lines=12``: ``evidence.py``). The talk panel's
+code window are targets by their place (``code:lines=12``: ``evidence.py``), those of a proposed
+change by file and side (``change:src/a.h;new=12``: ``changes.py``). The talk panel's
 buttons (Speaking, Listening, Selecting: D40) are targets too, named by ``GuideDisplay`` itself,
 and the person's alone to press.
 The rules are ``graphkit_core.guide``, the drawing ``qt_graphkit.widgets.guide``.
@@ -15,6 +16,35 @@ from contextlib import contextmanager
 
 from graphkit_core.perspective.trail import AGENT
 from qt_graphkit.widgets import GuideDisplay
+
+
+def _review_targets(display: GuideDisplay, pane) -> None:
+    """A proposed change's review (D45): an agent may walk through it, never judge it."""
+    display.add_list("review.list", "The proposed changes to judge", pane.list, safe=True)
+    change, reasons = pane.orders.values()
+    for name, title, widget, safe in [
+        ("review.intro", "The introduction: what is judged, and how", pane.intro, False),
+        ("review.order.change", "Change first: the change, then why", change, True),
+        ("review.order.reasons", "Reasons first: why, then the change", reasons, True),
+        *(
+            (f"review.step:{step}", f"The step {step}", button, True)
+            for step, button in pane.steps.items()
+        ),
+        ("review.first", "First: to the first step", pane.first, True),
+        ("review.previous", "Previous: one step back", pane.previous, True),
+        ("review.next", "Next: one step on", pane.next, True),
+        ("review.final", "Final: straight to the verdict", pane.final, True),
+        ("review.page", "The page of the step", pane.page, False),
+        ("review.note", "A note saved with the verdict", pane.note, False),
+        ("review.message", "What was saved, or what went wrong", pane.message, False),
+        *(
+            (f"review.{name}", f"{button.text()}: saves the person's verdict", button, False)
+            for name, button in zip(
+                ("approve", "request", "comment"), pane.buttons.values(), strict=True
+            )
+        ),
+    ]:
+        display.add(name, title, widget, safe=safe)
 
 
 def guide_display(window) -> GuideDisplay:
@@ -90,5 +120,6 @@ def guide_display(window) -> GuideDisplay:
         ("message", "The graph's last message", window.graph_widget.status, False),
     ]:
         display.add(name, title, widget, safe=safe)
+    _review_targets(display, window.review)
     display.add_nodes(window.graph_widget)
     return display
