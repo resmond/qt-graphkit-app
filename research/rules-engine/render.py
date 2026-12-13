@@ -33,6 +33,10 @@ def table_lines(table: dict) -> list[str]:
     return ["| " + " | ".join(row) + " |" for row in rows]
 
 
+def diagram_lines(diagram: dict) -> list[str]:
+    return ["", diagram["caption"], "", "```mermaid", diagram["mermaid"].rstrip(), "```"]
+
+
 def source_line(key: str, source: dict) -> str:
     name = f"[{source['name']}]({source['url']})" if "url" in source else source["name"]
     return f"- **{key}**: {name}"
@@ -55,8 +59,13 @@ def render(data: dict, name: str = "facts") -> str:
             out += ["", *table_lines(section["table"])]
         if "code" in section:
             out += ["", "```python", section["code"].rstrip(), "```"]
+        if "diagram" in section:
+            out += diagram_lines(section["diagram"])
         for group in section["groups"]:
-            out += ["", f"### {group['title']}", ""]
+            out += ["", f"### {group['title']}"]
+            if "diagram" in group:
+                out += diagram_lines(group["diagram"])
+            out.append("")
             for item in group["items"]:
                 out += item_lines(item)
         if "next" in section:

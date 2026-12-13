@@ -19,6 +19,27 @@ One query result passes through seven hands before anything is drawn:
 | 6 | `Looks` | core | How each node and edge should look: a new set for the whole graph, every time |
 | 7 | scene objects | Qt | `ViewSync` makes and adjusts the drawn items to match |
 
+**Diagram 1. From Cypher record to screen.** Amber marks where something is lost on the way (A1, A3, A7 to A9).
+
+```mermaid
+flowchart TB
+  Q["GraphQuery<br/>what to fetch"] --> DB[("Neo4j")]
+  DB --> M["Mapping<br/>one label kept, long values cut"]
+  M --> SG["Subgraph<br/>Node and Edge objects"]
+  SG --> G["Graph<br/>what is shown now"]
+  SG -.-> MSG["message: cut short, total"]
+  SG -.-> RING["session: rings"]
+  SCH["Schema: not connected"] ~~~ RING
+  G -- "GraphChange" --> VS["ViewSync"]
+  VS -- "asks for looks" --> R["resolve()"]
+  P["Perspective, selection"] --> R
+  R --> L["Looks<br/>one per node and edge"]
+  L --> VS
+  VS --> I["Drawn items"]
+  classDef lost fill:#f6d58a,stroke:#a8761a,color:#222
+  class M,MSG,RING,SCH lost
+```
+
 ### Nodes
 
 - **A1** The mapping picks **one** label per node, the most specific it knows. That becomes the node's `type`.
@@ -68,6 +89,49 @@ Both are small, read-only records. They hold facts and no behaviour, and refer t
 | `TypeRegistry` | the types by name | `node_type`, `edge_type` (an unknown name gives a plain type, never an error) |
 | `Graph` | nodes by id, edges by id, outgoing and incoming edge ids per node, listeners | `node`, `edges_of`, `neighbors`, `add_node`, `update_node`, `add_edge`, `remove_node`, `remove_edge`, `merge`, `clear`, `batch`, `subscribe` |
 | `GraphChange` | `added_nodes`, `updated_nodes`, `removed_nodes`, `added_edges`, `removed_edges` | `merge` |
+
+**Diagram 2. Today's classes, and who holds whom.** Facts on one side, the view on the other; only ids connect them (B4, C1).
+
+```mermaid
+classDiagram
+  direction TB
+  class Graphkit {
+    trail, walk, rings, schema
+  }
+  class Graph {
+    neighbors()
+    edges_of()
+    subscribe()
+  }
+  class Node {
+    id, type, label
+    properties
+  }
+  class Edge {
+    id, type
+    source and target ids
+    properties
+  }
+  class ViewSync {
+    restyle()
+    layout()
+    camera, selection, overlay
+  }
+  Graphkit *-- GraphWidget
+  GraphWidget *-- Explorer
+  GraphWidget *-- Graph
+  GraphWidget *-- ViewSync
+  Explorer --> GraphSource : queries
+  Explorer --> Graph : merges into
+  Graph "1" *-- "many" Node
+  Graph "1" *-- "many" Edge
+  ViewSync --> Graph : listens to
+  ViewSync *-- Looks
+  Looks "1" *-- "many" NodeLook
+  Looks "1" *-- "many" EdgeLook
+  ViewSync "1" *-- "many" GraphkitNode
+  GraphkitNode *-- GraphkitNodeItem
+```
 
 ### How they behave
 
@@ -140,6 +204,33 @@ The view is a projection: facts go one way, towards the screen. The scene never 
   - *source: resolve 37, 62; session 464*
 
 ### What is recalculated, and when
+
+**Diagram 3. Selecting a node,** when a rule depends on the selection. Times are for 300 nodes and 900 edges (section E).
+
+```mermaid
+sequenceDiagram
+  actor P as Person
+  participant S as Qt scene
+  participant V as ViewSync
+  participant R as resolve()
+  participant I as Drawn items
+  participant O as Listeners
+  P->>S: clicks a node
+  S->>V: selection changed
+  V->>R: whole graph, perspective, selection
+  R-->>V: Looks for every node and edge (about 10 ms)
+  loop every node
+    V->>I: compare, set what differs
+  end
+  loop every drawn line
+    V->>I: redraw, changed or not
+  end
+  Note over V,I: about 35 ms, mostly lines
+  opt the perspective arranges the nodes
+    V->>I: move to new places
+  end
+  V->>O: selected ids (properties panel and others)
+```
 
 - **C10** Everything. A changed graph, overlay, lens, highlight or perspective, and a new selection if a rule depends on it, gives new looks for every node and edge, and goes through every drawn item.
   - The `GraphChange` says what changed, but `restyle()` is not given it.
@@ -225,6 +316,43 @@ Made-up graphs, a perspective with five rules, off screen, on the desktop machin
 My suggestion comes first in each. None is decided.
 
 ### The shape of the engine
+
+**Diagram 4. A proposal, not decided: live partners beside the facts** (the suggestions in F1, F2, F4 and F6). `LiveContainer` stands for the few specialised classes.
+
+```mermaid
+classDiagram
+  direction TB
+  class Situation {
+    target, selection
+    room, zoom
+  }
+  class Node {
+    read-only fact
+  }
+  class Edge {
+    read-only fact
+  }
+  class LiveNode {
+    calculated values
+    needs recalculating?
+    follow()
+    edges()
+  }
+  class LiveEdge {
+    conditions of its own
+    carry() a value along
+  }
+  class Rule {
+    given, where, yield
+  }
+  Rule ..> Situation : depends on
+  Rule ..> LiveNode : reads and sets values
+  Rule ..> LiveEdge : conditions
+  LiveNode <|-- LiveContainer
+  LiveNode --> "1" Node : fact
+  LiveNode "2" <--> "many" LiveEdge : direct references
+  LiveEdge --> "1" Edge : fact
+```
 
 - **F1** **Where does the behaviour go?**
   1. *Suggested:* a live partner for each fact. `Node` and `Edge` stay read-only facts; beside each stands a live object with direct references to its neighbours, its calculated values and the rule-chaining interface.
