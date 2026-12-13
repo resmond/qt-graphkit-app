@@ -5,7 +5,7 @@ from pathlib import Path
 import yaml
 
 HERE = Path(__file__).parent
-PAIRS = ("facts", "our-graph", "linq", "nodegraphqt")
+PAIRS = ("facts", "our-graph", "linq", "nodegraphqt", "one-chain")
 
 
 def item_lines(item: dict) -> list[str]:

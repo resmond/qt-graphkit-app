@@ -1,0 +1,406 @@
+# Version 2: the Neo4j driver, our design and NodeGraphQt as one chain, and how to harmonize them.
+# Edit this file, then run `uv run python research/rules-engine/render.py`: one-chain.md is made from it.
+#
+# basis:  source    read in the code at the versions below
+#         measured  run on 2026-12-13, off screen, with throwaway scripts
+#         inferred  follows from the code as read; not tried
+#         proposal  an idea for discussion, not decided
+title: "One chain, from the database to the screen"
+date: 2026-12-13
+status: >-
+  Version 2: it joins the documents about our graph, LINQ and NodeGraphQt, and adds the Neo4j
+  driver. Sections A to D describe; E to G are proposals, and nothing in them is decided.
+preface: >-
+  Read at the Neo4j Python driver 6.4.1, graphkit-core `c6d2159`, qt-graphkit `72db33c` and
+  NodeGraphQt 0.6.44. Items of the other documents are cited as "graph B4", "LINQ H12" and
+  "NGQ F1". Each item ends with how we know it: *source* (read in the code), *measured* (run),
+  *inferred* (follows from the code, not tried) or *proposal*.
+
+
+  **In short**
+
+
+  1. Three systems each make their own copy of a node. They can share **one live object** instead,
+  which lives in our core and knows nothing of Qt or Neo4j.
+
+  2. NodeGraphQt's classes can be extended to read that object, by subclassing and without a
+  fork. A throwaway trial worked, and made unchanged lines almost free to restyle.
+
+  3. The driver has a callback inside, but it is private, and it would save little. **Asking for
+  fewer properties saves far more**, through the public interface.
+
+  4. The fetch is about 3% of the time to show 300 nodes. Building and painting the scene is
+  nearly all of the rest.
+
+sources:
+  result: {name: "Neo4j driver 6.4.1: _sync/work/result.py (`Result`)"}
+  hydrate: {name: "Neo4j driver 6.4.1: _codec/hydration/ (bytes become `Node` objects)"}
+  unpack: {name: "Neo4j driver 6.4.1: _codec/packstream/v1 (the bytes themselves)"}
+  dgraph: {name: "Neo4j driver 6.4.1: graph/ (`Graph`, `Node`, `Relationship`)"}
+  hooks: {name: "Neo4j driver, issue 576: custom conversion functions", url: "https://github.com/neo4j/neo4j-python-driver/issues/576"}
+  rust: {name: "Neo4j's own Rust extension for the driver", url: "https://github.com/neo4j/neo4j-python-driver-rust-ext"}
+  adapter: {name: "ours, graphkit-core: graphkit_core/sources/neo4j.py"}
+  model: {name: "ours, graphkit-core: graphkit_core/model/graph.py"}
+  sync: {name: "ours, qt-graphkit: qt_graphkit/view/sync.py"}
+  ngraph: {name: "NodeGraphQt: base/graph.py (`NodeGraph`)"}
+  nmodel: {name: "NodeGraphQt: base/model.py (`NodeModel`)"}
+  nnode: {name: "NodeGraphQt: base/node.py (`NodeObject`)"}
+  nitem: {name: "NodeGraphQt: qgraphics/node_abstract.py (the painted node)"}
+  npipe: {name: "NodeGraphQt: qgraphics/pipe.py (the painted line)"}
+  viewer: {name: "NodeGraphQt: widgets/viewer.py (`NodeViewer`)"}
+  i443: {name: "NodeGraphQt, issue 443: allow another class for the lines (open)", url: "https://github.com/jchanvfx/NodeGraphQt/issues/443"}
+  i371: {name: "NodeGraphQt, issue 371: colour and width of lines (open)", url: "https://github.com/jchanvfx/NodeGraphQt/issues/371"}
+  i396: {name: "NodeGraphQt, issue 396: slow painting on Linux (open)", url: "https://github.com/jchanvfx/NodeGraphQt/issues/396"}
+  i393: {name: "NodeGraphQt, issue 393: automatic layout fails on circles (open)", url: "https://github.com/jchanvfx/NodeGraphQt/issues/393"}
+  adr6: {name: "programme decision ADR 0006: rules in Python without a UI toolkit"}
+  adr7: {name: "programme decision ADR 0007: join upstream efforts, no long-lived forks"}
+  bench: {name: "ours: throwaway scripts of 2026-12-13, against our database and off screen"}
+
+sections:
+  - id: A
+    title: The chain as it is
+    intro: "Seven stages. The same four questions are asked of each."
+    table:
+      columns: [Stage, What is translated, Lost, Added]
+      rows:
+        - ["1. Neo4j and its driver", "bytes into the driver's `Node` and `Relationship`", "nothing", "a small graph object that ties one result together"]
+        - ["2. Our facts", "driver objects into our `Node` and `Edge`", "all labels but one; long values are cut; how many were left out", "an id that survives a reload"]
+        - ["3. Meaning", "facts, selection and target into tier, distance and matched rules", "nothing, but the schema is not asked", "what matters now"]
+        - ["4. Looks and layout", "meaning into colour, form, opacity and place", "which rule set which value", "place, and a form that fits"]
+        - ["5. Handover", "our node into a handle, a data record and a painted item; our ids into theirs", "type, properties, and the edge as a thing of its own", "unique names, which we did not want"]
+        - ["6. Painted items", "values into shapes", "nothing new", "drawn size, selection, what is under the mouse"]
+        - ["7. Pixels", "shapes into pixels", "what is outside the window", "the picture"]
+    diagram:
+      caption: "**Diagram 1. One node today.** Each box is a separate object with its own copy of the values. Amber: dropped right after use."
+      mermaid: |
+        flowchart LR
+          B["Bytes"] --> D["Driver's Node"]
+          D --> R["Record"]
+          R --> N["Our Node"]
+          N --> L["NodeLook"]
+          N --> M["NodeModel"]
+          L --> M
+          M --> I["Painted node"]
+          L --> I
+          I --> P["Pixels"]
+          classDef temp fill:#f6d58a,stroke:#a8761a,color:#222
+          class D,R temp
+    groups:
+      - title: What the whole table shows
+        items:
+          - id: A1
+            say: "**Only stages 3 and 4 add meaning.** The others carry values from one set of classes to the next."
+            basis: inferred
+            source: table; NGQ E1
+          - id: A2
+            say: "Two losses are real: the cut values and labels at stage 2, and the missing count. Everything else can be looked up again."
+            basis: source
+            source: adapter; graph A1, A3, A7
+          - id: A3
+            say: "Two things are born at stage 6 and needed at stage 4: the drawn size and the room there is. They travel back up."
+            basis: source
+            source: NGQ E3
+
+  - id: B
+    title: Where the time goes
+    intro: "300 nodes and 900 edges, in milliseconds, on the desktop machine."
+    table:
+      columns: [Step, Time, Remark]
+      rows:
+        - ["Fetch 300 nodes, with all properties", "15", "the fetch of the edges was not measured"]
+        - ["Our own `Node` and `Edge` objects", "2", ""]
+        - ["Build the scene, with the first looks", "430", "without layout"]
+        - ["First painting", "120", ""]
+        - ["Each new selection", "45", "the rules are 10 of it (graph E1)"]
+        - ["Each small pan", "107", "28 if the lines are not cached (NGQ G3)"]
+    groups:
+      - title: What follows
+        items:
+          - id: B1
+            say: "**The scene is where the time goes.** A fetch that cost nothing would save about 15 of 570 ms."
+            basis: measured
+            source: bench
+          - id: B2
+            say: "The fetch counts when we read **many nodes and draw few**: a whole module in memory, folded into counts on screen. That is where your C# design was going."
+            basis: inferred
+            source: B1; LINQ H3, H12
+
+  - id: C
+    title: The driver, and a callback from it
+    intro: "How a node gets from the network to us, and what we could do without."
+    diagram:
+      caption: "**Diagram 2. Inside the driver, for one row.** Green: public, we can use it today. Amber: private, it can change in any version."
+      mermaid: |
+        sequenceDiagram
+          participant S as Network
+          participant U as Unpacker
+          participant H as Converter
+          participant R as Result
+          participant W as Our loop
+          S->>U: bytes of one row
+          U->>U: reads every value
+          rect rgb(246, 213, 138)
+          U->>H: "a node": private hook
+          H->>R: on_records: private callback
+          end
+          rect rgb(191, 227, 191)
+          W->>R: next row
+          R->>W: Record
+          end
+    groups:
+      - title: Is there a callback?
+        items:
+          - id: C1
+            say: "**Not a public one.** The public way is a loop: `for record in result`. It does give each row as it arrives, and the first came after 1 ms of 130."
+            basis: measured
+            source: result 390; bench
+          - id: C2
+            say: "**Inside there are two.** `on_records` gets each row as it is read. A table of converters decides what a node in the bytes becomes, so our own maker could stand there."
+            notes: ["I tried the second by replacing it from outside. It works: the driver never makes a node of its own."]
+            basis: measured
+            source: "result 235; hydrate: v1 62; bench"
+          - id: C3
+            say: "Users have asked for public hooks. A maintainer wrote that they still come up in internal discussions, and the issue is closed."
+            basis: source
+            source: hooks
+      - title: What each way costs, for 3,000 functions
+        items:
+          - id: C4
+            say: "**All properties: 139 ms as now**, as one list in one row. Row by row it is 159, and with our own maker inside the driver 140, so the private callback saves 12%."
+            notes:
+              - "With one list in one row, nothing can be used until the last node is there."
+            basis: measured
+            source: bench
+          - id: C5
+            say: "**Asking for five values per function instead of everything: 57 ms**, through the public loop. Memory falls from 10.4 to 1.8 MB."
+            notes: ["A function in our database has 16 properties, and a card shows a few."]
+            basis: measured
+            source: bench
+          - id: C6
+            say: "**The cost is the reading, not the objects.** Most of the time goes to turning bytes into Python text and numbers, which a callback cannot avoid."
+            basis: measured
+            source: unpack 293; bench
+          - id: C7
+            say: "**You are right about the garbage.** The driver's nodes and their graph refer to each other, so they wait for Python's garbage collector: 8,800 objects and 3 MB here, about 12 ms to clean up."
+            notes: ["With fields only, or with our own maker, there is almost nothing to collect."]
+            basis: measured
+            source: dgraph; bench
+          - id: C8
+            say: "Neo4j publishes a Rust extension that replaces this reading step, with no change to our code. It claims up to ten times faster. Not installed and not tried."
+            basis: source
+            source: rust
+      - title: One thing to watch
+        items:
+          - id: C9
+            say: "The fetch runs on a second thread. Live objects must be handed to the window's thread in whole batches, never changed while they are being painted."
+            basis: inferred
+            source: graph A10
+
+  - id: D
+    title: Where NodeGraphQt can be extended
+    intro: "Checked in its code, then tried with a throwaway program."
+    table:
+      columns: [What we want to replace, The way in, How safe]
+      rows:
+        - ["The view, `NodeViewer`", "`NodeGraph(viewer=...)`, documented as *for overriding internal objects*", "public"]
+        - ["The graph's data, the undo history, the node factory", "the same", "public"]
+        - ["The painted node", "a class passed to `BaseNode`; we do this already", "public"]
+        - ["The painted line", "no direct way; our own `NodeViewer` overrides `establish_connection`", "public method, 8 lines copied"]
+        - ["The node's data record, `NodeModel`", "no way; it is made by name in the constructor, and we replace it just after", "private name"]
+        - ["The ports, and their data", "no way; made by name", "leave alone"]
+    groups:
+      - title: The trial
+        items:
+          - id: D1
+            say: "**One live object was enough for name and colour.** The data record and the painted node both read it. Setting its colour reached all of them at once."
+            basis: measured
+            source: bench
+          - id: D2
+            say: "Two nodes could both be called \"main\". The renaming sits in `create_node`, and we added the nodes another way."
+            basis: measured
+            source: ngraph 1258; bench
+          - id: D3
+            say: "I checked timing and values, not how it looks on your screen. Edge types and labels, undo, sessions and our card forms were not part of it."
+            basis: measured
+            source: bench
+      - title: What it gained, 300 nodes and 900 lines, in ms
+        items:
+          - id: D4
+            say: "Restyling lines that did not change: **38 before, 0.2 after**. With a new colour: 38 before, 9.5 after."
+            notes: ["The line remembers its style, and moves its arrow only when its path changes."]
+            basis: measured
+            source: npipe 117, 467; bench
+          - id: D5
+            say: "One small pan: **about 100 before, 31 after**, because lines are not cached."
+            basis: measured
+            source: npipe 34; bench
+          - id: D6
+            say: "Making a node: 0.67 before, 0.47 after. Setting the colour of all nodes, without painting: 2.6 before, 0.05 after."
+            notes: ["Making nodes remains the largest cost, because most of it is Qt items and measuring text. Only making fewer nodes helps, so folding stays important (graph E5)."]
+            basis: measured
+            source: bench
+      - title: What upstream is doing
+        items:
+          - id: D7
+            say: "**An open issue asks for exactly our main gap:** a way to give another class for the lines. Its author offers to write it, and nobody has answered since January 2025."
+            notes: ["Colour and width of lines, slow painting on Linux and circles in the layout are open too."]
+            basis: source
+            source: i443; i371; i396; i393
+          - id: D8
+            say: "The project is alive: small contributions were merged until March 2026. Larger ideas tend to wait."
+            basis: source
+            source: "its pull requests, read 2026-12-13"
+
+  - id: E
+    title: "Proposal: one live object, read by all"
+    intro: "Not decided. It builds on the live partners suggested for our own graph (graph F1)."
+    diagram:
+      caption: "**Diagram 3. One node, harmonized.** One object holds the values. The others refer to it and add only what is theirs. Green: new or changed code of ours. Whether `NodeModel` takes part is choice G2."
+      mermaid: |
+        flowchart LR
+          B["Bytes"] -- "only the fields<br/>a rule or form needs" --> F["Feeder<br/>batches"]
+          F --> L["LiveNode, LiveEdge<br/>facts, conclusions, looks"]
+          S["Situation<br/>target, room, zoom"] --> L
+          SCH["Schema<br/>counts"] --> L
+          L -. "read by" .-> M["LiveModel, optional<br/>a NodeModel"]
+          L -. "read by" .-> I["Painted node<br/>a NodeItem"]
+          L -. "read by" .-> E["Painted line<br/>a PipeItem"]
+          I -- "drawn size, selection" --> S
+          classDef added fill:#bfe3bf,stroke:#3f8a3f,color:#222
+          class F,L,S,M,I,E added
+    groups:
+      - title: Who keeps what
+        items:
+          - id: E1
+            say: "**The live object is ours, in graphkit-core, without Qt.** NodeGraphQt's side refers to it, never the other way round. Then prompts, batch work and tests use the same objects without a window."
+            basis: proposal
+            source: adr6; graph D2
+          - id: E2
+            say: "**Each layer adds only what it alone knows:** the painted node its size, the view the zoom, the rules their conclusions."
+            basis: proposal
+            source: A3; D1
+          - id: E3
+            say: "**The edge becomes a thing again.** The painted line refers to a list of live edges, so type, count and conditions are there when you point at it."
+            basis: proposal
+            source: NGQ B1, B2; LINQ H2
+          - id: E4
+            say: "**Facts and conclusions stay apart inside it.** A reload replaces the facts; conclusions are marked and calculated when asked."
+            basis: proposal
+            source: graph F1, F3
+      - title: What falls away
+        items:
+          - id: E5
+            say: "The four copies of name and colour, and most of `restyle()`: an item repaints when its own values changed, and is not visited otherwise."
+            basis: proposal
+            source: NGQ C1; D4
+          - id: E6
+            say: "What stays: ids on both sides, ports, and Qt's own copy of position, scale and opacity. Qt needs those to paint quickly."
+            basis: proposal
+            source: NGQ C
+      - title: What it costs us
+        items:
+          - id: E7
+            say: "**Closer contact with NodeGraphQt's insides.** A new version could break us, as already today (NGQ B7). The pinned version and a small test per replaced class would show it at once."
+            basis: proposal
+            source: D; NGQ B7
+
+  - id: F
+    title: How it would read
+    intro: "A sketch, to judge the shape. None of it exists."
+    code: |
+      # graphkit-core: no Qt, no Neo4j
+      class LiveNode:
+          fact: Node  # what the source said; replaced on reload
+          edges: LiveEdges  # direct references; the count is known first
+          look: NodeLook  # calculated when asked, and remembered
+
+
+      # graphkit-core, the Neo4j source: the public loop, and only the fields that are needed
+      for batch in source.stream(query, fields=rules.needs() | form.needs(), size=200):
+          live.take(batch)  # on the window's thread, one batch at a time
+
+
+      # qt-graphkit: NodeGraphQt's classes, reading ours
+      class LiveItem(NodeItem):  # the painted node
+          color = property(lambda self: self.live.look.color)
+
+
+      class LivePipe(PipeItem):  # the painted line
+          edges: list[LiveEdge]  # all edges it stands for
+
+
+      class LiveViewer(NodeViewer):  # passed to NodeGraph(viewer=...)
+          def establish_connection(self, start, end): ...  # makes a LivePipe
+    groups:
+      - title: What the sketch shows
+        items:
+          - id: F1
+            say: "**The rules say which fields they need**, and the query asks for those. The rest of a node is fetched when somebody opens it: your lazy calculation, taken back to the database."
+            basis: proposal
+            source: C5
+          - id: F2
+            say: "**A callback of our own** sits at `live.take`. Rules can start on the first batch, while the rest is still arriving."
+            basis: proposal
+            source: C1
+
+  - id: G
+    title: Choices and work items
+    intro: "My suggestion comes first in each. None is decided."
+    groups:
+      - title: Choices
+        items:
+          - id: G1
+            say: "**How do we extend NodeGraphQt?**"
+            steps:
+              - "*Suggested:* subclass what we need, in qt-graphkit, through its public ways in. Offer the two missing ways in upstream: a class for lines, and a class for the data record."
+              - "Only contribute upstream, and wait. The cleanest, but the pace is not ours."
+              - "Our own fork. Most freedom, but ADR 0007 rules out a long-lived one."
+              - "Our own painting on Qt. It ends the double bookkeeping; we would rewrite ports, curves, dragging and selection."
+            basis: proposal
+            source: D; adr7
+          - id: G2
+            say: "**How far does the sharing go?**"
+            steps:
+              - "*Suggested:* the painted node and line read the live object, and `NodeModel` stays as it is with a minimum in it. That needs no private name. The few places where our code still reads `NodeModel` would move to the live object."
+              - "`NodeModel` reads it too, as in the trial. Complete, but through a private name until upstream offers a way."
+            basis: proposal
+            source: D1, E7
+          - id: G3
+            say: "**How do we read from Neo4j?**"
+            steps:
+              - "*Suggested:* the public loop, in batches, asking only for needed fields."
+              - "The driver's private converter table. It saves about an eighth, and can break with each driver version."
+              - "Add Neo4j's Rust extension. It can be combined with either, and is worth a measurement once we read thousands of nodes."
+            basis: proposal
+            source: C4, C5, C8
+      - title: Work items, in the order I would take them
+        items:
+          - id: G4
+            say: "**Our own line class and view class.** The largest gain you would feel, independent of the engine, and small. The present `restyle()` can stay."
+            basis: proposal
+            source: D4, D5
+          - id: G5
+            say: "**Facts kept whole, or marked as incomplete.** A node knows which fields it has and how many neighbours were left out."
+            basis: proposal
+            source: A2; graph G3
+          - id: G6
+            say: "**Live nodes and edges in the core**, with target, distance and tier as the first chain. It must give the same answers as today's code."
+            basis: proposal
+            source: graph G4, G5
+          - id: G7
+            say: "**The painted items read the live objects**, one value at a time: colour first, then name, form and lines."
+            basis: proposal
+            source: E5
+          - id: G8
+            say: "**The feeder:** count first, then fields in batches, then folding by count."
+            basis: proposal
+            source: F1; LINQ H12; graph G7
+          - id: G9
+            say: "**Upstream:** you decide whether to answer issue 443. I can gather the evidence and the measurements."
+            basis: proposal
+            source: D7
+
+questions:
+  - "Does the direction in E1 fit: NodeGraphQt's classes refer to our live object, and the live object knows nothing of them? The other way, with our data inside their classes, would tie the rules to Qt."
+  - "May I build G4, the line and view classes, as a branch for you to try?"
+  - "In the C# engine, did the client feed your nodes directly, or through temporary objects as here?"
