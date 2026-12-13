@@ -243,6 +243,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.is_stale,
             lambda results, uid: self.code.no_code(results, uid) if self.code else "not ready",
             lambda uid, place: self.code.show_member(uid, place),
+            lambda: self.settings.rule_folders,
         )
         self.lenses.show_members.connect(self.show_lens_members)
         self.lenses.show_member.connect(lambda uid: self.show_anchors([uid]))
@@ -797,7 +798,8 @@ class MainWindow(QtWidgets.QMainWindow):
             kept["pace"] = pace_of(self.settings.speech_rate)
         talk.restore(kept)
         talk.watch(lambda: app_state.remember_talk(**talk.remembered()))
-        panel.set_share(*kept.get("place", panel.share))
+        if "place" in kept:  # the person put it there; else it may step aside for the code (D44)
+            panel.set_share(*kept["place"])
         panel.placed.connect(lambda x, y: app_state.remember_talk(place=(round(x, 4), round(y, 4))))
         panel.show_how(kept.get("how") is True)
         panel.how_shown.connect(lambda shown: app_state.remember_talk(how=shown))

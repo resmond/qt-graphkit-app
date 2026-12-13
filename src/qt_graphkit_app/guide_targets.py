@@ -1,8 +1,8 @@
 """What an agent may point at in this window, by name (app glue for guided display).
 
 ``safe`` marks what only changes the view: an agent may press it. Everything else is the
-person's to press, above all what saves (Accept, Reject, Correct..., New lens...), what opens
-a dialog, and *Show doubt*, so that a person has looked at the code first. Lines and words in the
+person's to press, above all what saves (the three verdicts on a claim, New lens...), what opens a
+dialog, and *Show doubt*, so that a person has looked at the code first. Lines and words in the
 code window are targets by their place (``code:lines=12``: ``evidence.py``). The talk panel's
 buttons (Speaking, Listening, Selecting: D40) are targets too, named by ``GuideDisplay`` itself,
 and the person's alone to press.
@@ -63,9 +63,25 @@ def guide_display(window) -> GuideDisplay:
             False,
         ),
         ("lenses.note", "A note saved with the verdict", pane.note, False),
-        ("lenses.accept", "Accept: saves your verdict", pane.accept_button, False),
-        ("lenses.reject", "Reject: saves your verdict", pane.reject_button, False),
-        ("lenses.correct", "Correct...: saves your verdict", pane.correct_button, False),
+        (
+            "lenses.accept",
+            "The claim is right: saves your verdict (accepted)",
+            pane.accept_button,
+            False,
+        ),
+        (
+            "lenses.reject",
+            "The claim is wrong: saves your verdict (rejected)",
+            pane.reject_button,
+            False,
+        ),
+        (
+            "lenses.correct",
+            "Partly right...: saves your verdict (corrected)",
+            pane.correct_button,
+            False,
+        ),
+        ("lenses.claim", "The claim a verdict is about, in one line", pane.claim, False),
         ("work-items", "Work items", window.work_items, False),
         ("chat", "The app's chat", window.chat, False),
         ("console", "The Python console", window.console_dock, False),

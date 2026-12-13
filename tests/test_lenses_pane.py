@@ -8,6 +8,8 @@ from graphkit_core.lens import LensStore, Results
 
 REV = "weekly-2026.12.02-17-gcbe00e709f"
 
+VERDICT_WORDS = ["The claim is right", "The claim is wrong", "Partly right..."]
+
 
 def record(uid, mutates, directness="direct"):
     return {
@@ -162,8 +164,8 @@ def test_review_from_a_node_menu(pane):
     menu = QtWidgets.QMenu()
     pane.fill_node_menu(menu, "Function:link", "Function")  # a Neo4j id: <type>:<uid>
     labels = [a.text() for a in menu.actions() if not a.isSeparator()]
-    assert labels == ["dag-mutation: unreviewed", "Accept", "Reject", "Correct..."]
-    next(a for a in menu.actions() if a.text() == "Reject").trigger()
+    assert labels == ["dag-mutation: unreviewed", *VERDICT_WORDS]
+    next(a for a in menu.actions() if a.text() == "The claim is wrong").trigger()
     assert pane.results.state("link") == "rejected"
     empty = QtWidgets.QMenu()
     pane.fill_node_menu(empty, "touch")  # not a member of the picked lens
@@ -190,3 +192,129 @@ def test_panels_share_one_text_size_and_keep_the_persons_size(qtbot, tmp_path):
     assert w.panel_switches["lenses"].card.size_share == (0.5, 0.6)
     w.panel_switches["lenses"].set_placement("docked")
     assert w.lenses.members.font().pointSizeF() == pytest.approx(base * 2, abs=0.1)
+
+
+def fill(pane, records, lens='name = "Direct"\n[results]\nrun = "run"\nreview = "any"\n'):
+    """Another collection in the pane's only lens."""
+    folder = pane.reviews_dir.parent / "runs" / "run"
+    folder.mkdir()
+    (folder / "records.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records))
+    store = pane.store()
+    store.save(lens.replace('"Direct"', '"New"'))
+    pane.refresh(keep=[])
+    pick(pane, "New")
+    return folder
+
+
+def test_the_verdict_buttons_say_what_they_accept(pane):
+    buttons = [pane.accept_button, pane.reject_button, pane.correct_button]
+    assert [b.text() for b in buttons] == VERDICT_WORDS
+    for b, stored in zip(buttons, ("accepted", "rejected", "corrected"), strict=True):
+        assert b.toolTip().endswith(stored)
+    assert pane.claim.isHidden()
+    pick(pane, "Direct")
+    pane.members.setCurrentRow(1)
+    assert pane.claim.text() == "Claim: changes links, directly" and pane.judged.isHidden()
+    pane.resize(700, 900)
+    pane.show()
+    below = pane.claim.mapTo(pane, pane.claim.rect().bottomLeft()).y()
+    assert 0 < pane.accept_button.mapTo(pane, pane.rect().topLeft()).y() - below < 40
+
+
+def test_a_member_is_judged_again_and_the_later_verdict_counts(pane, monkeypatch):
+    from qt_graphkit_app.lenses_widget import CorrectDialog
+
+    pick(pane, "Direct")
+    pane.choose("link")
+    pane.accept_button.click()
+    assert pane.choose("add") and pane.choose("link")
+    assert "Judged already: accepted" in pane.judged.text() and pane.reject_button.isEnabled()
+    assert "The later verdict counts" in pane.detail.toPlainText()
+    seen = []
+
+    def partly(field, value):
+        def edit(dialog):
+            seen.append({k: e.text() for k, e in dialog.edits.items()})
+            dialog.edits[field].setText(value)
+            return dialog.changed() != {}
+
+        monkeypatch.setattr(CorrectDialog, "exec", edit)
+        pane.choose("link")
+        pane.correct_button.click()
+
+    partly("directness", '"indirect"')
+    partly("mutates", '["objects"]')  # corrected once more: the first correction is kept
+    assert seen[1]["directness"] == '"indirect"'
+    fields = pane.results.fields("link")
+    assert (fields["directness"], fields["mutates"]) == ("indirect", ["objects"])
+    pane.choose("link")
+    assert pane.claim.text() == "Claim: changes links, directly"  # what the model said
+    pane.reject_button.click()
+    assert pane.results.state("link") == "rejected"
+    (file,) = (pane.reviews_dir / "dag-mutation").glob("*.jsonl")
+    assert len(file.read_text().splitlines()) == 4
+
+
+def test_the_rule_folds_open_on_the_page(pane, tmp_path):
+    import hashlib
+
+    from qt_graphkit._qt import QtCore
+
+    text = "`mutates`: what it changes.\n\n<img src='http://x.invalid/a.png'>\n"
+    sha = hashlib.sha256(text.encode()).hexdigest()[:16]
+    r = record("add", ["objects"])
+    r["provenance"] |= {"prompt": "p.md", "prompt_sha": sha}
+    folder = fill(pane, [r])
+    pane.choose("add")
+    assert "is not with these results (p.md)" in pane.detail.toPlainText()
+    (tmp_path / "prompts").mkdir()
+    (tmp_path / "prompts" / "p.md").write_text(text)
+    pane.rule_folders = lambda: [tmp_path / "prompts"]
+    pane.refresh()
+    assert pane.current_uid() == "add" and "Show the rule" in pane.detail.toPlainText()
+    pane.detail.anchorClicked.emit(QtCore.QUrl("ev:rule:toggle"))
+    shown = pane.detail.toPlainText()
+    assert "Hide the rule" in shown and "<img src='http://x.invalid/a.png'>" in shown
+    assert "<img" not in pane.detail.toHtml()
+    assert not (folder / "p.md").exists()
+
+
+def test_similar_verdicts_come_before_the_decision_and_lead_there_and_back(pane):
+    uid = "c:@S@B@F@B#&1$@S@X#"
+    ours, theirs = record("A::A", ["links"]), record("B::B", ["links"])
+    theirs["uid"] = uid
+    lens = 'name = "Direct"\n[results]\nrun = "run"\nreview = "not-rejected"\n'
+    folder = fill(pane, [ours, theirs], lens)
+    Results(folder, pane.reviews_dir).review(uid, "rejected", note="a declaration only")
+    pane.refresh()
+    assert pane.uids == ["A::A"]  # the other one is not in this lens
+    pane.choose("A::A")
+    assert "B::B" not in pane.detail.toPlainText()  # not before its step
+    assert pane.show_doubt()
+    text = pane.detail.toPlainText()
+    assert "1 rejected." in text and "a declaration only" in text and "not mean the same" in text
+
+    def follow(words):
+        from qt_graphkit._qt import QtCore
+
+        block = pane.detail.document().begin()
+        while block.isValid():
+            it = block.begin()
+            while not it.atEnd():
+                piece = it.fragment()
+                if piece.charFormat().isAnchor() and words in piece.text():
+                    pane.detail.anchorClicked.emit(QtCore.QUrl(piece.charFormat().anchorHref()))
+                    return
+                it += 1
+            block = block.next()
+        raise AssertionError(words)
+
+    follow("B::B")
+    assert pane.current_uid() == uid and "Judged already: rejected" in pane.judged.text()
+    assert pane.members.currentItem().text().endswith("(not in this lens)")
+    assert pane.member_for(uid) == uid  # its code can be shown
+    pane.reject_button.click()
+    assert pane.current_uid() == uid  # judged again there: it does not move on
+    follow("Back to")
+    assert pane.current_uid() == "A::A" and pane.steps_done.step == "doubt"
+    assert pane.members.count() == 1 and "Back to" not in pane.detail.toPlainText()

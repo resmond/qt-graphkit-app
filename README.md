@@ -280,8 +280,9 @@ or a chat proposes one with `save_lens`. Pick one lens, or several (Ctrl+click) 
 (in all, or in any). The members are listed with their review state (unreviewed, accepted,
 corrected, rejected), which can filter the list, with the run's counts and precision; **Show in
 view** shows them alone, in place of what was shown, and a member shows its record (the model's answer, corrections, the
-latest verdict) and is selected in the view. **Accept**, **Reject** and **Correct...** (the
-fields that should have been different) record your verdict, with an optional note, and move to
+latest verdict) and is selected in the view. **The claim is right**, **The claim is
+wrong** and **Partly right...** (the fields that should have been different) record your verdict
+(accepted, rejected, corrected), with an optional note, and move to
 the next member, so a sample can be walked; a member's right-click menu in the view offers the
 same verdicts. Verdicts are review records written beside the run
 (or in the source's `reviews` folder), never edits to its records; a chat proposes one with
@@ -290,15 +291,21 @@ same verdicts. Verdicts are review records written beside the run
 
 A review goes in **steps** (decision D41): the claim, its code, the doubt, your verdict.
 
-1. **The claim** is the member's page. Its evidence lines are links to the code.
+1. **The claim** is the member's page. Its evidence lines are links to the code. **Show the rule**
+   unfolds the instructions the model was given (decision D44), when a file with that name and the
+   same hash is found: in the results collection, in the folder the collection is in, or in one of
+   `rule_folders = ["~/prompts"]` in the settings file.
 2. **Show code** opens the function in a floating window beside the panel, at the revision it was
    judged at, with the evidence lines shaded.
-3. **Show doubt** can be pressed once the code has been shown. It lists reasons, not a score: which
+3. **Show doubt** can be pressed once the code has been shown. It begins with your **earlier
+   verdicts on similar claims** in this collection: the same kind of function and the same kind of
+   answer, by the rule stated there. Each is a link to that member, whose page leads back. Then it lists reasons, not a score: which
    other models (or a static analysis) answered differently, on which field and with what value, and
    evidence that is missing or outside the function. **Other opinions** names who is compared, one
    run a model, read from the collections in the same folder; untick any you don't want to count.
    That several agree is not proof.
-4. **Your verdict**, with the buttons as before. They work at any step.
+4. **Your verdict**, with the three buttons. The claim stands in one line just above them. They work
+   at any step, and again later: the later verdict counts, the earlier one stays in the file.
 
 The list can be ordered **most doubtful first**. Without other collections, or without a checkout to
 show code from, the rest of the panel works the same.
@@ -336,7 +343,9 @@ in the settings file). It is about Lenses, the code window and the graph:
   its window in place.
 - **Show the movement** (`make_room_movement`) can be turned off.
 
-The talk panel, the properties and the other panels take no part yet, and can lie over the code.
+The properties and the other panels take no part yet, and can lie over the code. The talk panel
+steps aside for the code window and its buttons, with this setting on or off, unless you have
+dragged it somewhere yourself.
 
 With **Highlight** on, the picked lenses' members get a highlight border in the view, and their
 results collections' answers are put on the nodes as an **overlay**: values named by job
@@ -349,8 +358,8 @@ lens members with `match = { lens = "dag-mutators" }` (a results lens, by its fi
 An agent can **show you something in the window** (guided display, decision D39): over the editor
 link, Claude Code asks to start, moves a pointer of its own to a button, a row or a node, explains
 it in a callout, presses what only changes the view, and waits for your answer. It can also point at
-a line or a word in the code window. Accept, Reject,
-Correct... and anything else that saves stay yours to press. Your own click or key press pauses
+a line or a word in the code window. The verdicts
+on a claim and anything else that saves stay yours to press. Your own click or key press pauses
 it (**Carry on** resumes), and **Stop** ends it. See `docs/editor-link.md`.
 
 **Marks** let you say exactly what you mean: **Ctrl+Alt+click** numbers a button, a row, a node, a

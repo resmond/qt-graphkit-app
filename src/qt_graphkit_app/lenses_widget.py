@@ -11,26 +11,32 @@ page is about the lens.
 
 A review goes in steps (D41, ``graphkit_core.lens.steps``): the claim, then **Show code** (the
 host opens it, ``open_code``), then **Show doubt** (``graphkit_core.lens.doubt``; who counts as
-another opinion can be unticked), then the person's verdict. Accept, Reject and Correct... record
-it (a review record beside the results; the run never changes).
+another opinion can be unticked), then the person's verdict. Three buttons record it (a review
+record beside the results; the run never changes). They say what they are about, the claim, which
+stands in one line just above them (D44). The rule it is judged by folds open on the page, and the
+doubt begins with the verdicts given on similar claims; following one of them can lead to a member
+outside the picked lens, which is listed for as long as it is looked at.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
+from pathlib import Path
 from typing import Any
 
 from graphkit_core.exhibit import ExhibitError, Lines, parse_place
 from graphkit_core.exhibit.model import Origin
 from graphkit_core.exhibit.page import event_of
 from graphkit_core.lens import (
+    VERDICTS,
     LensError,
     LensStore,
     Results,
     ResultsError,
     Steps,
     beside,
+    claim_line,
     combine,
     combined_page,
     doubt_page,
@@ -40,11 +46,17 @@ from graphkit_core.lens import (
     members,
     most_doubtful,
     opinions,
+    rule_of,
+    rule_page,
+    similar,
+    similar_page,
+    verdict_line,
 )
 from graphkit_core.lens.doubt import Opinion
+from graphkit_core.lens.page import EARLIER, RULE_HEAD
 from graphkit_core.lens.results import SourceLines, same_revision
 from graphkit_core.lens.steps import CLAIM, CODE, DOUBT
-from qt_graphkit._qt import Qt, QtWidgets, Signal
+from qt_graphkit._qt import Qt, QtCore, QtWidgets, Signal
 
 NEW_LENS = """\
 name = "New lens"
@@ -66,13 +78,17 @@ def _no_code_here(results: Results | None, uid: str) -> str:
 
 
 class CorrectDialog(QtWidgets.QDialog):
-    """The answer's fields, each as JSON; OK gives the fields that changed."""
+    """The answer's fields, each as JSON; OK gives those that differ from the model's ``answer``
+    (they are shown as a person last left them, so an earlier correction is kept)."""
 
-    def __init__(self, symbol: str, fields: Mapping[str, Any], parent=None) -> None:
+    def __init__(
+        self, symbol: str, fields: Mapping[str, Any], parent=None, answer: Mapping | None = None
+    ) -> None:
         super().__init__(parent)
         self.setWindowTitle(f"Correct the answer for {symbol}")
         self.resize(620, 320)
         self.fields = dict(fields)
+        self.answer = self.fields if answer is None else answer
         self.edits: dict[str, QtWidgets.QLineEdit] = {}
         form = QtWidgets.QFormLayout(self)
         for name, value in self.fields.items():
@@ -92,7 +108,7 @@ class CorrectDialog(QtWidgets.QDialog):
         form.addRow(buttons)
 
     def changed(self) -> dict[str, Any]:
-        """The fields whose value was edited (ValueError: one is not JSON)."""
+        """The fields whose value is not the model's (ValueError: one is not JSON)."""
         out = {}
         for name, edit in self.edits.items():
             text = edit.text().strip()
@@ -100,14 +116,14 @@ class CorrectDialog(QtWidgets.QDialog):
                 value = json.loads(text)
             except ValueError:
                 raise ValueError(f"{name}: not JSON (text goes in quotes)") from None
-            if value != self.fields[name]:
+            if name not in self.answer or value != self.answer[name]:
                 out[name] = value
         return out
 
     def _check(self) -> None:
         try:
             if not self.changed():
-                self.problem.setText("Nothing changed: use Accept instead.")
+                self.problem.setText(f'This is what the model answered: use "{VERDICTS[0][1]}".')
                 return
         except ValueError as exc:
             self.problem.setText(str(exc))
@@ -135,11 +151,13 @@ class LensesPane(QtWidgets.QWidget):
         is_stale: Callable[[Results, str], bool] = lambda results, uid: False,
         no_code: Callable[[Results | None, str], str] = _no_code_here,
         open_code: Callable[[str, Lines | None], None] | None = None,
+        rule_folders: Callable[[], Iterable[str | Path]] = lambda: (),
         parent: QtWidgets.QWidget | None = None,
     ) -> None:
         """``no_code(results, uid)``: why a member's code cannot be shown ("": it can).
         ``open_code(uid, place)`` shows it (ExhibitError: why not); the host says so with
-        ``code_shown``."""
+        ``code_shown``. ``rule_folders()``: where a claim's rule may be, besides the
+        results."""
         super().__init__(parent)
         self.store = store
         self.results_for = results_for
@@ -149,6 +167,11 @@ class LensesPane(QtWidgets.QWidget):
         self.author = author
         self.is_stale = is_stale  # judged at another revision than the graph's
         self.no_code, self.open_code = no_code, open_code
+        self.rule_folders = rule_folders
+        self.rule_open = False  # the person's choice, for every member
+        self.guest = ""  # a member outside the picked lens, listed while it is looked at
+        self.came_from = ""  # the member whose similar claims led to this one
+        self._visiting = False
         self.steps_done = Steps()
         self._steps_of = ""  # the collection they are about
         self.unticked: set[str] = set()  # other opinions the person left out, by collection
@@ -202,9 +225,20 @@ class LensesPane(QtWidgets.QWidget):
         self.opinions_menu = QtWidgets.QMenu(self.opinions_button)
         self.opinions_menu.setToolTipsVisible(True)
         self.opinions_button.setMenu(self.opinions_menu)
-        self.accept_button = QtWidgets.QPushButton("Accept")
-        self.reject_button = QtWidgets.QPushButton("Reject")
-        self.correct_button = QtWidgets.QPushButton("Correct...")
+        self.claim = QtWidgets.QLabel()  # what the verdict is about, in sight of its buttons
+        self.claim.setTextFormat(Qt.TextFormat.PlainText)
+        self.claim.setWordWrap(True)
+        self.claim.setStyleSheet("font-weight: bold;")
+        self.judged = QtWidgets.QLabel()  # the verdict it has already
+        self.judged.setTextFormat(Qt.TextFormat.PlainText)
+        self.judged.setWordWrap(True)
+        self.verdicts = {}
+        for verdict, says, tip in VERDICTS:
+            self.verdicts[verdict] = button = QtWidgets.QPushButton(says)
+            button.setToolTip(tip)
+        self.accept_button = self.verdicts["accepted"]
+        self.reject_button = self.verdicts["rejected"]
+        self.correct_button = self.verdicts["corrected"]
 
         def row(*widgets) -> QtWidgets.QHBoxLayout:
             line = QtWidgets.QHBoxLayout()
@@ -237,6 +271,8 @@ class LensesPane(QtWidgets.QWidget):
                 self.detail,
                 row(self.code_button, self.doubt_button, self.opinions_button),
                 self.note,
+                self.claim,
+                self.judged,
                 row(self.accept_button, self.reject_button, self.correct_button),
             )
         )
@@ -260,9 +296,8 @@ class LensesPane(QtWidgets.QWidget):
         self.show_button.clicked.connect(lambda: self.show_members.emit(list(self.uids)))
         self.new_button.clicked.connect(self.ask_new_lens)
         self.refresh_button.clicked.connect(lambda: self.refresh())
-        self.accept_button.clicked.connect(lambda: self.review("accepted"))
-        self.reject_button.clicked.connect(lambda: self.review("rejected"))
-        self.correct_button.clicked.connect(self.ask_correct)
+        for verdict, button in self.verdicts.items():
+            button.clicked.connect(lambda _=False, v=verdict: self._judge(v))
         self.refresh()
 
     # ---- lenses ----------------------------------------------------------------------------
@@ -299,6 +334,7 @@ class LensesPane(QtWidgets.QWidget):
         share one."""
         names = self.picked()
         self.uids, self.results = [], None
+        self.guest = self.came_from = ""
         sets, problems, collections = [], [], {}
         for name in names:
             try:
@@ -328,6 +364,10 @@ class LensesPane(QtWidgets.QWidget):
 
     # ---- members ---------------------------------------------------------------------------
     def _fill_members(self) -> None:
+        self._list_members()
+        self._member_chosen(emit=False)
+
+    def _list_members(self) -> None:
         keep = self.current_uid()
         wanted = self.state.currentData()
         res = self.results
@@ -336,21 +376,24 @@ class LensesPane(QtWidgets.QWidget):
         uids = self.uids
         if self.order.currentData() and res is not None:
             uids = most_doubtful(res, uids, self.asked())
+        if self.guest:
+            uids = [*uids, self.guest]
         for uid in uids:
             state = res.state(uid) if res is not None and uid in res.records else ""
-            if wanted and state != wanted:
+            if wanted and state != wanted and uid != self.guest:
                 continue
             symbol = res.records[uid].symbol if res is not None and uid in res.records else uid
             item = QtWidgets.QListWidgetItem(f"{symbol}  [{state}]" if state else symbol)
             item.setData(Qt.ItemDataRole.UserRole, uid)
             item.setToolTip(uid)
+            if uid == self.guest:
+                item.setText(f"{item.text()}  (not in this lens)")
             self.members.addItem(item)
         rows = [
             self.members.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.members.count())
         ]
         self.members.setCurrentRow(rows.index(keep) if keep in rows else -1)
         self.members.blockSignals(False)
-        self._member_chosen(emit=False)
 
     def _say(self, text: str) -> None:
         """What went wrong, or what to do first; nothing to say takes no room."""
@@ -363,7 +406,14 @@ class LensesPane(QtWidgets.QWidget):
         """The page for what is picked: a member's answer, else the lens, else nothing."""
         uid, res = self.current_uid(), self.results
         if uid is not None and res is not None and uid in res.records:
-            return member_page(res, uid, self.is_stale(res, uid), self._doubt(res, uid))
+            return member_page(
+                res,
+                uid,
+                self.is_stale(res, uid),
+                self._doubt(res, uid),
+                rule_page(rule_of(res, uid, self.rule_folders()), self.rule_open),
+                self.came_from,
+            )
         if uid is not None:
             return f"`{uid}`"
         titles = [i.text().split("  (")[0] for i in self.lenses.selectedItems()]
@@ -389,9 +439,23 @@ class LensesPane(QtWidgets.QWidget):
 
     def _member_chosen(self, emit: bool = True) -> None:
         uid, res = self.current_uid(), self.results
+        if emit and not self._visiting:  # the person went elsewhere by themselves
+            self.came_from = ""
+        if self.guest and uid != self.guest:  # looked at no more: it leaves the list
+            gone, self.guest = self.guest, ""
+            for i in range(self.members.count() - 1, -1, -1):
+                if self.members.item(i).data(Qt.ItemDataRole.UserRole) == gone:
+                    self.members.blockSignals(True)
+                    self.members.takeItem(i)
+                    self.members.blockSignals(False)
+                    break
         can_review = uid is not None and res is not None and uid in res.records
-        for b in (self.accept_button, self.reject_button, self.correct_button):
+        for b in self.verdicts.values():
             b.setEnabled(can_review)
+        self.claim.setText(claim_line(res.records[uid]) if can_review else "")
+        self.judged.setText(verdict_line(res, uid) if can_review else "")
+        for label in (self.claim, self.judged):
+            label.setVisible(bool(label.text()))
         self.show_button.setEnabled(bool(self.uids))
         of = str(res.run_dir) if res is not None else ""
         if of != self._steps_of:  # the same node in another collection is another claim
@@ -466,21 +530,55 @@ class LensesPane(QtWidgets.QWidget):
             self._show_step()
 
     def _link(self, url) -> None:
-        """An evidence line on the page: its code, there. No other address does anything."""
-        event = event_of(url.toString())
-        if event is not None and event.kind == "lines":
+        """An evidence line on the page: its code, there. The rule: open or folded. A member with
+        a similar claim: that one. No other address does anything."""
+        event = event_of(url.toString(QtCore.QUrl.ComponentFormattingOption.FullyEncoded))
+        if event is None:
+            return
+        if event.kind == "lines":
             self.show_code(parse_place(f"lines={event.id}"))
+        elif event.kind == "rule":
+            self.rule_open = not self.rule_open
+            self._show_step()
+            if self.rule_open:
+                self._scroll_to(RULE_HEAD)
+        elif event.kind == "member" and self._record(event.id):
+            self.visit(event.id)
+
+    def visit(self, uid: str) -> None:
+        """A member with a similar claim, also one outside the picked lens; its page leads back to
+        the one the person came from, where the doubt is open again."""
+        first = self.came_from or self.current_uid() or ""
+        back = uid == first
+        if uid not in self.uids and self.guest != uid:
+            self.guest = uid
+            self._list_members()
+        self.came_from = "" if back else first
+        self._visiting = True
+        try:
+            self.choose(uid)
+        finally:
+            self._visiting = False
+        if back:
+            self.show_doubt()
 
     def show_doubt(self, on: bool = True) -> bool:
         shown = self.steps_done.show_doubt(on)
         self._show_step()
-        block = self.detail.document().begin()
-        while shown and block.isValid():  # the doubt comes into view
-            if block.blockFormat().headingLevel() and block.text() == "Doubt":
-                top = self.detail.document().documentLayout().blockBoundingRect(block).top()
-                self.detail.verticalScrollBar().setValue(int(top) - 8)
-            block = block.next()
+        if shown:  # the doubt comes into view, from its first heading
+            self._scroll_to(EARLIER)
         return shown
+
+    def _scroll_to(self, words: str) -> None:
+        """The part of the page that begins with these words, to the top."""
+        doc = self.detail.document()
+        block = doc.begin()
+        while block.isValid():
+            if block.text().startswith(words):
+                top = doc.documentLayout().blockBoundingRect(block).top()
+                self.detail.verticalScrollBar().setValue(int(top) - 8)
+                return
+            block = block.next()
 
     def _doubt(self, res: Results, uid: str) -> str:
         """The page's doubt, once its step has come."""
@@ -488,7 +586,8 @@ class LensesPane(QtWidgets.QWidget):
             return ""
         asked, left_out = self.asked(), self.opinions()[1]
         unticked = len(self.opinions()[0]) - len(asked)
-        return doubt_page(doubts(res, uid, asked), left_out, unticked)
+        earlier = similar_page(similar(res, uid))  # first: the others' answers can be long
+        return f"{earlier}\n\n{doubt_page(doubts(res, uid, asked), left_out, unticked)}"
 
     def opinions(self) -> tuple[list[Opinion], list[str]]:
         """The other opinions on the picked collection, and the collections left out; read once
@@ -565,7 +664,7 @@ class LensesPane(QtWidgets.QWidget):
         self._fill_members()
         if self.members.currentItem() is None and self.members.count():  # filtered away
             self.members.setCurrentRow(min(row, self.members.count() - 1))
-        else:
+        elif not self.came_from:  # else its page leads back to where the person was
             self._next(row)
         return out
 
@@ -585,7 +684,8 @@ class LensesPane(QtWidgets.QWidget):
         keys = [node_id] + (
             [node_id[len(prefix) :]] if prefix and node_id.startswith(prefix) else []
         )
-        return next((k for k in keys if k in self.uids and k in res.records), None)
+        mine = {*self.uids, self.guest}
+        return next((k for k in keys if k in mine and k in res.records), None)
 
     def choose(self, uid: str) -> bool:
         """Make ``uid`` the current member (clearing the state filter if it hides it)."""
@@ -608,19 +708,24 @@ class LensesPane(QtWidgets.QWidget):
         menu.addSeparator()
         head = menu.addAction(f"{res.job}: {res.state(uid)}")
         head.setEnabled(False)
-        for label, verdict in (("Accept", "accepted"), ("Reject", "rejected")):
-            act = menu.addAction(label)
-            act.triggered.connect(
-                lambda _=False, v=verdict: self.choose(uid) and self.review(v) is not None
-            )
-        act = menu.addAction("Correct...")
-        act.triggered.connect(lambda _=False: self.choose(uid) and self.ask_correct())
+        for verdict, says, _tip in VERDICTS:
+            act = menu.addAction(says)
+            act.triggered.connect(lambda _=False, v=verdict: self.choose(uid) and self._judge(v))
+
+    def _judge(self, verdict: str) -> None:
+        """A verdict's button, or the same in a node's menu."""
+        if verdict == "corrected":
+            self.ask_correct()
+        else:
+            self.review(verdict)
 
     def ask_correct(self) -> None:
         uid, res = self.current_uid(), self.results
         if uid is None or res is None:
             return
-        dialog = CorrectDialog(res.records[uid].symbol, res.fields(uid), self)
+        dialog = CorrectDialog(
+            res.records[uid].symbol, res.fields(uid), self, res.records[uid].answer
+        )
         dialog.note.setText(self.note.text())
         if dialog.exec():
             self.review("corrected", dialog.changed(), dialog.note.text().strip())
