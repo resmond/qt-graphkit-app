@@ -346,32 +346,33 @@ class LiveViewer(NodeViewer):  # passed to NodeGraph(viewer=...)
 
 ## G. Choices and work items
 
-My suggestion comes first in each. None is decided.
+You went with the first option in each choice, on 13 December 2026.
 
 ### Choices
 
 - **G1** **How do we extend NodeGraphQt?**
-  1. *Suggested:* subclass what we need, in qt-graphkit, through its public ways in. Offer the two missing ways in upstream: a class for lines, and a class for the data record.
+  1. *Chosen, 2026-12-13:* subclass what we need, in qt-graphkit, through its public ways in. Offer the two missing ways in upstream: a class for lines, and a class for the data record.
   2. Only contribute upstream, and wait. The cleanest, but the pace is not ours.
   3. Our own fork. Most freedom, but ADR 0007 rules out a long-lived one.
   4. Our own painting on Qt. It ends the double bookkeeping; we would rewrite ports, curves, dragging and selection.
-  - *proposal: D; adr7*
+  - *agreed: D; adr7*
 - **G2** **How far does the sharing go?**
-  1. *Suggested:* the painted node and line read the live object, and `NodeModel` stays as it is with a minimum in it. That needs no private name. The few places where our code still reads `NodeModel` would move to the live object.
+  1. *Chosen, 2026-12-13:* the painted node and line read the live object, and `NodeModel` stays as it is with a minimum in it. That needs no private name. The few places where our code still reads `NodeModel` would move to the live object.
   2. `NodeModel` reads it too, as in the trial. Complete, but through a private name until upstream offers a way.
-  - *proposal: D1, E7*
+  - *agreed: D1, E7*
 - **G3** **How much do we ask for at first?** That our object is made directly is agreed (C13).
-  1. *Suggested:* the fields that rules and forms need, and the rest when a node is opened. Half the time and memory.
+  1. *Chosen, 2026-12-13:* the fields that rules and forms need, and the rest when a node is opened. Half the time and memory.
   2. Everything at once. Simpler, and no node is ever incomplete.
-  - *proposal: C11*
+  - *agreed: C11*
 - **G10** **When are looks worked out?**
-  1. *Suggested:* after each change, at once for the nodes in view, and for the others in pauses or when they come into view.
+  1. *Chosen, 2026-12-13:* after each change, at once for the nodes in view, and for the others in pauses or when they come into view.
   2. At once for all. With 300 nodes the difference cannot be felt; with a whole module in memory it could.
-  - *proposal: E11; LINQ E1*
+  - *agreed: E11; LINQ E1*
 
 ### Work items, in the order I would take them
 
 - **G4** **Our own line class and view class.** The largest gain you would feel, independent of the engine, and small. The present `restyle()` can stay.
+  - Built as D55 on the branch `lines` of qt-graphkit, to be tried: restyling 300 nodes and 900 lines takes 9 ms where it took 50, and a selection with its painting 43 where it took 155.
   - *proposal: D4, D5*
 - **G5** **Facts kept whole, or marked as incomplete.** A node knows which fields it has and how many neighbours were left out.
   - *proposal: A2; graph G3*
@@ -386,9 +387,7 @@ My suggestion comes first in each. None is decided.
 
 ## Questions for you
 
-1. Which options do you choose in G1, G2, G3 and G10?
-2. May I build G4, the line and view classes, as a branch for you to try?
-3. In the C# engine, did the client feed your nodes directly, or through temporary objects as here?
+1. In the C# engine, did the client feed your nodes directly, or through temporary objects as here?
 
 ## Sources
 

@@ -462,44 +462,45 @@ sections:
 
   - id: G
     title: Choices and work items
-    intro: "My suggestion comes first in each. None is decided."
+    intro: "You went with the first option in each choice, on 13 December 2026."
     groups:
       - title: Choices
         items:
           - id: G1
             say: "**How do we extend NodeGraphQt?**"
             steps:
-              - "*Suggested:* subclass what we need, in qt-graphkit, through its public ways in. Offer the two missing ways in upstream: a class for lines, and a class for the data record."
+              - "*Chosen, 2026-12-13:* subclass what we need, in qt-graphkit, through its public ways in. Offer the two missing ways in upstream: a class for lines, and a class for the data record."
               - "Only contribute upstream, and wait. The cleanest, but the pace is not ours."
               - "Our own fork. Most freedom, but ADR 0007 rules out a long-lived one."
               - "Our own painting on Qt. It ends the double bookkeeping; we would rewrite ports, curves, dragging and selection."
-            basis: proposal
+            basis: agreed
             source: D; adr7
           - id: G2
             say: "**How far does the sharing go?**"
             steps:
-              - "*Suggested:* the painted node and line read the live object, and `NodeModel` stays as it is with a minimum in it. That needs no private name. The few places where our code still reads `NodeModel` would move to the live object."
+              - "*Chosen, 2026-12-13:* the painted node and line read the live object, and `NodeModel` stays as it is with a minimum in it. That needs no private name. The few places where our code still reads `NodeModel` would move to the live object."
               - "`NodeModel` reads it too, as in the trial. Complete, but through a private name until upstream offers a way."
-            basis: proposal
+            basis: agreed
             source: D1, E7
           - id: G3
             say: "**How much do we ask for at first?** That our object is made directly is agreed (C13)."
             steps:
-              - "*Suggested:* the fields that rules and forms need, and the rest when a node is opened. Half the time and memory."
+              - "*Chosen, 2026-12-13:* the fields that rules and forms need, and the rest when a node is opened. Half the time and memory."
               - "Everything at once. Simpler, and no node is ever incomplete."
-            basis: proposal
+            basis: agreed
             source: C11
           - id: G10
             say: "**When are looks worked out?**"
             steps:
-              - "*Suggested:* after each change, at once for the nodes in view, and for the others in pauses or when they come into view."
+              - "*Chosen, 2026-12-13:* after each change, at once for the nodes in view, and for the others in pauses or when they come into view."
               - "At once for all. With 300 nodes the difference cannot be felt; with a whole module in memory it could."
-            basis: proposal
+            basis: agreed
             source: E11; LINQ E1
       - title: Work items, in the order I would take them
         items:
           - id: G4
             say: "**Our own line class and view class.** The largest gain you would feel, independent of the engine, and small. The present `restyle()` can stay."
+            notes: ["Built as D55 on the branch `lines` of qt-graphkit, to be tried: restyling 300 nodes and 900 lines takes 9 ms where it took 50, and a selection with its painting 43 where it took 155."]
             basis: proposal
             source: D4, D5
           - id: G5
@@ -524,6 +525,4 @@ sections:
             source: D7
 
 questions:
-  - "Which options do you choose in G1, G2, G3 and G10?"
-  - "May I build G4, the line and view classes, as a branch for you to try?"
   - "In the C# engine, did the client feed your nodes directly, or through temporary objects as here?"
