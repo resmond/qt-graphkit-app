@@ -372,11 +372,13 @@ You went with the first option in each choice, on 13 December 2026.
 ### Work items, in the order I would take them
 
 - **G4** **Our own line class and view class.** The largest gain you would feel, independent of the engine, and small. The present `restyle()` can stay.
-  - Built as D55 on the branch `lines` of qt-graphkit, to be tried: restyling 300 nodes and 900 lines takes 9 ms where it took 50, and a selection with its painting 43 where it took 155.
+  - Built as D55 on the branch `lines` of qt-graphkit; you tried it and it looked fine. Restyling 300 nodes and 900 lines takes 9 ms where it took 50, and a selection with its painting 43 where it took 155.
   - *proposal: D4, D5*
 - **G5** **Facts kept whole, or marked as incomplete.** A node knows which fields it has and how many neighbours were left out.
+  - Built as D56 on the branch `live`. Old and new code gave the same nodes, edges and order for every named query, the neighbourhoods and a walk on the live graph. All fields are still fetched; asking for fewer is G8.
   - *proposal: A2; graph G3*
 - **G6** **Live nodes and edges in the core**, with target, distance and tier as the first chain. It must give the same answers as today's code.
+  - Built as D57 on the branch `live`: the same distances and tiers as today, checked after each of 150 steps in 60 random histories. With 300 nodes a new target takes 0.27 ms and one more edge 0.02. The view does not use it yet; that is G7.
   - *proposal: graph G4, G5*
 - **G7** **The painted items read the live objects**, one value at a time: colour first, then name, form and lines.
   - *proposal: E5*
