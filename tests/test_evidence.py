@@ -1,0 +1,266 @@
+"""The code window in the app (D41): Show code from the Lenses panel and from a node, the steps of
+a guided review, the agent's exhibit tools over the editor link, and who wrote a comment."""
+
+import json
+import subprocess
+
+import pytest
+from graphkit_core.guide import DRIVING
+from graphkit_core.model import Graph, Node
+from graphkit_core.node_text import SourceText
+from graphkit_core.settings.store import Settings
+from graphkit_core.source_config import SourceEntry, Start
+from graphkit_core.sources import InMemorySource
+from qt_graphkit._qt import QtWidgets
+
+from qt_graphkit_app import state
+
+FILE = "src/count.cpp"
+
+
+def lines():
+    out = [f"// line {n}" for n in range(1, 81)]
+    for at, name in ((20, "add"), (50, "link")):
+        out[at - 1] = f"void Demo::{name}()"
+        out[at] = "{"
+        out[at + 1] = f"    {name}edObjects += 1;"
+        out[at + 2] = "}"
+    return out
+
+
+def record(uid, line, model="m1", **answer):
+    full = {"mutates": ["objects"], "directness": "direct", "summary": f"{uid} counts"}
+    full |= {"evidence": [f"{FILE}:{line + 2}"], "confidence": "high"} | answer
+    made = {"job": "j", "project": "demo", "revision": "", "model": model, "prompt_sha": "p1"}
+    where = {"file": FILE, "line": line, "end": line + 3}
+    return {"uid": uid, "qname": f"Demo::{uid}", **where, "answer": full, "provenance": made}
+
+
+@pytest.fixture
+def root(tmp_path):
+    """A checkout with one file, and two collections of one job."""
+    repo = tmp_path / "checkout"
+    (repo / "src").mkdir(parents=True)
+    (repo / FILE).write_text("\n".join(lines()) + "\n")
+
+    def git(*args):
+        who = ("-c", "user.name=t", "-c", "user.email=t@example.org")
+        done = subprocess.run(
+            ["git", "-C", str(repo), *who, *args], capture_output=True, text=True, check=True
+        )
+        return done.stdout.strip()
+
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-qm", "x")
+    rev = git("rev-parse", "--short=10", "HEAD")
+    for name, records in {
+        "r1": [record("add", 20), record("link", 50)],
+        "r2": [record("add", 20, "m2"), record("link", 50, "m2", directness="none")],
+    }.items():
+        folder = tmp_path / "runs" / name
+        folder.mkdir(parents=True)
+        for r in records:
+            r["provenance"]["revision"] = rev
+        (folder / "records.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records))
+    store = tmp_path / ".work-items" / "lenses"
+    store.mkdir(parents=True)
+    (store / "one.toml").write_text('name = "One"\n[results]\nrun = "r1"\nreview = "any"\n')
+    return tmp_path
+
+
+@pytest.fixture
+def window(qtbot, root, monkeypatch):
+    from qt_graphkit_app.main import MainWindow
+
+    where = {"demo": root / "checkout"}
+
+    def source():
+        g = Graph()
+        for uid, line in (("add", 20), ("link", 50)):
+            props = {"uid": uid, "file": FILE, "line": line, "end": line + 3, "project": "demo"}
+            g.add_node(Node(f"Function:{uid}", "Function", uid, props))
+        g.add_node(Node("bare", "Thing", "bare"))
+        return InMemorySource(g)
+
+    entry = SourceEntry(
+        source,
+        Start(seeds=("Function:add", "Function:link", "bare")),
+        root,
+        results=(root / "runs",),
+        reviews=root / "reviews",
+        checkouts=where,
+        text=lambda s: SourceText(where),
+    )
+    settings = Settings(work_items_dir=str(root / ".work-items"), author="Ada")
+    w = MainWindow(sources={"real": entry}, llms={}, settings=settings)
+    qtbot.addWidget(w)
+    w.resize(1500, 950)
+    w.show()
+    w.open_source("real")
+    w.guide_display.glide_ms = 0
+    w.panel_switches["lenses"].set_shown(True)
+    w.lenses.lenses.setCurrentRow(0)
+    yield w
+    for code in w.code.windows.windows:
+        code.cancel_comment()
+
+
+def rows(window):
+    pane = window.lenses.members
+    return [pane.item(i).text().split("  ")[0] for i in range(pane.count())]
+
+
+def test_a_review_goes_claim_code_doubt(window, root):
+    pane = window.lenses
+    assert not pane.doubt_button.isVisible()  # no member yet: nothing to review
+    pane.choose("link")
+    assert pane.steps_done.step == "claim" and not pane.doubt_button.isEnabled()
+    assert "First look" in pane.doubt_button.toolTip()
+    assert not pane.show_doubt() and "Doubt" not in pane.detail.toPlainText()
+    pane.code_button.click()
+    code = window.code.windows.current()
+    assert code.isVisible() and code.title.text() == "1  Demo::link"
+    assert [str(s.place) for s in code.exhibit.shades] == ["lines=52"]
+    assert not code.geometry().intersects(window.code._lenses_rect())  # the claim stays in view
+    assert pane.steps_done.step == "code"
+    pane.doubt_button.click()
+    text = pane.detail.toPlainText()
+    assert "m2 answers differently" in text and "Directness" in text
+    assert pane.doubt_button.text() == "Hide doubt"
+    pane.doubt_button.click()
+    assert "m2 answers" not in pane.detail.toPlainText()
+    assert not (root / "reviews").exists()  # looking writes no verdict
+
+
+def test_another_member_starts_with_its_claim(window):
+    pane, code = window.lenses, window.code
+    pane.choose("link")
+    pane.code_button.click()
+    pane.choose("add")
+    assert pane.steps_done.step == "claim" and code.windows.current() is None
+    pane.code_button.click()
+    code.windows.current().pin.setChecked(True)
+    pane.choose("link")  # seen already: its doubt may be opened
+    assert code.windows.current().title.text() == "2  Demo::add"  # pinned: it stays
+    assert pane.doubt_button.isEnabled()
+
+
+def test_a_comment_being_written_keeps_its_window(window):
+    window.lenses.choose("link")
+    window.lenses.code_button.click()
+    code = window.code.windows.current()
+    from graphkit_core.exhibit import Lines
+
+    code.write_comment(Lines(52, 52))
+    code.words.setPlainText("half a thought")
+    window.lenses.choose("add")
+    assert code.isVisible() and code.words.toPlainText() == "half a thought"
+
+
+def test_opinions_can_be_unticked_and_the_order_changed(window):
+    pane = window.lenses
+    assert rows(window) == ["Demo::add", "Demo::link"]
+    pane.order.setCurrentIndex(1)
+    assert rows(window) == ["Demo::link", "Demo::add"]
+    ticks = [a for a in pane.opinions_menu.actions() if a.isCheckable()]
+    assert [a.text() for a in ticks] == ["m2 (r2)"] and pane.opinions_button.text().endswith("1")
+    ticks[0].trigger()
+    assert rows(window) == ["Demo::add", "Demo::link"]
+    assert pane.opinions_button.text() == "Other opinions: 0 of 1"
+    pane.choose("link")
+    pane.code_button.click()
+    pane.doubt_button.click()
+    assert "all are unticked" in pane.detail.toPlainText()
+
+
+def test_an_evidence_line_on_the_page_opens_the_code_there(window):
+    from qt_graphkit._qt import QtCore
+
+    window.lenses.choose("add")
+    window.lenses.detail.anchorClicked.emit(QtCore.QUrl("ev:lines:22"))
+    assert 22 in window.code.windows.current().page.in_view()
+    window.code.desk.close()
+    window.lenses.detail.anchorClicked.emit(QtCore.QUrl("https://example.org/"))
+    assert window.code.windows.current() is None
+
+
+def test_without_a_checkout_the_review_still_works(window):
+    from graphkit_core.exhibit import Checkouts
+
+    window.code._checkouts = ("real", Checkouts({}))
+    pane = window.lenses
+    pane.choose("add")
+    assert not pane.code_button.isEnabled() and "no checkout" in pane.code_button.toolTip()
+    assert pane.doubt_button.isEnabled()  # there is nothing to look at first
+    pane.doubt_button.click()
+    assert "Says the same: m2" in pane.detail.toPlainText()
+
+
+def test_a_nodes_menu_shows_its_code(window):
+    window.lenses.lenses.clearSelection()  # no lens: the graph's own text
+    menu = QtWidgets.QMenu()
+    window.code.fill_node_menu(menu, "bare")
+    assert menu.actions() == []  # no source text
+    window.code.fill_node_menu(menu, "Function:add")
+    menu.actions()[0].trigger()
+    code = window.code.windows.current()
+    assert code.exhibit.title == "add" and code.exhibit.shades == ()
+    assert "working copy" in code.origin.text()
+
+
+def test_the_windows_place_is_remembered(window):
+    window.code.show("add")
+    window.code.windows.current().set_zoom(1.5)
+    window.code.windows.current().placed.emit()
+    kept = state.code_window()
+    assert kept["zoom"] == 1.5 and len(kept["share"]) == 4
+    state.remember(code_window={"share": [9, 0, 0, 0], "zoom": "big"})
+    assert state.code_window() == {}
+
+
+# ---- the agent ---------------------------------------------------------------------------------
+def call(window, name, initiator="host-agent", **args):
+    """One tool, as the editor link calls it."""
+    tool = next(t for t in window.code.tools() if t.name == name)
+    window._link_calling(name, initiator)
+    try:
+        return tool.handler(**args)
+    finally:
+        window._link_caller = None
+
+
+def test_an_agent_shows_points_and_comments_as_itself(window):
+    out = call(window, "exhibit_show", node="link")
+    assert out["title"] == "Demo::link" and out["shaded"][0]["place"] == "lines=52"
+    guide = window.guide_display.guide
+    guide.state = DRIVING
+    guide.point("code:lines=52;text=linkedObjects", "this word")
+    assert window.guide_display.pointer.isVisible()
+    made = call(window, "exhibit_comment", text="Is it?", place="lines=52", purpose="question")
+    call(window, "exhibit_comment", "user", text="Yes", answer_to=made["id"])
+    (c,) = [p.comment for p in window.code.desk.placed()]
+    assert (c.author.name, c.author.kind) == ("Claude Code (MCP bridge)", "agent")
+    assert (c.replies[0].author.name, c.replies[0].author.kind) == ("Ada", "person")
+    files = list((state.data_dir() / "comments").rglob("*.jsonl"))
+    assert len(files) == 1 and files[0].stat().st_mode & 0o077 == 0  # the person's only
+    guide.finish()
+
+
+def test_what_the_person_sees_is_asked_for_not_kept(window):
+    window.code.show("link")
+    seen = call(window, "exhibit_look")["person_sees"]
+    assert "in_view" in seen and seen["mouse_rests_on"].startswith("not shared")
+
+
+def test_the_link_offers_the_exhibit_tools_and_the_chat_does_not(window):
+    names = [t.name for t in window.code.tools()]
+    assert names[0] == "exhibit_show" and len(names) == 7
+    assert not any(t.name.startswith("exhibit_") for t in window.toolbox.all_specs)
+
+
+def test_an_agent_may_open_the_code_but_not_the_doubt(window):
+    window.lenses.choose("link")
+    targets = {t.name: t for t in window.guide_display.targets()}
+    assert targets["lenses.code"].safe and not targets["lenses.doubt"].safe
+    assert not targets["lenses.accept"].safe

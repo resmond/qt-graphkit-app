@@ -29,6 +29,13 @@ def cache_dir() -> Path:
     return Path(base) / "qt-graphkit-app"
 
 
+def data_dir() -> Path:
+    """What the person wrote in the app and cannot be worked out again (comments on code, D41):
+    ``$XDG_DATA_HOME/qt-graphkit-app`` (``~/.local/share/...``)."""
+    base = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share"
+    return Path(base) / "qt-graphkit-app"
+
+
 def load() -> dict[str, Any]:
     try:
         data = json.loads(state_path().read_text(encoding="utf-8"))
@@ -105,6 +112,29 @@ def remember_talk(**values: Any) -> None:
     kept = talk()
     if any(kept.get(key) != value for key, value in values.items()):
         remember(talk=kept | values)
+
+
+def code_window() -> dict[str, Any]:
+    """The code window's place and size (``share``, as shares of the main window) and ``zoom``,
+    as the person left them (D41); what is not usable is left out."""
+    kept = load().get("code_window", {})
+    out: dict[str, Any] = {}
+    try:
+        share = tuple(float(v) for v in kept["share"])
+        if len(share) == 4 and all(0 <= v <= 1 for v in share) and min(share[2:]) > 0:
+            out["share"] = share
+    except (KeyError, TypeError, ValueError):
+        pass
+    try:
+        out["zoom"] = min(max(float(kept["zoom"]), 0.5), 4.0)
+    except (KeyError, TypeError, ValueError):
+        pass
+    return out
+
+
+def remember_code_window(kept: dict[str, Any]) -> None:
+    share = [round(float(v), 4) for v in kept["share"]]
+    remember(code_window={"share": share, "zoom": round(float(kept["zoom"]), 3)})
 
 
 def remember_panel_placement(name: str, placement: str) -> None:

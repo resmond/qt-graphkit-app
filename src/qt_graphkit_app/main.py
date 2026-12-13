@@ -39,6 +39,8 @@ from graphkit_core.lens.results import git_source_lines, same_revision
 from graphkit_core.lens.tools import lens_tools
 from qt_graphkit_app.lenses_widget import LensesPane
 from qt_graphkit_app.guide_targets import guide_display
+from qt_graphkit_app.evidence import CodeExhibits
+from graphkit_core.exhibit.tools import GROUP as EXHIBIT_GROUP
 from graphkit_core.guide import GROUP as GUIDE_GROUP
 from graphkit_core.guide import guide_tools
 from graphkit_core.talk import SpdSay, SpokenLog
@@ -222,6 +224,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
         # Lenses (D26): named selections over a model job's results, reviewed node by node;
         # on the right, hidden until View > Lenses
+        self.code: CodeExhibits | None = None  # the code window (D41), once there is a guide
         self.lenses = LensesPane(
             self.lens_store,
             self.results_for,
@@ -230,6 +233,8 @@ class MainWindow(QtWidgets.QMainWindow):
             self.lens_query,
             self.author,
             self.is_stale,
+            lambda results, uid: self.code.no_code(results, uid) if self.code else "not ready",
+            lambda uid, place: self.code.show_member(uid, place),
         )
         self.lenses.show_members.connect(self.show_lens_members)
         self.lenses.show_member.connect(lambda uid: self.show_anchors([uid]))
@@ -269,6 +274,8 @@ class MainWindow(QtWidgets.QMainWindow):
             return {"host-agent": "Claude Code (MCP bridge)", "agent": "a model (editor link)"}.get(
                 caller, ""
             )  # the person, acting in the editor: no model
+
+        self.made_with = made_with
 
         self._link_caller: str | None = None  # the initiator of the link call running now
         # graphkit-core holds the job being built (D23); this window shows it (B5)
@@ -369,6 +376,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._panel_switches()
         # an agent points, explains and asks here, over the editor link (graphkit_core.guide)
         self.guide_display = guide_display(self)
+        self.code = CodeExhibits(self)  # code in a window, for the person and for an agent
         self._talk_panel()
         # a journey's guesses as buttons along the bottom of the graph (experimental, D29)
         self.journeys = JourneyHost(self)
@@ -797,6 +805,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if not card.moved:
             card.resize(round(320 * max(percent, 100) / 100), card.height())
         self.guide_display.set_text_scale(percent / 100)
+        self.code.windows.set_font(font)
 
     def _properties_mode_changed(self, mode: str) -> None:
         app_state.remember(properties_mode=mode)
@@ -1506,6 +1515,7 @@ class MainWindow(QtWidgets.QMainWindow):
                     *self.toolbox.all_specs,
                     self.editor_focus.spec(),
                     *guide_tools(self.guide_display.guide),  # over the link only, for now
+                    *self.code.tools(),  # likewise
                 ],
                 self._link_offered,
                 approver=lambda spec, args: bool(
@@ -1559,7 +1569,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def _link_called(self, name: str, args, outcome, _initiator: str) -> None:
         self._link_caller = None
         self.gk.driver = PERSON  # the call is over
-        if not name.startswith(f"{GUIDE_GROUP}_"):  # a guide is seen in the window already
+        if not name.startswith((f"{GUIDE_GROUP}_", f"{EXHIBIT_GROUP}_")):  # seen already
             self.toolbox.called.emit(name, args, outcome)  # as if the chat had called it
 
     def _link_show(self, params) -> dict:

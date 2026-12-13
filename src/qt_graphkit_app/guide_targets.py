@@ -1,9 +1,11 @@
 """What an agent may point at in this window, by name (app glue for guided display).
 
 ``safe`` marks what only changes the view: an agent may press it. Everything else is the
-person's to press, above all what saves (Accept, Reject, Correct..., New lens...) and what opens
-a dialog. The talk panel's buttons (Speaking, Listening, Selecting: D40) are targets too, named by
-``GuideDisplay`` itself, and the person's alone to press.
+person's to press, above all what saves (Accept, Reject, Correct..., New lens...), what opens
+a dialog, and *Show doubt*, so that a person has looked at the code first. Lines and words in the
+code window are targets by their place (``code:lines=12``: ``evidence.py``). The talk panel's
+buttons (Speaking, Listening, Selecting: D40) are targets too, named by ``GuideDisplay`` itself,
+and the person's alone to press.
 The rules are ``graphkit_core.guide``, the drawing ``qt_graphkit.widgets.guide``.
 """
 
@@ -45,6 +47,21 @@ def guide_display(window) -> GuideDisplay:
         ("lenses.show", "Show in view", pane.show_button, True),
         ("lenses.refresh", "Refresh the lenses", pane.refresh_button, True),
         ("lenses.new", "New lens...", pane.new_button, False),
+        ("lenses.order", "The order of the members", pane.order, False),
+        ("lenses.steps", "The review's steps: claim, code, doubt, verdict", pane.steps, False),
+        (
+            "lenses.code",
+            "Show code: its evidence lines shaded",
+            pane.code_button,
+            True,
+        ),
+        ("lenses.doubt", "Show doubt: the person's step, after the code", pane.doubt_button, False),
+        (
+            "lenses.opinions",
+            "Other opinions: who the claim is compared with",
+            pane.opinions_button,
+            False,
+        ),
         ("lenses.note", "A note saved with the verdict", pane.note, False),
         ("lenses.accept", "Accept: saves your verdict", pane.accept_button, False),
         ("lenses.reject", "Reject: saves your verdict", pane.reject_button, False),

@@ -7,8 +7,12 @@ or in any); the members list shows each node with its review state, and Show in 
 them alone (``show_members``). Picking a member selects it in the graph
 (``show_member``) and shows its record: the model's answer, the fields as reviewed and the
 latest verdict, as one formatted page (``graphkit_core.lens.page``); with no member picked the
-page is about the lens. Accept, Reject and Correct... record the person's verdict (a review record
-beside the results; the run never changes).
+page is about the lens.
+
+A review goes in steps (D41, ``graphkit_core.lens.steps``): the claim, then **Show code** (the
+host opens it, ``open_code``), then **Show doubt** (``graphkit_core.lens.doubt``; who counts as
+another opinion can be unticked), then the person's verdict. Accept, Reject and Correct... record
+it (a review record beside the results; the run never changes).
 """
 
 from __future__ import annotations
@@ -17,18 +21,29 @@ import json
 from collections.abc import Callable, Mapping
 from typing import Any
 
+from graphkit_core.exhibit import ExhibitError, Lines, parse_place
+from graphkit_core.exhibit.model import Origin
+from graphkit_core.exhibit.page import event_of
 from graphkit_core.lens import (
     LensError,
     LensStore,
     Results,
     ResultsError,
+    Steps,
+    beside,
     combine,
     combined_page,
+    doubt_page,
+    doubts,
     lens_page,
     member_page,
     members,
+    most_doubtful,
+    opinions,
 )
-from graphkit_core.lens.results import SourceLines
+from graphkit_core.lens.doubt import Opinion
+from graphkit_core.lens.results import SourceLines, same_revision
+from graphkit_core.lens.steps import CLAIM, CODE, DOUBT
 from qt_graphkit._qt import Qt, QtWidgets, Signal
 
 NEW_LENS = """\
@@ -41,6 +56,13 @@ run = "{run}"
 where = {{ directness = "direct" }}
 review = "not-rejected"     # accepted | not-rejected | any
 """
+
+
+STEPS = ((CLAIM, "1 Claim"), (CODE, "2 Code"), (DOUBT, "3 Doubt"), ("", "4 Your verdict"))
+
+
+def _no_code_here(results: Results | None, uid: str) -> str:
+    return "this window has no code to show"
 
 
 class CorrectDialog(QtWidgets.QDialog):
@@ -100,6 +122,7 @@ class LensesPane(QtWidgets.QWidget):
     # the picked lenses changed, or a verdict: (member ids to highlight, their results
     # collections for the overlay); no ids when the highlight is off
     picked_changed = Signal(object, object)
+    member_changed = Signal(str)  # the member whose page is shown now ("": none)
 
     def __init__(
         self,
@@ -110,8 +133,13 @@ class LensesPane(QtWidgets.QWidget):
         run_query: Callable[[str, Mapping[str, Any]], list[str]] | None = None,
         author: Callable[[], str] = lambda: "",
         is_stale: Callable[[Results, str], bool] = lambda results, uid: False,
+        no_code: Callable[[Results | None, str], str] = _no_code_here,
+        open_code: Callable[[str, Lines | None], None] | None = None,
         parent: QtWidgets.QWidget | None = None,
     ) -> None:
+        """``no_code(results, uid)``: why a member's code cannot be shown ("": it can).
+        ``open_code(uid, place)`` shows it (ExhibitError: why not); the host says so with
+        ``code_shown``."""
         super().__init__(parent)
         self.store = store
         self.results_for = results_for
@@ -120,6 +148,11 @@ class LensesPane(QtWidgets.QWidget):
         self.run_query = run_query
         self.author = author
         self.is_stale = is_stale  # judged at another revision than the graph's
+        self.no_code, self.open_code = no_code, open_code
+        self.steps_done = Steps()
+        self._steps_of = ""  # the collection they are about
+        self.unticked: set[str] = set()  # other opinions the person left out, by collection
+        self._found: tuple[str, list[Opinion], list[str]] = ("", [], [])  # for one collection
         self.uids: list[str] = []  # the members shown
         self.results: Results | None = None  # their results collection (one lens or several)
         self.collections: list[Results] = []  # every results collection behind the picked
@@ -133,6 +166,13 @@ class LensesPane(QtWidgets.QWidget):
         self.state.addItem("every member", None)
         for s in ("unreviewed", "accepted", "corrected", "rejected"):
             self.state.addItem(s, s)
+        self.order = QtWidgets.QComboBox()
+        self.order.addItem("in the lens's order", "")
+        self.order.addItem("most doubtful first", "doubt")
+        self.order.setToolTip(
+            "Most doubtful first: those with the most reasons for doubt (other opinions that "
+            "differ, evidence that is missing or outside the function)"
+        )
         self.members = QtWidgets.QListWidget()
         for rows in (self.lenses, self.members):  # a long name keeps its end: the function
             rows.setTextElideMode(Qt.TextElideMode.ElideLeft)
@@ -153,6 +193,14 @@ class LensesPane(QtWidgets.QWidget):
         self.show_button = QtWidgets.QPushButton("Show in view")
         self.new_button = QtWidgets.QPushButton("New lens...")
         self.refresh_button = QtWidgets.QPushButton("Refresh")
+        self.steps = QtWidgets.QLabel()  # where this review is: claim, code, doubt, verdict
+        self.code_button = QtWidgets.QPushButton("Show code")
+        self.doubt_button = QtWidgets.QPushButton("Show doubt")
+        self.doubt_button.setCheckable(True)
+        self.opinions_button = QtWidgets.QPushButton("Other opinions")
+        self.opinions_menu = QtWidgets.QMenu(self.opinions_button)
+        self.opinions_menu.setToolTipsVisible(True)
+        self.opinions_button.setMenu(self.opinions_menu)
         self.accept_button = QtWidgets.QPushButton("Accept")
         self.reject_button = QtWidgets.QPushButton("Reject")
         self.correct_button = QtWidgets.QPushButton("Correct...")
@@ -175,7 +223,7 @@ class LensesPane(QtWidgets.QWidget):
             return box
 
         # each part with the controls that act on it: the lenses, their members, the answer
-        filters = row(self.combine, self.state, self.highlight)
+        filters = row(self.combine, self.state, self.order, self.highlight)
         filters.addStretch(1)
         split = QtWidgets.QSplitter(Qt.Orientation.Vertical)
         split.addWidget(
@@ -184,7 +232,9 @@ class LensesPane(QtWidgets.QWidget):
         split.addWidget(part(filters, self.members))
         split.addWidget(
             part(
+                self.steps,
                 self.detail,
+                row(self.code_button, self.doubt_button, self.opinions_button),
                 self.note,
                 row(self.accept_button, self.reject_button, self.correct_button),
             )
@@ -200,6 +250,10 @@ class LensesPane(QtWidgets.QWidget):
         self.lenses.itemSelectionChanged.connect(self.pick)
         self.combine.currentIndexChanged.connect(lambda _: self.pick())
         self.state.currentIndexChanged.connect(lambda _: self._fill_members())
+        self.order.currentIndexChanged.connect(lambda _: self._fill_members())
+        self.code_button.clicked.connect(lambda: self.show_code())
+        self.doubt_button.clicked.connect(lambda on: self.show_doubt(on))
+        self.detail.anchorClicked.connect(self._link)
         self.highlight.toggled.connect(lambda _: self._tell_view())
         self.members.currentRowChanged.connect(lambda _: self._member_chosen())
         self.show_button.clicked.connect(lambda: self.show_members.emit(list(self.uids)))
@@ -212,6 +266,8 @@ class LensesPane(QtWidgets.QWidget):
 
     # ---- lenses ----------------------------------------------------------------------------
     def refresh(self, keep: list[str] | None = None) -> None:
+        self._found = ("", [], [])  # a collection may have come beside the picked one
+        self._steps_of = ""
         keep = keep if keep is not None else self.picked()
         self.lenses.blockSignals(True)
         self.lenses.clear()
@@ -277,7 +333,10 @@ class LensesPane(QtWidgets.QWidget):
         res = self.results
         self.members.blockSignals(True)
         self.members.clear()
-        for uid in self.uids:
+        uids = self.uids
+        if self.order.currentData() and res is not None:
+            uids = most_doubtful(res, uids, self.asked())
+        for uid in uids:
             state = res.state(uid) if res is not None and uid in res.records else ""
             if wanted and state != wanted:
                 continue
@@ -304,7 +363,7 @@ class LensesPane(QtWidgets.QWidget):
         """The page for what is picked: a member's answer, else the lens, else nothing."""
         uid, res = self.current_uid(), self.results
         if uid is not None and res is not None and uid in res.records:
-            return member_page(res, uid, self.is_stale(res, uid))
+            return member_page(res, uid, self.is_stale(res, uid), self._doubt(res, uid))
         if uid is not None:
             return f"`{uid}`"
         titles = [i.text().split("  (")[0] for i in self.lenses.selectedItems()]
@@ -334,9 +393,149 @@ class LensesPane(QtWidgets.QWidget):
         for b in (self.accept_button, self.reject_button, self.correct_button):
             b.setEnabled(can_review)
         self.show_button.setEnabled(bool(self.uids))
-        self.detail.setMarkdown(self._page())
+        of = str(res.run_dir) if res is not None else ""
+        if of != self._steps_of:  # the same node in another collection is another claim
+            self._steps_of, self.steps_done = of, Steps()
+            self._fill_opinions()
+        if (uid or "") != self.steps_done.uid or uid is None:
+            self.steps_done.choose(uid, self._why_no_code(uid))
+            self.member_changed.emit(uid or "")
+        self._show_step()
         if uid is not None and emit:
             self.show_member.emit(uid)
+
+    # ---- the steps before a verdict ----------------------------------------------------------
+    def _record(self, uid: str | None) -> bool:
+        return uid is not None and self.results is not None and uid in self.results.records
+
+    def _why_no_code(self, uid: str | None) -> str:
+        if uid is None or self.open_code is None:
+            return _no_code_here(self.results, uid or "")
+        return self.no_code(self.results, uid)
+
+    def _show_step(self) -> None:
+        """The page and the controls for the step the review is at; the page stays where it was
+        scrolled to while the member is the same."""
+        uid, s = self.current_uid(), self.steps_done
+        reviewing = self._record(uid)
+        self.steps.setVisible(reviewing)
+        words = [f"<b>{w}</b>" if k == s.step else w for k, w in STEPS]
+        self.steps.setTextFormat(Qt.TextFormat.RichText)  # only words of ours
+        self.steps.setText(" &rarr; ".join(words))
+        self.code_button.setVisible(uid is not None)
+        self.code_button.setEnabled(uid is not None and not s.no_code)
+        self.code_button.setToolTip(s.no_code or "The function, with its evidence lines shaded")
+        for b in (self.doubt_button, self.opinions_button):
+            b.setVisible(reviewing)
+        self.doubt_button.setEnabled(s.may_doubt)
+        self.doubt_button.setChecked(s.step == DOUBT)
+        self.doubt_button.setText("Hide doubt" if s.step == DOUBT else "Show doubt")
+        self.doubt_button.setToolTip(
+            s.why_not
+            or (f"No code to look at first: {s.no_code}" if s.no_code else "")
+            or "The reasons to doubt this claim"
+        )
+        bar = self.detail.verticalScrollBar()
+        at = bar.value() if getattr(self, "_paged", None) == uid else 0
+        self._paged = uid
+        self.detail.setMarkdown(self._page())
+        bar.setValue(at)
+
+    def show_code(self, place: Lines | None = None) -> bool:
+        """The member's code, in the host's window."""
+        uid = self.current_uid()
+        if uid is None or self.open_code is None:
+            return False
+        try:
+            self.open_code(uid, place)
+        except (ExhibitError, ValueError) as exc:
+            self._say(f"No code: {exc}")
+            return False
+        self._say("")
+        return True
+
+    def code_shown(self, origin: Origin) -> None:
+        """The host shows this code now: the member's next step opens when it is its code, at
+        the revision it was judged at."""
+        uid = self.current_uid()
+        if origin.uid != uid or not self._record(uid):
+            return
+        if same_revision(origin.revision, self.results.records[uid].revision):
+            self.steps_done.code_shown(uid)
+            self._show_step()
+
+    def _link(self, url) -> None:
+        """An evidence line on the page: its code, there. No other address does anything."""
+        event = event_of(url.toString())
+        if event is not None and event.kind == "lines":
+            self.show_code(parse_place(f"lines={event.id}"))
+
+    def show_doubt(self, on: bool = True) -> bool:
+        shown = self.steps_done.show_doubt(on)
+        self._show_step()
+        block = self.detail.document().begin()
+        while shown and block.isValid():  # the doubt comes into view
+            if block.blockFormat().headingLevel() and block.text() == "Doubt":
+                top = self.detail.document().documentLayout().blockBoundingRect(block).top()
+                self.detail.verticalScrollBar().setValue(int(top) - 8)
+            block = block.next()
+        return shown
+
+    def _doubt(self, res: Results, uid: str) -> str:
+        """The page's doubt, once its step has come."""
+        if self.steps_done.step != DOUBT:
+            return ""
+        asked, left_out = self.asked(), self.opinions()[1]
+        unticked = len(self.opinions()[0]) - len(asked)
+        return doubt_page(doubts(res, uid, asked), left_out, unticked)
+
+    def opinions(self) -> tuple[list[Opinion], list[str]]:
+        """The other opinions on the picked collection, and the collections left out; read once
+        a collection (Refresh reads them again)."""
+        if self.results is None:
+            return [], []
+        key = str(self.results.run_dir)
+        if self._found[0] != key:
+            self._found = (key, *opinions(self.results, beside(self.results)))
+        return self._found[1], self._found[2]
+
+    def asked(self) -> list[Opinion]:
+        """The other opinions that are ticked."""
+        return [o for o in self.opinions()[0] if o.results.name not in self.unticked]
+
+    def _fill_opinions(self) -> None:
+        found, left_out = self.opinions()
+        self.opinions_menu.clear()
+        head = self.opinions_menu.addAction("Compared with (agreement is not proof):")
+        head.setEnabled(False)
+        for o in found:
+            act = self.opinions_menu.addAction(o.title)
+            act.setCheckable(True)
+            act.setChecked(o.results.name not in self.unticked)
+            act.toggled.connect(lambda on, name=o.results.name: self.tick(name, on))
+        for name in left_out:
+            act = self.opinions_menu.addAction(f"{name}: does not say what made it")
+            act.setEnabled(False)
+        self.opinions_button.setEnabled(bool(found or left_out))
+        self._count_opinions()
+
+    def _count_opinions(self) -> None:
+        found = self.opinions()[0]
+        n = len(self.asked())
+        text = f"{n} of {len(found)}" if n != len(found) else str(n)
+        self.opinions_button.setText(f"Other opinions: {text if found else 'none'}")
+        self.opinions_button.setToolTip(
+            "" if found else "No other collection beside this one did the same job"
+        )
+
+    def tick(self, name: str, on: bool) -> None:
+        """Count another opinion, or leave it out."""
+        (self.unticked.discard if on else self.unticked.add)(name)
+        self._count_opinions()
+        if self.order.currentData():
+            self._fill_members()
+        else:
+            self._show_step()
 
     # ---- reviewing -------------------------------------------------------------------------
     def review(

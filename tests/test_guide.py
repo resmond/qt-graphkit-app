@@ -151,3 +151,23 @@ def test_show_in_view_shows_the_members_alone(window):
     assert list(window.gk.graph.nodes) == ["PartDesign::Pad"] and not window.gk.selected
     text = window.graph_widget.status.text()
     assert text.startswith("1 member of") and text.endswith("not in this source: 1")
+
+
+def test_an_agent_reads_and_shows_code_over_the_link(qtbot, window, agent, tmp_path):
+    from graphkit_core.exhibit import Origin, code_exhibit
+
+    out = agent.call("exhibit_look")
+    assert out["open"] == []
+    said = agent.call("exhibit_show", node="PartDesign::Pad")  # the demo has no files
+    assert "no source text" in str(said)
+    code = [f"line {n}" for n in range(1, 61)]
+    window.code.desk.show(code_exhibit(code, Origin("a.py", 20, 30, "f", "demo", "abc1234")))
+    out = agent.call("exhibit_show", place="lines=25")
+    assert out["exhibit"] == 1 and out["lines"] == "lines=20-30"
+    assert "line 25" in agent.call("exhibit_read", place="lines=25")["text"]
+    start(qtbot, window, agent)
+    assert agent.call("guide_point", target="code:lines=25", text="here")["at"] == "code:lines=25"
+    qtbot.keyClick(window.work_items, Qt.Key.Key_A)  # the person does something: hands off the view
+    assert window.guide_display.guide.state == PAUSED
+    assert "Paused" in str(agent.call("exhibit_show", place="lines=40"))
+    assert agent.call("exhibit_look")["person_sees"]["in_view"]  # looking goes on

@@ -18,6 +18,16 @@ def no_user_config(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run"))
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg-state"))
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg-cache"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg-data"))  # comments on code
+
+
+@pytest.fixture(autouse=True)
+def no_editor(monkeypatch):
+    """Tests never start VS Code: the code window finds none, and starting one is only noted."""
+    started = []
+    monkeypatch.setattr("qt_graphkit.widgets.evidence.find_editor", lambda: "")
+    monkeypatch.setattr("qt_graphkit.widgets.evidence._start", lambda cmd: not started.append(cmd))
+    return started
 
 
 class SilentVoice:
