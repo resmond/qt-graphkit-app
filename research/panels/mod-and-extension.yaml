@@ -123,7 +123,7 @@ sections:
             basis: source
             source: mod, ext
           - id: B3
-            say: "A half-written remark is kept by the extension. The mod may lose it when its section is folded."
+            say: "A half-written remark outlives a fold in both. The extension also keeps it when VS Code is closed; the mod does not when it loads new code."
             basis: source
             source: ext, mod
 
@@ -144,9 +144,9 @@ sections:
             basis: source
             source: mod, ext
           - id: C2
-            say: "**An MPanel change is not built in either yet.** Both can be told to draw something or not, so it needs a list of features in our core and nothing new from Claude Code or VS Code."
-            basis: inferred
-            source: mod, ext
+            say: "**An MPanel change works in both.** One list in our core says which finished features each panel has and shows. Each panel has its own choice. Claude cannot hide a question that still waits for you."
+            basis: source
+            source: core, mod, ext
           - id: C3
             say: "VS Code can also hide one of our whole sections by a condition that our extension sets."
             basis: docs
@@ -257,6 +257,7 @@ sections:
         - ["Put a topic away, bring it back", "**−**, then the list", "**−**, then the list"]
         - ["See all of a topic", "the newest three only", "*Show all*, or *Open file*"]
         - ["Answer a question", "a comment first, if you like; then press a button. *Not now* puts it off", "the same, from 0.0.15"]
+        - ["Show or hide a part", "**Show…**, then press it", "**Show…**, then tick it"]
         - ["Give Claude what is new", "**Give Claude N new**, from both panels", "not yet"]
     groups:
       - title: What to say to Claude
@@ -266,7 +267,7 @@ sections:
             basis: proposal
             source: C
           - id: F2
-            say: "\"**MPanel:** show ...\" or \"hide ...\" is for a feature that is built. Once there is a list of them, you can do it yourself."
+            say: "\"**MPanel:** hide the topics\" is for a feature that is built: questions, topics, or the *Give Claude* button. You can do it yourself with **Show…**."
             basis: proposal
             source: C
           - id: F3
@@ -338,8 +339,8 @@ sections:
         - ["Header bar with what is new", "a title and **+** only", "tried", "MPackage (done)"]
         - ["Open a topic's file", "no", "tried", "MPackage"]
         - ["Give Claude what is new", "built and tested; not used by you yet", "no", "MPackage"]
-        - ["Ask a question with buttons, get the answer back", "tried (0.2.0)", "built and tested (0.0.15), not installed yet", "MWidget"]
-        - ["Features switched on and off from one list", "idea", "idea", "MPackage once, then MPanel"]
+        - ["Ask a question with buttons, get the answer back", "tried (0.2.0)", "built and tested, not installed yet", "MWidget"]
+        - ["Features shown and hidden from one list", "built and tested (0.3.0)", "built and tested (0.0.16), not installed yet", "MPanel"]
         - ["A question tied to a walkthrough step", "idea", "idea", "MWidget"]
     groups:
       - title: Where it is going

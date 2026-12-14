@@ -78,7 +78,7 @@ flowchart LR
   - *source: core*
 - **B2** A remark written in one panel shows in the other.
   - *source: mod, ext*
-- **B3** A half-written remark is kept by the extension. The mod may lose it when its section is folded.
+- **B3** A half-written remark outlives a fold in both. The extension also keeps it when VS Code is closed; the mod does not when it loads new code.
   - *source: ext, mod*
 
 ## C. Malleability: three levels
@@ -95,8 +95,8 @@ The question is always: *which level is this change?* The level tells you how lo
 
 - **C1** **An MWidget change works in both.** They read the feedback folder again when something in it changes: the mod looks every two seconds, the extension is told.
   - *source: mod, ext*
-- **C2** **An MPanel change is not built in either yet.** Both can be told to draw something or not, so it needs a list of features in our core and nothing new from Claude Code or VS Code.
-  - *inferred: mod, ext*
+- **C2** **An MPanel change works in both.** One list in our core says which finished features each panel has and shows. Each panel has its own choice. Claude cannot hide a question that still waits for you.
+  - *source: core, mod, ext*
 - **C3** VS Code can also hide one of our whole sections by a condition that our extension sets.
   - *docs: when, contrib*
 - **C4** **A mod loads by itself when Claude's reply ends.** That is how you got yours, without doing anything.
@@ -183,13 +183,14 @@ What you can do today, and what to say for the rest.
 | Put a topic away, bring it back | **−**, then the list | **−**, then the list |
 | See all of a topic | the newest three only | *Show all*, or *Open file* |
 | Answer a question | a comment first, if you like; then press a button. *Not now* puts it off | the same, from 0.0.15 |
+| Show or hide a part | **Show…**, then press it | **Show…**, then tick it |
 | Give Claude what is new | **Give Claude N new**, from both panels | not yet |
 
 ### What to say to Claude
 
 - **F1** "**MWidget:** ask me ..." changes content. Expect it within seconds.
   - *proposal: C*
-- **F2** "**MPanel:** show ..." or "hide ..." is for a feature that is built. Once there is a list of them, you can do it yourself.
+- **F2** "**MPanel:** hide the topics" is for a feature that is built: questions, topics, or the *Give Claude* button. You can do it yourself with **Show…**.
   - *proposal: C*
 - **F3** "**MPackage:** ..." is new code for the mod. Expect it when the reply ends.
   - *proposal: C*
@@ -241,8 +242,8 @@ One row for each, so that a name always means the same thing. This is the part t
 | Header bar with what is new | a title and **+** only | tried | MPackage (done) |
 | Open a topic's file | no | tried | MPackage |
 | Give Claude what is new | built and tested; not used by you yet | no | MPackage |
-| Ask a question with buttons, get the answer back | tried (0.2.0) | built and tested (0.0.15), not installed yet | MWidget |
-| Features switched on and off from one list | idea | idea | MPackage once, then MPanel |
+| Ask a question with buttons, get the answer back | tried (0.2.0) | built and tested, not installed yet | MWidget |
+| Features shown and hidden from one list | built and tested (0.3.0) | built and tested (0.0.16), not installed yet | MPanel |
 | A question tied to a walkthrough step | idea | idea | MWidget |
 
 ### Where it is going
