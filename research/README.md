@@ -17,6 +17,7 @@ Third-party screenshots are linked, not copied in.
 | [2026-12-14-review-lanes.md](2026-12-14-review-lanes.md) | 2026-12-13 | How questions and feedback are kept apart when many things change at once; first on 2026-12-14 |
 | [2026-12-14-walkthrough-beside-the-app.md](2026-12-14-walkthrough-beside-the-app.md) | 2026-12-13 | A walkthrough's controls out of the app's picture and into our VS Code extension, as a lane beside Claude Code; first on 2026-12-14 |
 | [2026-12-14-foreground-and-background.md](2026-12-14-foreground-and-background.md) | 2026-12-13 | Every emphasis coupled with what steps back; how many lines a view can carry; for discussion |
+| [2026-12-14-standing-permissions.md](2026-12-14-standing-permissions.md) | 2026-12-13 | Small steps, such as closing the practice app, permitted once instead of asked each time; for discussion |
 | [rules-engine/facts.md](rules-engine/facts.md) | 2026-12-13 | CLIPS from Python: syntax, how it runs, loops and blame; facts to choose from (made from `facts.yaml`) |
 | [rules-engine/our-graph.md](rules-engine/our-graph.md) | 2026-12-13 | Our own graph in memory, from Cypher record to screen: classes, context, costs, then choices and work items (made from `our-graph.yaml`) |
 | [rules-engine/linq.md](rules-engine/linq.md) | 2026-12-13 | LINQ's vocabulary beside our chain's needs, its relatives that follow changes, and what exists for Python (made from `linq.yaml`) |
