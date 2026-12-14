@@ -67,7 +67,7 @@ Claude's proposal, for discussion, nothing agreed:
 3. **Related axes to pivot between** (loosely; "pivot" in the glossary is only orbiting the camera). Needs 1: every term with a measure
    could be an axis.
 
-## A place for thought experiments (proposed, not set up)
+## A place for thought experiments
 
 **The owner** proposes not deciding up front where code goes ("[x] goes into the core"), but "a drafts folder where quickly put together
 iterations of though-experiments that: Generate nodes, do presentations and renderings in speculative ways, rearrange stuff for show and
@@ -79,3 +79,6 @@ but what was actually happenstance that crept in".
 **Claude's answer:** yes. It is the Backstage stage of ADR 0008 given a place of its own, which changes that ADR's point 4 ("mark, don't
 move"). Rules suggested: nothing of ours may depend on a draft; a card per draft with its question, its nuggets, and what was meant
 against what just happened; a nugget is written afresh where it belongs, never copied; a draft nobody needs is dropped with one line.
+
+**Set up** the same day at the owner's word ("You nailed it"): `~/src/drafts`, with the grammar graph as its first draft, moved there with
+its history (`~/src/grammar-try` only points to it now). The change to ADR 0008 is written there and waits for the owner's review.
