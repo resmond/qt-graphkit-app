@@ -22,6 +22,9 @@ One meaning each, so that a short sentence is enough. Say which ones fit; the ag
 | **mod** | An add-on that runs inside Claude Code and can draw there. Claude Code's own word. | in use |
 | **extension** | Our add-on to VS Code, qt-graphkit-vscode. | in use |
 | **panel** | Either of the two as you see it. *Mod panel* and *extension panel* where it matters which. | proposed; Claude Code calls its own a *pane* |
+| **MPanel** | The mod's place beside the chat: what you see. | your word (Mod-Panel); meaning proposed |
+| **MWidget** | One piece inside an MPanel: the accordion, a question with its buttons. | your word (Mod-Widget); meaning proposed |
+| **MPackage** | The folder or file a mod travels in: its code, without your feedback. | your word (Mod-Package); meaning proposed |
 | **bound context** | What a panel belongs to, and so where it is there and when it goes: one conversation, or VS Code. | your words; meaning proposed |
 | **malleability** | How far a panel can be changed while we work, and how soon you see it. | your word; meaning proposed |
 | **fill** | Change what a panel holds: topics, a question, its choices. | proposed |
@@ -37,6 +40,8 @@ One meaning each, so that a short sentence is enough. Say which ones fit; the ag
 
 - **A1** *Surface* is left out on purpose. Our glossary has **tool surface** (what a model may do), and Claude Code uses *surface* for the program that draws.
   - *proposal: our glossary; cc*
+- **A3** The things and the changes fit together: you **fill** an MWidget, **switch** an MWidget on or off, and **reshape** an MPackage.
+  - *proposal: C*
 - **A2** *Switch* is for features. Hiding a whole panel is *closing* it, and taking a topic out of the way is *archiving* it.
   - *proposal: core*
 
@@ -249,12 +254,42 @@ One row for each, so that a name always means the same thing. This is the part t
 - **H2** "Ask a question with buttons" is the first piece of it, and tests C5 and C8 at the same time.
   - *proposal: C5, C8*
 
+## I. Where an MPackage can live, and how it gets into a conversation
+
+Read in cdocs, install and account (see Sources). An MPackage is a folder of files. The same folder can be packed into one `.zip`, and that is the mod *serialized*.
+
+| Where it is kept | Who gets it | How it gets in | How sure |
+| --- | --- | --- | --- |
+| 1. This conversation's mods folder | this conversation | Claude writes it there; it loads when the reply ends | tried |
+| 2. Your personal skills folder | every conversation on this computer | by itself when a conversation starts | docs |
+| 3. A catalogue: a folder, or any Git repository such as Gitea | you everywhere, or one project | by name, with `/plugins` in the chat window | docs; Gitea by inference |
+| 4. A `.zip`, as a file or at a web address | one conversation | named when Claude Code is started in a terminal | docs; not for the VS Code window, as far as we could read |
+| 5. Your claude.ai account | every computer you sign in on | upload the `.zip` once; it comes down by itself | docs |
+| 6. A store of our own | the conversation that asks | "load the rating package": Claude copies it from the store to place 1 | proposal |
+
+### What travels and what stays
+
+- **I1** **In the package:** the code, its options, its tests. **Not in it:** the sections you have open, the conversation, and your feedback, which stays in our own folder.
+  - *source: mod, core*
+- **I2** **The design should not live only in a conversation's folder.** That is a workbench. A repository is where it is kept.
+  - *proposal: D*
+
+### The store, and our extension's part in it
+
+- **I3** **Most MWidgets need not be code.** A question, its choices and where it belongs can be a small YAML file in our core. One MPackage, always loaded, draws whichever is asked for by name; our extension can draw the same one.
+  - *proposal: C1, adr6*
+- **I4** So "load by name" becomes a *fill*, which takes seconds, and new code is only needed for a new *kind* of MWidget.
+  - *inferred: I3, C*
+- **I5** The extension can be the **window onto the store**: list what there is, show it, ask for it by name. It should not put *code* into a conversation unseen; that stays a step you say yes to.
+  - *proposal: G5*
+
 ## Questions for you
 
 1. **Fill, switch, reshape:** do these three words fit, or do others come more easily?
 2. **Bound context:** is it right for what a panel *belongs to*, or did you mean more by it?
-3. **The mod's home:** this conversation only for now, every conversation through the skills folder (D2), or its own Gitea repository at once?
-4. **Growing up (G6):** is "you used it more than once without being asked" a good reason to keep a feature?
+3. **The mod's home:** a Gitea repository as the place it is kept, loaded into every conversation through the skills folder (I, places 2 and 3)?
+4. **MWidgets as data (I3):** shall the first one, a question with buttons, be built that way?
+5. **Growing up (G6):** is "you used it more than once without being asked" a good reason to keep a feature?
 
 ## Sources
 
@@ -267,4 +302,7 @@ One row for each, so that a name always means the same thing. This is the part t
 - **contrib**: [VS Code: contribution points](https://code.visualstudio.com/api/references/contribution-points)
 - **webview**: [VS Code: webview guide](https://code.visualstudio.com/api/extension-guides/webview)
 - **adr6**: programme decision ADR 0006: rules in Python without a UI toolkit
+- **cdocs**: [Claude Code: loading plugins](https://code.claude.com/docs/en/plugins/loading.md)
+- **install**: [Claude Code: installing plugins](https://code.claude.com/docs/en/plugins/install.md)
+- **account**: [claude.ai: plugins](https://claude.com/docs/plugins/overview)
 - **fb**: ours: research/2026-12-14-feedback-panels.md
