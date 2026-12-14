@@ -13,3 +13,19 @@ single virtual node this first time - likely after our effort it would alsways s
 by our prototype-effort now. The rendered graph is going to show our current progress using chat - in this windows - to describe a
 grammer with its structure and how parameters attached to nodes in the grammer are mapped to meanings which map to purposes such as:
 Cypher query building, Graph results interpretation into meaning used to inform"
+
+**Message 2** (the sentence finished, and an answer to what Claude had said about its notes): "I hit enter accidentally, so continueing
+just a bit and then I'll comment on what you just said which is facinating:  used to inform Cyper queries and Presentaion patterns
+pulled from matches based on context which pull parameters to fill the patterns, etc - It's a highly recursive concept case.  Now you
+stated something facinataing - that you have something kinda-similiar-ish already in your context-memory (my term, correct me and
+expand) which I would absolutely like to use whatever 'that' is as our first graph-data to render using invented pseudo-relationships
+and pseudo-node-types to express to me - with iterative discussion and re-presentation of the graph - which can eventually become our
+world-view of relationships, associations and pathways to expressing and executing Lenses and Perspectives that are tunable and
+attached to tasks in use-cases and steps in workflows (it will also be used internally to refine and flesh out all of our own internal
+graphing and presenting needs)"
+
+## The first graph
+
+A prototype outside the repositories: `~/src/grammar-try/`. `grammar.yaml` is the graph, written by Claude from this conversation and
+its saved notes; the window draws it again each time the file changes. It is an interpretation, not a record that existed before. Every
+node says where it stands: agreed, the owner's words, suggested by Claude, or open. All types of node and link in it are invented.
