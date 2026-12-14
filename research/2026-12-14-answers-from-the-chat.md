@@ -24,6 +24,21 @@ Agreed in the chat ("I love everything you just said, so lets go forward with th
   tried on 2026-12-11 and put a file with one user fourth.
 - The words go to the glossary after the walkthrough, once the owner has confirmed their meaning.
 
+## Step 4, small helpers: being talked about, not settled
+
+The owner, first: "Keep the helpers, but consider them as {Prevalence -is- [broad] } as opposed to the incorrect {Centrality -based_on-
+{ Centrality -is- [inner-most] }".
+
+Then, on what inner-most means: boxes inside boxes. A module holds responsibilities (Thread-Manager, Resource-Allocation,
+Authentication), each holds objects, each object its methods, each method boxes for resources used, methods called and exceptions
+thrown, and in that last box stands `AllocationExceptionFoo(unrecoverable)`. So "**{Containment -is- [inner_most]}**". Inner-most
+belongs to Containment, not to Centrality; both of Claude's guesses about it were wrong.
+
+The larger idea, in the owner's words: "How can we represent a world-view of associations in two forms: 1) something that can be
+operated against to: a) shape queries b) inform graph presentation rules and triggers c) likely other tasks as well we haven't though
+of - I think this graph of applyable pseudo relationship / interpretations of ground-truth we get from the code-graph which is at the
+heart of Lenses and Perspectives". They have no name for it yet. The second form was not said.
+
 ## Chat is an answer of full standing (the owner)
 
 When the answers offered do not fit, the person types in the chat instead of in the panel's box. The two talk, and Claude writes the
