@@ -19,6 +19,7 @@ Third-party screenshots are linked, not copied in.
 | [2026-12-14-foreground-and-background.md](2026-12-14-foreground-and-background.md) | 2026-12-13 | Every emphasis coupled with what steps back; how many lines a view can carry; for discussion |
 | [2026-12-14-standing-permissions.md](2026-12-14-standing-permissions.md) | 2026-12-13 | Small steps, such as closing the practice app, permitted once instead of asked each time; for discussion |
 | [2026-12-14-feedback-panels.md](2026-12-14-feedback-panels.md) | 2026-12-14 | Feedback by topic: an accordion in our VS Code extension and as a Claude Code mod, and the intent behind both (questions a person answers, like unit tests) |
+| [panels/mod-and-extension.md](panels/mod-and-extension.md) | 2026-12-14 | The Claude Code mod and our VS Code extension: words, what each belongs to, how far and how fast each can change, where they are kept; design document and user's guide (made from `mod-and-extension.yaml`) |
 | [rules-engine/facts.md](rules-engine/facts.md) | 2026-12-13 | CLIPS from Python: syntax, how it runs, loops and blame; facts to choose from (made from `facts.yaml`) |
 | [rules-engine/our-graph.md](rules-engine/our-graph.md) | 2026-12-13 | Our own graph in memory, from Cypher record to screen: classes, context, costs, then choices and work items (made from `our-graph.yaml`) |
 | [rules-engine/linq.md](rules-engine/linq.md) | 2026-12-13 | LINQ's vocabulary beside our chain's needs, its relatives that follow changes, and what exists for Python (made from `linq.yaml`) |

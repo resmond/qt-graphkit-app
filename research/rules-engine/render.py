@@ -1,5 +1,9 @@
-"""Writes each .md of PAIRS from the YAML of its name: the YAML is the one to edit."""
+"""Writes each .md of PAIRS from the YAML of its name: the YAML is the one to edit.
 
+Given YAML files on the command line, it writes the .md beside each of those instead.
+"""
+
+import sys
 from pathlib import Path
 
 import yaml
@@ -61,7 +65,7 @@ def render(data: dict, name: str = "facts") -> str:
             out += ["", "```python", section["code"].rstrip(), "```"]
         if "diagram" in section:
             out += diagram_lines(section["diagram"])
-        for group in section["groups"]:
+        for group in section.get("groups", []):
             out += ["", f"### {group['title']}"]
             if "diagram" in group:
                 out += diagram_lines(group["diagram"])
@@ -82,6 +86,7 @@ def render(data: dict, name: str = "facts") -> str:
 
 
 if __name__ == "__main__":
-    for pair in PAIRS:
-        read = yaml.safe_load((HERE / f"{pair}.yaml").read_text(encoding="utf-8"))
-        (HERE / f"{pair}.md").write_text(render(read, pair), encoding="utf-8")
+    given = [Path(name) for name in sys.argv[1:]]
+    for path in given or [HERE / f"{pair}.yaml" for pair in PAIRS]:
+        read = yaml.safe_load(path.read_text(encoding="utf-8"))
+        path.with_suffix(".md").write_text(render(read, path.stem), encoding="utf-8")
