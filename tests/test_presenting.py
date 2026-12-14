@@ -216,3 +216,27 @@ def test_the_example_also_passes_continuously(qtbot, tmp_path, monkeypatch):
     assert run.ended == "Finished", run.report()
     assert not [r for r in run.results.values() if r.state == "failed"], run.report()
     window.close()
+
+
+def test_the_perspectives_beside_a_script_can_be_pressed(qtbot, changes):  # noqa: F811
+    window = make_window(qtbot, changes)
+    folder = changes.parent / "walk"
+    (folder / "perspectives").mkdir(parents=True)
+    (folder / "perspectives" / "plain.toml").write_text('name = "Plain one"\n')
+    (folder / "perspectives" / "broken.toml").write_text("name = 3\nwhat = 1\n")
+    path = folder / "w.toml"
+    path.write_text(
+        'kind = "guide script"\ntitle = "T"\n[[step]]\nname = "a"\ntitle = "A"\ntext = "A."\n'
+        'press = ["perspective:plain"]\n'
+    )
+    assert window.scripts.open(path)
+    display = window.guide_display
+    assert [t.name for t in display.targets("perspective:")] == ["perspective:plain"]
+    target = display.target("perspective:plain")
+    assert target.safe and target.checked is False
+    display.press("perspective:plain")
+    assert window.gk.perspective.name == "Plain one"
+    assert display.target("perspective:plain").checked
+    window.scripts.close()
+    assert display.target("perspective:plain") is None
+    window.close()

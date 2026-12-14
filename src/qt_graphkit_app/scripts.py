@@ -2,6 +2,10 @@
 that is open, starting, leaving and taking it up again, and its recordings made ahead. The rules are
 ``graphkit_core.sequence.run``'s and the guide's.
 
+**Perspectives** in the folder ``perspectives`` beside a script are targets while it is open:
+``perspective:<file name without .toml>``. Pressing one changes what the graph shows, and nothing
+else.
+
 Only the person comes here, through the Journey menu and the presenter's window: no tool does.
 """
 
@@ -9,6 +13,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from graphkit_core.perspective import PerspectiveError
+from graphkit_core.perspective import load as load_perspective
 from graphkit_core.sequence.advance import ADVANCES, STEP_BY_STEP
 from graphkit_core.sequence.run import ScriptRun
 from graphkit_core.sequence.script import Script, ScriptError, load_script, script_files
@@ -26,6 +32,7 @@ class GuideScripts:
         self.window = window
         self.run: ScriptRun | None = None
         self.ahead: Ahead | None = None
+        self._perspectives: list[str] = []  # the targets that came with the script
 
     # ---- which there are -----------------------------------------------------------------------
     def folder(self) -> Path | None:
@@ -60,8 +67,35 @@ class GuideScripts:
         self.run = ScriptRun(script, self.window.guide_display.guide)
         self.run.set_advance(advance)
         self.run.watch(self._changed)
+        self._add_perspectives(Path(path).parent / "perspectives")
         self.window.presenters.follow()
         return True
+
+    def _add_perspectives(self, folder: Path) -> None:
+        window = self.window
+        graph = window.graph_widget.sync.node_graph.viewer()
+        for file in sorted(folder.glob("*.toml")) if folder.is_dir() else []:
+            try:
+                title = load_perspective(file).name
+            except (PerspectiveError, OSError) as exc:
+                self.tell(f"{file.name}: {exc}")
+                continue
+            name = f"perspective:{file.stem}"
+
+            def shown(title: str = title) -> bool:
+                now = window.gk.perspective
+                return now is not None and now.name == title
+
+            window.guide_display.add(
+                name,
+                f"The perspective {title}",
+                graph,
+                safe=True,
+                press=lambda f=file: window.use_perspective(f),
+                kind="perspective",
+                checked=shown,
+            )
+            self._perspectives.append(name)
 
     def start(self, path: Path) -> None:
         """The person picked it in the menu: the first question is whether to start."""
@@ -83,6 +117,9 @@ class GuideScripts:
 
     def close(self) -> None:
         run, self.run = self.run, None
+        for name in self._perspectives:
+            self.window.guide_display.remove(name)
+        self._perspectives = []
         if run is not None:
             run.close()
             self.window.presenters.follow()
