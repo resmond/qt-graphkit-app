@@ -244,7 +244,9 @@ One row for each, so that a name always means the same thing. This is the part t
 | Give Claude what is new | built and tested; not used by you yet | no | MPackage |
 | Ask a question with buttons, get the answer back | tried (0.2.0) | installed (0.0.16), not tried yet | MWidget |
 | Features shown and hidden from one list | built and tested (0.3.0) | installed (0.0.16), not tried yet | MPanel |
-| A question tied to a walkthrough step | built and tested (0.4.0), not tried with you yet | shows the question too; not designed for it | MPackage once, then MWidget |
+| Documents being worked on, one press away | no | built and tested (0.0.17), not installed yet | MPackage once, then MWidget |
+| A list of steps with Back and Forward | idea | idea | MPackage once, then MWidget |
+| A question tied to a walkthrough step | built and tested (0.4.0), not tried with you yet | shows the question too (0.0.17), not tried | MPackage once, then MWidget |
 
 ### Where it is going
 
