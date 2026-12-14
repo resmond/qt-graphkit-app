@@ -25,7 +25,8 @@ out the rest. Beyond a few dozen lines they overlap and mix, carry no meaning, a
 | By method (new) | 30 | 0 | 62 |
 | Columns (new) | 26 | 14 | 105 |
 | Who calls a library | 22 | 111 | 0 |
-| Pathway | 2 | 53 | 0 |
+| What Gui uses | 48 | 0 | 0 |
+| Pathway | 48 | 7 | 0 |
 | One part in focus | 0 | 338 | 0 |
 | The crowded view (called a miss) | 432 | 474 | 0 |
 
