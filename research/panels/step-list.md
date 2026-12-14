@@ -1,6 +1,7 @@
-# A list of steps with Back and Forward: for discussion
+# A list of steps with Back and Forward
 
-2026-12-14. The owner's thought, logged; nothing of it is built. It continues
+2026-12-14. The owner's thought, and their yes to a first version. Built in the Claude pane (mod 0.5.0, branch
+`step-question`), not tried with the owner yet; our extension and "Compare" are not built. It continues
 [the walkthrough's controls beside the app](../2026-12-14-walkthrough-beside-the-app.md).
 
 ## The owner's idea
@@ -34,8 +35,15 @@ follow (D49). So the panel needs a new way to draw and to pass on two presses, n
 2. The same in our extension, and for reviews.
 3. Compare, with a question about the pair.
 
-## Questions for the owner
+## What the owner decided (2026-12-14)
 
-1. Does Back only look, with "Answer again" as a press of its own? *Proposed: yes.*
-2. Are milestones the steps of one walkthrough, or the state of the same view at different times (last week, now)? The second
-   needs pictures kept per milestone, and is the larger piece.
+1. Back only looks; "Answer again" is a press of its own. Try it, and learn from using it.
+2. "Milestones" was said loosely: the steps of one walkthrough are meant, not the same view at different times.
+
+## As built
+
+- Above the question: the walkthrough's name, **Back**, **Forward** (on the last step: **Finish**) and "Step 4 of 12".
+- Under the question: the list of steps, which folds. The present one is outlined; each shows what you said, or "skipped".
+  A press on a step goes there.
+- Going forward without an answer counts as skipped. Coming back to a skipped step asks its question again.
+- Answering again replaces the first rating; the file keeps both, and only the last one counts.
