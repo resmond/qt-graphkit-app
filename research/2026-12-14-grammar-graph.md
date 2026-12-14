@@ -44,3 +44,25 @@ node says where it stands: agreed, the owner's words, suggested by Claude, or op
   the result fill the presentation. The example itself is Claude's suggestion.
 - Seen in the picture: the query side has no pattern of its own (a query template would be its twin), and "about to change a file" has
   no presentation pattern yet.
+
+## Held, and three tangents (2026-12-14)
+
+**Held, to return to:** the query pattern with its blanks, filled in for "about to change a file", as the first real run.
+
+**The owner:** "Whe we (mostly you) just did was nearly perfect for what I had hoped but - Hold that next step (we will quite possibly want
+to return to it) and now I want to pivot to explorering some associated tangents that feel back into the process we just went through.
+First I want to list them, so we can talk about where they fit and iterate back and forth and sometimes go back to earlier state and
+recurse with a more elaboratead process or tool.  The list at a high-level a) Gui enhancements of the nodes c) Some way of revealing
+different (loosely) presence of related axis for pivots (needs work and definitions c) Should have put this at the start because it
+should be done first developmentally - Discuss how we want to structure the code and metadata and expose that for prevolent reuse once we
+refine it suffficiency - so, consider that and let's discuss it because this is top-notch value here"
+
+Claude's proposal, for discussion, nothing agreed:
+
+1. **Structure of code and metadata** (first). Three kinds of file: words (term, meaning, measures, standing), patterns (what exists:
+   walk templates for queries, perspectives for presentations), contexts (a task, the meaning and patterns it picks, the values).
+   The meaning is shared by all graphs; the measure belongs to one kind of graph. Places and colours move out of the data.
+   `stands` mixes two things: who said it, and how settled it is. Links have no standing at all.
+2. **The look of the nodes.** Needs 1: what a node can show is what the data says.
+3. **Related axes to pivot between** (loosely; "pivot" in the glossary is only orbiting the camera). Needs 1: every term with a measure
+   could be an axis.
