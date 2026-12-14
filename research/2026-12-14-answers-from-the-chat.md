@@ -46,6 +46,27 @@ Claude's suggestion, not agreed: call such a definition a **Reading**, a named w
 would stand between the facts and the lenses and perspectives. The owner's notation is how we write one; the stored form is what the
 tools run. Try it on three words first: Prevalence, Containment, Centrality. The owner's own definition of Centrality is still open.
 
+## The other answers, pressed in the panel
+
+| Step | Answer |
+|---|---|
+| The first ten | Yes, about these ten |
+| Who leans on the first four | Yes, this is how they hang together |
+| Features created by their name | Yes, count it like any other use |
+| Python's use of Part | Yes, count it in the same order |
+| Which files belong together | Yes, nearly all of them |
+| The whole list | Yes, build on it as it is |
+
+How often they would want each kind of answer, and the order that follows:
+
+1. Which lines force a recompute: often, and named as the one that counts most
+2. Who can drive the machine: often, and named second
+3. What always happens, on every path: often
+4. Which lines call a function, and where two programs do not fit: both now and then, not ordered between them
+
+Read together with steps 3 and 4: all of it belongs to one order, **Prevalence**. Creating by name and Python's calls are added to it; the
+exception's name stays in it; helpers stay, marked. None of it says anything about Centrality.
+
 ## Chat is an answer of full standing (the owner)
 
 When the answers offered do not fit, the person types in the chat instead of in the panel's box. The two talk, and Claude writes the
@@ -64,6 +85,7 @@ confirmed by the person; and the walkthrough then goes on.
    Together with it, as two sides of one topic: the graph of interpretations from step 4.
 2. "Answered in the chat" as a state of a step.
 3. A button **Talk about it** in the panel: what is typed so far and the step go to the chat, and the step stays open.
-4. Prevalence and Centrality in codegraph, and the words in the glossary.
+4. codegraph: today's order becomes Prevalence, with features created by name and Python's calls counted, and helpers marked; the words
+   in the glossary; then a trial of Centrality, once it is defined.
 5. The panel's two faults in [panels/places-and-folding.md](panels/places-and-folding.md).
 6. The menus and the sample buttons, in [2026-12-14-tooling-out-of-the-way.md](2026-12-14-tooling-out-of-the-way.md).
