@@ -58,14 +58,11 @@ sections:
         - ["**mod**", "An add-on that runs inside Claude Code and can draw there. Claude Code's own word.", "in use"]
         - ["**extension**", "Our add-on to VS Code, qt-graphkit-vscode.", "in use"]
         - ["**panel**", "Either of the two as you see it. *Mod panel* and *extension panel* where it matters which.", "proposed; Claude Code calls its own a *pane*"]
-        - ["**MPanel**", "The mod's place beside the chat: what you see.", "your word (Mod-Panel); meaning proposed"]
-        - ["**MWidget**", "One piece inside an MPanel: the accordion, a question with its buttons.", "your word (Mod-Widget); meaning proposed"]
-        - ["**MPackage**", "The folder or file a mod travels in: its code, without your feedback.", "your word (Mod-Package); meaning proposed"]
+        - ["**MPanel**", "The whole place beside the chat. An *MPanel change* shows or hides features that are already built.", "agreed as a name; which change it stands for is proposed"]
+        - ["**MWidget**", "One piece inside it, such as a question with its buttons. An *MWidget change* is its content: a YAML file, no code.", "agreed as a name; which change it stands for is proposed"]
+        - ["**MPackage**", "The folder or file a mod travels in. An *MPackage change* is new code.", "agreed as a name; which change it stands for is proposed"]
         - ["**bound context**", "What a panel belongs to, and so where it is there and when it goes: one conversation, or VS Code.", "your words; meaning proposed"]
         - ["**malleability**", "How far a panel can be changed while we work, and how soon you see it.", "your word; meaning proposed"]
-        - ["**fill**", "Change what a panel holds: topics, a question, its choices.", "proposed"]
-        - ["**switch**", "Show or hide a feature that is already built.", "proposed"]
-        - ["**reshape**", "Change the panel's own code: a new control, a new layout.", "proposed"]
         - ["**dormant feature**", "Built and delivered, but switched off.", "proposed"]
         - ["**refresh**", "What it takes before new code is running.", "your word; meaning proposed"]
         - ["**design**", "Here: the files a panel is made from, wherever they are kept.", "your word; meaning proposed"]
@@ -79,11 +76,11 @@ sections:
             basis: proposal
             source: our glossary; cc
           - id: A3
-            say: "The things and the changes fit together: you **fill** an MWidget, **switch** an MWidget on or off, and **reshape** an MPackage."
-            basis: proposal
-            source: C
+            say: "The three levels of change have the names of the three things. They replace *fill*, *switch* and *reshape*, of the first version."
+            basis: agreed
+            source: your answer to the question `three-words`, 2026-12-14
           - id: A2
-            say: "*Switch* is for features. Hiding a whole panel is *closing* it, and taking a topic out of the way is *archiving* it."
+            say: "Hiding a whole panel is *closing* it, and taking a topic out of the way is *archiving* it. Neither is an MPanel change."
             basis: proposal
             source: core
 
@@ -136,18 +133,18 @@ sections:
     table:
       columns: [Level, Example, Mod, Extension]
       rows:
-        - ["**1. Fill**", "a new topic; a question with its choices", "within seconds, also while Claude works", "the same"]
-        - ["**2. Switch**", "show the rating buttons now, hide them afterwards", "one message, no refresh", "one message, no refresh"]
-        - ["**3. Reshape**", "a control that does not exist yet", "loads by itself, at the latest when Claude's reply ends", "new package, your yes to install, close and open VS Code"]
+        - ["**1. MWidget**", "a new topic; a question with its choices", "within seconds, also while Claude works", "the same"]
+        - ["**2. MPanel**", "show the rating buttons now, hide them afterwards", "one message, no refresh", "one message, no refresh"]
+        - ["**3. MPackage**", "a control that does not exist yet", "loads by itself, at the latest when Claude's reply ends", "new package, your yes to install, close and open VS Code"]
     groups:
       - title: How sure this is
         items:
           - id: C1
-            say: "**Fill works in both.** They read the feedback folder again when something in it changes: the mod looks every two seconds, the extension is told."
+            say: "**An MWidget change works in both.** They read the feedback folder again when something in it changes: the mod looks every two seconds, the extension is told."
             basis: source
             source: mod, ext
           - id: C2
-            say: "**Switch is not built in either yet.** Both can be told to draw something or not, so it needs a list of features in our core and nothing new from Claude Code or VS Code."
+            say: "**An MPanel change is not built in either yet.** Both can be told to draw something or not, so it needs a list of features in our core and nothing new from Claude Code or VS Code."
             basis: inferred
             source: mod, ext
           - id: C3
@@ -159,7 +156,7 @@ sections:
             basis: tried
             source: here
           - id: C5
-            say: "It can be sooner: if Claude uses a tool that belongs to the mod, the new code loads just before. So a panel could be reshaped and used within one reply. I told you earlier that it always waits for the end of the reply; that was too strict."
+            say: "It can be sooner: if Claude uses a tool that belongs to the mod, the new code loads just before. So a panel could be changed and used within one reply. I told you earlier that it always waits for the end of the reply; that was too strict."
             basis: docs
             source: cc
           - id: C6
@@ -173,9 +170,9 @@ sections:
             basis: docs
             source: cc
           - id: C8
-            say: "**It can give Claude tools of its own**, such as \"show this question with these three buttons\". Your press comes back as the answer."
-            basis: docs
-            source: cc
+            say: "**It can give Claude tools of its own**, such as \"show this question with these three buttons\". Your press comes back as the answer. The question and your press are tried; the first one was put by a command, not yet by the tool itself."
+            basis: tried
+            source: here
 
   - id: D
     title: Design and activation
@@ -265,19 +262,19 @@ sections:
       - title: What to say to Claude
         items:
           - id: F1
-            say: "\"**Fill** the panel with ...\" changes what it holds. Expect it within seconds."
+            say: "\"**MWidget:** ask me ...\" changes content. Expect it within seconds."
             basis: proposal
             source: C
           - id: F2
-            say: "\"**Switch** on ...\" shows a feature that is built. Once there is a list of them, you can do it yourself."
+            say: "\"**MPanel:** show ...\" or \"hide ...\" is for a feature that is built. Once there is a list of them, you can do it yourself."
             basis: proposal
             source: C
           - id: F3
-            say: "\"**Reshape** the mod so that ...\" changes its code. Expect it when the reply ends."
+            say: "\"**MPackage:** ...\" is new code for the mod. Expect it when the reply ends."
             basis: proposal
             source: C
           - id: F4
-            say: "\"**Reshape** the extension so that ...\" is collected with other wishes, so that one refresh brings them all."
+            say: "The same for the extension is collected with other wishes, so that one refresh brings them all."
             basis: proposal
             source: C, here
       - title: When something seems wrong
@@ -305,7 +302,7 @@ sections:
             basis: proposal
             source: here
           - id: G3
-            say: "**A reshape is announced** in the reply that makes it: what changed, where, and how to undo it."
+            say: "**An MPackage change is announced** in the reply that makes it: what changed, where, and how to undo it."
             basis: proposal
             source: E1
       - title: Ours
@@ -336,14 +333,14 @@ sections:
     table:
       columns: [Capability, Mod, Extension, Level]
       rows:
-        - ["Topics that fold, with a text box", "tried", "tried", "reshape (done)"]
-        - ["Add, archive, bring back", "tried", "tried", "fill"]
-        - ["Header bar with what is new", "a title and **+** only", "tried", "reshape (done)"]
-        - ["Open a topic's file", "no", "tried", "reshape"]
-        - ["Give Claude what is new", "built and tested; not used by you yet", "no", "reshape"]
-        - ["Ask a question with buttons, get the answer back", "built and tested (0.2.0)", "built and tested (0.0.15), not installed yet", "fill"]
-        - ["Features switched on and off from one list", "idea", "idea", "reshape once, then switch"]
-        - ["A question tied to a walkthrough step", "idea", "idea", "fill"]
+        - ["Topics that fold, with a text box", "tried", "tried", "MPackage (done)"]
+        - ["Add, archive, bring back", "tried", "tried", "MWidget"]
+        - ["Header bar with what is new", "a title and **+** only", "tried", "MPackage (done)"]
+        - ["Open a topic's file", "no", "tried", "MPackage"]
+        - ["Give Claude what is new", "built and tested; not used by you yet", "no", "MPackage"]
+        - ["Ask a question with buttons, get the answer back", "tried (0.2.0)", "built and tested (0.0.15), not installed yet", "MWidget"]
+        - ["Features switched on and off from one list", "idea", "idea", "MPackage once, then MPanel"]
+        - ["A question tied to a walkthrough step", "idea", "idea", "MWidget"]
     groups:
       - title: Where it is going
         items:
@@ -402,7 +399,7 @@ sections:
             basis: proposal
             source: C1, adr6
           - id: I4
-            say: "So \"load by name\" becomes a *fill*, which takes seconds, and new code is only needed for a new *kind* of MWidget."
+            say: "So \"load by name\" becomes an MWidget change, which takes seconds, and new code is only needed for a new *kind* of MWidget."
             basis: inferred
             source: I3, C
           - id: I5
@@ -411,7 +408,6 @@ sections:
             source: G5
 
 questions:
-  - "**Fill, switch, reshape:** do these three words fit, or do others come more easily?"
   - "**Bound context:** is it right for what a panel *belongs to*, or did you mean more by it?"
   - "**The mod's home:** a Gitea repository as the place it is kept, loaded into every conversation through the skills folder (I, places 2 and 3)?"
   - "**Growing up (G6):** is \"you used it more than once without being asked\" a good reason to keep a feature?"

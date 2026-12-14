@@ -22,14 +22,11 @@ One meaning each, so that a short sentence is enough. Say which ones fit; the ag
 | **mod** | An add-on that runs inside Claude Code and can draw there. Claude Code's own word. | in use |
 | **extension** | Our add-on to VS Code, qt-graphkit-vscode. | in use |
 | **panel** | Either of the two as you see it. *Mod panel* and *extension panel* where it matters which. | proposed; Claude Code calls its own a *pane* |
-| **MPanel** | The mod's place beside the chat: what you see. | your word (Mod-Panel); meaning proposed |
-| **MWidget** | One piece inside an MPanel: the accordion, a question with its buttons. | your word (Mod-Widget); meaning proposed |
-| **MPackage** | The folder or file a mod travels in: its code, without your feedback. | your word (Mod-Package); meaning proposed |
+| **MPanel** | The whole place beside the chat. An *MPanel change* shows or hides features that are already built. | agreed as a name; which change it stands for is proposed |
+| **MWidget** | One piece inside it, such as a question with its buttons. An *MWidget change* is its content: a YAML file, no code. | agreed as a name; which change it stands for is proposed |
+| **MPackage** | The folder or file a mod travels in. An *MPackage change* is new code. | agreed as a name; which change it stands for is proposed |
 | **bound context** | What a panel belongs to, and so where it is there and when it goes: one conversation, or VS Code. | your words; meaning proposed |
 | **malleability** | How far a panel can be changed while we work, and how soon you see it. | your word; meaning proposed |
-| **fill** | Change what a panel holds: topics, a question, its choices. | proposed |
-| **switch** | Show or hide a feature that is already built. | proposed |
-| **reshape** | Change the panel's own code: a new control, a new layout. | proposed |
 | **dormant feature** | Built and delivered, but switched off. | proposed |
 | **refresh** | What it takes before new code is running. | your word; meaning proposed |
 | **design** | Here: the files a panel is made from, wherever they are kept. | your word; meaning proposed |
@@ -40,9 +37,9 @@ One meaning each, so that a short sentence is enough. Say which ones fit; the ag
 
 - **A1** *Surface* is left out on purpose. Our glossary has **tool surface** (what a model may do), and Claude Code uses *surface* for the program that draws.
   - *proposal: our glossary; cc*
-- **A3** The things and the changes fit together: you **fill** an MWidget, **switch** an MWidget on or off, and **reshape** an MPackage.
-  - *proposal: C*
-- **A2** *Switch* is for features. Hiding a whole panel is *closing* it, and taking a topic out of the way is *archiving* it.
+- **A3** The three levels of change have the names of the three things. They replace *fill*, *switch* and *reshape*, of the first version.
+  - *agreed: your answer to the question `three-words`, 2026-12-14*
+- **A2** Hiding a whole panel is *closing* it, and taking a topic out of the way is *archiving* it. Neither is an MPanel change.
   - *proposal: core*
 
 ## B. The bound context of each
@@ -90,21 +87,21 @@ The question is always: *which level is this change?* The level tells you how lo
 
 | Level | Example | Mod | Extension |
 | --- | --- | --- | --- |
-| **1. Fill** | a new topic; a question with its choices | within seconds, also while Claude works | the same |
-| **2. Switch** | show the rating buttons now, hide them afterwards | one message, no refresh | one message, no refresh |
-| **3. Reshape** | a control that does not exist yet | loads by itself, at the latest when Claude's reply ends | new package, your yes to install, close and open VS Code |
+| **1. MWidget** | a new topic; a question with its choices | within seconds, also while Claude works | the same |
+| **2. MPanel** | show the rating buttons now, hide them afterwards | one message, no refresh | one message, no refresh |
+| **3. MPackage** | a control that does not exist yet | loads by itself, at the latest when Claude's reply ends | new package, your yes to install, close and open VS Code |
 
 ### How sure this is
 
-- **C1** **Fill works in both.** They read the feedback folder again when something in it changes: the mod looks every two seconds, the extension is told.
+- **C1** **An MWidget change works in both.** They read the feedback folder again when something in it changes: the mod looks every two seconds, the extension is told.
   - *source: mod, ext*
-- **C2** **Switch is not built in either yet.** Both can be told to draw something or not, so it needs a list of features in our core and nothing new from Claude Code or VS Code.
+- **C2** **An MPanel change is not built in either yet.** Both can be told to draw something or not, so it needs a list of features in our core and nothing new from Claude Code or VS Code.
   - *inferred: mod, ext*
 - **C3** VS Code can also hide one of our whole sections by a condition that our extension sets.
   - *docs: when, contrib*
 - **C4** **A mod loads by itself when Claude's reply ends.** That is how you got yours, without doing anything.
   - *tried: here*
-- **C5** It can be sooner: if Claude uses a tool that belongs to the mod, the new code loads just before. So a panel could be reshaped and used within one reply. I told you earlier that it always waits for the end of the reply; that was too strict.
+- **C5** It can be sooner: if Claude uses a tool that belongs to the mod, the new code loads just before. So a panel could be changed and used within one reply. I told you earlier that it always waits for the end of the reply; that was too strict.
   - *docs: cc*
 - **C6** If new code of a mod fails to load, the version before it stays.
   - *docs: cc*
@@ -113,8 +110,8 @@ The question is always: *which level is this change?* The level tells you how lo
 
 - **C7** **It can react** to what happens in the conversation: a tool starting or ending, a reply ending, your message. The extension would need each of these passed to it.
   - *docs: cc*
-- **C8** **It can give Claude tools of its own**, such as "show this question with these three buttons". Your press comes back as the answer.
-  - *docs: cc*
+- **C8** **It can give Claude tools of its own**, such as "show this question with these three buttons". Your press comes back as the answer. The question and your press are tried; the first one was put by a command, not yet by the tool itself.
+  - *tried: here*
 
 ## D. Design and activation
 
@@ -190,13 +187,13 @@ What you can do today, and what to say for the rest.
 
 ### What to say to Claude
 
-- **F1** "**Fill** the panel with ..." changes what it holds. Expect it within seconds.
+- **F1** "**MWidget:** ask me ..." changes content. Expect it within seconds.
   - *proposal: C*
-- **F2** "**Switch** on ..." shows a feature that is built. Once there is a list of them, you can do it yourself.
+- **F2** "**MPanel:** show ..." or "hide ..." is for a feature that is built. Once there is a list of them, you can do it yourself.
   - *proposal: C*
-- **F3** "**Reshape** the mod so that ..." changes its code. Expect it when the reply ends.
+- **F3** "**MPackage:** ..." is new code for the mod. Expect it when the reply ends.
   - *proposal: C*
-- **F4** "**Reshape** the extension so that ..." is collected with other wishes, so that one refresh brings them all.
+- **F4** The same for the extension is collected with other wishes, so that one refresh brings them all.
   - *proposal: C, here*
 
 ### When something seems wrong
@@ -214,7 +211,7 @@ What you can do today, and what to say for the rest.
   - *agreed: our standing rule; cc*
 - **G2** **A question never moves or changes its words while you are answering it.**
   - *proposal: here*
-- **G3** **A reshape is announced** in the reply that makes it: what changed, where, and how to undo it.
+- **G3** **An MPackage change is announced** in the reply that makes it: what changed, where, and how to undo it.
   - *proposal: E1*
 
 ### Ours
@@ -239,14 +236,14 @@ One row for each, so that a name always means the same thing. This is the part t
 
 | Capability | Mod | Extension | Level |
 | --- | --- | --- | --- |
-| Topics that fold, with a text box | tried | tried | reshape (done) |
-| Add, archive, bring back | tried | tried | fill |
-| Header bar with what is new | a title and **+** only | tried | reshape (done) |
-| Open a topic's file | no | tried | reshape |
-| Give Claude what is new | built and tested; not used by you yet | no | reshape |
-| Ask a question with buttons, get the answer back | built and tested (0.2.0) | built and tested (0.0.15), not installed yet | fill |
-| Features switched on and off from one list | idea | idea | reshape once, then switch |
-| A question tied to a walkthrough step | idea | idea | fill |
+| Topics that fold, with a text box | tried | tried | MPackage (done) |
+| Add, archive, bring back | tried | tried | MWidget |
+| Header bar with what is new | a title and **+** only | tried | MPackage (done) |
+| Open a topic's file | no | tried | MPackage |
+| Give Claude what is new | built and tested; not used by you yet | no | MPackage |
+| Ask a question with buttons, get the answer back | tried (0.2.0) | built and tested (0.0.15), not installed yet | MWidget |
+| Features switched on and off from one list | idea | idea | MPackage once, then MPanel |
+| A question tied to a walkthrough step | idea | idea | MWidget |
 
 ### Where it is going
 
@@ -291,17 +288,16 @@ Read in cdocs, install and account (see Sources). An MPackage is a folder of fil
 
 - **I3** **Most MWidgets need not be code** (you said yes to building the first one this way, 2026-12-14). A question, its choices and where it belongs can be a small YAML file in our core. One MPackage, always loaded, draws whichever is asked for by name; our extension can draw the same one.
   - *proposal: C1, adr6*
-- **I4** So "load by name" becomes a *fill*, which takes seconds, and new code is only needed for a new *kind* of MWidget.
+- **I4** So "load by name" becomes an MWidget change, which takes seconds, and new code is only needed for a new *kind* of MWidget.
   - *inferred: I3, C*
 - **I5** The extension can be the **window onto the store**: list what there is, show it, ask for it by name. It should not put *code* into a conversation unseen; that stays a step you say yes to.
   - *proposal: G5*
 
 ## Questions for you
 
-1. **Fill, switch, reshape:** do these three words fit, or do others come more easily?
-2. **Bound context:** is it right for what a panel *belongs to*, or did you mean more by it?
-3. **The mod's home:** a Gitea repository as the place it is kept, loaded into every conversation through the skills folder (I, places 2 and 3)?
-4. **Growing up (G6):** is "you used it more than once without being asked" a good reason to keep a feature?
+1. **Bound context:** is it right for what a panel *belongs to*, or did you mean more by it?
+2. **The mod's home:** a Gitea repository as the place it is kept, loaded into every conversation through the skills folder (I, places 2 and 3)?
+3. **Growing up (G6):** is "you used it more than once without being asked" a good reason to keep a feature?
 
 ## Sources
 
