@@ -92,6 +92,12 @@ def remember_panel_share(name: str, width: float, height: float) -> None:
     remember(panel_share=shares | {name: [round(width, 3), round(height, 3)]})
 
 
+def advance() -> str:
+    """How the person last had a guide script go from step to step (D59); "": not chosen yet."""
+    value = load().get("advance")
+    return value if isinstance(value, str) else ""
+
+
 def spoken_log() -> Path:
     """What was read aloud, as JSON lines (D40): beside the state file, on this computer only."""
     return state_path().parent / "spoken.jsonl"

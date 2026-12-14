@@ -158,3 +158,61 @@ def test_a_script_that_cannot_be_read_says_so(window, tmp_path):
     (tmp_path / "bad.toml").write_text('kind = "guide script"')
     assert not window.scripts.open(tmp_path / "bad.toml")
     assert "bad.toml" in win.pressed.text() and window.presenters.run is None
+
+
+def test_a_script_that_goes_on_by_itself_and_its_pause(qtbot, changes):  # noqa: F811
+    """D59: continuous, with the marker's Pause, Esc, and the choice kept for the next time."""
+    from graphkit_core.guide import DRIVING, PAUSED
+    from graphkit_core.sequence.advance import CONTINUOUS, STEP_BY_STEP
+
+    window = make_window(qtbot, changes)
+    window.guide_display.glide_ms = 0
+    display, scripts = window.guide_display, window.scripts
+    display.callout_box.deaf_ms = 0
+    assert scripts.advance == STEP_BY_STEP
+    scripts.set_advance(CONTINUOUS)
+    text = 'kind = "guide script"\ntitle = "T"\n' + "".join(
+        f'[[step]]\nname = "{n}"\ntitle = "{n}"\ntext = "Step {n}."\n' for n in "abc"
+    )
+    path = changes.parent / "t.toml"
+    path.write_text(text)
+    assert scripts.open(path)
+    run = scripts.run
+    run.next()
+    click(qtbot, display.callout_box.buttons["Start"])
+    bar = display.marker_bar
+    assert bar.pause.isVisible() and not bar.carry_on.isVisible() and not display.guide.asking
+    click(qtbot, bar.pause)
+    assert display.guide.state == PAUSED and not bar.pause.isVisible()
+    assert list(display.callout_box.buttons) == ["Carry on", "Ask", "Step by step", "Stop"]
+    run.hurry = 0.02
+    qtbot.wait(150)
+    assert run.cursor.at == "a"
+    click(qtbot, display.callout_box.buttons["Carry on"])
+    qtbot.waitUntil(lambda: run.cursor.at == "c", timeout=3000)
+    assert display.guide.state == DRIVING and display.guide.asking  # the last one waits
+    qtbot.keyClick(window, Qt.Key.Key_Escape)
+    assert display.guide.state == PAUSED
+    click(qtbot, display.callout_box.buttons["Step by step"])
+    assert app_state.advance() == STEP_BY_STEP and display.guide.asking
+    scripts.close()
+    assert scripts.advance == STEP_BY_STEP
+    window.close()
+
+
+def test_the_example_also_passes_continuously(qtbot, tmp_path, monkeypatch):
+    from graphkit_core.sequence.advance import CONTINUOUS
+
+    import qt_graphkit_app.main as app_main
+
+    monkeypatch.setattr(app_main, "system_voice", Silence)
+    monkeypatch.setattr(app_main, "system_player", Silence)
+    folder, checkouts = make_example(tmp_path / "x")
+    window = play_pen(folder, checkouts)
+    qtbot.addWidget(window)
+    window.show()
+    window.open_source("demo")
+    run = run_test(window, load_script(SCRIPT), advance=CONTINUOUS)
+    assert run.ended == "Finished", run.report()
+    assert not [r for r in run.results.values() if r.state == "failed"], run.report()
+    window.close()

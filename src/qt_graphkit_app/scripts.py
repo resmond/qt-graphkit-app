@@ -9,10 +9,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from graphkit_core.sequence.advance import ADVANCES, STEP_BY_STEP
 from graphkit_core.sequence.run import ScriptRun
 from graphkit_core.sequence.script import Script, ScriptError, load_script, script_files
 from graphkit_core.talk import Ahead
 from qt_graphkit._qt import QtWidgets
+
+from qt_graphkit_app import state as app_state
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples" / "scripts"
 TOLD = 12000  # ms a message stays
@@ -53,7 +56,9 @@ class GuideScripts:
             return False
         self.tell("")
         self.close()
+        advance = self.advance
         self.run = ScriptRun(script, self.window.guide_display.guide)
+        self.run.set_advance(advance)
         self.run.watch(self._changed)
         self.window.presenters.follow()
         return True
@@ -62,6 +67,19 @@ class GuideScripts:
         """The person picked it in the menu: the first question is whether to start."""
         if self.open(path):
             self.run.next()
+
+    @property
+    def advance(self) -> str:
+        """How a script goes from step to step: the person's choice, kept between runs (D59)."""
+        if self.run is not None:
+            return self.run.advance
+        kept = app_state.advance()
+        return kept if kept in ADVANCES else STEP_BY_STEP
+
+    def set_advance(self, name: str) -> None:
+        app_state.remember(advance=name)
+        if self.run is not None:
+            self.run.set_advance(name)
 
     def close(self) -> None:
         run, self.run = self.run, None
@@ -74,6 +92,8 @@ class GuideScripts:
         run = self.run
         if run is None:
             return
+        if what == "advance":  # also when it was changed in a pause
+            app_state.remember(advance=run.advance)
         if what == "end" and run.resumable:
             at = run.script.step(run.cursor.at).title if run.cursor.at else "the start"
             self.window.statusBar().showMessage(
@@ -127,6 +147,13 @@ class GuideScripts:
         for path in files:
             act(path.stem, lambda p=path: pick(p))
         act("Open a script...", other)
+        menu.addSeparator()
+        for kind in ADVANCES.values():
+            a = menu.addAction(kind.title)
+            a.setToolTip(kind.does)
+            a.setCheckable(True)
+            a.setChecked(kind.name == self.advance)
+            a.triggered.connect(lambda _=False, n=kind.name: self.set_advance(n))
         menu.addSeparator()
         run = self.run
         if run is None:

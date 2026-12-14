@@ -168,15 +168,19 @@ def play_pen(changes: Path, checkouts: Mapping[str, Path], graph: Path | None = 
     return window
 
 
-def run_test(window, script, each: Callable[[str], None] = lambda step: None):
+def run_test(window, script, each: Callable[[str], None] = lambda step: None, advance: str = ""):
     """Run ``script`` in ``window``, with its presenter's window open; ``each(step)`` after each
-    step was entered (for pictures)."""
+    step was entered (for pictures). ``advance``: how it goes on (D59), without the time for
+    reading."""
     from graphkit_core.sequence.run import ScriptRun
     from qt_graphkit._qt import QtWidgets
 
     presenters = window.presenters
     window.guide_display.glide_ms = 60
     run = window.scripts.run = ScriptRun(script, window.guide_display.guide, StandIn(window))
+    run.hurry = 0.02
+    if advance:
+        run.set_advance(advance)
     presenters.open()
     run.watch(lambda what: each(run.cursor.at) if what == "step" else None)
     run.next()
@@ -202,6 +206,9 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument(
         "--checkout", action="append", default=[], metavar="NAME=PATH", help="read only"
     )
+    ap.add_argument(
+        "--continuous", action="store_true", help="steps go on by themselves where they may"
+    )
     ap.add_argument("--picture", type=Path, help="save the presenter's window at the end (PNG)")
     return ap.parse_args(argv)
 
@@ -217,6 +224,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _run(args: argparse.Namespace, folder: Path) -> int:
+    from graphkit_core.sequence.advance import CONTINUOUS
     from graphkit_core.sequence.script import ScriptError, load_script
 
     try:
@@ -250,8 +258,10 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
     if args.open:
         window.presenters.open()
         window.scripts.open(args.script)
+        if args.continuous:
+            window.scripts.set_advance(CONTINUOUS)
         return app.exec()
-    run = run_test(window, script)
+    run = run_test(window, script, advance=CONTINUOUS if args.continuous else "")
     print("\n".join(run.report()))
     print(run.strip().says)
     if args.picture is not None:
