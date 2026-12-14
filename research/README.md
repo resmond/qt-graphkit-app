@@ -19,10 +19,11 @@ Third-party screenshots are linked, not copied in.
 | [2026-12-14-foreground-and-background.md](2026-12-14-foreground-and-background.md) | 2026-12-13 | Every emphasis coupled with what steps back; how many lines a view can carry; for discussion |
 | [2026-12-14-standing-permissions.md](2026-12-14-standing-permissions.md) | 2026-12-13 | Small steps, such as closing the practice app, permitted once instead of asked each time; for discussion |
 | [2026-12-14-feedback-panels.md](2026-12-14-feedback-panels.md) | 2026-12-14 | Feedback by topic: an accordion in our VS Code extension and as a Claude Code mod, and the intent behind both (questions a person answers, like unit tests) |
+| [2026-12-14-view-ratings.md](2026-12-14-view-ratings.md) | 2026-12-14 | Twelve views rated by the owner, beside what the glitch check said of them |
 | [panels/mod-and-extension.md](panels/mod-and-extension.md) | 2026-12-14 | The Claude Code mod and our VS Code extension: words, what each belongs to, how far and how fast each can change, where they are kept; design document and user's guide (made from `mod-and-extension.yaml`) |
 | [panels/question-at-a-step.md](panels/question-at-a-step.md) | 2026-12-14 | One-page design, agreed and built: a walkthrough step shows a view in the app, and its question waits in the Claude pane; first with the 11 views not rated yet |
 | [panels/step-list.md](panels/step-list.md) | 2026-12-14 | A list of the steps of a walkthrough or review in the panel, the present one outlined, with Back and Forward, and comparing two steps; the first version is built |
-| [panels/partial-answers.md](panels/partial-answers.md) | 2026-12-14 | Partial answers and the question that follows, from the first walkthrough rated in the pane; a topic to refine |
+| [panels/partial-answers.md](panels/partial-answers.md) | 2026-12-14 | Partial answers and the question that follows, from the first walkthrough rated in the pane; refined and built |
 | [rules-engine/facts.md](rules-engine/facts.md) | 2026-12-13 | CLIPS from Python: syntax, how it runs, loops and blame; facts to choose from (made from `facts.yaml`) |
 | [rules-engine/our-graph.md](rules-engine/our-graph.md) | 2026-12-13 | Our own graph in memory, from Cypher record to screen: classes, context, costs, then choices and work items (made from `our-graph.yaml`) |
 | [rules-engine/linq.md](rules-engine/linq.md) | 2026-12-13 | LINQ's vocabulary beside our chain's needs, its relatives that follow changes, and what exists for Python (made from `linq.yaml`) |

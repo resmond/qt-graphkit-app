@@ -245,8 +245,8 @@ One row for each, so that a name always means the same thing. This is the part t
 | Ask a question with buttons, get the answer back | tried (0.2.0) | installed (0.0.16), not tried yet | MWidget |
 | Features shown and hidden from one list | built and tested (0.3.0) | installed (0.0.16), not tried yet | MPanel |
 | Documents being worked on, one press away | no | installed (0.0.17), not tried yet | MPackage once, then MWidget |
-| A list of steps with Back and Forward | built and tested (0.5.0), not tried with you yet | idea | MPackage once, then MWidget |
-| A question tied to a walkthrough step | built and tested (0.4.0), not tried with you yet | shows the question too (0.0.17), not tried | MPackage once, then MWidget |
+| A list of steps with Back and Forward | tried (0.5.0) | idea | MPackage once, then MWidget |
+| A question tied to a walkthrough step | tried (0.5.0); answers in sentences since 0.6.0 | shows the question too (0.0.17), not tried | MPackage once, then MWidget |
 
 ### Where it is going
 
