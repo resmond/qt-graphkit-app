@@ -35,3 +35,9 @@ preview too, at its start: VS Code does not tell a link's line from the place it
    answered and who reviews; and an "agree / look again" of the reviewer beside the first answer, never over it.
 2. **Tagging what an answer is about.** The wide panel at the top or bottom has room for it: a column next to the text box where the
    node, view or step is picked that a remark belongs to.
+
+## To fix, from the first use (2026-12-14)
+
+1. **Moved back to the right, the panel looked emptied.** Each panel has its own choice of what it shows: at the right the topics were
+   hidden, and the documents are not built there. What is shown must travel with the panel, and the documents must be in both.
+2. **A walkthrough that waits for Start is not in the panel,** only in the app's window. The panel should show it, with **Start**.
