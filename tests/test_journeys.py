@@ -155,3 +155,22 @@ def test_a_walk_from_the_backstage_window_over_the_demo_source(qtbot):
     qtbot.waitUntil(lambda: bool(w.gk.rings), timeout=3000)
     assert "walk:focus" in win.view.graph and w.gk.perspective is None  # the plain view
     win.close()
+
+
+def test_a_source_can_start_with_a_perspective(qtbot, monkeypatch):
+    from graphkit_core.source_config import BUILTIN, Start
+
+    w = MainWindow()
+    qtbot.addWidget(w)
+    asked = []
+    monkeypatch.setattr(w.graph_widget, "load_async", lambda **kw: asked.append(kw) or True)
+    top = EXAMPLES / "perspectives/components.toml"
+    start = Start((), None, {"split_qt": True}, top)
+    w.sources["top"] = dataclasses.replace(BUILTIN["demo"], start=start)
+    w.open_source("top")
+    assert w.gk.perspective.name == "components"
+    assert asked[-1]["named"] == "components" and asked[-1]["params"]["split_qt"] is True
+    start = Start((), None, {}, EXAMPLES / "absent.toml")
+    w.sources["top"] = dataclasses.replace(BUILTIN["demo"], start=start)
+    w.open_source("top")  # says so; the window stays
+    assert "cannot start with" in w.graph_widget.status.text()

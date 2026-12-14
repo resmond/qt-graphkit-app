@@ -3,7 +3,8 @@
 Keys typed here go to the user's keyring (``settings.keys``) when OK is pressed, never to a file;
 a stored key is never shown again, only replaced or removed. Everything else goes to the user's
 ``settings.toml`` (``settings.store``). Local model servers listed in the hand-written
-``sources.toml`` are shown but edited in that file.
+``sources.toml`` are shown but edited in that file. So are the voices that read callouts aloud
+(D42), which are written by hand in ``settings.toml``: what is there when OK is pressed stays.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
+from graphkit_core.exhibit.change_page import COLOUR_BLIND, STANDARD
 from graphkit_core.local_llm import LLMConfigError, LocalLLMConfig
 from graphkit_core.settings import keys
 from graphkit_core.settings.store import (
@@ -21,12 +23,15 @@ from graphkit_core.settings.store import (
     EFFORTS,
     MESSAGE_SIZES,
     MIN_OPACITY,
+    PANEL_TEXT,
     THEMES,
     ClaudeSettings,
     Settings,
     SettingsError,
     save_settings,
+    settings_path,
 )
+from graphkit_core.talk import Recordings
 from qt_graphkit._qt import QtCore, QtWidgets, Signal
 
 NAME_CHARS = set("abcdefghijklmnopqrstuvwxyz0123456789-_")
@@ -73,6 +78,7 @@ class SettingsDialog(QtWidgets.QDialog):
         parent: QtWidgets.QWidget | None = None,
         path: Path | None = None,
         key_tester: Callable[[str | None], str] = check_claude_key,
+        recordings: Recordings | None = None,
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle("Settings")
@@ -89,6 +95,10 @@ class SettingsDialog(QtWidgets.QDialog):
         tabs.addTab(self._claude_tab(settings), "Claude")
         tabs.addTab(self._llm_tab(settings), "Local LLMs")
         tabs.addTab(self._general_tab(settings), "General")
+        self.recordings = recordings
+        if recordings is not None:
+            now = settings.with_hand_written(path)  # it may have been edited meanwhile
+            tabs.addTab(self._voices_tab(now, recordings), "Voices")
         self.tabs = tabs
         tabs.currentChanged.connect(self._tab_changed)
         buttons = QtWidgets.QDialogButtonBox(
@@ -409,6 +419,12 @@ class SettingsDialog(QtWidgets.QDialog):
             self.message_size.addItem(name.capitalize(), name)
         self.message_size.setCurrentIndex(max(self.message_size.findData(settings.message_size), 0))
         form.addRow("Graph messages:", self.message_size)
+        self.panel_text = QtWidgets.QSpinBox()
+        self.panel_text.setRange(*PANEL_TEXT)
+        self.panel_text.setSingleStep(10)
+        self.panel_text.setSuffix(" % of the desktop's text size")
+        self.panel_text.setValue(settings.panel_text)
+        form.addRow("Panel text:", self.panel_text)
         self.properties_floating = QtWidgets.QCheckBox("Float over the graph (else a side panel)")
         self.properties_floating.setChecked(settings.properties_floating)
         self.properties_opacity = QtWidgets.QSpinBox()
@@ -420,6 +436,28 @@ class SettingsDialog(QtWidgets.QDialog):
         row.addWidget(self.properties_opacity)
         row.addStretch(1)
         form.addRow("Properties:", row)
+        self.make_room = QtWidgets.QCheckBox("Make room for what is in focus")
+        self.make_room.setChecked(settings.make_room)
+        self.make_room.setToolTip(
+            "Lenses, the code window and the graph: the one you click in or open gets the room it "
+            "needs, and the others fold to a strip at the left edge if they must. Close it, and "
+            "everything goes back. What you move, resize or pin stays."
+        )
+        self.make_room_movement = QtWidgets.QCheckBox("Show the movement")
+        self.make_room_movement.setChecked(settings.make_room_movement)
+        self.make_room_movement.setEnabled(settings.make_room)
+        self.make_room.toggled.connect(self.make_room_movement.setEnabled)
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(self.make_room)
+        row.addWidget(self.make_room_movement)
+        row.addStretch(1)
+        form.addRow("Space:", row)
+        self.change_colours = QtWidgets.QCheckBox("Orange and blue instead of red and green")
+        self.change_colours.setChecked(settings.change_colours == COLOUR_BLIND)
+        self.change_colours.setToolTip(
+            "Removed and added lines of a proposed change. They have their signs in both cases."
+        )
+        form.addRow("Changes:", self.change_colours)
         self.author = QtWidgets.QLineEdit(settings.author)
         self.author.setPlaceholderText("written in the work item versions you save")
         form.addRow("Your name:", self.author)
@@ -440,6 +478,91 @@ class SettingsDialog(QtWidgets.QDialog):
         row.addWidget(browse)
         form.addRow("Shared parts directory:", row)
         return page
+
+    # ---- voices --------------------------------------------------------------------------
+    def _voices_tab(self, settings: Settings, recordings: Recordings) -> QtWidgets.QWidget:
+        """Who reads callouts aloud, what each was sent, and the recordings. Shown, not edited."""
+        page = QtWidgets.QWidget()
+        box = QtWidgets.QVBoxLayout(page)
+
+        def text(words: str) -> QtWidgets.QLabel:
+            label = QtWidgets.QLabel(words)
+            label.setTextFormat(QtCore.Qt.TextFormat.PlainText)
+            label.setTextInteractionFlags(QtCore.Qt.TextInteractionFlag.TextSelectableByMouse)
+            label.setWordWrap(True)
+            box.addWidget(label)
+            return label
+
+        order = settings.voices_in_order()
+        titles = [settings.voices[n].title for n in order]
+        text(f"Callouts are read by: {', then '.join([*titles, 'this computer'])}.")
+        rows = recordings.use(settings.voices, order)
+        months = list(rows[0].sent) if rows else []
+        heads = ["Voice", "Kind", *months, "Monthly limit", "Recordings", "State"]
+        self.voices = table = QtWidgets.QTableWidget(len(rows), len(heads))
+        table.setHorizontalHeaderLabels(heads)
+        table.verticalHeader().hide()
+        table.setEditTriggers(QtWidgets.QAbstractItemView.EditTrigger.NoEditTriggers)
+        for y, use in enumerate(rows):
+            v = use.voice
+            kind = [v.kind, "remote" if v.remote else "", "paid" if v.paid else ""] if v else []
+            cells = [
+                v.title if v else use.name,
+                ", ".join(k for k in kind if k),
+                *(f"{n:,}" for n in use.sent.values()),
+                f"{use.limit:,}" if use.limit else "none",
+                str(use.recordings),
+                use.why or "ready",
+            ]
+            for x, cell in enumerate(cells):
+                item = QtWidgets.QTableWidgetItem(cell)
+                item.setToolTip(cell)
+                table.setItem(y, x, item)
+        table.resizeColumnsToContents()
+        table.horizontalHeader().setStretchLastSection(True)
+        table.setVisible(bool(rows))
+        box.addWidget(table, 1)
+        if rows:
+            text(
+                "The months count the characters sent to each voice. A remote voice is sent only "
+                "what an agent wrote to be spoken."
+            )
+        unknown = {v.title: v.unknown for v in settings.voices.values() if v.unknown}
+        if unknown:
+            text(
+                "Not known, so without effect: "
+                + "; ".join(f"{name}: {', '.join(keys)}" for name, keys in unknown.items())
+            )
+        self.recordings_text = text("")
+        self.delete_free = QtWidgets.QPushButton("Delete the recordings that cost nothing...")
+        self.delete_free.clicked.connect(self._delete_free)
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(self.delete_free)
+        row.addStretch(1)
+        box.addLayout(row)
+        text(f"Voices are added by hand, in {self.path or settings_path()}; the README says how.")
+        if not rows:
+            box.addStretch(1)
+        self._show_recordings()
+        return page
+
+    def _show_recordings(self) -> None:
+        library = self.recordings
+        kept = [r for r in library.all().values() if r.path.is_file()]
+        words = f"Recordings: {len(kept)}, {library.size() / 1e6:.1f} MB, in {library.folder}."
+        self.recordings_text.setText(f"{words} {library.warning()}".strip())
+        self.delete_free.setEnabled(any(not r.paid for r in kept))
+
+    def _delete_free(self) -> None:
+        ask = QtWidgets.QMessageBox.question(
+            self,
+            "Recordings",
+            "Delete every recording of the voices that cost nothing? They are made again when "
+            "they are needed. Those of paid voices stay.",
+        )
+        if ask == QtWidgets.QMessageBox.StandardButton.Yes:
+            self.recordings.delete_free()
+            self._show_recordings()
 
     def _browse_work_items(self) -> None:
         self._browse(self.work_items_dir, "Work items directory")
@@ -504,8 +627,12 @@ class SettingsDialog(QtWidgets.QDialog):
             theme=self.theme.currentData(),
             shared_parts_dir=self.shared_parts_dir.text().strip(),
             message_size=self.message_size.currentData(),
+            panel_text=self.panel_text.value(),
             properties_floating=self.properties_floating.isChecked(),
             properties_opacity=self.properties_opacity.value() / 100,
+            make_room=self.make_room.isChecked(),
+            make_room_movement=self.make_room_movement.isChecked(),
+            change_colours=COLOUR_BLIND if self.change_colours.isChecked() else STANDARD,
         )
 
     def key_changes(self) -> list[tuple[str, str, str | None]]:
@@ -555,6 +682,7 @@ class SettingsDialog(QtWidgets.QDialog):
         except keys.KeyStoreError as exc:
             QtWidgets.QMessageBox.warning(self, "Settings", f"Could not store the key: {exc}")
             return
+        settings = settings.with_hand_written(self.path)
         try:
             save_settings(settings, self.path)
         except OSError as exc:

@@ -253,3 +253,22 @@ def test_theme_setting_switches_dark_and_back(qtbot):
         assert app.palette().color(window_role) == start_colour
     finally:
         w.apply_settings(Settings())
+
+
+def test_making_room_is_off_until_it_is_chosen(qtbot):
+    d = dialog(qtbot)
+    assert not d.make_room.isChecked() and not d.make_room_movement.isEnabled()
+    d.make_room.setChecked(True)
+    d.make_room_movement.setChecked(False)
+    d.accept()
+    saved = load_settings()
+    assert saved.make_room and not saved.make_room_movement
+
+
+def test_the_colours_of_a_change_and_play_pen_survive_the_dialog(qtbot):
+    d = dialog(qtbot, Settings(play_pen=True))
+    assert not d.change_colours.isChecked()
+    d.change_colours.setChecked(True)
+    d.accept()
+    saved = load_settings()
+    assert saved.change_colours == "colour-blind" and saved.play_pen

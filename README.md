@@ -279,14 +279,179 @@ work items folder's `lenses/` (graphkit-core `lens`); **New lens...** writes one
 or a chat proposes one with `save_lens`. Pick one lens, or several (Ctrl+click) to combine them
 (in all, or in any). The members are listed with their review state (unreviewed, accepted,
 corrected, rejected), which can filter the list, with the run's counts and precision; **Show in
-view** shows them all, and a member shows its record (the model's answer, corrections, the
-latest verdict) and is selected in the view. **Accept**, **Reject** and **Correct...** (the
-fields that should have been different) record your verdict, with an optional note, and move to
+view** shows them alone, in place of what was shown, and a member shows its record (the model's answer, corrections, the
+latest verdict) and is selected in the view. **Right**, **Wrong** and **Partly
+right...** (the fields that should have been different) record your verdict on its claim
+(accepted, rejected, corrected), with an optional note, and move to
 the next member, so a sample can be walked; a member's right-click menu in the view offers the
 same verdicts. Verdicts are review records written beside the run
 (or in the source's `reviews` folder), never edits to its records; a chat proposes one with
 `review_result`, which you approve. The source names its results folders in `sources.toml`
 (`results`, below).
+
+A finding is judged in **steps**, like a proposed change (decision D50, provisional). The
+**introduction** says what you judge and lets you choose an order: **Claim first** (Claim, Evidence,
+Doubt, Verdict) or **Evidence first** (Evidence, Claim, Doubt, Verdict). It is remembered, and you can
+switch at any step. **First**, **Previous**, **Next**, **Final** and the steps' names lead through it; no
+step is closed.
+
+- **Claim** is the model's answer. **Show the rule** unfolds the instructions the model was given
+  (decision D44), when a file with that name and the same hash is found: in the results collection,
+  in the folder the collection is in, or in one of `rule_folders = ["~/prompts"]` in the settings file.
+- **Evidence** opens the function in a window beside the panel, at the revision it was judged at, with
+  the evidence lines shaded; the lines named in the panel are links to it.
+- **Doubt** begins with your **earlier verdicts on similar claims** in this collection: the same kind of
+  function and the same kind of answer, by the rule stated there. Each is a link to that member, whose
+  page leads back. Then it lists reasons, not a score: which other models (or a static analysis)
+  answered differently, on which field and with what value, and evidence that is missing or outside
+  the function. **Other opinions** names who is compared, one run a model, read from the collections
+  in the same folder; untick any you don't want to count. That several agree is not proof.
+- **Verdict** names the steps you have not seen and has the three buttons, the claim in one line just
+  above them. You can judge again later: the later verdict counts, the earlier one stays in the file.
+  The order you used and the steps you saw are saved with it.
+
+The list can be ordered **most doubtful first**. Without other collections, or without a checkout to
+show code from, the rest of the panel works the same.
+
+The **code window** shows any node with source text (its menu: **Show code in a window**), from the
+checkouts the source names. The line under its title says which file, lines and revision you see,
+and whether the graph's revision is the same there.
+
+- It opens large enough for 100 characters by 30 lines at your text size, if the window has the
+  room. Move or resize it, and it opens that way from then on.
+- It shows the function and a few lines around it; links above and below show more. **Find**
+  searches the whole file; Ctrl+wheel or **A−**/**A+** changes the size.
+- **Pin** keeps it open, and the next code gets a window of its own.
+- **Copy code** copies without line numbers and notes. **Open in VS Code** opens your working copy
+  at the line, and says when that is not the same text.
+- **Comment**: click a line number or select lines, then **Comment...**. A numbered mark on a line
+  becomes a comment in one click. Answer, edit, resolve or drop it under its line. When the file
+  changes, a comment follows its text, and says so, or is shown as detached when the text is gone.
+  Comments are files in `~/.local/share/qt-graphkit-app/comments` (`$XDG_DATA_HOME`), readable by you
+  only and never in a checkout.
+- **Share where my mouse rests** lets an agent ask which line your mouse is on. It is off at every
+  start, shows a sign while on, and nothing is logged.
+
+**The two lists fold** (decision D46). Pick a lens and its list becomes one line; pick a member and that
+list does too, so that the page gets the height. The line keeps the name, the review state, which of how
+many, and a filter that is on. Click a line to open its list again, Escape to fold it; the arrows beside
+the members' line go to the previous and the next member. With Ctrl or Shift, or on the way through a
+list with the arrow keys, it waits until you press Enter or go elsewhere.
+
+### Review a proposed change
+
+A provisional way of showing a review (decision D45). Name a folder of proposed changes for a source
+(`changes = "~/changes"` in `sources.toml`), then open **View > Review a proposed change**
+(Ctrl+Shift+R) and pick one. Nothing here merges or changes code: a verdict is a recommendation.
+
+- The **introduction** says what you judge, how large it is and where, and what your verdict does.
+- Choose an order: **Change first** (Change, Reason, Evidence, Doubt, Verdict) or **Reasons first**
+  (Reason, Evidence, Change, Doubt, Verdict). It is remembered, and you can switch at any step.
+- **First**, **Previous**, **Next** and **Final** lead through the steps, and so does a click on a
+  step's name. **Final** goes straight to the verdict, which names the steps you have not seen.
+- The **diff** is in a window beside the panel: both line numbers, `-` and `+`, the changed words
+  stronger. Red and green mean removed and added, nothing else; **Settings > General > Changes** has
+  orange and blue instead. **Viewed** folds a file; links show more lines around a change.
+- Evidence and doubt are marked in the margin with their word, each from its own step on.
+- Click a line number, then **Comment...**: the comment stands under its line, on its side.
+- **Approve**, **Request changes** or **Comment**. The last two need a note. Verdicts are lines in
+  `<folder>/reviews/<name>/`, with the order you used and the steps you saw.
+
+A proposed change is a file `<folder>/<name>.toml`. `project` is a name from the source's checkouts:
+
+```toml
+title = "Say more in the greeting"
+project = "demo"
+base = "1111111"                  # the two commits to compare
+head = "2222222"
+summary = "One line in one file."
+reason = "Why, in Markdown."
+[[evidence]]
+text = "What supports it."
+file = "src/a.cpp"                # optional: a place in the change
+side = "new"                      # or "old"
+lines = "12-14"
+[[doubt]]
+text = "What speaks against it."
+[[check]]
+name = "Full build"
+result = "passed"
+```
+
+An agent that guides you may change the order and the step and point at any line, but the three
+verdicts are yours to press.
+
+**Play-pen:** with `play_pen = true` in the settings file the window says PLAY-PEN, and every verdict
+and log line written carries `play_pen: true`, so that trying things out is not mistaken for work.
+
+### The presenter's window, and guide scripts
+
+A prototype to try (decision D49, proposed). **View > Presenter's window** (Ctrl+Shift+N) opens a window for
+your second screen. During a review it shows the steps as a line, the present step with what there is to say,
+what comes next, the words of the voice, the time, and what was last pressed in the main window. Its buttons, a
+click on a step and the keys (Left, Right, Page Up, Page Down, Home, End) move the review in the main window.
+Verdicts are given there only, and nothing of this window is drawn there. **F11** fills the screen. A Wayland desktop
+only lets the app name the screen of a window that fills it, so with two screens it opens that way there;
+Escape ends it.
+
+A **guide script** is a file of steps that a guide follows: what to press to get there, what to point at, the
+words, what to wait for, and what should be true afterwards. Name a folder of them in the source's entry
+(`scripts = "~/scripts"` in `sources.toml`), then pick one in the **Journey** menu and press **Start**; or use
+**Script** and **Begin** in the presenter's window, which need not be open otherwise. In the Journey menu you can also
+
+- **leave the script** at any step, and go on by hand or with an agent (the guide's **Stop** leaves it too);
+- **go on with the script**, at the step for what is in view now;
+- **prepare the voice:** the recordings of all its lines are made now, so that none has to wait later.
+
+Move the review by hand, and the script follows; if it has no step for that place, it says so and waits. An
+agent on the editor link cannot move a script that you started.
+
+`examples/scripts/proposed-change.toml` is one, over a made-up
+change. It can be tried in a play-pen of its own, or run as a hidden test:
+
+```sh
+uv run python -m qt_graphkit_app.script_check --open    # two windows
+uv run python -m qt_graphkit_app.script_check           # the test: passed or failed for each step
+```
+
+**Words that point** (provisional, decision D53). A step's `cues` tie words of what is spoken to nodes of the graph.
+When the voice comes to them, the nodes light up, with their links if you like, and the rest steps back a little; what
+was named before stays faintly lit until the callout ends. With Speaking off they come at reading pace. Your selection,
+highlight and lenses are not touched, and the view moves only when none of the nodes is in it.
+`examples/modules/scripts/part.toml` is an example, on a small made-up graph:
+
+```sh
+uv run python -m qt_graphkit_app.script_check examples/modules/scripts/part.toml \
+    --graph examples/modules/graph.toml --open
+```
+
+### One thing at a time, and the way back
+
+Also provisional (decision D47). When you open a review, or the code of a lens's member, the graph leaves
+the view with everything that belongs to it, and the review or the code has the whole window. Nothing is
+lost: the graph comes back exactly as it was, and no query runs again.
+
+- A **line at the top** names where you are and how you got there, from the second piece on:
+  *Start: PartDesign::Pad › Review: ...*. Click a piece to go there; **Alt+Left** and **Alt+Right** do
+  the same. What you came back from stays to the right until you open something new.
+- The panels' buttons are at the right end of that line while the graph is away.
+- What needs the graph brings it back by itself: **Show in view**, a journey, a query, another source.
+
+### Make room for what is in focus
+
+An experiment (decision D43), off until you turn it on in **Settings > General** (`make_room = true`
+in the settings file). It is about Lenses, the code window and the graph:
+
+- Click in one of them, or open it, and it gets the room it needs. The guide's pointer arriving does
+  the same; a mouse passing over does nothing.
+- If the others no longer fit, they fold to **a strip at the left edge**. A click on it shows the
+  panel again, and then that one has the focus.
+- Close the panel in focus, or turn the setting off, and everything goes back to where you had it.
+- What you move, resize or **Pin** stays as it is until you close it. A comment you are writing keeps
+  its window in place.
+- **Show the movement** (`make_room_movement`) can be turned off.
+
+The properties and the other panels take no part yet, and can lie over the code.
 
 With **Highlight** on, the picked lenses' members get a highlight border in the view, and their
 results collections' answers are put on the nodes as an **overlay**: values named by job
@@ -295,6 +460,122 @@ never written to the source. They are greyed, and `dag-mutation.stale` is true, 
 was judged at another revision than the graph was read at. Perspective rules see overlay values
 like properties (quote the name: `where = { "dag-mutation.directness" = "direct" }`) and match
 lens members with `match = { lens = "dag-mutators" }` (a results lens, by its file name).
+
+An agent can **show you something in the window** (guided display, decision D39): over the editor
+link, Claude Code asks to start, moves a pointer of its own to a button, a row or a node, explains
+it in a callout, presses what only changes the view, and waits for your answer. It can also point at
+a line or a word in the code window. The verdicts
+on a claim and anything else that saves stay yours to press. Your own click or key press pauses
+it (**Carry on** resumes), and **Stop** ends it. See `docs/editor-link.md`.
+
+**Marks** let you say exactly what you mean: **Ctrl+Alt+click** numbers a button, a row, a node, a
+text box or a menu, so you can write "#1 is too small" to an agent that reads the marks. The same
+click takes a mark away, with **Shift** too it marks the whole list or panel around, and **Esc**
+clears them all. Marking presses nothing. Windows of their own (a detached panel, a dialog) cannot
+be marked.
+
+The **talk panel** rests as one line at the bottom right that says what is on (decision D48,
+provisional). Move the pointer near it, or press **Alt+T**, and it opens; it goes back shortly after
+you leave it, or with **Esc**. **Pin** keeps it open, you can drag it anywhere, and **View > Talk
+panel** hides it. It has three choices, each **Off**, **On** or **Once** (decision D40):
+
+- **Speaking**: the app reads an agent's callouts aloud, in this computer's own voice
+  (speech-dispatcher's `spd-say`, on Linux) or in voices you add (below). Without a voice the row
+  says why, and everything else works. What was said is logged beside the app's state file
+  (`spoken.jsonl`), on this computer only.
+- **Listening**: the app hears you, once the settings name a speech server (below). The microphone is
+  open only while this is on, and your words wait in the capture window.
+- **Selecting**: a plain click marks, as Ctrl+Alt+click does, while the window has a coloured edge.
+  **Esc** turns it off and keeps the marks; **Esc** again clears them.
+
+**Voice** in the Speaking row unfolds how it speaks (decision D42):
+
+- **Pace**, for every voice, from the next line on.
+- **Detail**: *Summary* reads one sentence of each callout, and **Space** (or **More** in the
+  callout) reads the rest; again stops it. *All* reads both. In a box for typing, Space is a space.
+- **Speak questions**: a callout's question is only shown unless you turn this on.
+- With voices of your own: who speaks **First**, **Say it again as** (the last line in another
+  voice), and **I prefer this one** (noted in a small file on this computer).
+
+### The capture window
+
+**Ctrl+Shift+Space** (**View > Listen**), or **Listening > On**, opens a line low in the window (decision D51,
+provisional). Speak: the words appear, fainter while they may still change. Click into the line to
+edit it; what you change stays. Nothing leaves it until you press **Go** (Enter). Go answers the
+guide's question if that expects words; else it goes to the agent that listens over the editor link
+(`guide_heard`); else it copies the line, to paste anywhere. The line says which, before and after. **Esc** discards;
+on an empty line it stops listening. If the app cannot hear, the line says why.
+
+**Trigger word**, under Listening in the talk panel, lets you send the line by voice (decision D52,
+provisional). It is off at first; the word is `go` until you write another, of up to three words. It
+counts only by itself, after a pause: "Tell me about this part." (pause) "Go." A short pause will do
+if the recogniser makes "Go." a sentence of its own. If you have just changed the line by hand, press
+Go instead.
+
+**Spoken answers**, beside it, lets you answer the callout on the screen by voice (decision D54,
+provisional); it is off at first too. At an offer to show you something say "yes" or "no"; at a
+question, one of its choices as it is written, such as "next"; "more" reads the rest. Say nothing
+else with it, and pause after it. No trigger word is needed. With earlier words still in the line it
+is dictation. A verdict is always given by hand. The app does not hear you while it speaks itself.
+
+It needs a speech server that speaks the Wyoming protocol, written by hand in `settings.toml`:
+
+```toml
+[hearing]
+server = "speech-box.local:10300"
+# recorder = "arecord -q -t raw -f S16_LE -r 16000 -c 1"   # default: pw-record, else arecord
+```
+
+The recorder writes 16 kHz, mono, 16 bit sound without a header to its output, from the desktop's usual
+microphone. What you say is sent to that server; silence is not, and nothing is heard while the app
+itself speaks. No sound is kept. Each Go is noted in `heard.jsonl` in the app's data folder: what was
+heard, what you sent, where and when, whether Go was pressed or spoken, and how long it waited.
+
+### Voices of your own
+
+Voices are written by hand in `settings.toml` (see Settings above), any number of them, each a
+command or a server. The names here are made up:
+
+```toml
+voice_order = ["narrator", "workshop"]   # who is tried first; this computer's own voice is last
+recordings_mb = 500                      # the size the recordings should stay under
+
+[voices.narrator]
+title = "Narrator"                       # the name shown
+kind = "command"
+command = ["~/bin/narrate", "--voice", "warm"]
+remote = true                            # the text leaves this computer (the default)
+paid = true                              # its recordings are never deleted by the app
+monthly_characters = 20000               # send no more than this in a month; 0: no limit
+slow_after = 6                           # seconds until the next voice speaks instead
+timeout = 60                             # seconds until it is ended
+
+[voices.workshop]
+title = "Workshop"
+kind = "http"
+url = "http://127.0.0.1:8880"            # POST <url>/v1/audio/speech
+voice = "one"
+remote = false
+settings = { model = "small" }           # sent along; a change here makes new recordings
+```
+
+- **A command** is run without a shell. It gets the text on its standard input (UTF-8), writes one
+  WAV or MP3 file to its standard output and ends with 0. If it cannot, it ends with another code,
+  and the last line on its standard error is shown as the reason.
+- **A server** is sent `input`, `voice`, `response_format` (`wav`) and the `settings`, as JSON. No
+  key can be given; a service that needs one is reached by a command that keeps it.
+- **A remote voice** is given only what an agent wrote to be spoken. Text made from a callout, a
+  question, a comment or code is said by the next voice that is not remote.
+- **Recordings** are made once and kept in the app's data folder (`speech/`). The app deletes none
+  by itself. **Settings > Voices** shows them, with the characters sent to each voice by month (UTC).
+- **Playing** needs `ffplay`, or `pw-play`, `paplay` or `aplay`. Without `ffplay` or `ffmpeg` the
+  pace of recordings cannot be changed, and the panel says so.
+- The file is read at the start, and again when you press OK in Settings, which also writes it
+  anew: your voices stay, comments in the file do not. A key this version does not
+  know changes nothing. Versions from before this one refuse a file with voices in it.
+
+**Settings > Panel text** sets the text size of every panel (140 % of the desktop's at first). A
+floating panel keeps the size you drag it to, as a share of the graph view.
 
 The **local chat** is offered only the read-only tools (graph, work items, parts, materials: 12),
 which keeps its prompt short; Claude is offered every tool, and the job draft tools while a job
@@ -353,8 +634,11 @@ preset = "codegraph"                     # qt_graphkit.sources.presets
 # query_defaults = { project = "openscad" }   # codegraph holds several projects (default freecad)
 auth_command = "ssh dbhost grep ^NEO4J_AUTH /srv/neo4j/.env"
 start = { query = "class_callers", name = "PartDesign::FeatureExtrude" }
+# start = { perspective = "~/views/overview.toml" }   # or a perspective's file, with its parameters
 # results = "~/.cache/codegraph/llm-runs"  # model jobs' results collections, for lenses
 # reviews = "~/reviews"                    # where verdicts go (default: beside each run)
+# changes = "~/changes"                    # proposed changes to judge, one file each
+# scripts = "~/scripts"                    # guide scripts for the Journey menu, one file each
 ```
 
 ```

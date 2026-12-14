@@ -1,0 +1,56 @@
+# A guide script whose words light up what they name (qt-graphkit D53, provisional): "cues" below.
+# On the made-up graph beside it, presented in windows, or as a hidden test without --open:
+#   python -m qt_graphkit_app.script_check examples/modules/scripts/part.toml \
+#       --graph examples/modules/graph.toml --open
+kind = "guide script"
+title = "What Part is"
+about = "One module, what builds on it and what it rests on. It takes half a minute."
+spoken = "One module, what builds on it, and what it rests on. It takes half a minute."
+
+[[step]]
+name = "part"
+title = "Part"
+key = true
+target = "node:Component:Mod/Part"
+text = """**Part** makes solid shapes. 13 other modules build on it; **Part Design** uses it most.
+
+It has 826 source files, and rests on **Gui**, **Base** and **App** and on outside libraries."""
+spoken = """This is Part, the module that makes solid shapes. Thirteen other modules build on it, and \
+Part Design uses it the most."""
+spoken_more = """It has eight hundred and twenty six source files. It rests on the three core layers, Gui, Base \
+and App, and on outside libraries."""
+
+[[step.cues]]
+say = "Thirteen other modules"
+links = true
+show = [
+        "node:Component:Mod/PartDesign", "node:Component:Mod/Sketcher",
+        "node:Component:Mod/Import", "node:Component:Mod/Measure",
+        "node:Component:Mod/TechDraw", "node:Component:Mod/Fem", "node:Component:Mod/Surface",
+        "node:Component:Mod/CAM", "node:Component:Mod/Assembly", "node:Component:Mod/MeshPart",
+        "node:Component:Mod/ReverseEngineering", "node:Component:Mod/Robot",
+        "node:Component:Mod/Inspection",
+]
+
+[[step.cues]]
+say = "Part Design"
+show = ["node:Component:Mod/PartDesign"]
+links = true
+
+[[step.cues]]
+say = "Gui"
+show = ["node:Component:Gui"]
+links = true
+
+[[step.cues]]
+say = "Base"
+show = ["node:Component:Base"]
+links = true
+
+[[step.cues]]
+say = "App"
+show = ["node:Component:App"]
+links = true
+
+[step.expect]
+shown = ["node:Component:Mod/Part"]

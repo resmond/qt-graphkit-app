@@ -86,8 +86,98 @@ is blocked. It is one file, `<work item>/driving.yaml`, kept out of git.
 - `workItems.changed {tool}`: a work item or material was written, by any chat or client.
   Read again what you show.
 
+**6. Replies that come later.** A tool that waits for the person answers when they do, up to its
+`wait` (seconds). Other requests are answered meanwhile, so match replies by `id`.
+
 **Errors** use the JSON-RPC codes: `-32700` not JSON, `-32600` not a request, `-32601` no such
 method, `-32602` bad parameters, `-32603` internal error.
+
+## Guided display: showing the person something
+
+The `guide_*` tools (decision D39; offered over the link only, for now) let an agent point at
+things in the window, explain them and ask. The rules are graphkit-core's `guide`, the drawing
+qt-graphkit's `GuideDisplay`, and the names of what can be pointed at `guide_targets.py` here.
+
+| Tool | What it does |
+|---|---|
+| `guide_start {title, why, spoken, spoken_more}` | asks the person, in the window, whether to start |
+| `guide_targets {within}` | the names of what can be pointed at now; a list's name gives its rows, `node:` the shown nodes; and `talk`, the person's choices for Speaking, Listening and Selecting; `review`, the order and the step the person is on (with `finding`, the member, if it is a finding: D50); `path.<n>`, the stages opened so far. A target that is off the stage says so in its note, and pointing at it goes there |
+| `guide_point {target, text, spoken, spoken_more, cues}` | moves the pointer, lights the target and explains it. `cues`: nodes that light up when the voice comes to the words `say` (D53) |
+| `guide_press {target, want}` | presses a target that only changes the view |
+| `guide_ask {text, question, target, choices, reply, until_pressed, spoken, spoken_more, cues, wait}` | explains (`text`), asks (`question`, shown apart), and waits for a button, typed words, or the person's own press |
+| `guide_answer {wait}` | waits on: the answer, or **Carry on** after a pause. If the question waited for a press in the review and the person went on another way: `{"moved": {"order", "step", ...}}` |
+| `guide_heard {wait}` | listens: the next sentence the person sends with **Go** from the capture window (D51), unless it answers an open question: `said`, `time`, `marks` (number, target, title), `view` (what is shown) and `more` (how many are left). Works without a start and allows nothing more |
+| `guide_marks {}` | what the person numbered with Ctrl+Alt+click or Selecting: title, text, size, the panel it is in; works without a start |
+| `guide_mark {target, title}` | puts a number on a target, to ask about it |
+| `guide_look {max_side}` | a picture of the whole window |
+| `guide_stop {}` | ends it |
+
+- **What saves is the person's.** A target is theirs alone to press unless it is registered as
+  safe, so a new button starts out protected. `guide_targets` marks those `person_only`.
+- **Pause and stop.** The person's click or key press pauses the guide, except while a question
+  is open. While it is paused or stopped, every agent call that changes the view is refused, in
+  the other tools too; the person's own (`user`) calls are not.
+- **A guide script the person started** (D49) leads by itself: `guide_targets` says so in `script` (its title, its
+  step, whether it leads), and every `guide_*` call but the reading ones is refused, as are other tools that
+  change the view. Once they have left it, `guide_start` asks whether you may go on from there.
+- **Steps of a review** (D45, D50). A proposed change has `review.step:Change`, `review.order.reasons`,
+  `review.next`; a finding the same under `lenses.`: `lenses.step:Evidence`, `lenses.order.evidence`,
+  `lenses.first`, `lenses.previous`, `lenses.next`, `lenses.final`. An agent may press those. The
+  verdicts (`review.approve`..., `lenses.accept`, `lenses.reject`, `lenses.correct`) are the person's, and
+  are shown at the step Verdict only. `lenses.member_next` goes to the next member of the list.
+- **Listening** (D51). The window tells the person that an agent listens while `guide_heard` waits and for a
+  minute after, so call it again after each sentence. Otherwise their sentences are copied to
+  the clipboard, and no agent gets them later. After a sentence the line says that it waits for an answer, until
+  a callout or the question of `guide_start` comes. The name shown is the one the MCP client gives itself.
+- **Text.** Callouts show Markdown: bold, italics, code, paragraphs, simple lists. HTML is shown as
+  written; pictures and links become their words.
+- **Read aloud.** With Speaking on (D40), callouts are read without their marks, unless the agent
+  wrote words for the ear, in two tiers (D42). `spoken` is the summary: one sentence that is
+  enough by itself. `spoken_more` is the rest: two to four sentences that go on from it. The person
+  hears the summary, and the rest on request (Space, or **More**), or both if they chose that. A
+  `question` is read only if they turned that on; choices never are.
+- **What may leave the computer.** `spoken` and `spoken_more` may be sent to a speech service, if
+  the person has set one up. Nothing else is, so anything private belongs in `text` only.
+- **The talk panel is the person's.** Its buttons (`talk.<row>.<choice>`, `talk.how`,
+  `talk.pace`, `talk.detail.<summary or all>`, `talk.questions`, `talk.voice`, `talk.trigger`, `talk.answers`...) can be pointed at, and
+  `until_pressed` can wait for one. No tool turns Speaking, Listening or Selecting on or off.
+  So are the capture window's (D51): `capture.line`, `capture.microphone`, `capture.discard`,
+  `capture.go`. Words the person sends from it answer a `guide_ask` with `reply`.
+- **Folded panels** (D43, if the person turned that on). A target in a folded panel is not `visible`,
+  and its `note` names the button that shows the panel again, `strip.lenses` or `strip.code`. An agent
+  may press those. `exhibit_show` unfolds the code window too. The pointer arriving in a panel gives
+  it the focus, and so the room.
+- **Limits.** Panels detached into windows of their own, menus and dialogs cannot be pointed at.
+  There is one guide per window.
+
+## Exhibits: the code both of you look at
+
+The `exhibit_*` tools (decision D41; offered over the link only, for now) open code in a window in
+the app, say what the person sees there, and read and write comments. The rules are
+graphkit-core's `exhibit`, the window qt-graphkit's `EvidenceWindows`, and what can be opened is
+`evidence.py` here: the members of the picked lens and the nodes in the view that have source text.
+
+| Tool | Effect | What it does |
+|---|---|---|
+| `exhibit_show {node, place, exhibit}` | view | opens a node's code by id, uid or name; or takes an open exhibit to a place |
+| `exhibit_look {}` | read | what the person has in front of them now: exhibit, file, revision, lines in view, the clicked line, the selection, and where the mouse rests if they share it |
+| `exhibit_read {place, exhibit}` | read | the code at a place, numbered, at most 200 lines a call |
+| `exhibit_shade {place, role, why, clear, exhibit}` | view | shades a place as evidence, doubt or focus; `clear` takes the agent's own shades away |
+| `exhibit_comments {state, exhibit}` | read | the saved comments on the file |
+| `exhibit_comment {text, place, purpose, answer_to, exhibit}` | write | a comment at a place, or an answer to one, under the agent's name |
+| `exhibit_close {exhibit}` | view | puts it away |
+
+- **Places** are `lines=12`, `lines=12-15` and `lines=12;text=word`. Lines count from 1.
+- **Pointing** is `guide_point` (or `guide_ask`) with `code:` before the place: `code:lines=12` in
+  the exhibit shown last, `code:2:lines=12` in number 2. The page scrolls there. If the person
+  scrolls meanwhile, the page is theirs and the answer says `in_view: false`.
+- **Marks** on a line are named after it (`guide_marks`: "line 12 of ...", with the code).
+- **The person's alone:** resolving, editing and dropping comments, sharing where the mouse rests,
+  opening VS Code and the verdicts.
+- **Comments are written without a question in the app.** They are marked as the agent's, kept on
+  this computer, and never change the code. A bridge started with `--read-only` does not offer
+  `exhibit_comment`.
+- While a guide is paused or stopped, the tools that change the view are refused, as all others.
 
 ## From Claude Code: the MCP bridge
 

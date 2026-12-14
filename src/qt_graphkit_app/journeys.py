@@ -48,6 +48,7 @@ class JourneyHost:
         graph = window.graph_widget
         self.card = graph.add_card("Guess", anchor="bottom-right", size=(0.24, 0.45), closable=True)
         self.card.dock_button.hide()  # nothing to dock it into
+        graph.own.append(self.card)  # a guess is about the graph: it leaves with it (D47)
         self.text = QtWidgets.QTextBrowser()
         self.text.setOpenExternalLinks(False)
         self.text.setFrameShape(QtWidgets.QFrame.Shape.NoFrame)

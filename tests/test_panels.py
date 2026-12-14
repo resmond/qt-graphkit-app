@@ -27,7 +27,7 @@ def test_panels_start_hidden_and_show_from_buttons_over_the_graph(qtbot):
     w.show()
     qtbot.waitExposed(w)
     column = w.graph_widget.panel_buttons
-    assert list(column.buttons) == ["cypher", "console", "lenses"]
+    assert list(column.buttons) == ["cypher", "console", "lenses", "review"]
     assert all(b.isEnabled() and not b.isChecked() for b in column.buttons.values())
     assert not any(d.isVisible() for d in (w.viewer_dock, w.console_dock, w.lenses_dock))
     console = w.panel_switches["console"]

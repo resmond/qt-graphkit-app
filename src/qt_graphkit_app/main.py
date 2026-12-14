@@ -15,13 +15,16 @@ import json
 import os
 import runpy
 import sys
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 import qt_graphkit
 from qt_graphkit import _qt, api
 from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets
 from qt_graphkit.api import Graphkit
-from qt_graphkit.widgets import GraphWidget, BackstageWindow
+from qt_graphkit.widgets import GraphWidget, BackstageWindow, CaptureBar
+from qt_graphkit.widgets.capture import add_targets as add_capture_targets
 
 from pyqtgraph.console import ConsoleWidget
 
@@ -35,12 +38,35 @@ from graphkit_core.lens import (
     overlay_values,
     runs_in,
 )
-from graphkit_core.lens.results import git_source_lines
+from graphkit_core.lens.results import git_source_lines, same_revision
 from graphkit_core.lens.tools import lens_tools
 from qt_graphkit_app.lenses_widget import LensesPane
+from qt_graphkit_app.guide_targets import guide_display
+from qt_graphkit_app.room import Room
+from qt_graphkit_app.evidence import CodeExhibits
+from qt_graphkit_app.changes import ProposedChanges
+from qt_graphkit_app.presenting import PresentersWindow
+from graphkit_core.exhibit.tools import GROUP as EXHIBIT_GROUP
+from graphkit_core.guide import GROUP as GUIDE_GROUP
+from graphkit_core.guide import guide_tools
+from graphkit_core.heard import Outlet
+from graphkit_core.talk import (
+    LISTENING,
+    OFF,
+    Capture,
+    FoundPlayer,
+    HeardLog,
+    Hearing,
+    Preferences,
+    Recordings,
+    SpdSay,
+    SpokenLog,
+    pace_of,
+)
 from graphkit_core.view_material import ViewMaterial, keep_view_tool, view_material
 from graphkit_core.graph_tools import graph_tools, perspective_file_tools, perspective_tools
 from graphkit_core.perspective import VIEWPOINTS, PerspectiveError, PerspectiveStore
+from graphkit_core.perspective import load as load_perspective
 from graphkit_core.perspective.palette import PaletteError, load_palette, use_palette
 from graphkit_core.backstage import TemplateStore, TuningStore
 from graphkit_core.schema import SchemaStore
@@ -54,6 +80,7 @@ from qt_graphkit_app.viewer.widget import ViewerWidget
 from qt_graphkit_app.appearance import apply_theme
 from qt_graphkit_app.console_panel import ConsolePanel
 from qt_graphkit_app.panels import PanelSwitch, TypeIntoInput, dress, theme_icon, title_controls
+from qt_graphkit_app.scripts import GuideScripts
 from qt_graphkit_app.journeys import JourneyError, JourneyHost, journey_files
 from qt_graphkit_app.preview import PreviewPane
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
@@ -65,6 +92,7 @@ from graphkit_core.settings import keys
 from qt_graphkit_app.settings.dialog import SettingsDialog
 from graphkit_core.settings.store import Settings, SettingsError, load_settings
 from qt_graphkit_app.sources import SourceEntry, load_llms, registry
+from qt_graphkit_app.stages import Stages
 import yaml
 from graphkit_core.job_builder import PartsCatalog, part_tools, project_places
 from graphkit_core.job_builder.tools import draft_tools
@@ -218,6 +246,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
         # Lenses (D26): named selections over a model job's results, reviewed node by node;
         # on the right, hidden until View > Lenses
+        self.code: CodeExhibits | None = None  # the code window (D41), once there is a guide
         self.lenses = LensesPane(
             self.lens_store,
             self.results_for,
@@ -225,8 +254,14 @@ class MainWindow(QtWidgets.QMainWindow):
             self.lens_source_lines,
             self.lens_query,
             self.author,
+            self.is_stale,
+            lambda results, uid: self.code.no_code(results, uid) if self.code else "not ready",
+            lambda uid, place: self.code.show_member(uid, place),
+            lambda: self.settings.rule_folders,
+            lambda: app_state.load().get("finding_order", ""),
         )
-        self.lenses.show_members.connect(self.show_anchors)
+        self.lenses.order_picked.connect(lambda o: app_state.remember(finding_order=o))
+        self.lenses.show_members.connect(self.show_lens_members)
         self.lenses.show_member.connect(lambda uid: self.show_anchors([uid]))
         self.lenses.picked_changed.connect(self._lens_picked)
         self.graph_widget.on_node_menu(
@@ -246,6 +281,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self.lenses_dock.setWidget(self.lenses)
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.lenses_dock)
         self.lenses_dock.hide()
+        # Review (D45): a proposed change, judged step by step, with its diff in a window beside
+        self.changes = ProposedChanges(self)
+        self.review = self.changes.pane
+        self.review_dock = QtWidgets.QDockWidget("Review", self)
+        self.review_dock.setObjectName("review-dock")
+        self.review_dock.setWidget(self.review)
+        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.review_dock)
+        self.review_dock.hide()
         self.work_items_dock.visibilityChanged.connect(lambda _: self._center_timer.start())
 
         # Chat dock: the shared chat widget; the Chat menu picks its backend (plan: "Queued:
@@ -264,6 +307,8 @@ class MainWindow(QtWidgets.QMainWindow):
             return {"host-agent": "Claude Code (MCP bridge)", "agent": "a model (editor link)"}.get(
                 caller, ""
             )  # the person, acting in the editor: no model
+
+        self.made_with = made_with
 
         self._link_caller: str | None = None  # the initiator of the link call running now
         # graphkit-core holds the job being built (D23); this window shows it (B5)
@@ -362,8 +407,21 @@ class MainWindow(QtWidgets.QMainWindow):
             dock.visibilityChanged.connect(self._bottom_changed)  # bound: dropped with the window
         dress(self)  # big detach and close buttons (the visible boundaries: appearance)
         self._panel_switches()
+        # an agent points, explains and asks here, over the editor link (graphkit_core.guide)
+        self.guide_display = guide_display(self)
+        self.code = CodeExhibits(self)  # code in a window, for the person and for an agent
+        self.changes.connect()
+        self._review_signals()
+        self.stages: Stages | None = None  # whose stage it is, and the way back (D47)
+        self.room = Room(self)  # panels give way to the one in focus, if the setting is on (D43)
+        self.room.apply(self.settings.make_room, self.settings.make_room_movement)
+        self.stages = Stages(self)
+        self._talk_panel()
+        self.scripts = GuideScripts(self)
+        self.presenters = PresentersWindow(self)  # for the second screen, once it is opened (D49)
         # a journey's guesses as buttons along the bottom of the graph (experimental, D29)
         self.journeys = JourneyHost(self)
+        self.apply_panel_text(self.settings.panel_text)  # every panel is made by now
         last = app_state.load().get("last_journey")
         if isinstance(last, str) and Path(last).is_file():
             self.open_journey(last, remember=False)
@@ -387,7 +445,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.statusBar().showMessage(
             "Qt bindings: "
             + ", ".join(f"{k}={v}" for k, v in self.bindings.items())
-            + (f"; {settings_problem}" if settings_problem else "")
+            + (f"; {settings_problem}" if settings_problem else ""),
+            0 if settings_problem else 10000,  # good news goes away
         )
 
     @property
@@ -445,6 +504,9 @@ class MainWindow(QtWidgets.QMainWindow):
         lenses = view.addAction("&Lenses")
         lenses.setShortcut(QtGui.QKeySequence("Ctrl+Shift+L"))
         lenses.triggered.connect(lambda _=False: self.panel_switches["lenses"].toggle())
+        review = view.addAction("&Review a proposed change")
+        review.setShortcut(QtGui.QKeySequence("Ctrl+Shift+R"))
+        review.triggered.connect(lambda _=False: self.panel_switches["review"].toggle())
         act = view.addAction("&Preview")
         act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+P"))
         act.triggered.connect(
@@ -454,6 +516,23 @@ class MainWindow(QtWidgets.QMainWindow):
         act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+K"))
         act.setToolTip("This view's query, perspective and settings as a graph, tuned live")
         act.triggered.connect(lambda _=False: self.show_backstage())
+        act = view.addAction("Presenter's &window")
+        act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+N"))
+        act.setToolTip("For your second screen: the steps, the words and what comes next")
+        act.triggered.connect(lambda _=False: self.presenters.open())
+        self.talk_action = view.addAction("&Talk panel")
+        self.talk_action.setCheckable(True)
+        self.talk_action.setChecked(self.guide_display.receding.presence.shown)
+        self.talk_action.setToolTip("Speaking, Listening and Selecting: off, on or once")
+        self.talk_action.toggled.connect(self.set_talk_panel_shown)
+        act = view.addAction("L&isten")
+        act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+Space"))
+        act.setToolTip("Say something: the words wait in a line for Go. Again: stop listening")
+        act.triggered.connect(lambda _=False: self.capture_bar.toggle())
+        act = view.addAction("Open the talk panel")
+        act.setShortcut(QtGui.QKeySequence("Alt+T"))
+        act.setToolTip("Opens it and moves the keyboard there; Escape sends it back to rest")
+        act.triggered.connect(lambda _=False: self.open_talk_panel())
         view.addSeparator()
         # the same toggle at the right of the status bar, as the console can be hidden
         toggle = QtWidgets.QToolButton()
@@ -583,9 +662,12 @@ class MainWindow(QtWidgets.QMainWindow):
             act.setShortcut(QtGui.QKeySequence(shortcut))
             act.triggered.connect(lambda _=False, y=yaw, p=pitch: self.turn_view(y, p))
         menu.addSeparator()
-        back = menu.addAction("&Back a step")
+        back = menu.addAction("&Back (a stage, or else a step of the view)")
         back.setShortcut(QtGui.QKeySequence("Alt+Left"))
-        back.triggered.connect(self.perspective_back)
+        back.triggered.connect(self.go_back)
+        forward = menu.addAction("&Forward to the next stage")
+        forward.setShortcut(QtGui.QKeySequence("Alt+Right"))
+        forward.triggered.connect(self.go_forward)
         save = menu.addAction("&Save perspective...")
         save.setEnabled(self.gk.perspective is not None and store is not None)
         save.triggered.connect(self.save_perspective)
@@ -593,7 +675,7 @@ class MainWindow(QtWidgets.QMainWindow):
     # ---- journeys (experimental, qt-graphkit D29) ------------------------------------------
     def _build_journey_menu(self) -> None:
         """The example journeys (read when the menu opens), a file, and closing the one open;
-        then the open journey's guesses, as its buttons offer them."""
+        then the open journey's guesses, as its buttons offer them. Below, the guide scripts."""
         menu = self.journey_menu
         menu.clear()
         host = getattr(self, "journeys", None)
@@ -615,6 +697,8 @@ class MainWindow(QtWidgets.QMainWindow):
                 act.setCheckable(True)
                 act.setChecked(g.name == host.current)
                 act.triggered.connect(lambda _=False, n=g.name: host.show_guess(n))
+        menu.addSection("Guide scripts")
+        self.scripts.fill(menu, self.scripts.start, self)
 
     def open_journey(self, path, remember: bool = True) -> None:
         try:
@@ -658,6 +742,15 @@ class MainWindow(QtWidgets.QMainWindow):
     def turn_view(self, yaw: float, pitch: float) -> None:
         if not self.gk.pivot(yaw, pitch):
             self.statusBar().showMessage("The perspective arranges nothing to turn", 5000)
+
+    def go_back(self) -> None:
+        """Alt+Left: to the earlier stage (D47); on the first one, the last step in the graph."""
+        if not self.stages.step(-1):
+            self.perspective_back()
+
+    def go_forward(self) -> None:
+        if not self.stages.step(1):
+            self.statusBar().showMessage("There is no later stage", 5000)
 
     def perspective_back(self) -> None:
         if len(self.gk.trail):
@@ -748,10 +841,96 @@ class MainWindow(QtWidgets.QMainWindow):
             self.resizeDocks([self.viewer_dock], [share], Qt.Orientation.Vertical)
             QtCore.QTimer.singleShot(0, self.center_graph)  # once the docks have their sizes
 
+    def _talk_panel(self) -> None:
+        """Speaking, Listening and Selecting (D40), as they were left: Speaking's choice and how
+        it speaks, the panel's place and whether it shows. The voices are the settings' and this
+        computer's own (D42). What is heard waits in the capture window (D51)."""
+        talk, panel = self.guide_display.guide.talk, self.guide_display.talk_panel
+        after, speech = self.guide_display.after, app_state.speech_dir()
+        talk.voice = system_voice(after, self.settings.speech_rate)
+        talk.log = SpokenLog(app_state.spoken_log())
+        talk.log.extra = self.tag()
+        talk.preferences = Preferences(speech / "preferences.jsonl")
+        self.recordings = Recordings(speech)
+        talk.speaker.connect(after, self.recordings, system_player(after))
+        self._use_voices(self.settings)
+        guide, display = self.guide_display.guide, self.guide_display
+        guide.view = self._view_facts
+        outlet = Outlet(guide, display.expects_words, display.reply, lambda t: copy_text(t))
+        self.capture = Capture(talk, after, outlet, display.answers)
+        self.capture.log = HeardLog(app_state.heard_log())
+        self.capture.log.extra = self.tag()
+        self.capture_bar = CaptureBar(self, self.capture)
+        add_capture_targets(self.capture_bar, self.guide_display.add)
+        self.guide_display.lead_from(self.capture_bar)  # a click in it does not pause a guide
+        self.capture_bar.stand_above(panel)
+        self.capture_bar.stand_above(self.graph_widget.choices)
+        self.capture_bar.stood.connect(self.guide_display.room_changed)
+        kept = app_state.talk()
+        if "pace" not in kept:  # the setting from before the slider
+            kept["pace"] = pace_of(self.settings.speech_rate)
+        talk.restore(kept)
+        talk.watch(lambda: app_state.remember_talk(**talk.remembered()))
+        if "place" in kept:  # the person put it there; else it rests in the status bar (D48)
+            panel.set_share(*kept["place"])
+        panel.placed.connect(lambda x, y: app_state.remember_talk(place=(round(x, 4), round(y, 4))))
+        panel.show_how(kept.get("how") is True)
+        panel.how_shown.connect(lambda shown: app_state.remember_talk(how=shown))
+        panel.refresh()
+        receding = self.guide_display.receding
+        receding.pinned.connect(lambda on: app_state.remember_talk(pinned=on))
+        receding.start(kept.get("shown") is not False, kept.get("pinned") is True)
+
+    def _use_voices(self, settings: Settings) -> None:
+        self.recordings.max_bytes = settings.recordings_mb * 1_000_000
+        speaker = self.guide_display.guide.talk.speaker
+        speaker.set_voices(settings.voices, settings.voices_in_order())
+        self._use_hearing(settings)
+
+    def _use_hearing(self, settings: Settings) -> None:
+        talk = self.guide_display.guide.talk
+        if talk.recogniser is None or talk.recogniser.config != settings.hearing:
+            talk.choose(LISTENING, OFF)
+            talk.recogniser = Hearing(self.guide_display.after, settings.hearing)
+
+    def _view_facts(self) -> dict:
+        """What is shown while the person says something, for the agent that hears it (D51)."""
+        stage = self.stages.path.now
+        facts = {"source": self.source_name, "shows": stage.kind, "title": stage.title}
+        if stage.kind == "graph":
+            facts["selected"] = list(self.gk.selected)[:20]
+        return {k: v for k, v in facts.items() if v}
+
+    def set_talk_panel_shown(self, shown: bool) -> None:
+        self.guide_display.receding.show(shown)
+        self.guide_display.raise_parts()
+        app_state.remember_talk(shown=shown)
+
+    def open_talk_panel(self) -> None:
+        self.talk_action.setChecked(True)
+        self.guide_display.receding.open()
+
     def apply_overlay_settings(self, settings: Settings) -> None:
         """Message size and the floating property card's opacity (D27)."""
         self.graph_widget.status.set_size(settings.message_size)
         self.graph_widget.properties_card.set_opacity(settings.properties_opacity)
+
+    def apply_panel_text(self, percent: int) -> None:
+        """The text size of every panel, docked or floating, and of the guide's callouts."""
+        font = QtGui.QFont(QtWidgets.QApplication.font())
+        font.setPointSizeF(max(font.pointSizeF() * percent / 100, 6.0))
+        for panel in [*self.findChildren(QtWidgets.QDockWidget), *self.graph_widget.cards]:
+            panel.setFont(font)
+        self.graph_widget.properties.setFont(font)  # in its card or its side panel
+        card = self.graph_widget.properties_card
+        if not card.moved:
+            card.resize(round(320 * max(percent, 100) / 100), card.height())
+        self.guide_display.set_text_scale(percent / 100)
+        self.capture_bar.set_font(self.guide_display.talk_panel.font())
+        self.code.windows.set_font(font)
+        self.changes.windows.set_font(font)
+        self.stages.set_font(font)
+        self.presenters.set_font(font)
 
     def _properties_mode_changed(self, mode: str) -> None:
         app_state.remember(properties_mode=mode)
@@ -813,7 +992,11 @@ class MainWindow(QtWidgets.QMainWindow):
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt override
         if self.backstage_window is not None:
             self.backstage_window.close()
+        self.scripts.close()
+        self.presenters.close()
         self.set_editor_link(False)
+        self.guide_display.guide.talk.close()  # silent, also if the guide was not over the link
+        self.room.make.set_on(False)
         self.core.close()
         self.chat.shutdown()
         super().closeEvent(event)
@@ -833,6 +1016,7 @@ class MainWindow(QtWidgets.QMainWindow):
         except Exception as exc:  # noqa: BLE001 - the graph still opens, without text
             text = None
             self.console.repl.write(f"\n{name}: no node text: {exc}\n", style="output_first_line")
+        self.stages.restart()
         self.gk.open(source, text)
         self.gk.load_schema()  # cached per revision; else probed off the GUI thread (D35)
         self.source_name = name
@@ -851,10 +1035,26 @@ class MainWindow(QtWidgets.QMainWindow):
                 f"\n{name}: {len(warnings)} warning(s)\n{text}", style="output_first_line"
             )
         start = entry.start
-        if start.query:
+        self.stages.starts_at(start.seeds, start.params if start.query else {})
+        if start.perspective is not None:
+            self._start_with(start.perspective, start.params)
+        elif start.query:
             self.graph_widget.load_async(named=start.query, params=dict(start.params))
         elif start.seeds:
             self.gk.show(*start.seeds, depth=1)
+
+    def _start_with(self, path: Path, params: Mapping[str, object]) -> None:
+        """A source's start is a perspective: draw with it at once, and fetch what it selects
+        off the GUI thread, so that the window does not wait for a database."""
+        try:
+            perspective = load_perspective(path)
+            selection = perspective.bind(**params).selection
+            self.gk.use(perspective, fetch=False, **params)
+        except (PerspectiveError, OSError, ValueError, KeyError) as exc:
+            self.graph_widget.status.setText(f"{self.source_name}: cannot start with {path}: {exc}")
+            return
+        if selection is not None and selection.query is not None:
+            self.graph_widget.load_async(named=selection.query, params=dict(selection.args))
 
     def use_chat_backend(self, name: str) -> None:
         """Switch the chat dock to a backend in ``chat_backends``; starts a new conversation."""
@@ -865,7 +1065,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def open_settings(self) -> bool:
         """The Settings dialog; on OK, applies what changed (a chat whose settings or key
         changed starts a new conversation)."""
-        dialog = SettingsDialog(self.settings, self.file_llms, self)
+        dialog = SettingsDialog(self.settings, self.file_llms, self, recordings=self.recordings)
         if not dialog.exec():
             return False
         self.apply_settings(dialog.settings, dialog.changed_keys)
@@ -876,6 +1076,12 @@ class MainWindow(QtWidgets.QMainWindow):
         previous, self.settings = self.settings, settings
         apply_theme(settings.theme)
         self.apply_overlay_settings(settings)
+        self.apply_panel_text(settings.panel_text)
+        self.room.apply(settings.make_room, settings.make_room_movement)
+        self.changes.set_colours(settings.change_colours)
+        self._show_play_pen()
+        self._use_voices(settings)  # from the next callout
+        self.guide_display.talk_panel.refresh()
         if settings.properties_floating != previous.properties_floating:  # a new choice wins
             self.graph_widget.set_properties_mode(
                 "floating" if settings.properties_floating else "docked"
@@ -901,6 +1107,76 @@ class MainWindow(QtWidgets.QMainWindow):
             return Path(self.settings.work_items_dir).expanduser()
         return find_directory(self.home or Path.cwd())
 
+    # ---- proposed changes and what they share with Lenses (D45) -----------------------------
+    def tag(self) -> dict[str, bool]:
+        """What every verdict and log line also says: nothing, or that it was play."""
+        return {"play_pen": True} if self.settings.play_pen else {}
+
+    def _review_signals(self) -> None:
+        guide = self.guide_display.guide
+        guide.review = self._judged_now
+        self.lenses.moved.connect(guide.review_moved)
+        self.review.changed.connect(guide.review_moved)
+        self.review.order_picked.connect(lambda _order: guide.review_moved())
+        self.review.given.connect(
+            lambda r: guide.verdict_given({k: r[k] for k in ("verdict", "subject", "note")})
+        )
+        self.lenses.reviewed.connect(
+            lambda r: guide.verdict_given(
+                {"verdict": r["verdict"], "subject": r["symbol"], "note": r["note"]}
+            )
+        )
+        for windows in (self.code.windows, self.changes.windows):
+            windows.shown.connect(lambda _ex: self._code_in_view())
+            windows.gone.connect(lambda _n: self._code_in_view())
+            windows.rested.connect(lambda _on: self._code_in_view())
+        one, other = self.panel_switches["review"], self.panel_switches["lenses"]
+        one.shown_changed.connect(lambda on: self._one_review(one, other, on))
+        other.shown_changed.connect(lambda on: self._one_review(other, one, on))
+        self._show_play_pen()
+
+    def _judged_now(self) -> dict[str, Any] | None:
+        """For an agent and a script: the proposed change or the finding that is in view."""
+        lenses = self.panel_switches["lenses"].shown()
+        return self.changes.where() or (self.lenses.where() if lenses else None)
+
+    def _one_review(self, one: PanelSwitch, other: PanelSwitch, shown: bool) -> None:
+        """Review and Lenses float at the same place: the one opened takes it."""
+        if not shown:
+            if one is self.panel_switches["review"]:
+                self.changes.windows.rest(True)
+            self.guide_display.guide.review_moved()
+            return
+        if one.placement == other.placement == "floating" and other.shown():
+            other.set_shown(False)
+        if one is self.panel_switches["review"]:
+            self.changes.refresh()
+            self.changes.windows.rest(False)
+
+    def _code_in_view(self) -> None:
+        """Code or a change is on the screen: the property panel leaves it the room."""
+        some = [*self.code.windows.windows, *self.changes.windows.windows]
+        self.graph_widget.hold_properties(any(w.number and not w.resting for w in some))
+
+    def _show_play_pen(self) -> None:
+        """The sign that this is only trying things out."""
+        sign = getattr(self, "play_pen_sign", None)
+        if sign is None:
+            sign = self.play_pen_sign = QtWidgets.QLabel("PLAY-PEN: nothing here counts")
+            sign.setStyleSheet(
+                "background: #ffd33d; color: #1f2328; font-weight: bold; padding: 3px 12px;"
+            )
+            self.menuBar().setCornerWidget(sign)
+        on = self.settings.play_pen
+        sign.setVisible(on)
+        self.menuBar().adjustSize()
+        self.setWindowTitle(
+            f"qt-graphkit app {qt_graphkit.__version__}" + (" (PLAY-PEN)" if on else "")
+        )
+        log = self.guide_display.guide.talk.log
+        if log is not None:
+            log.extra = self.tag()
+
     # ---- lenses (D26) ---------------------------------------------------------------------
     def _source_entry(self) -> SourceEntry | None:
         return self.sources.get(self.source_name or "")
@@ -918,7 +1194,9 @@ class MainWindow(QtWidgets.QMainWindow):
         """A results collection by name (in the open source's results folders) or path, with
         the source's reviews folder."""
         e = self._source_entry()
-        return Results(find_run(run, e.results if e else ()), e.reviews if e else None)
+        found = Results(find_run(run, e.results if e else ()), e.reviews if e else None)
+        found.extra = self.tag()
+        return found
 
     def lens_source_lines(self, results: Results):
         """How a verdict's anchor reads its lines: the project's checkout, from the source."""
@@ -937,6 +1215,11 @@ class MainWindow(QtWidgets.QMainWindow):
             except Exception:  # noqa: BLE001 - a source that cannot say: no revision
                 self._revisions[key] = None
         return self._revisions[key]
+
+    def is_stale(self, results: Results, uid: str) -> bool:
+        """Whether a result was judged at another revision than the graph's (if known)."""
+        revision = self.graph_revision(results.project)
+        return bool(revision) and not same_revision(results.records[uid].revision, revision)
 
     def _lens_picked(self, uids: list[str], collections: list[Results]) -> None:
         """The picked lenses in the view: members highlighted, their results as an overlay."""
@@ -1053,7 +1336,19 @@ class MainWindow(QtWidgets.QMainWindow):
                 sp.SP_FileDialogContentsView,
                 "Lenses (Ctrl+Shift+L)",
                 "top-left",
-                (0.3, 0.45),
+                (0.4, 0.88),
+                right,
+                None,
+                True,
+            ),
+            (
+                "review",
+                self.review_dock,
+                ("vcs-diff", "document-edit-verify", "dialog-ok-apply"),
+                sp.SP_DialogApplyButton,
+                "Review a proposed change (Ctrl+Shift+R)",
+                "top-left",
+                (0.36, 0.94),
                 right,
                 None,
                 True,
@@ -1069,6 +1364,9 @@ class MainWindow(QtWidgets.QMainWindow):
                 else "Put it in the side panel",
                 closable=True,
             )
+            if (share := app_state.panel_share(name)) is not None:
+                card.set_share(*share)
+            card.share_changed.connect(lambda w, h, n=name: app_state.remember_panel_share(n, w, h))
             button = self.graph_widget.add_panel_button(name, theme_icon(icons, fallback), tip)
             switch = PanelSwitch(
                 name,
@@ -1306,6 +1604,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if lenses is not None:  # another source: other lenses, results and reviews
             lenses.refresh()
             self.gk.widget.refresh_lenses()
+            self.changes.refresh()
 
     def show_work_items(self) -> None:
         self.work_items_dock.show()
@@ -1394,6 +1693,34 @@ class MainWindow(QtWidgets.QMainWindow):
             self.gk.select(*shown)
             self.gk.frame(*shown)
 
+    def show_lens_members(self, uids: list) -> None:
+        """Show in view: a lens's members alone, in place of what was shown, fitted beside
+        the panel (Highlight marks them; none is selected, so no one node's card opens)."""
+        ids, missing = [], 0
+        for uid in uids:
+            try:
+                ids.append(self.gk.canonical(uid))
+            except (KeyError, ValueError):
+                missing += 1
+        try:
+            if ids:
+                self.gk.show(*ids)
+        except (KeyError, ValueError):  # a source that only says so when asked: one by one
+            wanted, ids = ids, []
+            for node_id in wanted:
+                try:
+                    self.gk.show(node_id, replace=not ids)
+                    ids.append(node_id)
+                except (KeyError, ValueError):
+                    missing += 1
+        if ids:
+            self.graph_widget.fit_all()
+        what = "member" if len(ids) == 1 else "members"
+        text = f"{len(ids)} {what} of {self.lenses.picked_title()} shown"
+        if missing:
+            text += f"; not in this source: {missing}"
+        self.graph_widget.status.setText(text)
+
     def ask_in_chat(self, text: str) -> None:
         """Put a prompt in the chat's box for the user to edit and send (never sent here)."""
         self.chat_dock_widget.show()
@@ -1412,12 +1739,20 @@ class MainWindow(QtWidgets.QMainWindow):
             if self.link is not None:
                 self.presenter.closing()
                 self.presenter.cancel()
+                self.guide_display.guide.finish()
+                heard = self.guide_display.guide.heard
+                heard.left(heard.key)
                 self.link.stop()
                 self.link = None
         elif self.link is None:
             dispatcher = Dispatcher(
                 LinkServer.new_token(),
-                lambda: [*self.toolbox.all_specs, self.editor_focus.spec()],
+                lambda: [
+                    *self.toolbox.all_specs,
+                    self.editor_focus.spec(),
+                    *guide_tools(self.guide_display.guide),  # over the link only, for now
+                    *self.code.tools(),  # likewise
+                ],
                 self._link_offered,
                 approver=lambda spec, args: bool(
                     self.toolbox.approver and self.toolbox.approver(spec, args)
@@ -1425,6 +1760,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 info=self._link_info,
                 called=self._link_called,
                 calling=self._link_calling,
+                refuse=self.guide_display.guide.refuse,  # paused or stopped: hands off the view
             )
             dispatcher.add_method("view.show", self._link_show)
             dispatcher.add_method("window.raise", self._link_raise)
@@ -1432,6 +1768,8 @@ class MainWindow(QtWidgets.QMainWindow):
             for name, method in self.presenter.methods().items():
                 dispatcher.add_method(name, method)
             link = LinkServer(dispatcher, str(self.work_items_dir()), self)
+            heard = self.guide_display.guide.heard
+            heard.caller, link.left = lambda: link.caller, heard.left
             try:
                 name = link.start()
             except OSError as exc:
@@ -1468,7 +1806,9 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _link_called(self, name: str, args, outcome, _initiator: str) -> None:
         self._link_caller = None
-        self.toolbox.called.emit(name, args, outcome)  # as if the chat had called it
+        self.gk.driver = PERSON  # the call is over
+        if not name.startswith((f"{GUIDE_GROUP}_", f"{EXHIBIT_GROUP}_")):  # seen already
+            self.toolbox.called.emit(name, args, outcome)  # as if the chat had called it
 
     def _link_show(self, params) -> dict:
         nodes = [str(n) for n in params.get("nodes", [])]
@@ -1533,6 +1873,8 @@ class MainWindow(QtWidgets.QMainWindow):
             self.gk.expand(node_id)
 
     def hide_selected(self) -> None:
+        if self.graph_widget.aside:  # nobody sees what would go
+            return
         self.gk.hide(*self.gk.selected)
 
     def show_text_selected(self) -> None:
@@ -1578,6 +1920,21 @@ def _written_item(content: str) -> str | None:
     except ValueError:
         return None
     return data.get("id") if isinstance(data, dict) else None
+
+
+def copy_text(text: str) -> None:
+    """To the clipboard (tests put another one here)."""
+    QtWidgets.QApplication.clipboard().setText(text)
+
+
+def system_player(after) -> FoundPlayer:
+    """What plays the recordings of the settings' voices (D42)."""
+    return FoundPlayer(after)
+
+
+def system_voice(after, rate: int) -> SpdSay:
+    """The voice callouts are read with: this computer's own (tests put a silent one here)."""
+    return SpdSay(after, rate)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

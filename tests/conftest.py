@@ -18,6 +18,70 @@ def no_user_config(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run"))
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg-state"))
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg-cache"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg-data"))  # comments on code
+
+
+@pytest.fixture(autouse=True)
+def no_editor(monkeypatch):
+    """Tests never start VS Code: the code window finds none, and starting one is only noted."""
+    started = []
+    monkeypatch.setattr("qt_graphkit.widgets.evidence.find_editor", lambda: "")
+    monkeypatch.setattr("qt_graphkit.widgets.evidence._start", lambda cmd: not started.append(cmd))
+    return started
+
+
+@pytest.fixture(autouse=True)
+def choices_at_once(monkeypatch):
+    """A test presses a callout's choice as soon as it is there."""
+    monkeypatch.setattr("qt_graphkit.widgets.guide.Callout.deaf_ms", 0)
+
+
+class SilentVoice:
+    """Tests make no sound and start no speech program: this only notes what it would say."""
+
+    name = "silent"
+
+    def __init__(self, _after=None, rate=0):
+        self.rate, self.said, self.stops = rate, [], 0
+
+    @property
+    def settings(self):
+        return {"rate": self.rate}
+
+    def available(self):
+        return ""
+
+    def speak(self, text, done):
+        self.said.append(text)
+
+    def stop(self):
+        self.stops += 1
+
+
+class SilentPlayer:
+    """No recording sounds in a test, and no program is started: what would play is noted."""
+
+    def __init__(self, _after=None):
+        self.played, self.stops = [], 0
+
+    def available(self):
+        return ""
+
+    def note(self, pace):
+        return ""
+
+    def play(self, path, pace, done):
+        self.played.append((path, pace))
+        self.done = done
+
+    def stop(self):
+        self.stops += 1
+
+
+@pytest.fixture(autouse=True)
+def silent_voice(monkeypatch):
+    monkeypatch.setattr("qt_graphkit_app.main.system_voice", SilentVoice)
+    monkeypatch.setattr("qt_graphkit_app.main.system_player", SilentPlayer)
 
 
 @pytest.fixture

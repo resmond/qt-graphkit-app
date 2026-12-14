@@ -1,0 +1,128 @@
+"""What an agent may point at in this window, by name (app glue for guided display).
+
+``safe`` marks what only changes the view: an agent may press it. Everything else is the
+person's to press, above all what saves (the verdicts, New lens...) and what opens a dialog. Lines
+and words in the code window are targets by their place (``code:lines=12``: ``evidence.py``),
+those of a proposed change by file and side (``change:src/a.h;new=12``: ``changes.py``). The talk
+panel's buttons (Speaking, Listening, Selecting: D40) are targets too, named by
+``GuideDisplay`` itself, and the person's alone to press.
+The rules are ``graphkit_core.guide``, the drawing ``qt_graphkit.widgets.guide``.
+"""
+
+from __future__ import annotations
+
+from contextlib import contextmanager
+
+from graphkit_core.perspective.trail import AGENT
+from qt_graphkit.widgets import GuideDisplay
+
+
+def _steps(display: GuideDisplay, prefix: str, judging, verdicts) -> None:
+    """The steps of a review (D45, D50), the same for a proposed change and a finding: an agent may
+    walk through them, never judge."""
+    j = judging
+    for name, title, widget, safe in [
+        (f"{prefix}.intro", "The introduction: what is judged, and how", j.intro, False),
+        *(
+            (
+                f"{prefix}.order.{order.partition(' ')[0]}",
+                f"{order.capitalize()}: {j.kind.about[order]}",
+                button,
+                True,
+            )
+            for order, button in j.orders.items()
+        ),
+        *(
+            (f"{prefix}.step:{step}", f"The step {step}", button, True)
+            for step, button in j.steps.items()
+        ),
+        (f"{prefix}.first", "First: to the first step", j.first, True),
+        (f"{prefix}.previous", "Previous: one step back", j.previous, True),
+        (f"{prefix}.next", "Next: one step on", j.next, True),
+        (f"{prefix}.final", "Final: straight to the verdict", j.final, True),
+        (f"{prefix}.page", "The page of the step", j.page, False),
+        (f"{prefix}.note", "A note saved with the verdict", j.note, False),
+        *(
+            (f"{prefix}.{name}", f"{b.text()}: saves the person's verdict", b, False)
+            for name, b in zip(verdicts, j.buttons.values(), strict=True)
+        ),
+    ]:
+        display.add(name, title, widget, safe=safe)
+    for page in (j.page, j.intro):
+        display.add_text(page)
+
+
+def _review_targets(display: GuideDisplay, pane) -> None:
+    """A proposed change's review (D45)."""
+    display.add_list("review.list", "The proposed changes to judge", pane.list, safe=True)
+    title = "The list's title: opens it or folds it"
+    display.add("review.title", title, pane.folds.line("change"), safe=True)
+    display.add("review.message", "What was saved, or what went wrong", pane.message)
+    _steps(display, "review", pane.judging, ("approve", "request", "comment"))
+
+
+def guide_display(window) -> GuideDisplay:
+    """The guide over the main window, with its targets named."""
+    display = GuideDisplay(window)
+
+    @contextmanager
+    def as_agent():  # the steps a press makes are the agent's in the trail (D35)
+        before, window.gk.driver = window.gk.driver, AGENT
+        try:
+            yield
+        finally:
+            window.gk.driver = before
+
+    display.pressing = as_agent
+
+    for name, switch in window.panel_switches.items():
+        title = f"{switch.dock.windowTitle()}: show or hide its panel"
+        display.add(f"panel.{name}", title, switch.button, safe=True)
+
+    pane = window.lenses
+    lens_line, member_line = pane.folds.line("lens"), pane.folds.line("member")
+    display.add_folds(pane.folds)
+    display.add_folds(window.review.folds)
+    display.add_list("lenses.list", "The saved lenses", pane.lenses, safe=True)
+    display.add_list("lenses.members", "The picked lens's members", pane.members, safe=True)
+    for name, title, widget, safe in [
+        ("lenses.title", "The lens list's title: opens the list or folds it", lens_line, True),
+        ("lenses.member_title", "The member list's title, the same", member_line, True),
+        ("lenses.member_previous", "The previous member", pane.previous_button, True),
+        ("lenses.member_next", "The next member", pane.next_button, True),
+        ("lenses.combine", "How several picked lenses combine", pane.combine, False),
+        ("lenses.state", "Which members are listed, by review state", pane.state, False),
+        ("lenses.highlight", "Highlight the members in the view", pane.highlight, True),
+        ("lenses.detail", "The page about the picked lens", pane.detail, False),
+        ("lenses.summary", "What went wrong, or what to do first", pane.summary, False),
+        ("lenses.show", "Show in view", pane.show_button, True),
+        ("lenses.refresh", "Refresh the lenses", pane.refresh_button, True),
+        ("lenses.new", "New lens...", pane.new_button, False),
+        ("lenses.sort", "The order of the members", pane.order, False),
+        (
+            "lenses.code",
+            "Show code, of a member without an answer",
+            pane.code_button,
+            True,
+        ),
+        (
+            "lenses.opinions",
+            "Other opinions: who the claim is compared with",
+            pane.opinions_button,
+            False,
+        ),
+        ("lenses.claim", "The claim a verdict is about, in one line", pane.claim, False),
+        ("work-items", "Work items", window.work_items, False),
+        ("chat", "The app's chat", window.chat, False),
+        ("console", "The Python console", window.console_dock, False),
+        ("properties", "The selected node's properties", window.graph_widget.properties, False),
+        ("graph", "The graph", window.graph_widget.sync.node_graph.viewer(), False),
+        ("message", "The graph's last message", window.graph_widget.status, False),
+    ]:
+        display.add(name, title, widget, safe=safe)
+    _review_targets(display, window.review)
+    display.stand_clear(pane, pane.judging.box)
+    _steps(display, "lenses", pane.judging, ("accept", "reject", "correct"))
+    display.add_text(pane.detail)
+    display.add_nodes(window.graph_widget)
+    return display

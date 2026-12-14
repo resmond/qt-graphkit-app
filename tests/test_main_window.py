@@ -42,8 +42,13 @@ def test_menus(window):
     assert shortcuts == [
         "Ctrl+`",
         "Ctrl+Shift+L",
+        "Ctrl+Shift+R",
         "Ctrl+Shift+P",
         "Ctrl+Shift+K",
+        "Ctrl+Shift+N",
+        "",  # the talk panel
+        "Ctrl+Shift+Space",
+        "Alt+T",
         "Ctrl+0",
         "Ctrl+L",
         "Ctrl+E",
@@ -221,6 +226,7 @@ def shown(qtbot, tmp_path):
             work_items_dir=str(tmp_path / ".work-items"),
             classic_panels=True,
             properties_floating=False,  # the centring tests need the panel beside the graph
+            panel_text=100,  # larger text needs wider panels than these tests make
         )
     )
     qtbot.addWidget(w)
@@ -400,7 +406,7 @@ def test_perspective_menu(qtbot, tmp_path, monkeypatch):
     assert acts["Viewpoint"].isEnabled() and acts["Save perspective..."].isEnabled()
     acts["Turn right"].trigger()
     assert w.gk.camera.yaw == 30
-    actions()["Back a step"].trigger()
+    actions()["Back (a stage, or else a step of the view)"].trigger()
     assert w.gk.camera.yaw == 0
     actions()["Plain look"].trigger()
     assert w.gk.perspective is None
