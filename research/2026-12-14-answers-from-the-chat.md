@@ -24,7 +24,9 @@ Agreed in the chat ("I love everything you just said, so lets go forward with th
   tried on 2026-12-11 and put a file with one user fourth.
 - The words go to the glossary after the walkthrough, once the owner has confirmed their meaning.
 
-## Step 4, small helpers: being talked about, not settled
+## Step 4, small helpers: answered in the chat
+
+**The answer, confirmed by the owner:** "Keep the helpers, marked as helpers, as broad in Prevalence, with no claim about Centrality."
 
 The owner, first: "Keep the helpers, but consider them as {Prevalence -is- [broad] } as opposed to the incorrect {Centrality -based_on-
 { Centrality -is- [inner-most] }".
@@ -37,7 +39,12 @@ belongs to Containment, not to Centrality; both of Claude's guesses about it wer
 The larger idea, in the owner's words: "How can we represent a world-view of associations in two forms: 1) something that can be
 operated against to: a) shape queries b) inform graph presentation rules and triggers c) likely other tasks as well we haven't though
 of - I think this graph of applyable pseudo relationship / interpretations of ground-truth we get from the code-graph which is at the
-heart of Lenses and Perspectives". They have no name for it yet. The second form was not said.
+heart of Lenses and Perspectives". They have no name for it yet. The second form, confirmed
+when asked: what people read and write, the notation and the picture.
+
+Claude's suggestion, not agreed: call such a definition a **Reading**, a named way to read the facts, marked as calculated or judged. It
+would stand between the facts and the lenses and perspectives. The owner's notation is how we write one; the stored form is what the
+tools run. Try it on three words first: Prevalence, Containment, Centrality. The owner's own definition of Centrality is still open.
 
 ## Chat is an answer of full standing (the owner)
 
@@ -53,7 +60,8 @@ confirmed by the person; and the walkthrough then goes on.
 1. **Priority, to discuss: an in-line notation of our own.** Punctuation and marker words with an agreed meaning, to say things exactly
    with little effort. The owner's examples: `{Centrality}`, `(parent-child)`, `[a]` `[b]`, "loosely".
    What has been used so far, read from the owner's text and not agreed: `{...}` a term with a defined meaning; `(...)` the kind of
-   relation; `[...]` a placeholder for a thing, and in other messages a button's label; "loosely" a word not settled yet.
+   relation; `-is-`, `-based_on-` a named relation between two terms; `[...]` a value (`[broad]`) or a placeholder for a thing, and in other messages a button's label; "loosely" a word not settled yet.
+   Together with it, as two sides of one topic: the graph of interpretations from step 4.
 2. "Answered in the chat" as a state of a step.
 3. A button **Talk about it** in the panel: what is typed so far and the step go to the chat, and the step stays open.
 4. Prevalence and Centrality in codegraph, and the words in the glossary.
