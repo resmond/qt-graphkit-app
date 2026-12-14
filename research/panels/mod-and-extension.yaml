@@ -339,9 +339,9 @@ sections:
         - ["Header bar with what is new", "a title and **+** only", "tried", "MPackage (done)"]
         - ["Open a topic's file", "no", "tried", "MPackage"]
         - ["Give Claude what is new", "built and tested; not used by you yet", "no", "MPackage"]
-        - ["Ask a question with buttons, get the answer back", "tried (0.2.0)", "built and tested, not installed yet", "MWidget"]
-        - ["Features shown and hidden from one list", "built and tested (0.3.0)", "built and tested (0.0.16), not installed yet", "MPanel"]
-        - ["A question tied to a walkthrough step", "idea", "idea", "MWidget"]
+        - ["Ask a question with buttons, get the answer back", "tried (0.2.0)", "installed (0.0.16), not tried yet", "MWidget"]
+        - ["Features shown and hidden from one list", "built and tested (0.3.0)", "installed (0.0.16), not tried yet", "MPanel"]
+        - ["A question tied to a walkthrough step", "built and tested (0.4.0), not tried with you yet", "shows the question too; not designed for it", "MPackage once, then MWidget"]
     groups:
       - title: Where it is going
         items:

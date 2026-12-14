@@ -1,6 +1,6 @@
 # A question at a walkthrough step: one-page design
 
-2026-12-14, a draft to correct; nothing of it is built. Test case: the 11 views not rated yet.
+2026-12-14, agreed and built (branch `step-question`, mod 0.4.0), not merged. Test case: the 11 views not rated yet.
 
 **The idea.** The walkthrough shows something in the app, and the question about it waits in the Claude pane. The picture
 stays free of the rating box, and the answer is kept with the picture it was about.
@@ -24,22 +24,20 @@ stays free of the rating box, and the answer is kept with the picture it was abo
   answer. It saves to the same ratings file as today, with the glitch check.
 - **One question at a time.** Pause, Skip or leaving the walkthrough takes the question away, so an old question can never
   rate a new view.
-- **No new waiting.** The pane looks for questions every two seconds now. While a walkthrough runs it has to look more
-  often, so that the question comes as soon as the view is still.
+- **No new waiting.** The pane looked for questions every two seconds; now it looks more than twice a second.
 - **If no pane is open,** the question appears in the app, as today.
 - **Building it** is MPackage work: code in graphkit-core, the app and the mod. After that, a new walkthrough with
   questions is only text.
 
-## The rule you decide: whose press counts
+## The rule: whose press counts
 
-Today only a press in the app's own window counts as a rating.
-
-- **Proposed:** your press in the Claude pane counts too. Each rating records where it was pressed. Claude may put a
-  question, never answer one, and a rating is still never given by voice.
+- **A press counts as a rating only where a rating is what is asked.** Any other question simply gets an answer.
+- **Your press in the Claude pane counts** like one in the app's own window. Each rating records where it was pressed.
+- **Claude may put a question, never answer one,** and a rating is never given by voice. Until now, saying "Good" aloud
+  could have rated a view in the app; that is closed.
 - **The weak spot:** the pane passes your press on through a command on this computer, and Claude can run commands too.
-  Claude is told not to, but nothing prevents it yet. The app's own window does not have this gap.
-- **To narrow it:** a rating from the pane shows in the app for a moment ("Rated Good in the pane", with Undo), and the
-  message at the end lists every one. You would see a rating that you did not give.
+  Claude is told not to, but nothing prevents it. So a rating from the pane shows in the app's status bar for 12 seconds,
+  with Undo, and the message at the end lists every one. You would see a rating that you did not give.
 
 ## Not in this step
 
@@ -51,9 +49,14 @@ The record in "How it works" is meant to carry all three later.
 You have rated the 11 views from the pane. Each rating has the right, finished picture; no question came before its view was
 still; and the ratings file holds exactly what you pressed.
 
-## Questions for you
+## What you decided (2026-12-14)
 
-1. Does your press in the Claude pane count as a rating, with the notice and Undo? *Proposed: yes.*
-2. Does the one line about the view stay in the app, or move to the pane with the question? *Proposed: it stays, so your
-   eyes are on the view while you read it.*
-3. Do the ratings reach Claude in one message at the end? *Proposed: yes.*
+1. Your press in the Claude pane counts as a rating, when a rating is what is asked.
+2. The one line about the view stays in the app for now.
+3. The ratings reach Claude in one message at the end. Both of these can change with use.
+
+## Measured before you try it
+
+In a hidden window, with every question skipped: for all 12 views the picture did not change in the 3 seconds after the
+question appeared. The question came 2.5 to 3.4 seconds after the step began (0.5 for the first view, which was there
+already).
