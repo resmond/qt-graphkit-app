@@ -14,6 +14,7 @@ Third-party screenshots are linked, not copied in.
 | [2026-12-11-temporal-graphs.md](2026-12-11-temporal-graphs.md) | 2026-12-11 | Temporal graphs (kinds of time, anchors, UI) and order time: code-paths, trace-points, the chop query |
 | [2026-12-11-knowledge-graph-community.md](2026-12-11-knowledge-graph-community.md) | 2026-12-11 | TrustGraph, context graphs, OntoGPT, small models on Hugging Face; X1-X10 ranked and elevated |
 | [2026-12-12-quest-3s-integration.md](2026-12-12-quest-3s-integration.md) | 2026-12-12 | A Quest 3S with the app, VS Code, FreeCAD and LinuxCNC: viewing, input, limits, order to try (waits for the headset); aside: FPV drone video |
+| [2026-12-14-review-lanes.md](2026-12-14-review-lanes.md) | 2026-12-13 | How questions and feedback are kept apart when many things change at once; first on 2026-12-14 |
 | [rules-engine/facts.md](rules-engine/facts.md) | 2026-12-13 | CLIPS from Python: syntax, how it runs, loops and blame; facts to choose from (made from `facts.yaml`) |
 | [rules-engine/our-graph.md](rules-engine/our-graph.md) | 2026-12-13 | Our own graph in memory, from Cypher record to screen: classes, context, costs, then choices and work items (made from `our-graph.yaml`) |
 | [rules-engine/linq.md](rules-engine/linq.md) | 2026-12-13 | LINQ's vocabulary beside our chain's needs, its relatives that follow changes, and what exists for Python (made from `linq.yaml`) |
