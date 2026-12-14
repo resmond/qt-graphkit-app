@@ -2,6 +2,9 @@
 
 For discussion, first thing on 2026-12-14. Nothing here is adopted except the two points marked *agreed*.
 
+**2026-12-14:** the owner chose folders and files as the words for feedback, not lanes; see
+[feedback panels](2026-12-14-feedback-panels.md).
+
 ## The problem
 
 Many parts change in parallel, and some paths hold others back or get mixed up with them. "That was awesome" or "that
