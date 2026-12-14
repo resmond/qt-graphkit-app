@@ -39,3 +39,8 @@ node says where it stands: agreed, the owner's words, suggested by Claude, or op
 - Does a meaning serve a purpose directly? Claude suggested not: a **context** sits between, "what you are doing". It picks the meaning
   and fills in the values. Added at the owner's word, as a suggestion, with two tasks: "about to change a file" (how widely it is used,
   helpers kept in) and "first look around Part" (how much the design hangs on it, helpers left out). The direct link is gone.
+- The owner agreed that the context picks and fills a presentation the same way it does the query. Drawn with one example, for the first
+  look around Part: it picks the pattern "boxes inside boxes", which takes the value [central files stand out]; that and the reading of
+  the result fill the presentation. The example itself is Claude's suggestion.
+- Seen in the picture: the query side has no pattern of its own (a query template would be its twin), and "about to change a file" has
+  no presentation pattern yet.
