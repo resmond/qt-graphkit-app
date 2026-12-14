@@ -24,6 +24,8 @@ stays free of the rating box, and the answer is kept with the picture it was abo
   answer. It saves to the same ratings file as today, with the glitch check.
 - **One question at a time.** Pause, Skip or leaving the walkthrough takes the question away, so an old question can never
   rate a new view.
+- **No new waiting.** The pane looks for questions every two seconds now. While a walkthrough runs it has to look more
+  often, so that the question comes as soon as the view is still.
 - **If no pane is open,** the question appears in the app, as today.
 - **Building it** is MPackage work: code in graphkit-core, the app and the mod. After that, a new walkthrough with
   questions is only text.
