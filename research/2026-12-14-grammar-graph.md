@@ -36,4 +36,6 @@ node says where it stands: agreed, the owner's words, suggested by Claude, or op
   enough for now". So agreed, and open to a better wording.
 - Its measure, "what stops working without it" (everything that depends on it, directly or through other files), was added at the
   owner's word as Claude's suggestion. It has not been tried on Part's files; helpers may score high on it too.
-- Still open: does a meaning serve a purpose directly, or does the context pick the parameters in between?
+- Does a meaning serve a purpose directly? Claude suggested not: a **context** sits between, "what you are doing". It picks the meaning
+  and fills in the values. Added at the owner's word, as a suggestion, with two tasks: "about to change a file" (how widely it is used,
+  helpers kept in) and "first look around Part" (how much the design hangs on it, helpers left out). The direct link is gone.
