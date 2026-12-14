@@ -66,3 +66,16 @@ Claude's proposal, for discussion, nothing agreed:
 2. **The look of the nodes.** Needs 1: what a node can show is what the data says.
 3. **Related axes to pivot between** (loosely; "pivot" in the glossary is only orbiting the camera). Needs 1: every term with a measure
    could be an axis.
+
+## A place for thought experiments (proposed, not set up)
+
+**The owner** proposes not deciding up front where code goes ("[x] goes into the core"), but "a drafts folder where quickly put together
+iterations of though-experiments that: Generate nodes, do presentations and renderings in speculative ways, rearrange stuff for show and
+tell - basically a parts-bin or junk-drawer for experiments that once refined a bit we could then being better informed of the nature of
+the 'nugget of value' pick both the location of the feature-ish thing and you do the final implementation". Reasons: a) less refactoring
+of code in the wrong place or at the wrong level; b) early decisions "can often be conflated into what is perceived to be intional design
+but what was actually happenstance that crept in".
+
+**Claude's answer:** yes. It is the Backstage stage of ADR 0008 given a place of its own, which changes that ADR's point 4 ("mark, don't
+move"). Rules suggested: nothing of ours may depend on a draft; a card per draft with its question, its nuggets, and what was meant
+against what just happened; a nugget is written afresh where it belongs, never copied; a draft nobody needs is dropped with one line.
