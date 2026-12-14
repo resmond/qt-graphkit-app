@@ -185,6 +185,7 @@ What you can do today, and what to say for the rest.
 | Add a topic | **+** | **+** |
 | Put a topic away, bring it back | **−**, then the list | **−**, then the list |
 | See all of a topic | the newest three only | *Show all*, or *Open file* |
+| Answer a question | a comment first, if you like; then press a button. *Not now* puts it off | the same, from 0.0.15 |
 | Give Claude what is new | **Give Claude N new**, from both panels | not yet |
 
 ### What to say to Claude
@@ -243,7 +244,7 @@ One row for each, so that a name always means the same thing. This is the part t
 | Header bar with what is new | a title and **+** only | tried | reshape (done) |
 | Open a topic's file | no | tried | reshape |
 | Give Claude what is new | built and tested; not used by you yet | no | reshape |
-| Ask a question with buttons, get the answer back | next | later | reshape once, then fill |
+| Ask a question with buttons, get the answer back | built and tested (0.2.0) | built and tested (0.0.15), not installed yet | fill |
 | Features switched on and off from one list | idea | idea | reshape once, then switch |
 | A question tied to a walkthrough step | idea | idea | fill |
 
@@ -251,8 +252,8 @@ One row for each, so that a name always means the same thing. This is the part t
 
 - **H1** **The ultimate intent**, to be designed shortly and not yet: questions for feedback that come out of designing and building, like unit tests that a person answers, each tied to a step of a walkthrough.
   - *agreed: fb*
-- **H2** "Ask a question with buttons" is the first piece of it, and tests C5 and C8 at the same time.
-  - *proposal: C5, C8*
+- **H2** "Ask a question with buttons" is the first piece of it.
+  - *agreed: I3*
 
 ## I. Where an MPackage can live, and how it gets into a conversation
 
@@ -267,6 +268,18 @@ Read in cdocs, install and account (see Sources). An MPackage is a folder of fil
 | 5. Your claude.ai account | every computer you sign in on | upload the `.zip` once; it comes down by itself | docs |
 | 6. A store of our own | the conversation that asks | "load the rating package": Claude copies it from the store to place 1 | proposal |
 
+### An MWidget, as it is kept
+
+- **I6** One file in the feedback folder, `widgets/box-height.yaml`, and its name is the file's name:
+  - `kind: question`
+  - `topic: Layout`
+  - `ask: Is the text box tall enough?`
+  - `choices: ["Yes", "No"]`
+  - `comment: true`
+  - *source: core*
+- **I7** Asked by name, it shows in both panels. Its words cannot change while it waits for you, also if the file is edited. Your answer becomes a remark on its topic. From the mod it goes to Claude at once; from the extension it counts as new, until you press *Give Claude N new* in the mod.
+  - *source: core, mod, ext*
+
 ### What travels and what stays
 
 - **I1** **In the package:** the code, its options, its tests. **Not in it:** the sections you have open, the conversation, and your feedback, which stays in our own folder.
@@ -276,7 +289,7 @@ Read in cdocs, install and account (see Sources). An MPackage is a folder of fil
 
 ### The store, and our extension's part in it
 
-- **I3** **Most MWidgets need not be code.** A question, its choices and where it belongs can be a small YAML file in our core. One MPackage, always loaded, draws whichever is asked for by name; our extension can draw the same one.
+- **I3** **Most MWidgets need not be code** (you said yes to building the first one this way, 2026-12-14). A question, its choices and where it belongs can be a small YAML file in our core. One MPackage, always loaded, draws whichever is asked for by name; our extension can draw the same one.
   - *proposal: C1, adr6*
 - **I4** So "load by name" becomes a *fill*, which takes seconds, and new code is only needed for a new *kind* of MWidget.
   - *inferred: I3, C*
@@ -288,8 +301,7 @@ Read in cdocs, install and account (see Sources). An MPackage is a folder of fil
 1. **Fill, switch, reshape:** do these three words fit, or do others come more easily?
 2. **Bound context:** is it right for what a panel *belongs to*, or did you mean more by it?
 3. **The mod's home:** a Gitea repository as the place it is kept, loaded into every conversation through the skills folder (I, places 2 and 3)?
-4. **MWidgets as data (I3):** shall the first one, a question with buttons, be built that way?
-5. **Growing up (G6):** is "you used it more than once without being asked" a good reason to keep a feature?
+4. **Growing up (G6):** is "you used it more than once without being asked" a good reason to keep a feature?
 
 ## Sources
 

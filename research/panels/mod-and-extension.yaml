@@ -259,6 +259,7 @@ sections:
         - ["Add a topic", "**+**", "**+**"]
         - ["Put a topic away, bring it back", "**−**, then the list", "**−**, then the list"]
         - ["See all of a topic", "the newest three only", "*Show all*, or *Open file*"]
+        - ["Answer a question", "a comment first, if you like; then press a button. *Not now* puts it off", "the same, from 0.0.15"]
         - ["Give Claude what is new", "**Give Claude N new**, from both panels", "not yet"]
     groups:
       - title: What to say to Claude
@@ -340,7 +341,7 @@ sections:
         - ["Header bar with what is new", "a title and **+** only", "tried", "reshape (done)"]
         - ["Open a topic's file", "no", "tried", "reshape"]
         - ["Give Claude what is new", "built and tested; not used by you yet", "no", "reshape"]
-        - ["Ask a question with buttons, get the answer back", "next", "later", "reshape once, then fill"]
+        - ["Ask a question with buttons, get the answer back", "built and tested (0.2.0)", "built and tested (0.0.15), not installed yet", "fill"]
         - ["Features switched on and off from one list", "idea", "idea", "reshape once, then switch"]
         - ["A question tied to a walkthrough step", "idea", "idea", "fill"]
     groups:
@@ -351,9 +352,9 @@ sections:
             basis: agreed
             source: fb
           - id: H2
-            say: "\"Ask a question with buttons\" is the first piece of it, and tests C5 and C8 at the same time."
-            basis: proposal
-            source: C5, C8
+            say: "\"Ask a question with buttons\" is the first piece of it."
+            basis: agreed
+            source: I3
 
   - id: I
     title: Where an MPackage can live, and how it gets into a conversation
@@ -368,6 +369,22 @@ sections:
         - ["5. Your claude.ai account", "every computer you sign in on", "upload the `.zip` once; it comes down by itself", "docs"]
         - ["6. A store of our own", "the conversation that asks", "\"load the rating package\": Claude copies it from the store to place 1", "proposal"]
     groups:
+      - title: An MWidget, as it is kept
+        items:
+          - id: I6
+            say: "One file in the feedback folder, `widgets/box-height.yaml`, and its name is the file's name:"
+            notes:
+              - "`kind: question`"
+              - "`topic: Layout`"
+              - "`ask: Is the text box tall enough?`"
+              - "`choices: [\"Yes\", \"No\"]`"
+              - "`comment: true`"
+            basis: source
+            source: core
+          - id: I7
+            say: "Asked by name, it shows in both panels. Its words cannot change while it waits for you, also if the file is edited. Your answer becomes a remark on its topic. From the mod it goes to Claude at once; from the extension it counts as new, until you press *Give Claude N new* in the mod."
+            basis: source
+            source: core, mod, ext
       - title: What travels and what stays
         items:
           - id: I1
@@ -381,7 +398,7 @@ sections:
       - title: The store, and our extension's part in it
         items:
           - id: I3
-            say: "**Most MWidgets need not be code.** A question, its choices and where it belongs can be a small YAML file in our core. One MPackage, always loaded, draws whichever is asked for by name; our extension can draw the same one."
+            say: "**Most MWidgets need not be code** (you said yes to building the first one this way, 2026-12-14). A question, its choices and where it belongs can be a small YAML file in our core. One MPackage, always loaded, draws whichever is asked for by name; our extension can draw the same one."
             basis: proposal
             source: C1, adr6
           - id: I4
@@ -397,5 +414,4 @@ questions:
   - "**Fill, switch, reshape:** do these three words fit, or do others come more easily?"
   - "**Bound context:** is it right for what a panel *belongs to*, or did you mean more by it?"
   - "**The mod's home:** a Gitea repository as the place it is kept, loaded into every conversation through the skills folder (I, places 2 and 3)?"
-  - "**MWidgets as data (I3):** shall the first one, a question with buttons, be built that way?"
   - "**Growing up (G6):** is \"you used it more than once without being asked\" a good reason to keep a feature?"
