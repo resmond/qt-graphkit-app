@@ -29,3 +29,11 @@ graphing and presenting needs)"
 A prototype outside the repositories: `~/src/grammar-try/`. `grammar.yaml` is the graph, written by Claude from this conversation and
 its saved notes; the window draws it again each time the file changes. It is an interpretation, not a record that existed before. Every
 node says where it stands: agreed, the owner's words, suggested by Claude, or open. All types of node and link in it are invented.
+
+## What was said about the graph
+
+- {Centrality} was added as an open node, then given a meaning: "how much the design hangs on it". The owner: "that wording is right
+  enough for now". So agreed, and open to a better wording.
+- Its measure, "what stops working without it" (everything that depends on it, directly or through other files), was added at the
+  owner's word as Claude's suggestion. It has not been tried on Part's files; helpers may score high on it too.
+- Still open: does a meaning serve a purpose directly, or does the context pick the parameters in between?
