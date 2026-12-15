@@ -59,6 +59,19 @@ sections:
           The aim behind the sentence: knowledge is the chain of facts; wisdom is choosing which facts are worth saying, and how
           strongly. Hard to quantify, so it is to be worked out together.
         basis: owner
+      - id: A8
+        say: >-
+          The sentence is a frame for organising what flows up, not only an output: facts are gathered as statements of subject,
+          predicate and object, not necessarily said in that order. The clauses come from the geometry of associations that the
+          query level produces deterministically: each relationship in the query's pattern joins two variables, so the pattern
+          is already a set of subject-predicate-object statements, and the walk from a returned item to the focus is the order
+          of the clauses.
+        basis: owner
+      - id: A9
+        say: >-
+          B4 confirmed from the owner's earlier implementations: traits were read late, and only those that were going to be
+          interesting. No forward-looking collection of traits.
+        basis: owner
 
   - id: B
     title: Criticisms
@@ -221,4 +234,13 @@ sections:
         steps:
           - The owner chooses; the terms go into the glossary and the grammar graph.
           - Rename in the layer-shapes draft and its write-up.
+        basis: proposal
+      - id: W10
+        say: "**Statements from the pattern** (A8): the query's pattern gives the skeleton of the sentence; facts are pulled into it late."
+        steps:
+          - Turn each relationship of the query's pattern into a statement (variable, relationship, variable) and keep it as data.
+          - For one returned item, walk the statements to the focus; walking with the arrow is said actively ("c calls m"), against it passively ("m is contained in k").
+          - Read the query's own words as grammar - OPTIONAL as "may", WHERE as a relative clause ("functions that are not methods of it"), a count as a quantity.
+          - Leave the slots empty; fill only those the rule or the reader asks for (A9), each with its standing as a marker of how it is known.
+          - Say the same dot again (jump 5) and compare length and claims with the jump 5 sentence.
         basis: proposal

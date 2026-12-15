@@ -24,6 +24,10 @@ The numbers, such as B3, are for referring to an item.
   - *owner*
 - **A7** The aim behind the sentence: knowledge is the chain of facts; wisdom is choosing which facts are worth saying, and how strongly. Hard to quantify, so it is to be worked out together.
   - *owner*
+- **A8** The sentence is a frame for organising what flows up, not only an output: facts are gathered as statements of subject, predicate and object, not necessarily said in that order. The clauses come from the geometry of associations that the query level produces deterministically: each relationship in the query's pattern joins two variables, so the pattern is already a set of subject-predicate-object statements, and the walk from a returned item to the focus is the order of the clauses.
+  - *owner*
+- **A9** B4 confirmed from the owner's earlier implementations: traits were read late, and only those that were going to be interesting. No forward-looking collection of traits.
+  - *owner*
 
 ## B. Criticisms
 
@@ -109,4 +113,11 @@ In the order proposed. Each is tried as a draft first (~/src/drafts); promotion 
 - **W9** **Names**: return type and return profile, or others.
   1. The owner chooses; the terms go into the glossary and the grammar graph.
   2. Rename in the layer-shapes draft and its write-up.
+  - *proposal*
+- **W10** **Statements from the pattern** (A8): the query's pattern gives the skeleton of the sentence; facts are pulled into it late.
+  1. Turn each relationship of the query's pattern into a statement (variable, relationship, variable) and keep it as data.
+  2. For one returned item, walk the statements to the focus; walking with the arrow is said actively ("c calls m"), against it passively ("m is contained in k").
+  3. Read the query's own words as grammar - OPTIONAL as "may", WHERE as a relative clause ("functions that are not methods of it"), a count as a quantity.
+  4. Leave the slots empty; fill only those the rule or the reader asks for (A9), each with its standing as a marker of how it is known.
+  5. Say the same dot again (jump 5) and compare length and claims with the jump 5 sentence.
   - *proposal*
