@@ -10,8 +10,8 @@
 title: "The layer stack under a view: criticisms, alternatives and design work"
 date: 2026-12-14
 status: >-
-  For discussion. Nothing here is adopted; names marked *loose* are provisional. Work items W1 and W2 are being tried in the
-  layer-shapes draft.
+  For discussion. Nothing here is adopted; names marked *loose* are provisional. Work items W1 and W2 have a first try in the
+  layer-shapes draft (jump 5), waiting on the owner.
 
 sections:
   - id: A
@@ -77,7 +77,8 @@ sections:
       - id: B3
         say: >-
           **Facts carried up need their standing**: declared (the schema says so), inferred (the query should give it), measured
-          (this run gave it) or found (claimed, unchecked; our term "finding", D45). A sentence must say which, or it overclaims.
+          (this run gave it) or found (claimed, unchecked; our term "finding", D45). A sentence must say which, or it overclaims. Jump 5 added a fifth, *assumed*:
+          a choice made to run a view (what is selected), which is neither said nor measured.
         basis: proposal
       - id: B4
         say: >-
@@ -157,14 +158,18 @@ sections:
       is written afresh in graphkit-core with tests.
     items:
       - id: W1
-        say: "**Derivation links and the standing of facts.** (In progress: layer-shapes jump 5.)"
+        say: >-
+          **Derivation links and the standing of facts.** (First try built in layer-shapes jump 5: 12 elements, 24 facts. A fifth
+          standing, *assumed*, was needed for choices made to run it, such as what is selected.)
         steps:
           - Give every element of the four levels an id and "derived from" links to what it came from.
           - Attach each fact once, at the level where it is true, marked declared, inferred, measured or found.
           - Walk the links from one element down to the schema and list the facts met on the way.
         basis: proposal
       - id: W2
-        say: "**One why sentence.** (In progress: layer-shapes jump 5.)"
+        say: >-
+          **One why sentence.** (First try built in layer-shapes jump 5, for a node the core's resolve draws as a background dot. The
+          template first added a claim no fact held; every fact met is said, so choosing is still open.)
         steps:
           - Pick one real presentation decision made by the core's resolve (a node's form and tier under the test-bed perspective).
           - Fill a template from the walked chain only; each phrase carries its standing.

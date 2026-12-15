@@ -1,7 +1,7 @@
 <!-- Made by render.py from layer-stack.yaml: edit that file, not this one. -->
 # The layer stack under a view: criticisms, alternatives and design work
 
-2026-12-14. For discussion. Nothing here is adopted; names marked *loose* are provisional. Work items W1 and W2 are being tried in the layer-shapes draft.
+2026-12-14. For discussion. Nothing here is adopted; names marked *loose* are provisional. Work items W1 and W2 have a first try in the layer-shapes draft (jump 5), waiting on the owner.
 
 Each item ends with how we know it: *owner* (said by the owner), *measured* (seen in
 the layer-shapes draft), *source* (read in our code), *known* (established practice
@@ -31,7 +31,7 @@ The numbers, such as B3, are for referring to an item.
   - *proposal*
 - **B2** **Two four-level stacks.** The lens layers (Facts, Structure, Tags, Lenses) and this one will be confused unless their meeting is stated. They look like two axes: lens layers enrich what is known about the code; this stack is how one view is derived. The owner's *loose* "trait buckets" are most likely Tags.
   - *proposal*
-- **B3** **Facts carried up need their standing**: declared (the schema says so), inferred (the query should give it), measured (this run gave it) or found (claimed, unchecked; our term "finding", D45). A sentence must say which, or it overclaims.
+- **B3** **Facts carried up need their standing**: declared (the schema says so), inferred (the query should give it), measured (this run gave it) or found (claimed, unchecked; our term "finding", D45). A sentence must say which, or it overclaims. Jump 5 added a fifth, *assumed*: a choice made to run a view (what is selected), which is neither said nor measured.
   - *proposal*
 - **B4** **Pushing everything up drowns the top.** Store links, not copies; pull lazily: a rule or a "why" walks down only as far as it needs.
   - *proposal*
@@ -67,12 +67,12 @@ The numbers, such as B3, are for referring to an item.
 
 In the order proposed. Each is tried as a draft first (~/src/drafts); promotion is the owner's decision, and then the code is written afresh in graphkit-core with tests.
 
-- **W1** **Derivation links and the standing of facts.** (In progress: layer-shapes jump 5.)
+- **W1** **Derivation links and the standing of facts.** (First try built in layer-shapes jump 5: 12 elements, 24 facts. A fifth standing, *assumed*, was needed for choices made to run it, such as what is selected.)
   1. Give every element of the four levels an id and "derived from" links to what it came from.
   2. Attach each fact once, at the level where it is true, marked declared, inferred, measured or found.
   3. Walk the links from one element down to the schema and list the facts met on the way.
   - *proposal*
-- **W2** **One why sentence.** (In progress: layer-shapes jump 5.)
+- **W2** **One why sentence.** (First try built in layer-shapes jump 5, for a node the core's resolve draws as a background dot. The template first added a claim no fact held; every fact met is said, so choosing is still open.)
   1. Pick one real presentation decision made by the core's resolve (a node's form and tier under the test-bed perspective).
   2. Fill a template from the walked chain only; each phrase carries its standing.
   3. Show the sentence beside a picture of the chain, for the owner to judge.
