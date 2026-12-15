@@ -7,12 +7,15 @@ or a brief), and the note here records where it went.
 
 Third-party screenshots are linked, not copied in.
 
+Notes on binding meaning to graph data (the layer stack, describing the world view, the grammar
+graph, the knowledge-graph community) moved on 2026-12-15 to the private graph-wisdom repository;
+their history up to then is here.
+
 | Note | Date | About |
 |---|---|---|
 | [2026-12-11-graph-ui-survey.md](2026-12-11-graph-ui-survey.md) | 2026-12-11 | Graph UI kits beyond NodeGraphQt: Nuke, Gaffer, Rust, web, large graphs, VR |
 | [2026-12-11-ideas-from-the-survey.md](2026-12-11-ideas-from-the-survey.md) | 2026-12-11 | Candidate ideas for our view and workflow, for discussion |
 | [2026-12-11-temporal-graphs.md](2026-12-11-temporal-graphs.md) | 2026-12-11 | Temporal graphs (kinds of time, anchors, UI) and order time: code-paths, trace-points, the chop query |
-| [2026-12-11-knowledge-graph-community.md](2026-12-11-knowledge-graph-community.md) | 2026-12-11 | TrustGraph, context graphs, OntoGPT, small models on Hugging Face; X1-X10 ranked and elevated |
 | [2026-12-12-quest-3s-integration.md](2026-12-12-quest-3s-integration.md) | 2026-12-12 | A Quest 3S with the app, VS Code, FreeCAD and LinuxCNC: viewing, input, limits, order to try (waits for the headset); aside: FPV drone video |
 | [2026-12-14-review-lanes.md](2026-12-14-review-lanes.md) | 2026-12-13 | How questions and feedback are kept apart when many things change at once; first on 2026-12-14 |
 | [2026-12-14-walkthrough-beside-the-app.md](2026-12-14-walkthrough-beside-the-app.md) | 2026-12-13 | A walkthrough's controls out of the app's picture and into our VS Code extension, as a lane beside Claude Code; first on 2026-12-14 |
@@ -27,7 +30,6 @@ Third-party screenshots are linked, not copied in.
 | [panels/places-and-folding.md](panels/places-and-folding.md) | 2026-12-14 | The panel at any side of the chat, folded to one line when nothing waits, and Markdown pages beside the chat; review by a second person, and tags on answers, as later ideas |
 | [panels/step-list.md](panels/step-list.md) | 2026-12-14 | A list of the steps of a walkthrough or review in the panel, the present one outlined, with Back and Forward, and comparing two steps; the first version is built |
 | [panels/partial-answers.md](panels/partial-answers.md) | 2026-12-14 | Partial answers and the question that follows, from the first walkthrough rated in the pane; refined and built |
-| [layer-stack/layer-stack.md](layer-stack/layer-stack.md) | 2026-12-14 | The layer stack under a view (schema, query, return type, presentation rules): what it is, criticisms, alternatives, and critical design work items W1-W9 with steps (made from `layer-stack.yaml`) |
 | [rules-engine/facts.md](rules-engine/facts.md) | 2026-12-13 | CLIPS from Python: syntax, how it runs, loops and blame; facts to choose from (made from `facts.yaml`) |
 | [rules-engine/our-graph.md](rules-engine/our-graph.md) | 2026-12-13 | Our own graph in memory, from Cypher record to screen: classes, context, costs, then choices and work items (made from `our-graph.yaml`) |
 | [rules-engine/linq.md](rules-engine/linq.md) | 2026-12-13 | LINQ's vocabulary beside our chain's needs, its relatives that follow changes, and what exists for Python (made from `linq.yaml`) |
