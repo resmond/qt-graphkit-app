@@ -10,8 +10,8 @@
 title: "The layer stack under a view: criticisms, alternatives and design work"
 date: 2026-12-14
 status: >-
-  For discussion. Nothing here is adopted; names marked *loose* are provisional. Work items W1 and W2 have a first try in the
-  layer-shapes draft (jump 5), waiting on the owner.
+  For discussion. Nothing here is adopted but the word lineage (A10); names marked *loose* are provisional. Work items W1, W2 (jump 5) and W10 (jump 6) have a
+  first try in the layer-shapes draft, waiting on the owner.
 
 sections:
   - id: A
@@ -71,6 +71,15 @@ sections:
         say: >-
           B4 confirmed from the owner's earlier implementations: traits were read late, and only those that were going to be
           interesting. No forward-looking collection of traits.
+        basis: owner
+      - id: A10
+        say: >-
+          **Lineage** (adopted by the owner on 2026-12-15): where a kind of fact came from and what could not be seen. Graph
+          step, then the fact-schema slot, then the outside tool's elements that feed it with the upstream's own meaning, then
+          the limits of the parse (build options, skipped units). The bottom level under the schema, recorded since
+          2026-12-15 in codegraph's scan-sources records. Not the fact schema's `provenance` annotation, which keeps its own
+          meaning (how a term relates to upstream vocabularies). Upstream discussion (comments, reviews, issues) belongs to
+          lineage too, but is not recorded yet.
         basis: owner
 
   - id: B
@@ -236,11 +245,28 @@ sections:
           - Rename in the layer-shapes draft and its write-up.
         basis: proposal
       - id: W10
-        say: "**Statements from the pattern** (A8): the query's pattern gives the skeleton of the sentence; facts are pulled into it late."
+        say: >-
+          **Statements from the pattern** (A8): the query's pattern gives the skeleton of the sentence; facts are pulled into it
+          late. (First try built in layer-shapes jump 6: three readings of the same dot, 4, 3 and 7 facts; the short one is 333
+          characters against jump 5's 969. The role, guessed in jump 5, is now checked by matching the item's path to the
+          pattern's walk. The verbs are still a table of our own.)
         steps:
           - Turn each relationship of the query's pattern into a statement (variable, relationship, variable) and keep it as data.
           - For one returned item, walk the statements to the focus; walking with the arrow is said actively ("c calls m"), against it passively ("m is contained in k").
           - Read the query's own words as grammar - OPTIONAL as "may", WHERE as a relative clause ("functions that are not methods of it"), a count as a quantity.
           - Leave the slots empty; fill only those the rule or the reader asks for (A9), each with its standing as a marker of how it is known.
           - Say the same dot again (jump 5) and compare length and claims with the jump 5 sentence.
+        basis: proposal
+      - id: W11
+        say: >-
+          **Lineage where it can be followed** (A10). From the owner's review of codegraph's scan-sources records,
+          2026-12-15, considered for that night's run. Jump 6 found that lineage must be keyed by the schema step (label,
+          relationship, label), since CALLS comes from two fact-schema slots, and that finding it meant opening seven files.
+        steps:
+          - A generated reverse index in codegraph, schema step to fact-schema slot to tool elements to limits, checked like the other records.
+          - The same as a small part of the graph, loaded after the projects (tools, their elements, the kinds of fact they feed, each run's build limits), so lineage can be asked in Cypher.
+          - Facts to their run - keep the join by project (every fact comes from exactly one run per project); a link per fact would cost millions of links.
+          - Lineage stays per kind; per fact only the call sites and the date of first sight, as now.
+          - Upstream discussion (comments, reviews, issues) as lineage - later, with the work-and-evidence topic and the documentation claims.
+          - The word lineage in the glossary and the grammar graph.
         basis: proposal

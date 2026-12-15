@@ -1,7 +1,7 @@
 <!-- Made by render.py from layer-stack.yaml: edit that file, not this one. -->
 # The layer stack under a view: criticisms, alternatives and design work
 
-2026-12-14. For discussion. Nothing here is adopted; names marked *loose* are provisional. Work items W1 and W2 have a first try in the layer-shapes draft (jump 5), waiting on the owner.
+2026-12-14. For discussion. Nothing here is adopted but the word lineage (A10); names marked *loose* are provisional. Work items W1, W2 (jump 5) and W10 (jump 6) have a first try in the layer-shapes draft, waiting on the owner.
 
 Each item ends with how we know it: *owner* (said by the owner), *measured* (seen in
 the layer-shapes draft), *source* (read in our code), *known* (established practice
@@ -27,6 +27,8 @@ The numbers, such as B3, are for referring to an item.
 - **A8** The sentence is a frame for organising what flows up, not only an output: facts are gathered as statements of subject, predicate and object, not necessarily said in that order. The clauses come from the geometry of associations that the query level produces deterministically: each relationship in the query's pattern joins two variables, so the pattern is already a set of subject-predicate-object statements, and the walk from a returned item to the focus is the order of the clauses.
   - *owner*
 - **A9** B4 confirmed from the owner's earlier implementations: traits were read late, and only those that were going to be interesting. No forward-looking collection of traits.
+  - *owner*
+- **A10** **Lineage** (adopted by the owner on 2026-12-15): where a kind of fact came from and what could not be seen. Graph step, then the fact-schema slot, then the outside tool's elements that feed it with the upstream's own meaning, then the limits of the parse (build options, skipped units). The bottom level under the schema, recorded since 2026-12-15 in codegraph's scan-sources records. Not the fact schema's `provenance` annotation, which keeps its own meaning (how a term relates to upstream vocabularies). Upstream discussion (comments, reviews, issues) belongs to lineage too, but is not recorded yet.
   - *owner*
 
 ## B. Criticisms
@@ -114,10 +116,18 @@ In the order proposed. Each is tried as a draft first (~/src/drafts); promotion 
   1. The owner chooses; the terms go into the glossary and the grammar graph.
   2. Rename in the layer-shapes draft and its write-up.
   - *proposal*
-- **W10** **Statements from the pattern** (A8): the query's pattern gives the skeleton of the sentence; facts are pulled into it late.
+- **W10** **Statements from the pattern** (A8): the query's pattern gives the skeleton of the sentence; facts are pulled into it late. (First try built in layer-shapes jump 6: three readings of the same dot, 4, 3 and 7 facts; the short one is 333 characters against jump 5's 969. The role, guessed in jump 5, is now checked by matching the item's path to the pattern's walk. The verbs are still a table of our own.)
   1. Turn each relationship of the query's pattern into a statement (variable, relationship, variable) and keep it as data.
   2. For one returned item, walk the statements to the focus; walking with the arrow is said actively ("c calls m"), against it passively ("m is contained in k").
   3. Read the query's own words as grammar - OPTIONAL as "may", WHERE as a relative clause ("functions that are not methods of it"), a count as a quantity.
   4. Leave the slots empty; fill only those the rule or the reader asks for (A9), each with its standing as a marker of how it is known.
   5. Say the same dot again (jump 5) and compare length and claims with the jump 5 sentence.
+  - *proposal*
+- **W11** **Lineage where it can be followed** (A10). From the owner's review of codegraph's scan-sources records, 2026-12-15, considered for that night's run. Jump 6 found that lineage must be keyed by the schema step (label, relationship, label), since CALLS comes from two fact-schema slots, and that finding it meant opening seven files.
+  1. A generated reverse index in codegraph, schema step to fact-schema slot to tool elements to limits, checked like the other records.
+  2. The same as a small part of the graph, loaded after the projects (tools, their elements, the kinds of fact they feed, each run's build limits), so lineage can be asked in Cypher.
+  3. Facts to their run - keep the join by project (every fact comes from exactly one run per project); a link per fact would cost millions of links.
+  4. Lineage stays per kind; per fact only the call sites and the date of first sight, as now.
+  5. Upstream discussion (comments, reviews, issues) as lineage - later, with the work-and-evidence topic and the documentation claims.
+  6. The word lineage in the glossary and the grammar graph.
   - *proposal*
