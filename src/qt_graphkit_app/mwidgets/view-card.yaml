@@ -1,0 +1,11 @@
+id: view-card
+title: View
+shape: card
+place: bottom-left
+summary: [inside]
+items:
+  - {key: inside, label: Text inside nodes, kind: toggle, tip: "Show a node's text in the node itself"}
+  - {key: fit, label: Fit all, kind: action}
+  - {key: layout, label: Layout, kind: action}
+  - {key: expand, label: Expand selected, kind: action}
+  - {key: hide-text, label: Hide all text, kind: action}

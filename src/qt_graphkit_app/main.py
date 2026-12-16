@@ -633,6 +633,18 @@ class MainWindow(QtWidgets.QMainWindow):
                 lambda at, w=part: self._talk_panel_menu(w.mapToGlobal(at))
             )
 
+        # a card built from its spec's items, in the bottom left corner (D63)
+        view_card = {
+            "inside": self.text_inside_action,
+            "fit": self.view_actions["fit all"],
+            "layout": self.view_actions["layout"],
+            "expand": self.view_actions["expand selected"],
+            "hide-text": self.view_actions["hide all text"],
+        }
+        for key, action in view_card.items():
+            self.mwidgets.offer(f"view-card/{key}", action)
+        self.view_card = self.mwidgets.make_card("view-card", self)
+
     def _talk_panel_menu(self, at: QtCore.QPoint) -> None:
         """At ``at`` (global): the talk panel's editor (its expanded state)."""
         menu = QtWidgets.QMenu(self)
