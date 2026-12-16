@@ -1,0 +1,12 @@
+id: menu-bar
+title: Menu bar
+shape: menu
+place: top
+items:
+  - {key: source, label: Source, kind: action}
+  - {key: view, label: View, kind: action}
+  - {key: query, label: Query, kind: action}
+  - {key: perspective, label: Perspective, kind: action}
+  - {key: journey, label: Journey, kind: action}
+  - {key: chat, label: Chat, kind: action}
+  - {key: work-items, label: Work items, kind: action}

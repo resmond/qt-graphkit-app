@@ -1,4 +1,5 @@
-"""The window's MWidgets (qt-graphkit D63): the bottom bar and the panel buttons."""
+"""The window's MWidgets (qt-graphkit D63): the bottom bar, the panel buttons and the
+menu bar."""
 
 import os
 from pathlib import Path
@@ -59,3 +60,13 @@ def test_the_panel_buttons_stand_in_their_mwidget_column(w):
     assert list(strip.shown) == ["lenses", "cypher", "console"]
     w.panel_switches["lenses"].button.click()  # the button still shows its panel
     assert w.panel_switches["lenses"].shown()
+
+
+def test_the_menu_bar_is_an_mwidget(w):
+    titles = lambda: [a.text() for a in w.menuBar().actions()]  # noqa: E731
+    assert titles()[:2] == ["&Source", "&View"]
+    w.mwidgets.move("menu-bar", "work-items", -6)
+    w.mwidgets.set_hidden("menu-bar", "perspective", True)
+    assert titles()[:3] == ["&Work items", "&Source", "&View"]
+    assert "&Perspective" not in titles()
+    assert w.menu_bar.shown["journey"].menu() is w.journey_menu

@@ -606,6 +606,20 @@ class MainWindow(QtWidgets.QMainWindow):
         )
         self.link_action.toggled.connect(self.set_editor_link)
 
+        # the menu bar: an MWidget too (qt-graphkit D63); each menu offered as its menu action
+        menus = {
+            "source": source_menu,
+            "view": view,
+            "query": self.query_menu,
+            "perspective": self.perspective_menu,
+            "journey": self.journey_menu,
+            "chat": self.chat_menu,
+            "work-items": items,
+        }
+        for key, menu in menus.items():
+            self.mwidgets.offer(f"menu-bar/{key}", menu.menuAction())
+        self.menu_bar = self.mwidgets.menu_bar("menu-bar", self.menuBar())
+
     def _build_chat_menu(self) -> None:
         menu = self.chat_menu
         menu.clear()
