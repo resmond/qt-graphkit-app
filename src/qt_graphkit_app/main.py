@@ -562,6 +562,11 @@ class MainWindow(QtWidgets.QMainWindow):
             self.mwidgets.offer(f"bottom-bar/{key}", action)
         self.bottom_bar = self.mwidgets.bar("bottom-bar")
         self.statusBar().addPermanentWidget(self.bottom_bar)
+        # the panel buttons down the graph's top right edge: an MWidget column (D63)
+        for name, switch in self.panel_switches.items():
+            self.mwidgets.offer(f"panel-strip/{name}", switch.button)
+        self.panel_strip = self.mwidgets.bar("panel-strip")
+        self.graph_widget.set_panel_bar(self.panel_strip)
         self.text_inside_action = view.addAction("Text &inside nodes")
         self.text_inside_action.setCheckable(True)
         self.text_inside_action.setToolTip(

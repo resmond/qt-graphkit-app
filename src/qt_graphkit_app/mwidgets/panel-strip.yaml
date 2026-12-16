@@ -1,0 +1,10 @@
+id: panel-strip
+title: Panel buttons
+shape: bar
+place: top-right
+direction: column
+items:
+  - {key: cypher, label: Cypher viewer, kind: part}
+  - {key: console, label: Console, kind: part}
+  - {key: lenses, label: Lenses, kind: part}
+  - {key: review, label: Review, kind: part}

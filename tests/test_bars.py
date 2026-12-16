@@ -1,4 +1,4 @@
-"""The window's bottom bar as an MWidget (qt-graphkit D63)."""
+"""The window's MWidgets (qt-graphkit D63): the bottom bar and the panel buttons."""
 
 import os
 from pathlib import Path
@@ -46,3 +46,16 @@ def test_publishing_needs_publisher_in_the_roles_file(w):
     w.mwidgets.publish("bottom-bar")  # read now: no restart needed
     assert Defaults(bars.rules_path()).layout("bottom-bar").labels == {"console": "Python"}
     assert bars.rules_path() != bars.HERE / "rules.json"  # tests never write beside the code
+
+
+def test_the_panel_buttons_stand_in_their_mwidget_column(w):
+    strip = w.panel_strip
+    assert list(strip.shown) == ["cypher", "console", "lenses", "review"]
+    assert all(b is w.panel_switches[k].button for k, b in strip.shown.items())
+    assert w.graph_widget.panel_buttons.isAncestorOf(strip)
+    w.mwidgets.set_hidden("panel-strip", "review", True)
+    assert not w.panel_switches["review"].button.isVisible()
+    w.mwidgets.move("panel-strip", "lenses", -2)
+    assert list(strip.shown) == ["lenses", "cypher", "console"]
+    w.panel_switches["lenses"].button.click()  # the button still shows its panel
+    assert w.panel_switches["lenses"].shown()
