@@ -1,5 +1,5 @@
-"""The window's MWidgets (qt-graphkit D63): the bottom bar, the panel buttons and the
-menu bar."""
+"""The window's MWidgets (qt-graphkit D63): the bottom bar, the panel buttons, the menu
+bar and the talk panel's lines."""
 
 import os
 from pathlib import Path
@@ -70,3 +70,12 @@ def test_the_menu_bar_is_an_mwidget(w):
     assert titles()[:3] == ["&Work items", "&Source", "&View"]
     assert "&Perspective" not in titles()
     assert w.menu_bar.shown["journey"].menu() is w.journey_menu
+
+
+def test_the_talk_panels_lines_follow_its_mwidget(w):
+    panel = w.guide_display.talk_panel
+    assert panel.order == ["speaking", "listening", "trigger", "selecting"]
+    w.mwidgets.move("talk-panel", "selecting", -4)
+    w.mwidgets.set_hidden("talk-panel", "trigger", True)
+    assert panel.order[0] == "selecting" and "trigger" in panel.left_out
+    assert Store(bars.store_path()).state("talk-panel").layout.hidden == ["trigger"]

@@ -620,6 +620,20 @@ class MainWindow(QtWidgets.QMainWindow):
             self.mwidgets.offer(f"menu-bar/{key}", menu.menuAction())
         self.menu_bar = self.mwidgets.menu_bar("menu-bar", self.menuBar())
 
+        # the talk panel's lines: an MWidget card it draws itself; right-click it for its editor
+        panel = self.guide_display.talk_panel
+        self.mwidgets.follow("talk-panel", panel.arrange)
+        panel.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        panel.customContextMenuRequested.connect(self._talk_panel_menu)
+
+    def _talk_panel_menu(self, at: QtCore.QPoint) -> None:
+        panel = self.guide_display.talk_panel
+        menu = QtWidgets.QMenu(panel)
+        menu.addAction("Edit talk panel...").triggered.connect(
+            lambda _=False: self.mwidgets.edit("talk-panel", self)
+        )
+        menu.exec(panel.mapToGlobal(at))
+
     def _build_chat_menu(self) -> None:
         menu = self.chat_menu
         menu.clear()
