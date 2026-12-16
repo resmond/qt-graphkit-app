@@ -24,7 +24,8 @@ Each journey is written down here first. It becomes runnable as we build what it
 
 Open questions are explored by showing **best guesses** rather than by discussing them in the
 abstract. A journey file (`examples/journeys/*.toml`, opened from the **Journey** menu) lists the
-guesses. Each guess becomes a button along the bottom of the graph. Pressing one shows the guess:
+guesses. Each guess is offered in the Journey menu (until 2026-12-16 also as a button along the bottom of
+the graph; that row was dropped while the bars become malleable). Choosing one shows the guess:
 
 - its perspective and parameters, which set what is fetched, the layout, the looks and the camera;
 - the nodes it selects and the panels it shows or hides;
@@ -77,7 +78,7 @@ What each journey needs, sorted into three groups. This list is updated after ea
 - Built (D29):
   - named queries that return a derived graph (nodes and edges computed by the query);
   - journey files with guesses;
-  - the row of buttons along the bottom of the graph;
+  - the row of buttons along the bottom of the graph (dropped 2026-12-16: guesses are in the Journey menu);
   - the guess card.
 - Built (D30):
   - poses: the focus on one face with a port per category, its nodes beyond each port;

@@ -419,7 +419,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._talk_panel()
         self.scripts = GuideScripts(self)
         self.presenters = PresentersWindow(self)  # for the second screen, once it is opened (D49)
-        # a journey's guesses as buttons along the bottom of the graph (experimental, D29)
+        # a journey's guesses, offered in the Journey menu (experimental, D29)
         self.journeys = JourneyHost(self)
         self.apply_panel_text(self.settings.panel_text)  # every panel is made by now
         last = app_state.load().get("last_journey")
@@ -675,7 +675,7 @@ class MainWindow(QtWidgets.QMainWindow):
     # ---- journeys (experimental, qt-graphkit D29) ------------------------------------------
     def _build_journey_menu(self) -> None:
         """The example journeys (read when the menu opens), a file, and closing the one open;
-        then the open journey's guesses, as its buttons offer them. Below, the guide scripts."""
+        then the open journey's guesses. Below, the guide scripts."""
         menu = self.journey_menu
         menu.clear()
         host = getattr(self, "journeys", None)
@@ -709,7 +709,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if remember:
             app_state.remember(last_journey=str(journey.path))
         self.statusBar().showMessage(
-            f"Journey {journey.name}: {len(journey.guesses)} guesses along the bottom", 8000
+            f"Journey {journey.name}: {len(journey.guesses)} guesses in the Journey menu", 8000
         )
 
     def open_journey_file(self) -> None:

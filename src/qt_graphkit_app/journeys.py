@@ -1,6 +1,7 @@
 """Journeys in the window (experimental; docs/journeys.md, qt-graphkit D29): a journey's guesses
-as buttons along the bottom of the graph. Pressing one shows its view (perspective, parameters,
-selection, panels) and a card that says what the guess is. The format and the text are
+in the Journey menu (the row of buttons along the bottom of the graph was dropped on 2026-12-16;
+the bars become malleable). Choosing one shows its view (perspective, parameters, selection,
+panels) and a card that says what the guess is. The format and the text are
 graphkit-core's (``graphkit_core.journey``); this is the glue.
 
 While a journey is open, the buttons around a selected node offer its mutations (D30): the
@@ -96,19 +97,16 @@ class JourneyHost:
         window.statusBar().showMessage(f"{node.label}: {mutation.label}", 6000)
 
     def open(self, path: str | Path) -> Journey:
-        """Show ``path``'s guesses as buttons; raises JourneyError for a bad file."""
+        """Open ``path``; its guesses are offered in the Journey menu. Raises JourneyError for a
+        bad file."""
         journey = load_journey(path)
         self.journey, self.current = journey, None
-        self.window.graph_widget.set_choices(
-            (g.name, g.label, g.question or g.answer) for g in journey.guesses
-        )
         self.card.hide()
         self.load_mutations()
         return journey
 
     def close(self) -> None:
         self.journey, self.current = None, None
-        self.window.graph_widget.set_choices(())
         self.card.hide()
         self.mutations = None
         self.window.graph_widget.set_action_provider(None)
@@ -121,7 +119,6 @@ class JourneyHost:
         guess = self.journey.guess(name)
         window, gk = self.window, self.window.gk
         self.current = name
-        window.graph_widget.choices.check(name)
         try:
             if guess.perspective is not None:
                 gk.use(guess.perspective, **dict(guess.params))

@@ -1,4 +1,4 @@
-"""Journeys (experimental, D29): a journey's guesses as buttons along the bottom of the graph."""
+"""Journeys (experimental, D29): a journey's guesses, offered in the Journey menu."""
 
 import dataclasses
 
@@ -19,7 +19,7 @@ def test_the_example_journeys_and_their_perspectives_load():
                 load(g.perspective).bind(**dict(g.params))  # parameters it declares
 
 
-def test_guesses_as_buttons_show_their_view_panels_and_card(qtbot, monkeypatch):
+def test_guesses_show_their_view_panels_and_card_without_a_row(qtbot, monkeypatch):
     w = MainWindow()
     qtbot.addWidget(w)
     w.resize(1400, 900)
@@ -29,19 +29,23 @@ def test_guesses_as_buttons_show_their_view_panels_and_card(qtbot, monkeypatch):
     monkeypatch.setattr(w.gk, "use", lambda p, **params: used.append((p, params)))
     w.open_journey(EXAMPLES / "from-top-to-x.toml")
     row = w.graph_widget.choices
-    assert list(row.buttons)[:2] == ["overview", "qt-parts"] and row.isVisible()
+    assert not row.isVisible()  # no row of buttons along the bottom (dropped 2026-12-16)
+    w._build_journey_menu()
+    labels = [a.text() for a in w.journey_menu.actions()]
+    assert "Overview" in labels and "Qt in its parts" in labels
     assert app_state.load()["last_journey"].endswith("from-top-to-x.toml")
     w.panel_switches["console"].set_shown(True)
-    row.buttons["qt-parts"].click()
+    w.journeys.show_guess("qt-parts")
     assert used[-1][0].endswith("perspectives/components.toml")
     assert used[-1][1] == {"split_qt": True}
     assert not w.panel_switches["console"].shown()  # the guess hides it
     card = w.journeys.card
     assert card.isVisible() and "Qt in its parts" in card.title.text()
     assert "Best guess." in card.findChild(type(w.journeys.text)).toPlainText()
-    assert row.buttons["qt-parts"].isChecked()
+    w._build_journey_menu()
+    assert next(a for a in w.journey_menu.actions() if a.text() == "Qt in its parts").isChecked()
     w.close_journey()
-    assert not row.isVisible() and not card.isVisible()
+    assert not card.isVisible()
     assert app_state.load()["last_journey"] is None
 
 
