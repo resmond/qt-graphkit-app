@@ -1,0 +1,48 @@
+"""The window's bottom bar as an MWidget (qt-graphkit D63)."""
+
+import os
+from pathlib import Path
+
+import pytest
+from graphkit_core.mwidget import Defaults, Store
+
+from qt_graphkit_app import bars
+from qt_graphkit_app.main import MainWindow
+
+
+@pytest.fixture
+def w(qtbot):
+    win = MainWindow()
+    qtbot.addWidget(win)
+    win.resize(1400, 900)
+    win.show()
+    qtbot.waitExposed(win)
+    return win
+
+
+def test_the_bottom_bar_shows_its_items_from_the_spec(w):
+    assert list(w.bottom_bar.shown) == ["talk", "console"]  # the others are hidden until shown
+    assert w.bottom_bar.parent() is not None and w.bottom_bar.isVisible()
+    w.bottom_bar.shown["console"].click()
+    assert w.console_action.isChecked()
+
+
+def test_the_persons_changes_are_kept_with_the_apps_state(w):
+    w.mwidgets.set_hidden("bottom-bar", "fit", False)
+    w.mwidgets.move("bottom-bar", "fit", -5)
+    assert list(w.bottom_bar.shown) == ["fit", "talk", "console"]
+    again = Store(bars.store_path()).state("bottom-bar").layout
+    assert again.order[0] == "fit" and "fit" not in again.hidden
+    assert str(bars.store_path()).startswith(os.environ["QT_GRAPHKIT_APP_STATE"].rsplit("/", 1)[0])
+
+
+def test_publishing_needs_publisher_in_the_roles_file(w):
+    w.mwidgets.rename("bottom-bar", "console", "Python")
+    with pytest.raises(PermissionError, match="does not hold publisher"):
+        w.mwidgets.publish("bottom-bar")
+    roles = Path(os.environ["XDG_CONFIG_HOME"]) / "qt-graphkit-app" / "roles.toml"
+    roles.parent.mkdir(parents=True)
+    roles.write_text('authorities = ["publisher"]\n')
+    w.mwidgets.publish("bottom-bar")  # read now: no restart needed
+    assert Defaults(bars.rules_path()).layout("bottom-bar").labels == {"console": "Python"}
+    assert bars.rules_path() != bars.HERE / "rules.json"  # tests never write beside the code

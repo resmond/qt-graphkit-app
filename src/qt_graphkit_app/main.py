@@ -81,6 +81,7 @@ from qt_graphkit_app.appearance import apply_theme
 from qt_graphkit_app.console_panel import ConsolePanel
 from qt_graphkit_app.panels import PanelSwitch, TypeIntoInput, dress, theme_icon, title_controls
 from qt_graphkit_app.scripts import GuideScripts
+from qt_graphkit_app.bars import make_mwidgets
 from qt_graphkit_app.journeys import JourneyError, JourneyHost, journey_files
 from qt_graphkit_app.preview import PreviewPane
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
@@ -525,7 +526,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.talk_action.setChecked(self.guide_display.receding.presence.shown)
         self.talk_action.setToolTip("Speaking, Listening and Selecting: off, on or once")
         self.talk_action.toggled.connect(self.set_talk_panel_shown)
-        act = view.addAction("L&isten")
+        act = listen = view.addAction("L&isten")
         act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+Space"))
         act.setToolTip("Say something: the words wait in a line for Go. Again: stop listening")
         act.triggered.connect(lambda _=False: self.capture_bar.toggle())
@@ -534,12 +535,7 @@ class MainWindow(QtWidgets.QMainWindow):
         act.setToolTip("Opens it and moves the keyboard there; Escape sends it back to rest")
         act.triggered.connect(lambda _=False: self.open_talk_panel())
         view.addSeparator()
-        # the same toggle at the right of the status bar, as the console can be hidden
-        toggle = QtWidgets.QToolButton()
-        toggle.setDefaultAction(self.console_action)
-        toggle.setAutoRaise(True)
-        self.statusBar().addPermanentWidget(toggle)
-        self.console_toggle = toggle
+        self.view_actions: dict[str, QtGui.QAction] = {"listen": listen}
         for text, shortcut, slot in [
             ("&Fit all", "Ctrl+0", self.gk.fit_all),
             ("&Layout", "Ctrl+L", self.gk.layout),
@@ -551,6 +547,21 @@ class MainWindow(QtWidgets.QMainWindow):
             act = view.addAction(text)
             act.setShortcut(QtGui.QKeySequence(shortcut))
             act.triggered.connect(lambda _=False, s=slot: s())
+            self.view_actions[text.replace("&", "").lower()] = act
+        # the bottom bar: an MWidget the person rearranges in place (qt-graphkit D63)
+        self.mwidgets = make_mwidgets(self)
+        bottom = {
+            "talk": self.talk_action,
+            "listen": self.view_actions["listen"],
+            "fit": self.view_actions["fit all"],
+            "layout": self.view_actions["layout"],
+            "expand": self.view_actions["expand selected"],
+            "console": self.console_action,
+        }
+        for key, action in bottom.items():
+            self.mwidgets.offer(f"bottom-bar/{key}", action)
+        self.bottom_bar = self.mwidgets.bar("bottom-bar")
+        self.statusBar().addPermanentWidget(self.bottom_bar)
         self.text_inside_action = view.addAction("Text &inside nodes")
         self.text_inside_action.setCheckable(True)
         self.text_inside_action.setToolTip(

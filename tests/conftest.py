@@ -19,6 +19,10 @@ def no_user_config(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg-state"))
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "xdg-cache"))
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "xdg-data"))  # comments on code
+    monkeypatch.setenv(
+        "XDG_CONFIG_HOME", str(tmp_path / "xdg-config")
+    )  # roles (publishing authority)
+    monkeypatch.setenv("QT_GRAPHKIT_APP_MWIDGET_RULES", str(tmp_path / "mwidget-rules.json"))
 
 
 @pytest.fixture(autouse=True)

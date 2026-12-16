@@ -1,0 +1,36 @@
+"""The window's MWidget bars (qt-graphkit D63): glue only. The specs are this package's
+``mwidgets/*.yaml`` (the code layer); the presentation rules are ``mwidgets/rules.json`` beside
+them (written by publishing); the person's own layer is kept with the app's state; publishing
+authority comes from ``~/.config/qt-graphkit-app/roles.toml``."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from graphkit_core.mwidget import Defaults, Store, allows, load_roles, load_specs, roles_path
+from qt_graphkit.widgets import MWidgets
+
+from qt_graphkit_app import state as app_state
+
+HERE = Path(__file__).resolve().parent / "mwidgets"
+APP = "qt-graphkit-app"
+
+
+def rules_path() -> Path:
+    return Path(os.environ.get("QT_GRAPHKIT_APP_MWIDGET_RULES") or HERE / "rules.json")
+
+
+def store_path() -> Path:
+    return app_state.state_path().parent / "mwidgets.json"
+
+
+def allowed() -> tuple[bool, str]:
+    """Publishing authority, read from the roles file now (a change counts at once)."""
+    path = roles_path(APP)
+    return allows(load_roles(path), where=str(path).replace(str(Path.home()), "~"))
+
+
+def make_mwidgets(parent=None) -> MWidgets:
+    specs = load_specs(sorted(HERE.glob("*.yaml")))
+    return MWidgets(specs, Store(store_path()), Defaults(rules_path()), allowed, parent)

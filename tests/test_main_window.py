@@ -268,7 +268,9 @@ def test_job_builder_makes_the_bottom_row_thirds(shown, qtbot, run_core):
 def test_console_can_be_closed_and_opened(shown, qtbot, run_core):
     w = shown
     run_core(w.work_items_dir())
-    assert w.console_action.isChecked() and w.console_toggle.defaultAction() is w.console_action
+    assert (
+        w.console_action.isChecked() and w.bottom_bar.shown["console"].isChecked()
+    )  # the bottom bar's button
     w.console_action.trigger()
     qtbot.waitUntil(lambda: w.bottom_docks() == [w.viewer_dock])
     assert not w.console_action.isChecked()
