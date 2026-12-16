@@ -79,3 +79,14 @@ def test_the_talk_panels_lines_follow_its_mwidget(w):
     w.mwidgets.set_hidden("talk-panel", "trigger", True)
     assert panel.order[0] == "selecting" and "trigger" in panel.left_out
     assert Store(bars.store_path()).state("talk-panel").layout.hidden == ["trigger"]
+
+
+def test_the_talk_panel_is_a_card_its_pin_kept_in_the_store(w):
+    card = w.guide_display.receding
+    assert w.mwidgets.cards["talk-panel"] is card
+    assert card.state in ("label", "open", "peek")
+    w.guide_display.talk_panel.pin.setChecked(True)
+    assert card.state == "open"
+    assert Store(bars.store_path()).state("talk-panel").state == "open"
+    w.guide_display.talk_panel.pin.setChecked(False)
+    assert Store(bars.store_path()).state("talk-panel").state == "label"

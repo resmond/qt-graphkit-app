@@ -81,7 +81,7 @@ from qt_graphkit_app.appearance import apply_theme
 from qt_graphkit_app.console_panel import ConsolePanel
 from qt_graphkit_app.panels import PanelSwitch, TypeIntoInput, dress, theme_icon, title_controls
 from qt_graphkit_app.scripts import GuideScripts
-from qt_graphkit_app.bars import make_mwidgets
+from qt_graphkit_app.bars import kept_before, make_mwidgets
 from qt_graphkit_app.journeys import JourneyError, JourneyHost, journey_files
 from qt_graphkit_app.preview import PreviewPane
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
@@ -623,16 +623,23 @@ class MainWindow(QtWidgets.QMainWindow):
         # the talk panel's lines: an MWidget card it draws itself; right-click it for its editor
         panel = self.guide_display.talk_panel
         self.mwidgets.follow("talk-panel", panel.arrange)
-        panel.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-        panel.customContextMenuRequested.connect(self._talk_panel_menu)
+        new = not kept_before("talk-panel")
+        card = self.mwidgets.card("talk-panel", self.guide_display.receding)
+        if self.mwidgets.kept_open("talk-panel") or (new and self._talk_pinned_before):
+            panel.pin.setChecked(True)  # open (pinned), and kept so
+        for part in (panel, card.chip):  # open or at rest, right-click it for its editor
+            part.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            part.customContextMenuRequested.connect(
+                lambda at, w=part: self._talk_panel_menu(w.mapToGlobal(at))
+            )
 
     def _talk_panel_menu(self, at: QtCore.QPoint) -> None:
-        panel = self.guide_display.talk_panel
-        menu = QtWidgets.QMenu(panel)
+        """At ``at`` (global): the talk panel's editor (its expanded state)."""
+        menu = QtWidgets.QMenu(self)
         menu.addAction("Edit talk panel...").triggered.connect(
             lambda _=False: self.mwidgets.edit("talk-panel", self)
         )
-        menu.exec(panel.mapToGlobal(at))
+        menu.exec(at)
 
     def _build_chat_menu(self) -> None:
         menu = self.chat_menu
@@ -922,8 +929,9 @@ class MainWindow(QtWidgets.QMainWindow):
         panel.how_shown.connect(lambda shown: app_state.remember_talk(how=shown))
         panel.refresh()
         receding = self.guide_display.receding
-        receding.pinned.connect(lambda on: app_state.remember_talk(pinned=on))
-        receding.start(kept.get("shown") is not False, kept.get("pinned") is True)
+        # its pin is kept as the card's state in the MWidget store (D63); the old setting seeds it
+        self._talk_pinned_before = kept.get("pinned") is True
+        receding.start(kept.get("shown") is not False, False)
 
     def _use_voices(self, settings: Settings) -> None:
         self.recordings.max_bytes = settings.recordings_mb * 1_000_000

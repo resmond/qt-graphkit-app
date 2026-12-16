@@ -5,6 +5,7 @@ authority comes from ``~/.config/qt-graphkit-app/roles.toml``."""
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -34,3 +35,14 @@ def allowed() -> tuple[bool, str]:
 def make_mwidgets(parent=None) -> MWidgets:
     specs = load_specs(sorted(HERE.glob("*.yaml")))
     return MWidgets(specs, Store(store_path()), Defaults(rules_path()), allowed, parent)
+
+
+def kept_before(mwidget: str) -> bool:
+    """Whether the person's store already keeps this MWidget's state (else an older setting may
+    seed it once)."""
+    try:
+        data = json.loads(store_path().read_text())
+    except (OSError, ValueError):
+        return False
+    entry = (data.get("mwidgets") or {}).get(mwidget) if isinstance(data, dict) else None
+    return isinstance(entry, dict) and "state" in entry
