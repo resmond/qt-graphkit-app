@@ -5,8 +5,11 @@ App glue only: which rule sets fit, running their composite rules, the hook's st
 proposal's diff are graphkit-core's (``perspective``), and the session's ``show_rule_set`` shows
 the outcome (qt-graphkit). Here: a choice offered to the View card as a part, one entry per rule
 set that fits what is shown, its intent as the entry's hint; near misses journalled once in the
-app's state; a pane beside the graph with the proposed change when the chosen set proposes one.
-Nothing is applied to any code.
+app's state; a pane beside the graph with the proposed change when the chosen set proposes one:
+the Revelation-renderer (D66), the code of the function with the move revealed in either tense,
+linked to the graph's selection, and the diff apart as the record. Spans, moves and the state the
+view paints are graphkit-core's (``revelation``); the view is qt-graphkit's. Nothing is applied
+to any code.
 """
 
 from __future__ import annotations
@@ -15,8 +18,21 @@ from pathlib import Path
 
 from graphkit_core.perspective import Outcome
 from graphkit_core.perspective.exception_hook import ExceptionHook
-from graphkit_core.perspective.propose import Proposal, ProposalError, proposal_for
+from graphkit_core.perspective.propose import Proposal, ProposalError
+from graphkit_core.revelation import (
+    TENSES,
+    CodeChange,
+    Reveal,
+    SpanError,
+    SpanTree,
+    addresses_for,
+    change_for,
+    reveal,
+    shown_for,
+    spans_of,
+)
 from qt_graphkit._qt import Qt, QtCore, QtWidgets
+from qt_graphkit.widgets import RevelationView
 
 from qt_graphkit_app import state as app_state
 
@@ -40,11 +56,11 @@ class RuleSets(QtCore.QObject):
         self.choice.setObjectName("rule-set-choice")
         self.choice.setToolTip("Which rule set shows the graph: each is an intent")
         self.choice.activated.connect(self._chosen)
-        self.page = QtWidgets.QTextBrowser()
-        self.page.setLineWrapMode(QtWidgets.QTextEdit.LineWrapMode.NoWrap)
-        self.dock = QtWidgets.QDockWidget("Proposed change to the code", window)
+        self.pane = RevelationPane(self.gk)
+        self.page = self.pane.record  # the record: the diff, apart from the reveal
+        self.dock = QtWidgets.QDockWidget("Revelation-renderer: the proposed change", window)
         self.dock.setObjectName("proposal-dock")
-        self.dock.setWidget(self.page)
+        self.dock.setWidget(self.pane)
         window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.dock)
         self.dock.hide()
         self.gk.on_rule_set(self._shown)
@@ -92,27 +108,192 @@ class RuleSets(QtCore.QObject):
             said.append(outcome.stopped)
         self.window.statusBar().showMessage("; ".join(said), 10000)
         self.proposal = None
+        change = None
+        chosen = p.chosen_set if p is not None else None
         try:
-            chosen = p.chosen_set if p is not None else None
-            self.proposal = proposal_for(chosen, outcome, _read)
+            change = change_for(chosen, outcome, _read)
         except (OSError, ProposalError) as exc:
             self.window.statusBar().showMessage(f"No code proposal: {exc}", 10000)
-        self._show_proposal()
+        self.proposal = change.record if change is not None else None
+        self._show_proposal(change, chosen)
         self.refresh()
 
-    def _show_proposal(self) -> None:
-        if self.proposal is None or not self.proposal.diff:
+    def revealer(self) -> RevelationPane | None:
+        """The Revelation-renderer, while it shows a change (for the ``reveal`` tool)."""
+        return self.pane if self.pane.tree is not None and not self.dock.isHidden() else None
+
+    def _show_proposal(self, change: CodeChange | None, chosen) -> None:
+        if change is None or not change.record.diff:
+            self.pane.clear()
             self.dock.hide()
             return
-        chosen = self.gk.perspective.chosen_set
         title = chosen.title if chosen is not None else "This view"
-        self.page.setMarkdown(
-            f"**{title}** shows the blocks in another order than the code has them.\n\n"
-            f"To match it: {self.proposal.said}.\n\n"
-            "Nothing is changed: this is a proposal to read, test, and take or leave.\n\n"
-            f"```diff\n{self.proposal.diff}```\n"
-        )
+        try:
+            self.pane.show_change(change, chosen.propose["function"], title)
+        except (SpanError, SyntaxError) as exc:
+            self.window.statusBar().showMessage(f"The code is not readable: {exc}", 10000)
         self.dock.show()
+
+
+class RevelationPane(QtWidgets.QWidget):
+    """The Revelation-renderer beside the graph (D66): the function's code, the move revealed
+    in either tense (the History / Proposal switch), its trail, the code of what is selected in
+    the graph emphasised; the Record tab holds the diff. Clicking a line selects its block."""
+
+    def __init__(self, gk) -> None:
+        super().__init__()
+        self.gk = gk
+        self.tree: SpanTree | None = None
+        self.change: CodeChange | None = None
+        self.tense, self.trail = "proposal", True
+        self.emphasised: list[str] = []
+        self.state: Reveal | None = None
+        self._from_code = False  # a selection made by a click on a line
+        self.said = QtWidgets.QLabel()
+        self.said.setWordWrap(True)
+        self.tenses = {}
+        bar = QtWidgets.QHBoxLayout()
+        group = QtWidgets.QButtonGroup(self)
+        for tense, text, tip in (
+            ("proposal", "Proposal", "The code as it is; the trail goes to where it would move"),
+            ("history", "History", "The code as it would be; the trail comes from where it was"),
+        ):
+            b = QtWidgets.QToolButton()
+            b.setText(text)
+            b.setToolTip(tip)
+            b.setCheckable(True)
+            b.setObjectName(f"tense-{tense}")
+            b.clicked.connect(lambda _on=False, t=tense: self.reveal(tense=t))
+            group.addButton(b)
+            bar.addWidget(b)
+            self.tenses[tense] = b
+        self.tenses["proposal"].setChecked(True)
+        self.trail_box = QtWidgets.QCheckBox("Trail")
+        self.trail_box.setChecked(True)
+        self.trail_box.toggled.connect(lambda on: self.reveal(trail=on))
+        bar.addWidget(self.trail_box)
+        bar.addStretch(1)
+        self.view = RevelationView()
+        self.view.line_clicked.connect(self._line_clicked)
+        reveal_page = QtWidgets.QWidget()
+        lay = QtWidgets.QVBoxLayout(reveal_page)
+        lay.setContentsMargins(4, 4, 4, 4)
+        lay.addWidget(self.said)
+        lay.addLayout(bar)
+        lay.addWidget(self.view, 1)
+        self.record = QtWidgets.QTextBrowser()
+        self.record.setLineWrapMode(QtWidgets.QTextEdit.LineWrapMode.NoWrap)
+        self.tabs = QtWidgets.QTabWidget()
+        self.tabs.addTab(reveal_page, "Code")
+        self.tabs.addTab(self.record, "Record")
+        outer = QtWidgets.QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(self.tabs)
+        gk.on_selection(self._selected)
+        gk.on_row(self._row)
+
+    # ---- what it shows ----------------------------------------------------------------------
+    def clear(self) -> None:
+        self.tree = self.change = self.state = None
+
+    def show_change(self, change: CodeChange, function: str, title: str) -> None:
+        self.change = change
+        self.tree = spans_of(change.source, function, change.record.file)
+        self.said.setText(
+            f"<b>{title}</b> shows the blocks in another order than the code has them. "
+            f"To match it: {change.record.said}. Nothing is changed: this is a proposal."
+        )
+        self.record.setMarkdown(
+            f"**{title}** shows the blocks in another order than the code has them.\n\n"
+            f"To match it: {change.record.said}.\n\n"
+            "Nothing is changed: this is a proposal to read, test, and take or leave.\n\n"
+            f"```diff\n{change.record.diff}```\n"
+        )
+        self.emphasised = addresses_for(self.gk.graph, self.gk.selected)
+        self._draw(animate=False)
+        if self.change.moves:
+            self.view.show_line(self.change.moves[0].lines[0])
+
+    def reveal(
+        self,
+        addresses: list[str] | None = None,
+        tense: str | None = None,
+        trail: bool | None = None,
+    ) -> dict:
+        """Emphasise ``addresses``, set the tense, show or hide the trail (None: as it is);
+        what is shown now (the ``reveal`` tool's answer)."""
+        if tense is not None:
+            if tense not in TENSES:
+                raise ValueError(f"a tense is one of {', '.join(TENSES)}, not {tense!r}")
+            self.tense = tense
+            self.tenses[tense].setChecked(True)
+        if trail is not None:
+            self.trail = trail
+            self.trail_box.blockSignals(True)
+            self.trail_box.setChecked(trail)
+            self.trail_box.blockSignals(False)
+        if addresses is not None:
+            self.emphasised = list(addresses)
+        self._draw(animate=True)
+        return self.shown()
+
+    def shown(self) -> dict:
+        s = self.state
+        if s is None or self.tree is None:
+            return {"shown": False}
+        lines = sorted(s.emphasis)
+        trail = None
+        if s.trail is not None:
+            trail = {
+                "span": s.trail.span,
+                "from_line": s.numbers[s.trail.origin.key],
+                "to_line": s.numbers[s.trail.destination.key],
+            }
+        return {
+            "shown": True,
+            "function": self.tree.name,
+            "file": self.tree.file,
+            "tense": s.tense,
+            "emphasised": self.emphasised,
+            "emphasised_lines": [s.numbers[k] for k in lines if k in s.numbers],
+            "unknown": list(s.unknown),
+            "trail": trail,
+            "record": self.change.record.said if self.change is not None else "",
+        }
+
+    def _draw(self, animate: bool) -> None:
+        if self.tree is None:
+            return
+        self.state = reveal(
+            self.tree, self.change, self.tense, emphasise=self.emphasised, trail=self.trail
+        )
+        self.view.set_reveal(self.state, animate=animate)
+
+    # ---- linked with the graph --------------------------------------------------------------
+    def _selected(self, ids: list[str]) -> None:
+        if self._from_code or self.tree is None:
+            return
+        self.reveal(addresses=addresses_for(self.gk.graph, ids))
+        lines = sorted(self.state.emphasis) if self.state is not None else []
+        if lines:
+            self.view.show_line(lines[0])
+
+    def _row(self, _node_id: str, _row: int, nodes: list[str]) -> None:
+        if self.tree is not None and nodes:
+            self.reveal(addresses=[f"span:{n}" for n in nodes])
+
+    def _line_clicked(self, key: int) -> None:
+        block = self.tree.block_at(key) if self.tree is not None else None
+        if block is None:
+            return
+        node = shown_for(self.gk.graph, block)
+        self._from_code = True
+        try:
+            if node is not None:
+                self.gk.select(node)
+        finally:
+            self._from_code = False
+        self.reveal(addresses=[f"span:{block}"])
 
 
 def _read(file: str) -> str:

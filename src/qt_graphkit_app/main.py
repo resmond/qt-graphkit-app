@@ -64,7 +64,12 @@ from graphkit_core.talk import (
     pace_of,
 )
 from graphkit_core.view_material import ViewMaterial, keep_view_tool, view_material
-from graphkit_core.graph_tools import graph_tools, perspective_file_tools, perspective_tools
+from graphkit_core.graph_tools import (
+    graph_tools,
+    perspective_file_tools,
+    perspective_tools,
+    reveal_tools,
+)
 from graphkit_core.perspective import VIEWPOINTS, PerspectiveError, PerspectiveStore
 from graphkit_core.perspective import load as load_perspective
 from graphkit_core.perspective.palette import PaletteError, load_palette, use_palette
@@ -357,6 +362,7 @@ class MainWindow(QtWidgets.QMainWindow):
             + part_tools(self._builder_catalog, self.author, made_with)
             + view_tools(lambda: self.views, self.author, made_with)
             + near_miss_tools(lambda: self.rule_sets.hook, lambda: made_with() or self.author())
+            + reveal_tools(lambda: self.rule_sets.revealer())
             + core_draft_tools(self.core)
         )
         toolbox = ToolBox(tools, available=self._tool_offered)

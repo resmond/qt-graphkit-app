@@ -10,19 +10,7 @@ from qt_graphkit_app import presentation
 from qt_graphkit_app.main import MainWindow
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "composite-rules"
-SOURCE = """class Materials:
-    def add(self, item_id, title, text, fmt, type, label):
-        title = title.strip()
-        if not title:
-            raise MaterialError("a material needs a title")
-        if type not in TYPES:
-            raise MaterialError(f"type is one of {', '.join(TYPES)}, not {type!r}")
-        label = check_label(label)
-        data = check_text(text, title).encode("utf-8")
-        if not (self.root / item_id).is_dir():
-            raise MaterialError(f"no work item {item_id!r}")
-        return data
-"""
+SOURCE = (Path(__file__).parent / "materials_add_source.txt").read_text(encoding="utf-8")
 
 
 @pytest.fixture
@@ -146,3 +134,55 @@ def test_switching_sets_refits_the_view_and_follow_changes_turns_it_off(window, 
     kept = viewer.transform().m11()
     choose(window, "As written")
     assert viewer.transform().m11() == kept and not fitted()
+
+
+# ---- the Revelation-renderer (D66) ----------------------------------------------------------
+def test_fail_fast_shows_the_revelation_renderer(window, qtbot):
+    choose(window, "Fail fast")
+    pane = window.rule_sets.pane
+    assert not window.rule_sets.dock.isHidden() and window.rule_sets.dock.widget() is pane
+    state = pane.state
+    assert pane.tree.name == "Materials.add" and state.tense == "proposal"
+    check = pane.tree.lines("body-7")[0]
+    assert state.trail.span == "body-7" and state.trail.origin.key == check
+    assert pane.tabs.tabText(1) == "Record" and "moved before" in pane.record.toPlainText()
+    pane.tenses["history"].click()  # the History / Proposal switch
+    qtbot.waitUntil(lambda: not pane.view.gliding, timeout=3000)
+    assert pane.state.tense == "history" and pane.view.rows() == list(pane.state.order)
+    assert pane.state.trail.destination.key == check
+
+
+def test_selecting_a_block_emphasises_its_code_and_back(window, qtbot):
+    choose(window, "Fail fast")
+    pane = window.rule_sets.pane
+    window.gk.select("body-8")  # "private?", shown as itself
+    first, last = pane.tree.lines("body-8")
+    assert set(pane.state.emphasis) == set(range(first, last + 1))
+    window.gk.select("checks-cheapest-first:body-0")  # the box: the code of all it holds
+    assert set(pane.tree.resolve("span:body-7")[0][:1]) <= set(pane.state.emphasis)
+    # a click on a line selects its block, or the box that holds it
+    pane._line_clicked(pane.tree.lines("body-8")[0])
+    assert window.gk.selected == ["body-8"]
+    pane._line_clicked(pane.tree.lines("body-3")[0])
+    assert window.gk.selected == ["checks-cheapest-first:body-0"]
+    assert pane.emphasised == ["span:body-3"]  # the block clicked, not the whole box
+
+
+def test_a_repeat_row_emphasises_its_spans(window):
+    choose(window, "Fail fast")
+    pane = window.rule_sets.pane
+    window.gk.widget.sync.row_listeners[0]("checks-cheapest-first:body-0", 2)
+    assert pane.emphasised == ["span:body-7"]
+    assert pane.tree.lines("body-7")[0] in pane.state.emphasis
+
+
+def test_the_reveal_tool(window, qtbot):
+    tool = next(t for t in window.toolbox.specs if t.name == "reveal")
+    assert "error" in tool.handler(tense="history")  # no code shown yet
+    choose(window, "Fail fast")
+    got = tool.handler(addresses=["span:body-0", "span:nowhere"], tense="history", trail=False)
+    assert got["tense"] == "history" and got["trail"] is None
+    assert got["unknown"] == ["span:nowhere"] and got["emphasised_lines"]
+    assert window.rule_sets.pane.tenses["history"].isChecked()
+    got = tool.handler(trail=True)
+    assert got["trail"]["span"] == "body-7" and got["tense"] == "history"
