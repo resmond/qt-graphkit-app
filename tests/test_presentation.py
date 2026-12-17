@@ -79,17 +79,29 @@ def test_fail_fast_proposes_the_code_and_marks_the_moved_row(window):
     assert "Nothing is changed" in page
 
 
+def still(qtbot, viewer, box) -> None:
+    """Wait until the view and the box have stood still for 600 ms: fits and glides are
+    animated, and a glide may start a few hundred ms after it is asked for."""
+    last, same = None, 0
+    for _ in range(100):
+        qtbot.wait(100)
+        now = (viewer.transform().m11(), viewer.mapFromScene(box.scenePos()))
+        same = same + 1 if now == last else 0
+        if same >= 6:
+            return
+        last = now
+
+
 def test_a_click_on_a_row_opens_it_in_place(window, qtbot):
     window.show()
     qtbot.waitExposed(window)
-    qtbot.wait(500)  # the window settles
-    gk = window.gk
-    gk.frame("checks-first:body-0")
-    qtbot.wait(1200)  # the view glides there
     box = window.graph_widget.sync.scene_node("checks-first:body-0").view
+    viewer = window.graph_widget.sync.node_graph.viewer()
+    still(qtbot, viewer, box)
+    window.gk.frame("checks-first:body-0")
+    still(qtbot, viewer, box)
     h0 = box.height
     band = box._repeat().bands[1]
-    viewer = window.graph_widget.sync.node_graph.viewer()
 
     def click() -> None:
         at = viewer.mapFromScene(box.mapToScene(QtCore.QPointF(60, band.y + band.height / 2)))
@@ -97,6 +109,7 @@ def test_a_click_on_a_row_opens_it_in_place(window, qtbot):
 
     click()
     assert box.open_rows == {1} and box.height > h0
+    still(qtbot, viewer, box)
     click()
     assert box.open_rows == frozenset() and box.height == h0
 
