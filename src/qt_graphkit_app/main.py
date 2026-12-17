@@ -76,6 +76,8 @@ from graphkit_core.rpc.focus import EditorFocus
 from graphkit_core.viewer.model import Views
 from graphkit_core.viewer.tools import view_tools
 from qt_graphkit_app.presenter import PresenterHost
+from qt_graphkit_app.presentation import RuleSets
+from graphkit_core.near_miss_tools import near_miss_tools
 from qt_graphkit_app.viewer.widget import ViewerWidget
 from qt_graphkit_app.appearance import apply_theme
 from qt_graphkit_app.console_panel import ConsolePanel
@@ -315,6 +317,8 @@ class MainWindow(QtWidgets.QMainWindow):
         # graphkit-core holds the job being built (D23); this window shows it (B5)
         self.core = CoreClient(self.work_items_dir, self)
         self.views = Views(self.work_items_dir)
+        # rule sets (D65): the View card's "Show:" choice, the exception hook, code proposals
+        self.rule_sets = RuleSets(self)
 
         tools = (
             graph_tools(self.gk)
@@ -352,6 +356,7 @@ class MainWindow(QtWidgets.QMainWindow):
             )
             + part_tools(self._builder_catalog, self.author, made_with)
             + view_tools(lambda: self.views, self.author, made_with)
+            + near_miss_tools(lambda: self.rule_sets.hook, lambda: made_with() or self.author())
             + core_draft_tools(self.core)
         )
         toolbox = ToolBox(tools, available=self._tool_offered)
@@ -643,6 +648,7 @@ class MainWindow(QtWidgets.QMainWindow):
         }
         for key, action in view_card.items():
             self.mwidgets.offer(f"view-card/{key}", action)
+        self.mwidgets.offer("view-card/show", self.rule_sets.choice)
         self.view_card = self.mwidgets.make_card("view-card", self)
 
     def _talk_panel_menu(self, at: QtCore.QPoint) -> None:

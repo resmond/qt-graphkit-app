@@ -95,7 +95,7 @@ def test_the_talk_panel_is_a_card_its_pin_kept_in_the_store(w):
 def test_the_view_card_is_built_from_its_spec(w):
     card, body = w.view_card, w.mwidgets.bodies["view-card"]
     assert card.state == "label" and card.chip.text() == "View · text inside nodes off"
-    assert list(body.shown) == ["inside", "fit", "layout", "expand", "hide-text"]
+    assert list(body.shown) == ["show", "inside", "fit", "layout", "expand", "hide-text"]
     body.shown["inside"].click()
     assert w.text_inside_action.isChecked()
     assert card.chip.text() == "View · text inside nodes on"

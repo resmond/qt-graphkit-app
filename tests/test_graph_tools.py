@@ -48,6 +48,7 @@ def test_window_has_a_chat_dock_with_the_graph_tools(window):
         *["list_lenses", "read_lens", "read_result", "save_lens", "review_result"],
         *["list_parts", "read_part", "save_part"],
         *["publish_view", "read_view"],
+        *["near_misses", "review_near_miss"],
     ]  # the job draft tools join while a work item is open in the builder
     assert window.namespace["chat"] is window.chat
     for spec in window.chat.tools.specs:  # every schema is an object the model can fill
