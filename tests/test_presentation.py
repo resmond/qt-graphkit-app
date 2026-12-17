@@ -9,7 +9,7 @@ from qt_graphkit._qt import QtCore
 from qt_graphkit_app import presentation
 from qt_graphkit_app.main import MainWindow
 
-EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "presentation-rules"
+EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "composite-rules"
 SOURCE = """class Materials:
     def add(self, item_id, title, text, fmt, type, label):
         title = title.strip()

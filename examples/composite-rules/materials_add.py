@@ -1,6 +1,6 @@
 """Materials.add's control flow, shown with its rule sets (D65): a fixture, not a live source.
 
-    qt-graphkit-app --script examples/presentation-rules/materials_add.py
+    qt-graphkit-app --script examples/composite-rules/materials_add.py
 
 The View card (bottom left) has a "Show:" choice: As written, Check, then do, Main path, Fail
 fast. Each is an intent; its composite rules run with no model in the loop. A click on a row of
@@ -41,4 +41,4 @@ gk.show(*source.graph.nodes, depth=0)  # noqa: F821
 gk.use(HERE / "control-flow.toml", fetch=False)  # noqa: F821
 gk.show_rule_set("check-then-do")  # noqa: F821
 app_window.empty_hint.hide()  # noqa: F821
-app_window.setWindowTitle("Presentation rules: Materials.add")  # noqa: F821
+app_window.setWindowTitle("Composite rules: Materials.add")  # noqa: F821
