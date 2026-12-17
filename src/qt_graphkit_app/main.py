@@ -580,6 +580,15 @@ class MainWindow(QtWidgets.QMainWindow):
         self.text_inside_action.toggled.connect(
             lambda on: setattr(self.graph_widget, "text_inside", on)
         )
+        # D65: the layout follows what is shown (reflow) and the view fits it (follow framing)
+        self.follow_action = view.addAction("&Follow changes")
+        self.follow_action.setCheckable(True)
+        self.follow_action.setChecked(True)
+        self.follow_action.setToolTip(
+            "When what is shown changes shape, close the gaps and fit the view again "
+            "(until you zoom or pan by hand)"
+        )
+        self.follow_action.toggled.connect(lambda on: self.gk.follow_changes(on))
 
         self.query_menu = self.menuBar().addMenu("&Query")
         self.query_menu.setEnabled(False)
@@ -641,6 +650,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # a card built from its spec's items, in the bottom left corner (D63)
         view_card = {
             "inside": self.text_inside_action,
+            "follow": self.follow_action,
             "fit": self.view_actions["fit all"],
             "layout": self.view_actions["layout"],
             "expand": self.view_actions["expand selected"],

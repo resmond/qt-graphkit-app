@@ -56,6 +56,7 @@ def test_menus(window):
         "Ctrl+T",
         "Ctrl+Shift+T",
         "",
+        "",  # Follow changes (D65)
     ]
     assert not window.graph_widget.text_inside
     window.text_inside_action.trigger()

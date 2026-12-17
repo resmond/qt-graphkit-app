@@ -122,3 +122,27 @@ def test_near_misses_through_the_tools(window):
         choose(window, title)
     assert window.rule_sets.hook.entries() == []
     assert presentation.hook_path().parent.is_dir() or not presentation.hook_path().exists()
+
+
+def test_switching_sets_refits_the_view_and_follow_changes_turns_it_off(window, qtbot):
+    window.show()
+    qtbot.waitExposed(window)
+    sync = window.graph_widget.sync
+    sync.animate_ms = 0  # no glides: each step lands at once
+    viewer = sync.node_graph.viewer()
+
+    def fitted() -> bool:
+        scale, _ = sync._fit_target(sync._shown_rect())
+        return viewer.transform().m11() == pytest.approx(scale, rel=1e-3)
+
+    window.gk.fit_all()
+    for title in ("As written", "Main path", "Check, then do"):
+        choose(window, title)
+        assert fitted(), title  # the view followed the change
+    item = window.mwidgets.bodies["view-card"].shown["follow"]
+    assert window.follow_action.isChecked()
+    item.click()  # the View card's "Follow changes", off
+    assert not window.follow_action.isChecked() and not window.gk.follow_changes()
+    kept = viewer.transform().m11()
+    choose(window, "As written")
+    assert viewer.transform().m11() == kept and not fitted()
