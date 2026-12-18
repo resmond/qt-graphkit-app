@@ -145,7 +145,7 @@ class QuickNotes(QtCore.QObject):
             card.layout().activate()
             w = min(WIDTH, host.width() - 28)
             h = card.needed(w)
-            card.setGeometry(14, host.height() - h - 14, w, h)
+            card.setGeometry(14, host.height() - h - 44, w, h)  # clear of the View card's label
         card.raise_()
         if self.bubbles is not None:
             self.bubbles.setVisible(not card.big and bool(self.bubbles.notes))
