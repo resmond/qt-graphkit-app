@@ -1,0 +1,13 @@
+# Quick notes (qt-graphkit D68): a note while the moment is fresh, typed or spoken, with what was
+# being done; super-notes (⤢ on the note) build a whole statement and send it once. The notes go
+# to a queue the design loop reads (python -m graphkit_core.notes). Drawn the unfolding way.
+id: quick-note
+title: Quick notes
+shape: card
+place: top-right
+summary: [offers]
+items:
+  - {key: note, label: New quick note, kind: action, tip: "A note now (Ctrl+Alt+N); Enter saves, the card stays for the next"}
+  - {key: offers, label: Offer a note when something happens, kind: toggle, default: true, tip: "A choice set back at once, or an error: the app offers a note at the top"}
+  - {key: listen, label: Listen at once, kind: toggle, default: false, tip: "The microphone starts when the card opens (Ctrl tapped alone turns it on and off)"}
+  - {key: clean, label: "Clean spoken words (S1-mini by Superwhisper)", kind: toggle, default: false, tip: "Off until its licence terms are reviewed; needs [cleaner] url in the settings. The words as heard are always kept"}

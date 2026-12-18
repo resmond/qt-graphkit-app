@@ -1,15 +1,16 @@
-"""The authoring window (D67): the view over the schema with four MWidget cards; the owner's
-defaults a-d; a person's preferences and card states kept in their MWidget store; each card can
-be turned off."""
+"""The authoring window (D67, D68): the view over the schema with three MWidget cards drawn the
+unfolding way; the owner's defaults a-d; a person's preferences and card states kept in their
+MWidget store; each card can be turned off; Back and Try a move on the Tuning card."""
 
 import json
 import runpy
 from pathlib import Path
 
 import pytest
-from graphkit_core.authoring.preferences import FOCUS_CHANGE, OPTIONS, OVERVIEW, TUNING
+from graphkit_core.authoring.preferences import OPTIONS, OVERVIEW, TUNING
 from graphkit_core.mwidget import Defaults, Store
 from graphkit_core.schema import Schema
+from qt_graphkit.widgets import CursorBody, UnfoldingBody
 
 from qt_graphkit_app.authoring import AuthoringWindow, start_label
 
@@ -37,13 +38,15 @@ def make(qtbot, schema, paths, moves=()):
     return w
 
 
-def test_it_opens_from_a_class_with_four_cards_and_the_owners_defaults(qtbot, schema, paths):
+def test_it_opens_from_a_class_with_three_cards_and_the_owners_defaults(qtbot, schema, paths):
     w = make(qtbot, schema, paths, [("step", "CONTAINS", "out", "Function")])
     assert w.view.query.vars[0].label == "Class" and w.view.query.cursor == "f"
     assert not w.view.query.history  # the recipe is not undone
-    assert set(w.cards) == {OPTIONS, TUNING, FOCUS_CHANGE, OVERVIEW}
+    assert set(w.cards) == {OPTIONS, TUNING, OVERVIEW}
+    assert isinstance(w.mwidgets.bodies[TUNING], CursorBody)  # D68: the row cursor
+    assert isinstance(w.mwidgets.bodies[OPTIONS], UnfoldingBody)
     p = w.view.prefs
-    assert (p.way, p.glide) == ("move and change look", "along")  # a
+    assert (p.way, p.glide) == ("move and change look", "glides along")  # a
     assert p.pointing.startswith("callout")  # b
     assert w.view.rich() == ["f"]  # c
     for card in w.cards.values():  # d: each shown, as its label until opened
@@ -53,13 +56,13 @@ def test_it_opens_from_a_class_with_four_cards_and_the_owners_defaults(qtbot, sc
 
 def test_a_preference_changes_the_view_and_is_kept(qtbot, schema, paths):
     w = make(qtbot, schema, paths)
-    w.mwidgets.set_value(OPTIONS, "pointing", 1)
+    w.mwidgets.set_value(TUNING, "pointing", 1)
     assert w.view.prefs.pointing == "lens over it"
-    w.mwidgets.set_value(TUNING, "glide", 1500)
-    assert w.view.prefs.tuned("glide") == 1500
-    assert w.steps.times["glide"].text() == "1500 ms"
+    w.mwidgets.set_value(TUNING, "pace", 1000)  # D68: one pace, each step a share of it
+    assert w.view.prefs.tuned("glide") == 1000
+    assert w.steps.times["glide"].text() == "1000 ms"
     again = make(qtbot, schema, paths)
-    assert again.view.prefs.pointing == "lens over it" and again.view.prefs.tuned("glide") == 1500
+    assert again.view.prefs.pointing == "lens over it" and again.view.prefs.tuned("glide") == 1000
 
 
 def test_a_card_can_be_turned_off_entirely_and_stays_off(qtbot, schema, paths):
@@ -70,7 +73,7 @@ def test_a_card_can_be_turned_off_entirely_and_stays_off(qtbot, schema, paths):
     w.mwidgets.set_value(OPTIONS, "tuning", False)
     again = make(qtbot, schema, paths)
     assert not again.cards[OVERVIEW].presence.shown and not again.cards[TUNING].presence.shown
-    assert again.cards[FOCUS_CHANGE].presence.shown
+    assert again.cards[OPTIONS].presence.shown
     again.mwidgets.set_value(OPTIONS, "overview", True)
     assert again.cards[OVERVIEW].presence.shown
 
@@ -95,6 +98,18 @@ def test_undo_and_start_again_are_offered(qtbot, schema, paths):
     w.mwidgets.actions[f"{OPTIONS}/again"].trigger()
     qtbot.waitUntil(lambda: not w.view.busy, timeout=5000)
     assert len(w.view.query.vars) == 1
+
+
+def test_back_and_try_a_move_are_on_the_tuning_card(qtbot, schema, paths):
+    w = make(qtbot, schema, paths, [("step", "CONTAINS", "out", "Function")])
+    assert "f (Function)" in w.here.text()
+    w.mwidgets.actions[f"{TUNING}/try"].trigger()
+    qtbot.waitUntil(lambda: not w.view.busy, timeout=5000)
+    moved = w.view.query.cursor
+    assert moved != "f" and moved in w.here.text()
+    w.mwidgets.actions[f"{TUNING}/back"].trigger()
+    qtbot.waitUntil(lambda: not w.view.busy, timeout=5000)
+    assert w.view.query.cursor == "f"
 
 
 def test_start_label():

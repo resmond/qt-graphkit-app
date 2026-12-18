@@ -1,6 +1,8 @@
-"""The authoring window (qt-graphkit D67): glue only. A query authored on the open source's
-probed schema in qt-graphkit's ``AuthoringView``, with four MWidget cards (D63) over it: Options
-(bottom right), Tuning (bottom left), Focus change (top right) and the Overview (top left).
+"""The authoring window (qt-graphkit D67, D68): glue only. A query authored on the open source's
+probed schema in qt-graphkit's ``AuthoringView``, with three MWidget cards (D63) over it, drawn the
+unfolding way (D68): Options (bottom right), Tuning (bottom left, with a row cursor; its next
+level holds the focus change's steps and fine tuning, and Back / Try a move) and the Overview
+(top left).
 
 The rules, the cards' specs and the owner's defaults (a-d) are graphkit-core's
 (``graphkit_core.authoring``). Each person's values and card states are kept in their MWidget
@@ -13,15 +15,15 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from graphkit_core.authoring import Preferences, Query, Terrain, build
-from graphkit_core.authoring.preferences import FOCUS_CHANGE, OPTIONS, OVERVIEW, TUNING, specs
+from graphkit_core.authoring.preferences import OPTIONS, OVERVIEW, TUNING, specs
 from graphkit_core.mwidget import Defaults, Store
 from graphkit_core.schema import Schema
 from qt_graphkit._qt import QtGui, QtWidgets
-from qt_graphkit.widgets import AuthoringView, FocusSteps, MWidgets
+from qt_graphkit.widgets import AuthoringView, CursorBody, FocusSteps, MWidgets, UnfoldingBody
 
 from qt_graphkit_app.bars import allowed, rules_path, store_path
 
-CARDS = {"overview": OVERVIEW, "tuning": TUNING, "focus_change": FOCUS_CHANGE}
+CARDS = {"overview": OVERVIEW, "tuning": TUNING}
 START = ("Class", "Function", "File")  # the first label offered as the start, in order
 
 
@@ -62,23 +64,32 @@ class AuthoringWindow(QtWidgets.QMainWindow):
         self.status = self.statusBar()
         self.view.said.connect(lambda text: self.status.showMessage(text, 8000))
         self.view.changed.connect(self._say_query)
-        for key, (text, keys, do) in {
-            "undo": ("Undo", "Ctrl+Z", self.view.undo),
-            "again": ("Start again", "Ctrl+R", self.view.start_again),
-        }.items():
+        for mw, key, text, keys, do in (
+            (OPTIONS, "undo", "Undo", "Ctrl+Z", self.view.undo),
+            (OPTIONS, "again", "Start again", "Ctrl+R", self.view.start_again),
+            (TUNING, "back", "◀ Back", "Alt+Left", self.view.back),
+            (TUNING, "try", "Try a move ▶", "Alt+Right", self.view.try_move),
+        ):
             act = QtGui.QAction(text, self)
             act.setShortcut(QtGui.QKeySequence(keys))
             act.triggered.connect(lambda _=False, do=do: do())
             self.addAction(act)
-            self.mwidgets.offer(f"{OPTIONS}/{key}", act)
+            self.mwidgets.offer(f"{mw}/{key}", act)
         self.overview = self.view.overview()
         self.steps = FocusSteps(self.view)
+        self.here = QtWidgets.QLabel()
         self.mwidgets.offer(f"{OVERVIEW}/map", self.overview)
-        self.mwidgets.offer(f"{FOCUS_CHANGE}/steps", self.steps)
-        self.cards = {mw: self.mwidgets.make_card(mw, self) for mw in self.mwidgets.specs}
+        self.mwidgets.offer(f"{TUNING}/steps", self.steps)
+        self.mwidgets.offer(f"{TUNING}/here", self.here)
+        self.cards = {
+            mw: self.mwidgets.make_card(mw, self, CursorBody if mw == TUNING else UnfoldingBody)
+            for mw in self.mwidgets.specs
+        }
         self.mwidgets.value_changed.connect(self._changed)
+        self.view.changed.connect(self._say_here)
         self._apply()
         self._say_query()
+        self._say_here()
 
     def preferences(self) -> Preferences:
         return Preferences.read(self.mwidgets.value)
@@ -96,6 +107,10 @@ class AuthoringWindow(QtWidgets.QMainWindow):
         self.steps.refresh()
         for key, mw in CARDS.items():
             self.cards[mw].show(bool(getattr(prefs, key)))
+
+    def _say_here(self) -> None:
+        q = self.view.query
+        self.here.setText(f"{q.cursor} ({q.label_of(q.cursor)})")
 
     def _say_query(self) -> None:
         q = self.view.query

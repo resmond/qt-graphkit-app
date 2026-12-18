@@ -23,7 +23,7 @@ import qt_graphkit
 from qt_graphkit import _qt, api
 from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets
 from qt_graphkit.api import Graphkit
-from qt_graphkit.widgets import GraphWidget, BackstageWindow, CaptureBar
+from qt_graphkit.widgets import GraphWidget, BackstageWindow, CaptureBar, UnfoldingBody
 from qt_graphkit.widgets.capture import add_targets as add_capture_targets
 
 from pyqtgraph.console import ConsoleWidget
@@ -43,6 +43,7 @@ from graphkit_core.lens.tools import lens_tools
 from qt_graphkit_app.lenses_widget import LensesPane
 from qt_graphkit_app.guide_targets import guide_display
 from qt_graphkit_app.room import Room
+from qt_graphkit_app.quick_notes import QuickNotes
 from qt_graphkit_app.evidence import CodeExhibits
 from qt_graphkit_app.changes import ProposedChanges
 from qt_graphkit_app.presenting import PresentersWindow
@@ -564,6 +565,18 @@ class MainWindow(QtWidgets.QMainWindow):
             self.view_actions[text.replace("&", "").lower()] = act
         # the bottom bar: an MWidget the person rearranges in place (qt-graphkit D63)
         self.mwidgets = make_mwidgets(self)
+        # quick notes (D68): one entry point, on the bottom bar and the Quick notes card
+        self.note_action = view.addAction("&Quick note")
+        self.note_action.setShortcut(QtGui.QKeySequence("Ctrl+Alt+N"))
+        self.note_action.setToolTip("A note while the moment is fresh, typed or spoken (D68)")
+        self.note_action.triggered.connect(lambda _=False: self.quick_note())
+        self.quick_notes = QuickNotes(
+            self,
+            self.mwidgets,
+            self._note_context,
+            lambda: self.settings.hearing,
+            lambda: self.settings.extra.get("cleaner"),
+        )
         bottom = {
             "talk": self.talk_action,
             "listen": self.view_actions["listen"],
@@ -571,6 +584,7 @@ class MainWindow(QtWidgets.QMainWindow):
             "layout": self.view_actions["layout"],
             "expand": self.view_actions["expand selected"],
             "console": self.console_action,
+            "note": self.note_action,
         }
         for key, action in bottom.items():
             self.mwidgets.offer(f"bottom-bar/{key}", action)
@@ -669,6 +683,22 @@ class MainWindow(QtWidgets.QMainWindow):
             self.mwidgets.offer(f"view-card/{key}", action)
         self.mwidgets.offer("view-card/show", self.rule_sets.choice)
         self.view_card = self.mwidgets.make_card("view-card", self)
+        self.mwidgets.offer("quick-note/note", self.note_action)
+        self.quick_note_card = self.mwidgets.make_card("quick-note", self, UnfoldingBody)
+        self.quick_notes.seen_values()  # every toggle is offered by now
+
+    def quick_note(self, trigger: str = "by hand", why: str = "", text: str = ""):
+        """Open a quick note (D68); the card stays for the next one until Esc."""
+        return self.quick_notes.open(trigger, why, text)
+
+    def _note_context(self) -> dict:
+        stage = self.stages.path.now
+        selected = list(self.gk.selected)[:20] if stage.kind == "graph" else []
+        return {
+            "nodes": selected,
+            "where": f"{self.source_name or 'no source'} · {stage.kind}: {stage.title}",
+            "state": {"source": self.source_name, "shows": stage.kind},
+        }
 
     def open_authoring(self, schema=None, label: str | None = None, moves=()):
         """The authoring window (D67) on ``schema`` (default: the open source's, probed or from
@@ -2080,6 +2110,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
     window = build_window(args)
+    before = sys.excepthook
+
+    def offer_a_note(kind, value, tb):  # an error inside the app: a quick note offered (D68)
+        try:
+            window.quick_notes.error(f"{kind.__name__}: {value}")
+        except Exception:  # noqa: BLE001 - never in the way of the error itself
+            pass
+        before(kind, value, tb)
+
+    sys.excepthook = offer_a_note
     window.showMaximized()
     return app.exec()
 

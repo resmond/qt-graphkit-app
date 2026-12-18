@@ -56,6 +56,7 @@ def test_menus(window):
         "Del",
         "Ctrl+T",
         "Ctrl+Shift+T",
+        "Ctrl+Alt+N",  # Quick note (D68)
         "",
         "",  # Follow changes (D65)
     ]
