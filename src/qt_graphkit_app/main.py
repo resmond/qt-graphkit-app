@@ -516,6 +516,9 @@ class MainWindow(QtWidgets.QMainWindow):
         lenses = view.addAction("&Lenses")
         lenses.setShortcut(QtGui.QKeySequence("Ctrl+Shift+L"))
         lenses.triggered.connect(lambda _=False: self.panel_switches["lenses"].toggle())
+        author = view.addAction("&Author a query on the schema")
+        author.setToolTip("Choose offers from a cursor on the open source's schema (D67)")
+        author.triggered.connect(lambda _=False: self.open_authoring())
         review = view.addAction("&Review a proposed change")
         review.setShortcut(QtGui.QKeySequence("Ctrl+Shift+R"))
         review.triggered.connect(lambda _=False: self.panel_switches["review"].toggle())
@@ -666,6 +669,24 @@ class MainWindow(QtWidgets.QMainWindow):
             self.mwidgets.offer(f"view-card/{key}", action)
         self.mwidgets.offer("view-card/show", self.rule_sets.choice)
         self.view_card = self.mwidgets.make_card("view-card", self)
+
+    def open_authoring(self, schema=None, label: str | None = None, moves=()):
+        """The authoring window (D67) on ``schema`` (default: the open source's, probed or from
+        the cache), its cards' state kept in this window's MWidget store."""
+        from qt_graphkit_app.authoring import AuthoringWindow
+
+        schema = schema or self.gk.schema or self.gk.load_schema(wait=True)
+        if schema is None:
+            self.graph_widget.status.setText("Author a query: this source has no schema to probe")
+            return None
+        window = AuthoringWindow(
+            schema, label, moves, store=self.mwidgets.store, rules=self.mwidgets.rules, parent=self
+        )
+        window.setWindowFlag(Qt.WindowType.Window, True)
+        window.resize(1600, 980)
+        window.show()
+        self.authoring_window = window
+        return window
 
     def _talk_panel_menu(self, at: QtCore.QPoint) -> None:
         """At ``at`` (global): the talk panel's editor (its expanded state)."""
