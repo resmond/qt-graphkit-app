@@ -172,6 +172,14 @@ class RevelationPane(QtWidgets.QWidget):
         self.trail_box.setChecked(True)
         self.trail_box.toggled.connect(lambda on: self.reveal(trail=on))
         bar.addWidget(self.trail_box)
+        self.align = True  # a preference: the signature's parameters drawn aligned
+        self.align_box = QtWidgets.QCheckBox("Align parameters")
+        self.align_box.setToolTip(
+            "Draw the parameters' annotations and defaults in columns (the code is unchanged)"
+        )
+        self.align_box.setChecked(True)
+        self.align_box.toggled.connect(self._set_align)
+        bar.addWidget(self.align_box)
         bar.addStretch(1)
         self.view = RevelationView()
         self.view.line_clicked.connect(self._line_clicked)
@@ -265,9 +273,18 @@ class RevelationPane(QtWidgets.QWidget):
         if self.tree is None:
             return
         self.state = reveal(
-            self.tree, self.change, self.tense, emphasise=self.emphasised, trail=self.trail
+            self.tree,
+            self.change,
+            self.tense,
+            emphasise=self.emphasised,
+            trail=self.trail,
+            align=self.align,
         )
         self.view.set_reveal(self.state, animate=animate)
+
+    def _set_align(self, on: bool) -> None:
+        self.align = on
+        self._draw(animate=False)
 
     # ---- linked with the graph --------------------------------------------------------------
     def _selected(self, ids: list[str]) -> None:

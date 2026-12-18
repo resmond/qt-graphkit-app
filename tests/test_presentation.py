@@ -186,3 +186,17 @@ def test_the_reveal_tool(window, qtbot):
     assert window.rule_sets.pane.tenses["history"].isChecked()
     got = tool.handler(trail=True)
     assert got["trail"]["span"] == "body-7" and got["tense"] == "history"
+
+
+def test_the_signature_is_drawn_aligned_by_preference(window):
+    choose(window, "Fail fast")
+    pane = window.rule_sets.pane
+    n = next(k for k, c in pane.state.lines.items() if c.text.strip().startswith("origin:"))
+    drawn = pane.view.items[n].line.text  # what the view paints
+    assert drawn != pane.tree.text(n) and pane.state.lines[n].source == pane.tree.text(n)
+    fmt = next(k for k, c in pane.state.lines.items() if c.text.strip().startswith("fmt:"))
+    assert drawn.index("dict") == pane.view.items[fmt].line.text.index("str")  # one column
+    assert drawn.index(" = ") == pane.view.items[fmt].line.text.index(" = ")
+    assert pane.align_box.isChecked()
+    pane.align_box.setChecked(False)  # the preference off: the code as it is written
+    assert pane.view.items[n].line.text == pane.tree.text(n)
