@@ -173,26 +173,25 @@ def test_review_from_a_node_menu(pane):
     assert empty.actions() == []
 
 
-def test_panels_share_one_text_size_and_keep_the_persons_size(qtbot, tmp_path):
+def test_panels_share_one_text_size(qtbot, tmp_path):
     from dataclasses import replace
 
     from graphkit_core.settings.store import Settings
     from qt_graphkit._qt import QtWidgets
 
-    from qt_graphkit_app import state
     from qt_graphkit_app.main import MainWindow
 
-    state.remember_panel_share("lenses", 0.5, 0.6)
     w = MainWindow(llms={}, settings=Settings(work_items_dir=str(tmp_path / ".work-items")))
     qtbot.addWidget(w)
     base = QtWidgets.QApplication.font().pointSizeF()
-    for widget in (w.lenses.members, w.lenses.detail, w.graph_widget.properties, w.work_items):
-        assert widget.font().pointSizeF() == pytest.approx(base * 1.4, abs=0.1)
+    assert w.graph_widget.properties.font().pointSizeF() == pytest.approx(base * 1.4, abs=0.1)
+    # the desk's panels take their text size from their style sheets (D69)
+    lenses = w.desk_view.panel("lenses")
+    assert w.desk_view.base_px == 18 and "font-size: 18px" in lenses.styleSheet()
     w.apply_settings(replace(w.settings, panel_text=200))
-    assert w.lenses.members.font().pointSizeF() == pytest.approx(base * 2, abs=0.1)
-    assert w.panel_switches["lenses"].card.size_share == (0.5, 0.6)
+    assert w.desk_view.base_px == 26 and "font-size: 26px" in lenses.styleSheet()
     w.panel_switches["lenses"].set_placement("docked")
-    assert w.lenses.members.font().pointSizeF() == pytest.approx(base * 2, abs=0.1)
+    assert "font-size: 26px" in lenses.styleSheet()
 
 
 def fill(pane, records, lens='name = "Direct"\n[results]\nrun = "run"\nreview = "any"\n'):

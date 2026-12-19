@@ -69,7 +69,7 @@ def test_the_panel_buttons_stand_in_their_mwidget_column(w):
 def test_the_menu_bar_is_an_mwidget(w):
     titles = lambda: [a.text() for a in w.menuBar().actions()]  # noqa: E731
     assert titles()[:2] == ["&Source", "&View"]
-    w.mwidgets.move("menu-bar", "work-items", -6)
+    w.mwidgets.move("menu-bar", "work-items", -7)
     w.mwidgets.set_hidden("menu-bar", "perspective", True)
     assert titles()[:3] == ["&Work items", "&Source", "&View"]
     assert "&Perspective" not in titles()

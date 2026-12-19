@@ -114,7 +114,7 @@ def guide_display(window) -> GuideDisplay:
         ("lenses.claim", "The claim a verdict is about, in one line", pane.claim, False),
         ("work-items", "Work items", window.work_items, False),
         ("chat", "The app's chat", window.chat, False),
-        ("console", "The Python console", window.console_dock, False),
+        ("console", "The Python console", window.console_dock.panel(), False),
         ("properties", "The selected node's properties", window.graph_widget.properties, False),
         ("graph", "The graph", window.graph_widget.sync.node_graph.viewer(), False),
         ("message", "The graph's last message", window.graph_widget.status, False),
@@ -125,4 +125,11 @@ def guide_display(window) -> GuideDisplay:
     _steps(display, "lenses", pane.judging, ("accept", "reject", "correct"))
     display.add_text(pane.detail)
     display.add_nodes(window.graph_widget)
+    # every panel of the desk (D69) and its options: what a guide points at while it focuses,
+    # zooms and fits panels with the layout tools (last: the panes' own targets list first)
+    dv = window.desk_view
+    for s in window.desk.surfaces:
+        p = dv.panel(s.id)
+        display.add(f"desk.{s.id}", f"The {s.title} panel", p, safe=False)
+        display.add(f"desk.{s.id}.options", f"{s.title}: its options (⋯)", p.more_b, safe=False)
     return display

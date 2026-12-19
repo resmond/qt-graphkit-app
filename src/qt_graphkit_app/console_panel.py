@@ -125,6 +125,7 @@ class ConsolePanel(QtWidgets.QWidget):
             (self.exceptions_button, "Exceptions: their stacks, and catching them"),
         ):
             b.setToolTip(tip)
+            b.setMaximumWidth(16777215)  # pyqtgraph's form caps it: larger text was cut off
         self.exceptions_button.setText("Exceptions")
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)

@@ -1,16 +1,15 @@
-"""Panel chrome: visible separators, big title bar buttons, and a console that takes typing
-anywhere in it."""
+"""Panels on the desk (D69): shown from their buttons over the graph, floating or docked, a bar
+of buttons and options on each, and a console that takes typing anywhere in it."""
 
 import pytest
-from qt_graphkit._qt import QtCore, QtGui, QtWidgets
+from qt_graphkit._qt import QtCore, QtGui
 
 from qt_graphkit_app.main import MainWindow
-from qt_graphkit_app.panels import DockTitleBar, control_height
 
 
 @pytest.fixture
 def window(qtbot):
-    """The window with the viewer and the console docked: the chrome tests below."""
+    """The window with the viewer and the console docked: the tests below."""
     w = MainWindow()
     qtbot.addWidget(w)
     w.dock_panels()  # in the bottom row (they start hidden, D28)
@@ -33,40 +32,54 @@ def test_panels_start_hidden_and_show_from_buttons_over_the_graph(qtbot):
     console = w.panel_switches["console"]
     column.buttons["console"].click()  # floating, over the graph
     assert console.card.isVisible() and console.card.isAncestorOf(w.console_input)
-    assert console.card.title_bar.isAncestorOf(w.console_controls)
+    assert console.card.bar.isAncestorOf(w.console_controls)
+    assert w.desk.surface("console").placement == "floating"
+    graph = w.desk_view.panel("graph").geometry()
+    assert graph.contains(console.card.geometry().center())  # over the graph
     assert column.buttons["console"].isChecked() and w.console_action.isChecked()
     column.buttons["console"].click()
     assert not console.card.isVisible() and not w.console_action.isChecked()
     w.console_action.trigger()  # the menu and Ctrl+` too
     assert console.card.isVisible()
-    console.card.dock_button.click()  # into the bottom row, remembered
-    assert w.console_dock.isVisible() and w.console_dock.isAncestorOf(w.console_input)
+    console.card.dock_b.click()  # into the bottom row, remembered
+    assert w.desk.surface("console").placement == "docked" and console.placement == "docked"
     assert app_state.panel_placement("console") == "docked"
-    w.console_dock.titleBarWidget().findChild(QtWidgets.QToolButton, "dock-over-graph").click()
-    assert console.card.isVisible() and not w.console_dock.isVisible()
-    console.card.close_button.click()
+    assert w.bottom_docks() == [w.console_dock]
+    console.card.dock_b.click()  # and over the graph again
+    assert console.placement == "floating" and not w.bottom_docks()
+    console.card.hide_b.click()
     assert not column.buttons["console"].isChecked()
     w.set_panel_available("lenses", False, "no lenses yet")
     assert not column.buttons["lenses"].isEnabled()
 
 
-def test_every_dock_has_big_detach_and_close_buttons(window, qtbot):
-    docks = window.findChildren(QtWidgets.QDockWidget)
-    assert docks and all(isinstance(d.titleBarWidget(), DockTitleBar) for d in docks)
-    bar = window.console_dock.titleBarWidget()
-    assert bar.label.text() == "Console"
-    h = control_height()
-    assert bar.close_button.size() == QtCore.QSize(h, h)
-    heights = {d.titleBarWidget().height() for d in docks if d.isVisible()}
-    assert len(heights) == 1  # every title row as tall
-    bar.float_button.click()
+def test_every_panel_has_a_bar_with_its_buttons(window, qtbot):
+    dv = window.desk_view
+    console = dv.panel("console")
+    assert console.title.text() == "Console" and not console.title.isVisible()
+    for b in (console.more_b, console.size_b, console.dock_b, console.hide_b):
+        assert b.isVisible()
+    graph = dv.panel("graph")
+    assert not graph.hide_b.isVisibleTo(graph)  # the graph is always there
+    console.dock_b.click()
     assert window.console_dock.isFloating()
-    bar.float_button.click()
+    console.dock_b.click()
     assert not window.console_dock.isFloating()
-    bar.close_button.click()
-    assert not window.console_dock.isVisible()
-    app = QtWidgets.QApplication.instance()
-    assert "QMainWindow::separator" in app.styleSheet()
+    console.hide_b.click()
+    assert not window.console_dock.isVisible() and not window.console_action.isChecked()
+
+
+def test_the_options_menu_text_size_own_options_then_attention(window, qtbot):
+    dv = window.desk_view
+    m = dv.build_options("cypher")
+    texts = [a.text() for a in m.actions()]
+    assert texts[0] == ""  # the text size row (a widget)
+    size = m.findChild(QtCore.QObject, "mpanel-text-size")
+    assert size is not None and size.text() == "100%"
+    low = m.findChild(QtCore.QObject, "mpanel-attention-low")
+    low.click()
+    assert window.desk.surface("cypher").attention == "low"
+    assert dv.panel("cypher").property("attention") == "low"
 
 
 def test_typing_or_pasting_in_the_console_output_goes_to_its_input(window, qtbot):
@@ -84,16 +97,17 @@ def test_typing_or_pasting_in_the_console_output_goes_to_its_input(window, qtbot
 
 
 def test_one_title_row_for_the_console_and_the_viewer(window):
-    bar = window.console_dock.titleBarWidget()
+    bar = window.desk_view.panel("console").bar
     assert window.console_button.parent() is window.console_controls
-    assert bar.isAncestorOf(window.console_controls) and not bar.label.isVisible()
+    assert bar.isAncestorOf(window.console_controls)
     assert bar.isAncestorOf(window.console_panel.history_button)
     window.set_console_mode("preview")
     assert not window.console_panel.history_button.isVisible()
     window.set_console_mode("console")
     assert window.console_panel.history_button.isVisible()
-    vbar = window.viewer_dock.titleBarWidget()
-    assert vbar.isAncestorOf(window.viewer.controls) and vbar.label.text() == "Cypher viewer"
+    viewer = window.desk_view.panel("cypher")
+    assert viewer.bar.isAncestorOf(window.viewer.controls)
+    assert viewer.title.text() == "Cypher viewer"
     assert not window.viewer.status.isVisible()
 
 
@@ -126,12 +140,74 @@ def test_console_input_on_top_runs_blocks_and_keeps_history(window, qtbot):
     assert "ZeroDivisionError" in window.console.output.toPlainText()
 
 
-def test_the_bottom_row_starts_low_and_the_panes_end_level(window, qtbot):
+def test_the_bottom_row_is_low_and_the_panels_level(window, qtbot):
     window.resize(1400, 1000)
-    window._size_docks()
-    qtbot.wait(50)
-    assert window.viewer_dock.height() < 0.3 * window.height()
-    text_bottom = window.viewer.stack.mapTo(window, window.viewer.stack.rect().bottomLeft()).y()
-    out = window.console.output
-    out_bottom = out.mapTo(window, out.rect().bottomLeft()).y()
-    assert abs(text_bottom - out_bottom) <= 1
+    qtbot.waitUntil(lambda: window.desk_view.height() > 700)
+    viewer, console = window.desk_view.panel("cypher"), window.desk_view.panel("console")
+    assert viewer.height() < 0.35 * window.height()
+    assert viewer.geometry().top() == console.geometry().top()
+    assert viewer.geometry().bottom() == console.geometry().bottom()
+    assert viewer.geometry().right() < console.geometry().left()
+
+
+def test_the_layout_menu_zoom_controls_and_keys(window, qtbot):
+    menu = window.layout_menu
+    texts = [a.text() for a in menu.actions()]
+    assert texts[0] == "&Standard layout" and "&Make room for what is in focus" in texts
+    assert {"Density", "Motion", "Scheme", "Tone"} <= set(texts)
+    menu.aboutToShow.emit()  # made afresh: still one of each
+    assert [a.text() for a in menu.actions()].count("Scheme") == 1
+    zoom = window.zoom_controls
+    zoom.out_b.click()
+    assert window.desk.view["zoom"] < 1 and zoom.level.text() != "100%"
+    zoom.level.click()
+    assert window.desk.at_home() and zoom.level.text() == "100%"
+    keys = {sc.key().toString() for sc in window.desk_shortcuts}
+    assert {"Ctrl+Shift+-", "Ctrl+Shift+0", "Ctrl+Shift+9"} <= keys
+    window.desk_view.op({"op": "float", "surface": "console"})
+    menu.actions()[0].trigger()  # Standard: docked again
+    assert window.desk.surface("console").placement == "docked"
+
+
+def test_the_layout_is_kept_between_runs_but_panels_start_as_they_did(window, qtbot):
+    from qt_graphkit_app import state as app_state
+
+    window.desk_view.op({"op": "area", "area": "bottom", "size": 0.4})
+    window.desk_view.op({"op": "density", "value": "compact"})
+    window._desk_timer.timeout.emit()  # what the timer would keep a moment later
+    assert app_state.load()["desk"]["sizes"]["bottom"] == 0.4
+    again = MainWindow()
+    qtbot.addWidget(again)
+    assert again.desk.sizes["bottom"] == 0.4 and again.desk.look["density"] == "compact"
+    assert again.console_dock.isHidden()  # shown at the end of the last run, hidden at start
+
+
+def test_the_theme_picks_the_desks_scheme(qtbot):
+    from dataclasses import replace
+
+    from graphkit_core.settings.store import Settings
+
+    w = MainWindow(settings=Settings(theme="light"))
+    qtbot.addWidget(w)
+    assert w.desk.look["scheme"] == "light"
+    w.apply_settings(replace(w.settings, theme="dark"))
+    assert w.desk.look["scheme"] == "dark"
+
+
+def test_agents_change_the_layout_over_the_link(window):
+    from graphkit_core.mwidget.desk import LayoutError
+    from graphkit_core.mwidget.tools import layout_tools
+
+    tools = {t.name: t for t in layout_tools(lambda: window.desk, window.desk_view.apply_strict)}
+    out = tools["layout_op"].handler(
+        ops=[{"op": "guide_focus", "surfaces": ["console"]}, {"op": "fit", "surfaces": ["console"]}]
+    )
+    assert out["done"] == 2
+    assert window.desk_view.panel("console").property("attention") == "high"
+    with pytest.raises(LayoutError):
+        tools["layout_op"].handler(ops=[{"op": "dock", "surface": "nowhere"}])
+    window.link_action.setChecked(True)  # the editor link lists them among its tools
+    assert window.link is not None
+    names = {s.name for s in window.link.dispatcher.specs()}
+    window.link_action.setChecked(False)
+    assert {"layout_state", "layout_op"} <= names

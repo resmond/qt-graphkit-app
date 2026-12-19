@@ -347,7 +347,7 @@ def test_make_room_for_the_code(window, size):
     settle()
     window.apply_settings(replace(window.settings, make_room=False))
     settle()
-    assert lenses.card.isVisible() and lenses.card._granted is None and not graph.aside
+    assert lenses.card.isVisible() and lenses.card.granted is None and not graph.aside
 
 
 def test_a_pinned_code_window_and_a_docked_panel_are_left_alone(window):

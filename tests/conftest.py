@@ -27,6 +27,27 @@ def no_user_config(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def panels_at_once(monkeypatch):
+    """The desk's panels go to their places at once (no animation to wait for, D69)."""
+    from graphkit_core.mwidget import design
+
+    monkeypatch.setitem(design.MOTION_MS, "on", 0)
+
+
+@pytest.fixture(autouse=True)
+def windows_gone(qtbot):
+    """A test's windows are deleted when it ends, not left for later: every live widget makes
+    the next window's style and style sheets slower to apply (D69's panels have their own)."""
+    yield
+    from qt_graphkit._qt import QtCore, QtWidgets
+
+    for w in QtWidgets.QApplication.topLevelWidgets():
+        w.close()
+        w.deleteLater()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete.value)
+
+
+@pytest.fixture(autouse=True)
 def no_editor(monkeypatch):
     """Tests never start VS Code: the code window finds none, and starting one is only noted."""
     started = []
