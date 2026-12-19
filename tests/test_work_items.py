@@ -64,7 +64,6 @@ def test_widget_open_in_chat_and_import(widget, store, tmp_path, qtbot):
 
 def test_window_wires_work_items_to_the_chat(qtbot, tmp_path):
     from graphkit_core.settings.store import Settings
-    from qt_graphkit._qt import QtWidgets
 
     from qt_graphkit_app.main import MainWindow
 
@@ -72,9 +71,8 @@ def test_window_wires_work_items_to_the_chat(qtbot, tmp_path):
     w = MainWindow(sources={}, llms={}, settings=Settings(author="Ada", work_items_dir=str(root)))
     qtbot.addWidget(w)
     assert w.work_items.store.root == root
-    dock = w.findChild(QtWidgets.QDockWidget, "work-items-dock")
-    assert dock is not None and dock.widget() is w.work_items
-    assert "&Show work items" in [a.text() for a in w.menuBar().actions()[6].menu().actions()]
+    assert w.desk_view.handle("work-items").widget() is w.work_items  # a panel (D69)
+    assert "&Show work items" in [a.text() for a in w.menuBar().actions()[7].menu().actions()]
 
     w.chat.tools.approver = lambda spec, args: True  # the user approves
     out = w.chat.tools.call(

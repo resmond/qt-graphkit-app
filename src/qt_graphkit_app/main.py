@@ -23,12 +23,15 @@ import qt_graphkit
 from qt_graphkit import _qt, api
 from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets
 from qt_graphkit.api import Graphkit
-from qt_graphkit.widgets import GraphWidget, BackstageWindow, CaptureBar
+from qt_graphkit.widgets import GraphWidget, BackstageWindow, CaptureBar, MPanels, ZoomControls
 from qt_graphkit.widgets.capture import add_targets as add_capture_targets
 
 from pyqtgraph.console import ConsoleWidget
 
 from graphkit_core import tool_profiles
+from graphkit_core.mwidget.desk import Desk
+from graphkit_core.mwidget.tools import GROUP as LAYOUT_GROUP
+from graphkit_core.mwidget.tools import layout_tools
 from graphkit_core.variants.tools import variant_tools
 from graphkit_core.lens import (
     LensStore,
@@ -84,9 +87,10 @@ from qt_graphkit_app.presenter import PresenterHost
 from qt_graphkit_app.presentation import RuleSets
 from graphkit_core.near_miss_tools import near_miss_tools
 from qt_graphkit_app.viewer.widget import ViewerWidget
-from qt_graphkit_app.appearance import apply_theme
+from qt_graphkit_app.appearance import apply_theme, scheme_of_theme
+from graphkit_core.mwidget import design
 from qt_graphkit_app.console_panel import ConsolePanel
-from qt_graphkit_app.panels import PanelSwitch, TypeIntoInput, dress, theme_icon, title_controls
+from qt_graphkit_app.panels import PanelSwitch, TypeIntoInput, theme_icon
 from qt_graphkit_app.scripts import GuideScripts
 from qt_graphkit_app.bars import kept_before, make_mwidgets
 from qt_graphkit_app.journeys import JourneyError, JourneyHost, journey_files
@@ -134,7 +138,7 @@ PREVIEW_SOURCES = (
     ("draft", "Job draft (YAML)"),
     ("part", "Selected part"),
 )
-BOTTOM_SHARE = 0.25  # of the window's height, for the bottom row at start (was two fifths)
+BASE_PX = 13  # the desk's text size at 100% panel text (Settings: panel text, in percent)
 UNSEEN = " \u2022"  # on the Console button: output arrived while the console was not shown
 MIN_PROPERTIES_WIDTH = 200  # the property panel's Value column stays readable
 
@@ -197,13 +201,34 @@ class MainWindow(QtWidgets.QMainWindow):
         self.graph_widget = GraphWidget(properties_side="right", properties_mode=mode)
         self.apply_overlay_settings(settings)
         self.graph_widget.properties_mode_changed.connect(self._properties_mode_changed)
-        self.graph_widget.setContentsMargins(0, 0, PAD, 0)
         # The property panel keeps its width when the window is resized (maximised, restored),
-        # as the work items dock does, so the graph stays centred; the graph takes the rest.
+        # as the work items panel does, so the graph stays centred; the graph takes the rest.
         split = self.graph_widget.splitter
         split.setStretchFactor(split.indexOf(self.graph_widget.properties_box), 0)
         self._first_show = True  # the property panel's width is set when the window is shown
-        self.setCentralWidget(self.graph_widget)
+        # Every panel is a surface of one desk (qt-graphkit D69, MPanels): the graph in the
+        # centre, the work items on the left, Lenses, Review and the Revelation-renderer on the
+        # right, the Cypher viewer, the chat, the job builder and the console along the bottom.
+        # Each docks in its area or floats over the graph; the desk zooms and pans.
+        self.desk = Desk()
+        self.desk_view = MPanels(
+            self.desk,
+            {},
+            base_px=max(6, round(BASE_PX * settings.panel_text / 100)),  # styled once, not twice
+            extras={},
+            context_text=lambda name: name,
+        )
+        self.desk_view.add(
+            "graph",
+            "Graph",
+            self.graph_widget,
+            area="centre",
+            family="graph",
+            plain=True,
+            fixed=True,
+        )
+        self.setCentralWidget(self.desk_view)
+        self.desk_view.look_changed.connect(self._desk_look)
         self.gk = Graphkit(widget=self.graph_widget)
         self.source_name: str | None = None
         self.empty_hint = EmptyHint(self.graph_widget.sync.node_graph.widget)
@@ -219,10 +244,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # The console's dock flips between the console and a read-only preview of the work
         # item version, a material, the job draft or a catalog part (Console / Preview).
         self.preview = PreviewPane()
-        self.console_dock = QtWidgets.QDockWidget("Console", self)
-        self.console_dock.setObjectName("console-dock")
-        self.console_dock.setWidget(self._console_panel())
-        title_controls(self.console_dock, self.console_controls, show_title=False)
+        console_panel = self._console_panel()  # its surface comes last in the bottom row
 
         # Work items: top left; found from the repository the open source's files (or the
         # app's start directory) are in, unless Settings names a directory
@@ -239,18 +261,23 @@ class MainWindow(QtWidgets.QMainWindow):
         self.work_items.materials_pane.open_in_chat.connect(self.open_material_in_chat)
         self.work_items.materials_pane.show_nodes.connect(self.show_anchors)
         self.work_items.materials_pane.keep_view.connect(self.ask_keep_view)
-        self.work_items_dock = QtWidgets.QDockWidget("Work items", self)
-        self.work_items_dock.setObjectName("work-items-dock")
-        self.work_items_dock.setWidget(self.work_items)
-        self.work_items.setContentsMargins(PAD, 0, 0, 0)
-        self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, self.work_items_dock)
-        # dragging the separator between the work items and the graph: the property panel
-        # follows, so the graph stays centred (re-centred once the drag pauses)
+        # shown at start only with the classic panels (VS Code has them now: on demand)
+        self.desk_view.add(
+            "work-items",
+            "Work items",
+            self.work_items,
+            area="left",
+            family="work",
+            shown=self.settings.classic_panels,
+        )
+        self.work_items_dock = self.desk_view.handle("work-items")
+        # dragging the edge between the work items and the graph: the property panel follows,
+        # so the graph stays centred (re-centred once the drag pauses)
         self._center_timer = QtCore.QTimer(self)
         self._center_timer.setSingleShot(True)
         self._center_timer.setInterval(30)
         self._center_timer.timeout.connect(self.center_graph)
-        self.work_items_dock.installEventFilter(self)
+        self.desk_view.panel("work-items").installEventFilter(self)
 
         # Lenses (D26): named selections over a model job's results, reviewed node by node;
         # on the right, hidden until View > Lenses
@@ -284,19 +311,29 @@ class MainWindow(QtWidgets.QMainWindow):
         self.gk.lens_members(
             lambda names: memberships(names, self.lens_store(), self.results_for)[0]
         )
-        self.lenses_dock = QtWidgets.QDockWidget("Lenses", self)
-        self.lenses_dock.setObjectName("lenses-dock")
-        self.lenses_dock.setWidget(self.lenses)
-        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.lenses_dock)
-        self.lenses_dock.hide()
+        self.desk_view.add(
+            "lenses",
+            "Lenses",
+            self.lenses,
+            area="right",
+            family="review",
+            shown=False,
+            float_at=("top-left", 0.4, 0.88),
+        )
+        self.lenses_dock = self.desk_view.handle("lenses")
         # Review (D45): a proposed change, judged step by step, with its diff in a window beside
         self.changes = ProposedChanges(self)
         self.review = self.changes.pane
-        self.review_dock = QtWidgets.QDockWidget("Review", self)
-        self.review_dock.setObjectName("review-dock")
-        self.review_dock.setWidget(self.review)
-        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.review_dock)
-        self.review_dock.hide()
+        self.desk_view.add(
+            "review",
+            "Review",
+            self.review,
+            area="right",
+            family="review",
+            shown=False,
+            float_at=("top-left", 0.36, 0.94),
+        )
+        self.review_dock = self.desk_view.handle("review")
         self.work_items_dock.visibilityChanged.connect(lambda _: self._center_timer.start())
 
         # Chat dock: the shared chat widget; the Chat menu picks its backend (plan: "Queued:
@@ -372,27 +409,36 @@ class MainWindow(QtWidgets.QMainWindow):
         self.link = None  # the editor link (rpc.server.LinkServer), when turned on
         self.editor_focus = EditorFocus()  # what the editor has selected (rpc.focus)
         self.chat = ChatWidget(self.chat_backends[self.chat_backend_name][0](), toolbox)
-        self.chat_dock_widget = None
         self.namespace["chat"] = self.chat
-        chat_dock = QtWidgets.QDockWidget("Chat", self)
-        chat_dock.setObjectName("chat-dock")
-        chat_dock.setWidget(self.chat)
         self.chat.setContentsMargins(PAD, 0, 0, 0)
-        self.chat_dock_widget = chat_dock
 
         # The viewer: pages Claude publishes (viewer.model), formatted or as Cypher text
         self.viewer = ViewerWidget(self.views)
         self.viewer.setContentsMargins(PAD, 0, 0, 0)
-        self.viewer_dock = QtWidgets.QDockWidget("Cypher viewer", self)
-        self.viewer_dock.setObjectName("viewer-dock")
-        self.viewer_dock.setWidget(self.viewer)
-        title_controls(self.viewer_dock, self.viewer.controls)  # one row: title and controls
         self.viewer.status.hide()  # room for the page (feedback: to be placed later)
         self.viewer.layout().setContentsMargins(0, 0, 0, 0)  # level with the console's output
-        # the bottom row, full width: the viewer (the chat in a tab behind it) on the left, the
-        # console on the right
-        self.addDockWidget(Qt.DockWidgetArea.BottomDockWidgetArea, self.viewer_dock)
-        self.splitDockWidget(self.viewer_dock, self.console_dock, Qt.Orientation.Horizontal)
+        # the bottom row, left to right: the viewer, the chat, the job builder, the console
+        self.desk_view.add(
+            "cypher",
+            "Cypher viewer",
+            self.viewer,
+            area="bottom",
+            family="code",
+            shown=False,
+            float_at=("bottom-left", 0.45, 0.4),
+        )
+        # one row: its controls name it (the title stays the panel's, for menus and guides)
+        self.desk_view.set_controls("cypher", self.viewer.controls, show_title=False)
+        self.viewer_dock = self.desk_view.handle("cypher")
+        self.desk_view.add(
+            "chat",
+            "Chat",
+            self.chat,
+            area="bottom",
+            family="talk",
+            shown=self.settings.classic_panels,
+        )
+        self.chat_dock_widget = self.desk_view.handle("chat")
         self.gk.on_selection(self._selection_for_viewer)
         # present.* from graphkit-core over the editor link (B5)
         self.presenter = PresenterHost(self)
@@ -403,21 +449,27 @@ class MainWindow(QtWidgets.QMainWindow):
         self.job_builder.ask_claude.connect(self.ask_in_chat)
         self.core.changed.connect(self._core_changed)
         self._job_version: str | None = None
-        self.job_builder_dock = QtWidgets.QDockWidget("Job builder", self)
-        self.job_builder_dock.setObjectName("job-builder-dock")
-        self.job_builder_dock.setWidget(self.job_builder)
-        self.splitDockWidget(self.viewer_dock, self.job_builder_dock, Qt.Orientation.Horizontal)
-        self.job_builder_dock.hide()
-        # the chat in a tab behind the viewer (after the builder's split, which would otherwise
-        # join the tabs)
-        self.tabifyDockWidget(self.viewer_dock, chat_dock)
-        self.viewer_dock.raise_()
-        if not self.settings.classic_panels:  # VS Code has them now: shown on demand only
-            self.work_items_dock.hide()
-            chat_dock.hide()
-        for dock in (self.job_builder_dock, self.console_dock):
-            dock.visibilityChanged.connect(self._bottom_changed)  # bound: dropped with the window
-        dress(self)  # big detach and close buttons (the visible boundaries: appearance)
+        self.desk_view.add(
+            "job-builder",
+            "Job builder",
+            self.job_builder,
+            area="bottom",
+            family="work",
+            shown=False,
+        )
+        self.job_builder_dock = self.desk_view.handle("job-builder")
+        self.desk_view.add(
+            "console",
+            "Console",
+            console_panel,
+            area="bottom",
+            family="tools",
+            shown=False,
+            float_at=("bottom-right", 0.42, 0.4),
+        )
+        self.desk_view.set_controls("console", self.console_controls, show_title=False)
+        self.console_dock = self.desk_view.handle("console")
+        self.set_console_mode(0)  # its title: Console
         self._panel_switches()
         # an agent points, explains and asks here, over the editor link (graphkit_core.guide)
         self.guide_display = guide_display(self)
@@ -452,6 +504,8 @@ class MainWindow(QtWidgets.QMainWindow):
         ):
             signal.connect(lambda *_: self._preview_timer.start())
 
+        self._restore_desk()
+        self._desk_look()
         self._build_menus()
         self.bindings = _qt.check_bindings()
         self.statusBar().showMessage(
@@ -573,6 +627,10 @@ class MainWindow(QtWidgets.QMainWindow):
             self.mwidgets.offer(f"bottom-bar/{key}", action)
         self.bottom_bar = self.mwidgets.bar("bottom-bar")
         self.statusBar().addPermanentWidget(self.bottom_bar)
+        # the desk's zoom at a glance: − 100% + Fit all (D69)
+        self.zoom_controls = ZoomControls(self.desk_view)
+        self.statusBar().addPermanentWidget(self.zoom_controls)
+        self.guide_display.add("desk.zoom", "The desk's zoom: − 100% + Fit all", self.zoom_controls)
         # the panel buttons down the graph's top right edge: an MWidget column (D63)
         for name, switch in self.panel_switches.items():
             self.mwidgets.offer(f"panel-strip/{name}", switch.button)
@@ -596,6 +654,7 @@ class MainWindow(QtWidgets.QMainWindow):
         )
         self.follow_action.toggled.connect(lambda on: self.gk.follow_changes(on))
 
+        self._layout_menu()
         self.query_menu = self.menuBar().addMenu("&Query")
         self.query_menu.setEnabled(False)
 
@@ -630,6 +689,7 @@ class MainWindow(QtWidgets.QMainWindow):
         menus = {
             "source": source_menu,
             "view": view,
+            "layout": self.layout_menu,
             "query": self.query_menu,
             "perspective": self.perspective_menu,
             "journey": self.journey_menu,
@@ -886,22 +946,12 @@ class MainWindow(QtWidgets.QMainWindow):
         self.query_menu.setEnabled(bool(queries))
         self.query_menu.setToolTipsVisible(True)
 
-    def _size_docks(self) -> None:
-        """Starting sizes: the bottom row shared evenly and a quarter of the height (the graph
-        gets the room: the panels below start empty); the work items about a quarter of the
-        width (the property panel matches it on show)."""
-        width, height = self.width(), self.height()
-        self.divide_bottom()
-        self.resizeDocks([self.viewer_dock], [int(height * BOTTOM_SHARE)], Qt.Orientation.Vertical)
-        if self.work_items_dock.isVisibleTo(self):
-            self.resizeDocks([self.work_items_dock], [width * 2 // 7], Qt.Orientation.Horizontal)
-
     def eventFilter(self, obj, event) -> bool:  # noqa: N802 - Qt override
         win = getattr(self, "backstage_window", None)
         if win is not None and obj is win and event.type() == QtCore.QEvent.Type.Close:
             self.remember_backstage_place()
         if (
-            obj is self.work_items_dock
+            obj is self.desk_view.panel("work-items")
             and event.type() == QtCore.QEvent.Type.Resize
             and not self._first_show
             and not self.work_items_dock.isFloating()
@@ -911,20 +961,15 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def showEvent(self, event) -> None:  # noqa: N802 - Qt override
         super().showEvent(event)
-        if self._first_show:  # sizes set before the window has a size are scaled down
+        if self._first_show:
             self._first_show = False
-            self._size_docks()
-            # a maximized start may reach its full size only after being shown: size again
-            # on the resizes of the first moment
-            self._settling = True
-            QtCore.QTimer.singleShot(1500, lambda: setattr(self, "_settling", False))
+            QtCore.QTimer.singleShot(0, self.center_graph)  # once the panels have their sizes
 
     def resizeEvent(self, event) -> None:  # noqa: N802 - Qt override
         super().resizeEvent(event)
-        if getattr(self, "_settling", False):  # the bottom row's height only
-            share = int(self.height() * BOTTOM_SHARE)
-            self.resizeDocks([self.viewer_dock], [share], Qt.Orientation.Vertical)
-            QtCore.QTimer.singleShot(0, self.center_graph)  # once the docks have their sizes
+        timer = getattr(self, "_center_timer", None)  # None: the window is being made
+        if timer is not None:
+            timer.start()
 
     def _talk_panel(self) -> None:
         """Speaking, Listening and Selecting (D40), as they were left: Speaking's choice and how
@@ -1005,8 +1050,13 @@ class MainWindow(QtWidgets.QMainWindow):
         """The text size of every panel, docked or floating, and of the guide's callouts."""
         font = QtGui.QFont(QtWidgets.QApplication.font())
         font.setPointSizeF(max(font.pointSizeF() * percent / 100, 6.0))
-        for panel in [*self.findChildren(QtWidgets.QDockWidget), *self.graph_widget.cards]:
+        for panel in self.graph_widget.cards:
             panel.setFont(font)
+        # the desk's panels: text size by style sheet (an app style sheet would undo setFont)
+        px = max(6, round(BASE_PX * percent / 100))
+        if px != self.desk_view.base_px:
+            self.desk_view.base_px = px
+            self.desk_view.refresh()
         self.graph_widget.properties.setFont(font)  # in its card or its side panel
         card = self.graph_widget.properties_card
         if not card.moved:
@@ -1040,10 +1090,11 @@ class MainWindow(QtWidgets.QMainWindow):
             split.setSizes(sizes)
             return width
 
-        if not self.work_items_dock.isVisibleTo(self) or self.work_items_dock.isFloating():
+        work = self.desk_view.panel("work-items")
+        if not work.isVisibleTo(self) or self.work_items_dock.isFloating():
             set_width(max(self.width() // 5, MIN_PROPERTIES_WIDTH))  # nothing on the left
             return
-        width = set_width(self.work_items_dock.width() - PAD)
+        width = set_width(work.width() - PAD)
         scene = self.graph_widget.sync.node_graph.widget
         left = scene.mapTo(self, scene.rect().topLeft()).x()
         right = self.width() - (left + scene.width())
@@ -1161,6 +1212,8 @@ class MainWindow(QtWidgets.QMainWindow):
         old = dict(self._backend_specs)
         previous, self.settings = self.settings, settings
         apply_theme(settings.theme)
+        if settings.theme != previous.theme:  # the desk follows a new theme
+            self.desk_view.op({"op": "scheme", "value": scheme_of_theme(settings.theme)})
         self.apply_overlay_settings(settings)
         self.apply_panel_text(settings.panel_text)
         self.room.apply(settings.make_room, settings.make_room_movement)
@@ -1378,90 +1431,46 @@ class MainWindow(QtWidgets.QMainWindow):
         self._job_version = version
 
     def show_job_builder(self) -> None:
-        """Show the builder as the middle third of the bottom row (chat, builder, console)."""
+        """Show the builder in the bottom row (the desk shares the row evenly)."""
         self.job_builder_dock.show()
         self.job_builder_dock.raise_()
-        self.divide_bottom()
 
     # ---- panels shown from the graph's buttons (D28) -------------------------------------
     def _panel_switches(self) -> None:
-        """The Cypher viewer, the console and the lenses: hidden at start, each shown from its
-        button down the graph's top right edge, as a card over the graph or in its dock."""
+        """The Cypher viewer, the console, Lenses and Review: hidden at start, each shown from
+        its button down the graph's top right edge, floating over the graph or docked in its
+        area (the person's last choice)."""
         sp = QtWidgets.QStyle.StandardPixmap
-        down, right = sp.SP_ArrowDown, sp.SP_ArrowRight
         self.panel_switches: dict[str, PanelSwitch] = {}
-        for name, dock, icons, fallback, tip, anchor, size, arrow, controls, title in [
+        for name, icons, fallback, tip in [
             (
                 "cypher",
-                self.viewer_dock,
                 ("code-context", "database", "text-x-script"),
                 sp.SP_FileDialogDetailedView,
                 "Cypher viewer",
-                "bottom-left",
-                (0.45, 0.4),
-                down,
-                self.viewer.controls,
-                True,
             ),
             (
                 "console",
-                self.console_dock,
                 ("utilities-terminal", "terminal", "system-run"),
                 sp.SP_ComputerIcon,
                 "Console (Ctrl+`)",
-                "bottom-right",
-                (0.42, 0.4),
-                down,
-                self.console_controls,
-                False,
             ),
             (
                 "lenses",
-                self.lenses_dock,
                 ("view-filter", "search", "edit-find"),
                 sp.SP_FileDialogContentsView,
                 "Lenses (Ctrl+Shift+L)",
-                "top-left",
-                (0.4, 0.88),
-                right,
-                None,
-                True,
             ),
             (
                 "review",
-                self.review_dock,
                 ("vcs-diff", "document-edit-verify", "dialog-ok-apply"),
                 sp.SP_DialogApplyButton,
                 "Review a proposed change (Ctrl+Shift+R)",
-                "top-left",
-                (0.36, 0.94),
-                right,
-                None,
-                True,
             ),
         ]:
-            card = self.graph_widget.add_card(
-                dock.windowTitle(),
-                anchor=anchor,
-                size=size,
-                dock_icon=arrow,
-                dock_tip="Put it in the bottom row"
-                if arrow == down
-                else "Put it in the side panel",
-                closable=True,
-            )
-            if (share := app_state.panel_share(name)) is not None:
-                card.set_share(*share)
-            card.share_changed.connect(lambda w, h, n=name: app_state.remember_panel_share(n, w, h))
             button = self.graph_widget.add_panel_button(name, theme_icon(icons, fallback), tip)
             switch = PanelSwitch(
-                name,
-                dock,
-                card,
-                button,
-                controls,
-                title,
-                app_state.panel_placement(name) or "floating",
+                name, self.desk_view, button, app_state.panel_placement(name) or "floating"
             )
             switch.placement_changed.connect(
                 lambda placement, n=name: app_state.remember_panel_placement(n, placement)
@@ -1470,7 +1479,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.panel_switches["console"].shown_changed.connect(self._console_shown_changed)
 
     def dock_panels(self, *names: str) -> None:
-        """Show these panels (default: the Cypher viewer and the console) in their docks."""
+        """Show these panels (default: the Cypher viewer and the console) docked in their
+        areas."""
         for name in names or ("cypher", "console"):
             self.panel_switches[name].set_placement("docked")
 
@@ -1481,36 +1491,99 @@ class MainWindow(QtWidgets.QMainWindow):
     def _console_shown_changed(self, shown: bool) -> None:
         if self.console_action.isChecked() != shown:
             self.console_action.setChecked(shown)
-        if not self._first_show:
-            self.divide_bottom()
 
-    # ---- the bottom row ----------------------------------------------------------------
-    def bottom_docks(self) -> list[QtWidgets.QDockWidget]:
-        """The docks shown side by side in the bottom row, left to right."""
-        docks = [self.viewer_dock, self.chat_dock_widget, self.job_builder_dock, self.console_dock]
-        found: list[QtWidgets.QDockWidget] = []
-        for d in docks:
-            if (
-                d.isVisibleTo(self)
-                and not d.isFloating()
-                and self.dockWidgetArea(d) == Qt.DockWidgetArea.BottomDockWidgetArea
-                and not set(self.tabifiedDockWidgets(d)) & set(found)  # a tab group counts once
-            ):
-                found.append(d)
-        return found
+    # ---- the desk (D69) ------------------------------------------------------------------
+    def bottom_docks(self) -> list:
+        """The panels shown docked side by side in the bottom row, left to right (their
+        dock-like handles)."""
+        docked = self.desk.docked()
+        row = [sid for sid in docked if self.desk.surface(sid).area == "bottom"]
+        return [self.desk_view.handle(sid) for sid in sorted(row, key=lambda sid: docked[sid].x)]
 
-    def divide_bottom(self) -> None:
-        """Share the bottom row evenly: halves for two docks, thirds with the job builder (a
-        dock that needs more than its share keeps its minimum width; the others share the
-        rest)."""
-        docks = self.bottom_docks()
-        if len(docks) > 1:
-            share = self.width() // len(docks)
-            self.resizeDocks(docks, [share] * len(docks), Qt.Orientation.Horizontal)
+    def _keep_desk(self) -> None:
+        """The desk's layout, kept for the next run (once the window is made)."""
+        if getattr(self, "_desk_ready", False):
+            self._desk_timer.start()
 
-    def _bottom_changed(self, _shown: bool = False) -> None:
-        if not self._first_show:
-            self.divide_bottom()
+    def _restore_desk(self) -> None:
+        """The layout kept from the last run, but every panel starts shown or hidden as it is
+        registered (as the docks did); the guide's step is never kept."""
+        kept = app_state.load().get("desk")
+        if isinstance(kept, dict):
+            registered = {s.id: s.shown for s in self.desk.surfaces}
+            kept = dict(kept)
+            kept["surfaces"] = [
+                {**x, "shown": registered.get(x.get("id"), x.get("shown", True))}
+                if isinstance(x, dict)
+                else x
+                for x in kept.get("surfaces") or []
+            ]
+            self.desk_view.restore(kept)
+        else:
+            self.desk_view.op({"op": "scheme", "value": scheme_of_theme(self.settings.theme)})
+        self._desk_timer = QtCore.QTimer(self)
+        self._desk_timer.setSingleShot(True)
+        self._desk_timer.setInterval(400)
+        self._desk_timer.timeout.connect(lambda: app_state.remember(desk=self.desk.to_json()))
+        self.desk_view.changed.connect(self._keep_desk)
+        self._desk_ready = True
+
+    def _layout_menu(self) -> None:
+        """Layout: the standard layout, Make room, the desk's zoom, and its looks."""
+        menu = self.menuBar().addMenu("La&yout")
+        self.layout_menu = menu
+        act = menu.addAction("&Standard layout")
+        act.setToolTip("Every panel home, docked, at its standard size; the desk at 100%")
+        act.triggered.connect(lambda _=False: self.desk_view.op({"op": "standard"}))
+        self.make_room_action = menu.addAction("&Make room for what is in focus")
+        self.make_room_action.setCheckable(True)
+        self.make_room_action.setChecked(self.settings.make_room)
+        self.make_room_action.toggled.connect(
+            lambda on: self.room.apply(on, self.settings.make_room_movement)
+        )
+        menu.addSeparator()
+        self.desk_view.zoom_actions(menu)
+        menu.addSeparator()
+        self._look_at = menu.addSeparator()  # the looks go above it, made afresh on each show
+        self._look_actions: list[QtGui.QAction] = []
+        menu.aboutToShow.connect(lambda: self._refresh_looks(menu))
+        self._refresh_looks(menu)
+        panels = menu.addMenu("&Panels")
+        for s in self.desk.surfaces:
+            if s.id in self.desk_view.fixed:
+                continue
+            a = panels.addAction(s.title)
+            a.setCheckable(True)
+            a.triggered.connect(lambda on, sid=s.id: self._show_surface(sid, on))
+            panels.aboutToShow.connect(
+                lambda a=a, sid=s.id: a.setChecked(self.desk.surface(sid).shown)
+            )
+        self.desk_shortcuts = self.desk_view.bind_keys(self)
+
+    def _refresh_looks(self, menu: QtWidgets.QMenu) -> None:
+        """Density, Motion, Scheme and Tone as the desk has them now (an agent may have
+        changed them)."""
+        for a in self._look_actions:
+            menu.removeAction(a)
+        tmp = QtWidgets.QMenu(menu)
+        self.desk_view.look_menus(tmp)
+        self._look_actions = list(tmp.actions())
+        for a in self._look_actions:
+            menu.insertAction(self._look_at, a)
+
+    def _show_surface(self, sid: str, on: bool) -> None:
+        switch = self.panel_switches.get(sid)
+        if switch is not None:
+            switch.set_shown(on)
+        else:
+            self.desk_view.op({"op": "show" if on else "hide", "surface": sid})
+
+    def _desk_look(self) -> None:
+        """The menu bar's menus in the desk's scheme and density (the panels style themselves;
+        a style sheet on the whole window would restyle every widget in it)."""
+        look = self.desk.look
+        sheet = design.app_qss(look["scheme"], look["density"], self.desk_view.base_px)
+        self.menuBar().setStyleSheet(sheet)
 
     def set_console_shown(self, shown: bool) -> None:
         self.panel_switches["console"].set_shown(shown)
@@ -1581,7 +1654,9 @@ class MainWindow(QtWidgets.QMainWindow):
         )
         if index == 0:
             self._mark_console_output(False)
-        self.console_dock.setWindowTitle("Console" if index == 0 else "Preview")
+        dock = getattr(self, "console_dock", None)  # None: the panel is being made
+        if dock is not None:
+            dock.setWindowTitle("Console" if index == 0 else "Preview")
         if index == 1:
             self.refresh_preview()
 
@@ -1838,6 +1913,12 @@ class MainWindow(QtWidgets.QMainWindow):
                     self.editor_focus.spec(),
                     *guide_tools(self.guide_display.guide),  # over the link only, for now
                     *self.code.tools(),  # likewise
+                    # the desk's layout (D69): a guide brings panels into view
+                    *layout_tools(
+                        lambda: self.desk,
+                        self.desk_view.apply_strict,
+                        lambda: self.desk_view.hovered,
+                    ),
                 ],
                 self._link_offered,
                 approver=lambda spec, args: bool(
@@ -1893,7 +1974,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def _link_called(self, name: str, args, outcome, _initiator: str) -> None:
         self._link_caller = None
         self.gk.driver = PERSON  # the call is over
-        if not name.startswith((f"{GUIDE_GROUP}_", f"{EXHIBIT_GROUP}_")):  # seen already
+        if not name.startswith((f"{GUIDE_GROUP}_", f"{EXHIBIT_GROUP}_", f"{LAYOUT_GROUP}_")):
             self.toolbox.called.emit(name, args, outcome)  # as if the chat had called it
 
     def _link_show(self, params) -> dict:

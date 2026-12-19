@@ -5,7 +5,6 @@ import json
 
 import pytest
 from graphkit_core.tool_profiles import LOCAL, profile
-from qt_graphkit._qt import QtWidgets
 
 from qt_graphkit_app.main import MainWindow
 
@@ -26,9 +25,9 @@ def call(window, name, **args):
     return json.loads(outcome.content)
 
 
-def test_window_has_a_chat_dock_with_the_graph_tools(window):
-    dock = window.findChild(QtWidgets.QDockWidget, "chat-dock")
-    assert dock is not None and dock.widget() is window.chat
+def test_window_has_a_chat_panel_with_the_graph_tools(window):
+    dock = window.desk_view.handle("chat")  # a panel of the desk (D69)
+    assert dock.widget() is window.chat
     names = [s.name for s in window.chat.tools.specs]
     assert names == [
         *["describe_view", "show", "expand", "select", "node", "query"],

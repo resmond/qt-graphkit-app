@@ -14,6 +14,9 @@ from __future__ import annotations
 from qt_graphkit._qt import Qt, QtGui, QtWidgets
 
 THEMES = ("light", "dark")
+# the desk's scheme for each theme (qt-graphkit D69: the panels draw in dark, medium or light;
+# their tones follow attention from there)
+SCHEMES = {"light": "light", "dark": "dark"}
 SEPARATOR = 6  # px: the band between docked panels
 HANDLE = 5  # px: a splitter handle inside a panel
 PANEL_STYLE = f"""
@@ -28,6 +31,11 @@ QSplitter::handle:hover {{ background: palette(highlight); }}
 _original: tuple[str, QtGui.QPalette] | None = None
 _styled: str | None = None  # the theme the panel style's colours were taken from
 _style_name = ""  # the style set (under the panel style, app.style().name() is empty)
+
+
+def scheme_of_theme(theme: str) -> str:
+    """The desk's scheme for a theme (light or dark)."""
+    return SCHEMES.get(theme, "dark")
 
 
 def style_name() -> str:

@@ -5,6 +5,7 @@ place: top
 items:
   - {key: source, label: Source, kind: action}
   - {key: view, label: View, kind: action}
+  - {key: layout, label: Layout, kind: action}
   - {key: query, label: Query, kind: action}
   - {key: perspective, label: Perspective, kind: action}
   - {key: journey, label: Journey, kind: action}

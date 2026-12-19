@@ -3,7 +3,6 @@
 from pathlib import Path
 
 import pytest
-from qt_graphkit._qt import Qt, QtWidgets
 
 from qt_graphkit_app.main import MainWindow, build_window, parse_args
 
@@ -20,7 +19,8 @@ def window(qtbot):
 def test_window_builds_with_one_binding(window):
     # QtPy (ours), Qt.py (NodeGraphQt's, loaded with the GraphWidget) and PyQtGraph agree
     assert window.bindings == {"qtpy": "PySide6", "Qt.py": "PySide6", "pyqtgraph": "PySide6"}
-    assert window.centralWidget() is window.graph_widget
+    assert window.centralWidget() is window.desk_view  # the desk (D69), the graph in its centre
+    assert window.desk_view.panel("graph").isAncestorOf(window.graph_widget)
     assert window.namespace["gk"].widget is window.graph_widget  # console drives the view
     assert {"Node", "Edge", "Graph", "InMemorySource", "run"} <= set(window.namespace)
 
@@ -30,13 +30,14 @@ def test_menus(window):
     assert titles == [
         "&Source",
         "&View",
+        "La&yout",
         "&Query",
         "&Perspective",
         "&Journey",
         "&Chat",
         "&Work items",
     ]
-    assert not window.menuBar().actions()[2].isEnabled()  # until a source is open
+    assert not window.menuBar().actions()[3].isEnabled()  # until a source is open
     view = window.menuBar().actions()[1].menu()
     shortcuts = [a.shortcut().toString() for a in view.actions() if not a.isSeparator()]
     assert shortcuts == [
@@ -136,7 +137,7 @@ def test_default_layout_viewer_and_console_below_no_work_items(window, qtbot):
     qtbot.waitExposed(window)
     viewer, console = window.viewer_dock, window.console_dock
     assert window.bottom_docks() == [viewer, console]
-    assert viewer.geometry().right() < console.geometry().left()  # the viewer on the left
+    assert viewer.panel().geometry().right() < console.panel().geometry().left()  # viewer left
     assert window.graph_widget.properties_mode == "floating"  # over the graph (D27)
     assert window.graph_widget.properties_box.isHidden()
     window.show_work_items()  # still there, on demand
@@ -148,21 +149,25 @@ def test_layout_work_items_left_properties_right_chat_and_console_below(classic,
     split = window.graph_widget.splitter
     assert split.widget(0) is window.graph_widget.sync.node_graph.widget
     assert split.widget(1) is window.graph_widget.properties_box  # top right
-    area = window.dockWidgetArea
-    items, chat, console = window.work_items_dock, window.viewer_dock, window.console_dock
-    assert area(items) == Qt.DockWidgetArea.LeftDockWidgetArea  # top left
-    assert area(chat) == area(console) == Qt.DockWidgetArea.BottomDockWidgetArea
-    assert not window.tabifiedDockWidgets(console)
-    assert window.tabifiedDockWidgets(chat) == [window.chat_dock_widget]  # a tab behind
+    desk = window.desk
+    assert desk.surface("work-items").area == "left"  # top left
+    assert desk.surface("chat").area == desk.surface("console").area == "bottom"
+    assert window.bottom_docks() == [
+        window.viewer_dock,
+        window.chat_dock_widget,
+        window.console_dock,
+    ]
     assert window.job_builder_dock.isHidden()  # until a work item is opened in it
 
     window.show()
     qtbot.waitExposed(window)
     qtbot.waitUntil(lambda: _sides(window)[0] == _sides(window)[1])  # centred after show
-    assert chat.geometry().right() < console.geometry().left()  # chat on the left
-    assert abs(chat.width() - console.width()) <= 4  # half each
-    assert chat.geometry().top() > items.geometry().bottom()  # the bottom row is full width
-    assert chat.geometry().left() <= items.geometry().left()
+    items = window.desk_view.panel("work-items").geometry()
+    viewer, chat, console = (h.panel().geometry() for h in window.bottom_docks())
+    assert viewer.right() < chat.left() < console.left()  # the viewer, the chat, the console
+    assert abs(chat.width() - console.width()) <= 4  # a third each
+    assert chat.top() > items.bottom()  # the bottom row is full width
+    assert viewer.left() <= items.left()
     assert window.graph_widget.properties.width() >= 200  # the property panel is readable
 
 
@@ -173,20 +178,18 @@ def _sides(window):
 
 
 def test_graph_stays_centred_when_the_window_is_resized(classic, qtbot):
-    """A window manager maximises or restores the window after it is shown: the property panel
-    keeps the work items dock's width instead of growing with the window."""
+    """A window manager maximises or restores the window after it is shown: the desk's areas
+    keep their shares, and the property panel follows the work items panel's width (D69)."""
     window = classic
     window.show()
     qtbot.waitExposed(window)
     qtbot.waitUntil(lambda: _sides(window)[0] == _sides(window)[1])
-    before = window.graph_widget.properties.width()
+    work = window.desk_view.panel("work-items")
     for size in ((2400, 1300), (1100, 800)):
         window.resize(*size)
         qtbot.waitUntil(lambda w=size[0]: window.width() == w)
-        QtWidgets.QApplication.processEvents()
-        left, right = _sides(window)
-        assert abs(left - right) <= 2, (size, left, right)
-        assert window.graph_widget.properties.width() == before
+        qtbot.waitUntil(lambda: abs(_sides(window)[0] - _sides(window)[1]) <= 2)
+        assert abs(work.width() - window.desk.sizes["left"] * window.desk_view.width()) <= 8
 
 
 def test_properties_float_or_dock_and_the_choice_is_remembered(window, qtbot):
@@ -215,7 +218,7 @@ def test_properties_float_or_dock_and_the_choice_is_remembered(window, qtbot):
 
 # ---- the bottom row: thirds with the job builder, console toggle, preview -------------------
 def _widths(window):
-    return [d.width() for d in window.bottom_docks()]
+    return [d.panel().width() for d in window.bottom_docks()]
 
 
 @pytest.fixture
@@ -240,30 +243,34 @@ def shown(qtbot, tmp_path):
 
 
 def test_work_items_dock_resizes_and_the_graph_stays_centred(shown, qtbot):
-    """Dragging the separator beside the work items: the property panel follows it."""
-    from qt_graphkit._qt import Qt
-
-    dock = shown.work_items_dock
+    """Dragging the edge beside the work items: the property panel follows it."""
+    panel = shown.desk_view.panel("work-items")
     qtbot.waitUntil(lambda: _sides(shown)[0] == _sides(shown)[1])
-    for target in (380, 700):
-        shown.resizeDocks([dock], [target], Qt.Orientation.Horizontal)
-        qtbot.waitUntil(lambda t=target: abs(dock.width() - t) <= 10)
-        qtbot.waitUntil(lambda: _sides(shown)[0] == _sides(shown)[1])
+    for share in (0.18, 0.33):
+        shown.desk_view.op({"op": "area", "area": "left", "size": share})
+        qtbot.waitUntil(lambda s=share: abs(panel.width() - s * shown.desk_view.width()) <= 10)
+        qtbot.waitUntil(lambda: abs(_sides(shown)[0] - _sides(shown)[1]) <= 2)
 
 
-def test_job_builder_makes_the_bottom_row_thirds(shown, qtbot, run_core):
+def test_job_builder_takes_its_share_of_the_bottom_row(shown, qtbot, run_core):
     w = shown
     run_core(w.work_items_dir())
     v = w.work_items.new_item("Pad", "Why.")
     w.open_job_builder(v)
-    chat, builder, console = w.viewer_dock, w.job_builder_dock, w.console_dock
-    qtbot.waitUntil(lambda: len(w.bottom_docks()) == 3)
-    assert w.bottom_docks() == [chat, builder, console]
-    qtbot.waitUntil(lambda: max(_widths(w)) - min(_widths(w)) <= 8)  # thirds
-    assert chat.geometry().right() < builder.geometry().left() < console.geometry().left()
+    viewer, chat, builder, console = (
+        w.viewer_dock,
+        w.chat_dock_widget,
+        w.job_builder_dock,
+        w.console_dock,
+    )
+    qtbot.waitUntil(lambda: len(w.bottom_docks()) == 4)
+    assert w.bottom_docks() == [viewer, chat, builder, console]  # the builder before the console
+    qtbot.waitUntil(lambda: max(_widths(w)) - min(_widths(w)) <= 8)  # shared evenly
+    g = [h.panel().geometry() for h in (chat, builder, console)]
+    assert g[0].right() < g[1].left() < g[2].left()
     builder.close()
-    qtbot.waitUntil(lambda: w.bottom_docks() == [chat, console])
-    qtbot.waitUntil(lambda: abs(chat.width() - console.width()) <= 8)  # halves again
+    qtbot.waitUntil(lambda: w.bottom_docks() == [viewer, chat, console])
+    qtbot.waitUntil(lambda: max(_widths(w)) - min(_widths(w)) <= 8)  # thirds again
 
 
 def test_console_can_be_closed_and_opened(shown, qtbot, run_core):
@@ -273,14 +280,15 @@ def test_console_can_be_closed_and_opened(shown, qtbot, run_core):
         w.console_action.isChecked() and w.bottom_bar.shown["console"].isChecked()
     )  # the bottom bar's button
     w.console_action.trigger()
-    qtbot.waitUntil(lambda: w.bottom_docks() == [w.viewer_dock])
+    qtbot.waitUntil(lambda: w.bottom_docks() == [w.viewer_dock, w.chat_dock_widget])
     assert not w.console_action.isChecked()
     v = w.work_items.new_item("Pad", "Why.")
     w.open_job_builder(v)
-    qtbot.waitUntil(lambda: w.bottom_docks() == [w.viewer_dock, w.job_builder_dock])
-    qtbot.waitUntil(lambda: abs(_widths(w)[0] - _widths(w)[1]) <= 8)  # halves
-    w.console_action.trigger()
     qtbot.waitUntil(lambda: len(w.bottom_docks()) == 3)
+    assert w.bottom_docks()[-1] is w.job_builder_dock
+    qtbot.waitUntil(lambda: max(_widths(w)) - min(_widths(w)) <= 8)  # thirds
+    w.console_action.trigger()
+    qtbot.waitUntil(lambda: len(w.bottom_docks()) == 4)
     w.console_dock.close()  # its own close button keeps the toggle in step
     qtbot.waitUntil(lambda: not w.console_action.isChecked())
 

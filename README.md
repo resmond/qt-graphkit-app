@@ -26,14 +26,22 @@ The app reopens the source that was open when it last ran (`--source` names anot
 open, the empty graph says how to open one. Claude can open one too (`open_source`, which you
 approve).
 
-The window: the graph, with the property panel over its top right and panel buttons down its
-right edge (below). Docked, the **Cypher viewer** (left) and the **Console** (right) share the
-bottom row, half each. Work items and materials are
-kept in the editor now (qt-graphkit-vscode), so the **Work items** and **Chat** panels are
-hidden at start: **Work items > Show work items** brings the first back (the graph is then
-centred, the property panel as wide as the work items), and the chat opens in a tab behind the
-viewer when something asks for it. `classic_panels = true` in the settings shows both at start.
-Opening the job builder makes the bottom row thirds (viewer, builder, console).
+The window is one desk of panels (qt-graphkit D69, MPanels): the graph in the centre, with the
+property panel over its top right and panel buttons down its right edge (below); work items on
+the left; Lenses, Review and the Revelation-renderer on the right; the **Cypher viewer**, the
+**Chat**, the job builder and the **Console** along the bottom, sharing the row evenly. Each
+panel has a bar: drag it to move the panel (a docked one comes loose), ◱ shrinks it, ⇱ floats
+it and ⇲ docks it again, × hides it, ⋯ has its text size, its own options and its attention;
+right-click the bar to put it beside or below in another panel. Drag the gap between areas to
+resize them. The **Layout** menu has the standard layout, Make room, the desk's zoom and its
+looks (density, motion, scheme, tone). The desk zooms and pans: Ctrl+wheel on the empty desk or
+Ctrl+Shift+wheel anywhere (Ctrl+wheel on the graph is still the graph's own zoom), − 100% + Fit
+all in the bottom bar, Ctrl+Shift+− / + / 0 / 9; zoom out to arrange panels beyond the window,
+then back in. The layout is kept between runs. Work items and materials are kept in the editor
+now (qt-graphkit-vscode), so the **Work items** and **Chat** panels are hidden at start:
+**Work items > Show work items** brings the first back (the graph is then centred, the property
+panel as wide as the work items), and the chat opens when something asks for it.
+`classic_panels = true` in the settings shows both at start.
 
 Over the graph (qt-graphkit D27):
 - **Messages** ("28 nodes shown") come up in a small rounded box at the graph's bottom left and
@@ -47,9 +55,8 @@ Over the graph (qt-graphkit D27):
   The right-button drag on empty space still pans, and the middle button as before.
 - **Panel buttons** down the graph's top right edge show and hide the **Cypher viewer**, the
   **Console** and the **Lenses** panel; none is shown at start. Each comes up as a card over
-  the graph (move it by its title, resize it by its corner, close it with its ×); its arrow
-  puts it in its dock, and the dock's upward arrow floats it again. The app remembers where
-  you put each. A greyed button is a panel that cannot be used now (for now all can).
+  the graph (move it by its bar, resize it by its corner, close it with its ×); its ⇲ docks it
+  in its area and ⇱ floats it again. The app remembers where you put each. A greyed button is a panel that cannot be used now (for now all can).
 - **Journeys** (experimental; `docs/journeys.md`): the **Journey** menu opens a journey file,
   such as `from-top-to-x` with the codegraph source. Its guesses are listed in the Journey menu
   (the row of buttons along the bottom was dropped on 2026-12-16). Choosing one shows its view, and a card says what the guess is, what the view
@@ -87,7 +94,7 @@ the commands run so far (click one to edit it again, double-click to run it) and
 exceptions' stacks under the output. Each panel's controls share its title row with the detach
 and close buttons.
 
-The **Chat** dock talks to Claude about the graph you see, and Claude can act on it: describe
+The **Chat** panel talks to Claude about the graph you see, and Claude can act on it: describe
 the view, run the source's named queries, show, expand and select nodes, and read a node's
 properties. Every action appears in the transcript and in the graph. The **Chat** menu switches
 between Claude (`claude-opus-5-5`, via the Anthropic Messages API) and a model-free echo backend
@@ -136,7 +143,7 @@ transcript (`context_tokens = ...` sets the size for a server that does not repo
 model's reasoning is not shown, only "(thinking...)"; Stop works while the server is busy or still
 reading the prompt.
 
-**Work items** (the dock at the top left; **Work items** menu, Ctrl+Shift+W) are tasks people
+**Work items** (the panel at the top left; **Work items** menu, Ctrl+Shift+W) are tasks people
 write down and share. Each has a **charter** (title, intent, background, related work: the part
 that rarely changes) and **iterations**, each a fresh picture of where things stand (plan, open
 questions, notes). Pick a work item, then its latest iteration or a charter version; **Open in
