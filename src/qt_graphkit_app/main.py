@@ -1651,10 +1651,10 @@ class MainWindow(QtWidgets.QMainWindow):
             self.desk_view.op({"op": "show" if on else "hide", "surface": sid})
 
     def _desk_look(self) -> None:
-        """The menu bar's menus in the desk's scheme and density (the panels style themselves;
-        a style sheet on the whole window would restyle every widget in it)."""
+        """The menu bar's menus in the theme's scheme and the look's density (the panels style
+        themselves; a style sheet on the whole window would restyle every widget in it)."""
         look = self.desk.look
-        sheet = design.app_qss(look["scheme"], look["density"], self.desk_view.base_px)
+        sheet = design.app_qss(self.desk.theme["scheme"], look["density"], self.desk_view.base_px)
         self.menuBar().setStyleSheet(sheet)
 
     def set_console_shown(self, shown: bool) -> None:

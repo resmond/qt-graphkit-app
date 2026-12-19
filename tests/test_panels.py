@@ -189,9 +189,9 @@ def test_the_theme_picks_the_desks_scheme(qtbot):
 
     w = MainWindow(settings=Settings(theme="light"))
     qtbot.addWidget(w)
-    assert w.desk.look["scheme"] == "light"
+    assert w.desk.theme["scheme"] == "light"
     w.apply_settings(replace(w.settings, theme="dark"))
-    assert w.desk.look["scheme"] == "dark"
+    assert w.desk.theme["scheme"] == "dark"
 
 
 def test_agents_change_the_layout_over_the_link(window):
