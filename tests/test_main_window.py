@@ -48,6 +48,7 @@ def test_menus(window):
         "Ctrl+Shift+P",
         "Ctrl+Shift+K",
         "Ctrl+Shift+N",
+        "",  # View > Arrangement (D70)
         "",  # the talk panel
         "Ctrl+Shift+Space",
         "Alt+T",
