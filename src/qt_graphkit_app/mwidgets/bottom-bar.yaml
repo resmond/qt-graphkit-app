@@ -12,4 +12,5 @@ items:
   - {key: fit, label: Fit all, kind: action, hidden: true}
   - {key: layout, label: Layout, kind: action, hidden: true}
   - {key: expand, label: Expand selected, kind: action, hidden: true}
+  - {key: note, label: Quick note, kind: action, tip: "A quick note while the moment is fresh (Ctrl+Alt+N, D68)"}
   - {key: console, label: Console, kind: action, tip: "Show or hide the Python console"}

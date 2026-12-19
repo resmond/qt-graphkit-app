@@ -42,6 +42,7 @@ def test_menus(window):
     assert shortcuts == [
         "Ctrl+`",
         "Ctrl+Shift+L",
+        "",  # Author a query on the schema (D67)
         "Ctrl+Shift+R",
         "Ctrl+Shift+P",
         "Ctrl+Shift+K",
@@ -55,6 +56,7 @@ def test_menus(window):
         "Del",
         "Ctrl+T",
         "Ctrl+Shift+T",
+        "Ctrl+Alt+N",  # Quick note (D68)
         "",
         "",  # Follow changes (D65)
     ]

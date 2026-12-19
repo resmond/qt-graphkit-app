@@ -23,6 +23,7 @@ def no_user_config(tmp_path, monkeypatch):
         "XDG_CONFIG_HOME", str(tmp_path / "xdg-config")
     )  # roles (publishing authority)
     monkeypatch.setenv("QT_GRAPHKIT_APP_MWIDGET_RULES", str(tmp_path / "mwidget-rules.json"))
+    monkeypatch.delenv("GRAPHKIT_NOTES", raising=False)  # quick notes go under XDG_DATA_HOME
 
 
 @pytest.fixture(autouse=True)

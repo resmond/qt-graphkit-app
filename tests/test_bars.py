@@ -22,7 +22,11 @@ def w(qtbot):
 
 
 def test_the_bottom_bar_shows_its_items_from_the_spec(w):
-    assert list(w.bottom_bar.shown) == ["talk", "console"]  # the others are hidden until shown
+    assert list(w.bottom_bar.shown) == [
+        "talk",
+        "note",
+        "console",
+    ]  # the others are hidden until shown
     assert w.bottom_bar.parent() is not None and w.bottom_bar.isVisible()
     w.bottom_bar.shown["console"].click()
     assert w.console_action.isChecked()
@@ -31,7 +35,7 @@ def test_the_bottom_bar_shows_its_items_from_the_spec(w):
 def test_the_persons_changes_are_kept_with_the_apps_state(w):
     w.mwidgets.set_hidden("bottom-bar", "fit", False)
     w.mwidgets.move("bottom-bar", "fit", -5)
-    assert list(w.bottom_bar.shown) == ["fit", "talk", "console"]
+    assert list(w.bottom_bar.shown) == ["fit", "talk", "note", "console"]
     again = Store(bars.store_path()).state("bottom-bar").layout
     assert again.order[0] == "fit" and "fit" not in again.hidden
     assert str(bars.store_path()).startswith(os.environ["QT_GRAPHKIT_APP_STATE"].rsplit("/", 1)[0])
