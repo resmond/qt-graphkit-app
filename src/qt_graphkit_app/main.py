@@ -662,6 +662,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.mwidgets.follow("talk-panel", panel.arrange)
         new = not kept_before("talk-panel")
         card = self.mwidgets.card("talk-panel", self.guide_display.receding)
+        panel.closed.connect(lambda: self.talk_action.setChecked(False))  # its x, as the menu
         if self.mwidgets.kept_open("talk-panel") or (new and self._talk_pinned_before):
             panel.pin.setChecked(True)  # open (pinned), and kept so
         for part in (panel, card.chip):  # open or at rest, right-click it for its editor
@@ -1063,7 +1064,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if not card.moved:
             card.resize(round(320 * max(percent, 100) / 100), card.height())
         self.guide_display.set_text_scale(percent / 100)
-        self.capture_bar.set_font(self.guide_display.talk_panel.font())
+        self.capture_bar.set_font(self.guide_display.talk_panel.text_font())
         self.code.windows.set_font(font)
         self.changes.windows.set_font(font)
         self.stages.set_font(font)

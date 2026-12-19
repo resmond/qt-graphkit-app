@@ -2,10 +2,11 @@ id: talk-panel
 title: Talk panel
 shape: card
 place: bottom-right
+tears: false  # it grows and shrinks by its grip, but stays home (D68)
 items:
-  - {key: speaking, label: Speaking, kind: part}
-  - {key: voice, label: Voice, kind: part, tip: "How it speaks: pace, detail and voice"}
-  - {key: listening, label: Listening, kind: part}
-  - {key: trigger, label: Trigger word, kind: part, tip: "The trigger word and spoken answers"}
-  - {key: selecting, label: Selecting, kind: part}
-  - {key: pin, label: Pin, kind: part}
+  - {key: speaking, label: Speaking, kind: part, look: line}
+  - {key: voice, label: Voice, kind: part, level: 3, tip: "How it speaks: pace, detail and voice"}
+  - {key: listening, label: Listening, kind: part, look: line}
+  - {key: trigger, label: Trigger word, kind: part, level: 3, tip: "The trigger word and spoken answers"}
+  - {key: selecting, label: Selecting, kind: part, look: line}
+  - {key: pin, label: Pin, kind: part, level: 3}

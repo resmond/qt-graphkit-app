@@ -92,6 +92,7 @@ def test_the_old_speed_is_the_first_pace_and_the_slider_is_remembered(qtbot, mak
     assert talk.voice.rate == -30
     dialog = SettingsDialog(w.settings, {}, w)
     assert dialog.collect() == w.settings  # the old value stays, for an older version
+    qtbot.mouseClick(panel.level_buttons["more"], Qt.MouseButton.LeftButton)  # Voice is at 3
     qtbot.mouseClick(panel.fold, Qt.MouseButton.LeftButton)
     panel.pace.setValue(125)
     panel.details["all"].click()
@@ -101,6 +102,7 @@ def test_the_old_speed_is_the_first_pace_and_the_slider_is_remembered(qtbot, mak
     panel = again.guide_display.talk_panel
     assert again.guide_display.guide.talk.speaker.pace == 1.25 and panel.pace.value() == 125
     assert panel.how.isVisible() and again.guide_display.guide.talk.detail == "all"
+    assert panel.level == 3  # the level it was left at
 
 
 @pytest.fixture
@@ -165,3 +167,16 @@ def test_an_agent_reads_the_rows_and_the_buttons_are_not_its_to_press(make):
         "not_ready": "no speech server in the settings",
     }
     assert len(found["targets"]) == 22 and all(t["person_only"] for t in found["targets"])
+
+
+def test_speak_and_listen_unfolds_and_its_x_is_the_menus_toggle(qtbot, make):
+    """D68: the app's talk panel unfolds by its spec (1.5x, levels, no tearing); its x hides it
+    as View > Talk panel does, and the toggle follows."""
+    w = make()
+    w.open_talk_panel()
+    panel = w.guide_display.talk_panel
+    assert panel.head.isVisible() and panel.zoom == 1.5 and panel.level == 2
+    assert panel.spec is not None and panel.spec.tears is False
+    assert w.talk_action.isChecked()
+    qtbot.mouseClick(panel.level_buttons["away"], Qt.MouseButton.LeftButton)
+    assert not w.talk_action.isChecked() and not panel.isVisible()
