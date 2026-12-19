@@ -132,4 +132,34 @@ def guide_display(window) -> GuideDisplay:
         p = dv.panel(s.id)
         display.add(f"desk.{s.id}", f"The {s.title} panel", p, safe=False)
         display.add(f"desk.{s.id}.options", f"{s.title}: its options (⋯)", p.more_b, safe=False)
+        _placement_targets(display, dv, s.id, s.title, p)
     return display
+
+
+def _placement_targets(display: GuideDisplay, dv, sid: str, title: str, panel) -> None:
+    """A panel's shrink and float buttons as switches a guide script may press: they change
+    only the layout, so they are safe (``desk.<id>.shrunk``, ``desk.<id>.floating``, and with
+    " off" behind them to undo)."""
+
+    def placement() -> str:
+        return dv.desk.surface(sid).placement
+
+    def op(name: str) -> None:
+        dv.op({"op": name, "surface": sid})
+
+    display.add(
+        f"desk.{sid}.shrunk",
+        f"{title}: shrunk",
+        panel.size_b,
+        safe=True,
+        press=lambda: op("grow" if placement() == "shrunk" else "shrink"),
+        checked=lambda: placement() == "shrunk",
+    )
+    display.add(
+        f"desk.{sid}.floating",
+        f"{title}: floating",
+        panel.dock_b,
+        safe=True,
+        press=lambda: op("dock" if placement() != "docked" else "float"),
+        checked=lambda: placement() != "docked",
+    )

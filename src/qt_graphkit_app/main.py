@@ -666,6 +666,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self.zoom_controls = ZoomControls(self.desk_view)
         self.statusBar().addPermanentWidget(self.zoom_controls)
         self.guide_display.add("desk.zoom", "The desk's zoom: − 100% + Fit all", self.zoom_controls)
+        z = self.zoom_controls  # each a guide script may press: they change only the view
+        for name, title, button in (
+            ("desk.zoom-out", "Zoom the desk out", z.out_b),
+            ("desk.zoom-home", "The desk at 100%", z.level),
+            ("desk.zoom-in", "Zoom the desk in", z.in_b),
+            ("desk.fit", "Fit all panels in view", z.fit_b),
+        ):
+            self.guide_display.add(name, title, button, safe=True)
         # the panel buttons down the graph's top right edge: an MWidget column (D63)
         for name, switch in self.panel_switches.items():
             self.mwidgets.offer(f"panel-strip/{name}", switch.button)

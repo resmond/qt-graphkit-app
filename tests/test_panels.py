@@ -211,3 +211,27 @@ def test_agents_change_the_layout_over_the_link(window):
     names = {s.name for s in window.link.dispatcher.specs()}
     window.link_action.setChecked(False)
     assert {"layout_state", "layout_op"} <= names
+
+
+def test_a_guide_script_may_shrink_float_zoom_and_fit_panels(window, qtbot):
+    """Scriptlets press the desk's placement and zoom like any safe target (2026-12-19)."""
+    d, display = window.desk, window.guide_display
+    sid = next(s.id for s in d.surfaces if s.shown and s.placement == "docked")
+    t = display.target(f"desk.{sid}.shrunk")
+    assert t is not None and t.safe and t.checked is False
+    display.press(f"desk.{sid}.shrunk")
+    assert d.surface(sid).placement == "shrunk" and display.target(f"desk.{sid}.shrunk").checked
+    display.press(f"desk.{sid}.shrunk")
+    assert d.surface(sid).placement == "floating"  # grown, a shrunk panel floats
+    display.press(f"desk.{sid}.floating")
+    assert (
+        d.surface(sid).placement == "docked" and not display.target(f"desk.{sid}.floating").checked
+    )
+    display.press(f"desk.{sid}.floating")
+    assert d.surface(sid).placement == "floating"
+    display.press("desk.zoom-out")
+    assert d.view["zoom"] < 1.0
+    display.press("desk.zoom-home")
+    assert d.view["zoom"] == 1.0
+    for name in ("desk.zoom-in", "desk.fit"):
+        assert display.target(name).safe
