@@ -10,7 +10,7 @@ requires-python = ">=3.11"
 dependencies = [
     # Logic, rules, stores and model backends with no UI toolkit (qt-graphkit D20).
     "graphkit-core[claude]",
-    "qt-graphkit[neo4j]",
+    "qt-graphkit[neo4j,planes]",
     # The app picks the binding: PySide6, matched to FreeCAD's env.
     "PySide6-Essentials==6.11.3",
     # ConsoleWidget (decision D4 in qt-graphkit).

@@ -458,6 +458,13 @@ class SettingsDialog(QtWidgets.QDialog):
             "Removed and added lines of a proposed change. They have their signs in both cases."
         )
         form.addRow("Changes:", self.change_colours)
+        self.arrangements_space = QtWidgets.QCheckBox("Offer planes in space (the stack)")
+        self.arrangements_space.setChecked(settings.arrangements_space)
+        self.arrangements_space.setToolTip(
+            "View > Arrangement: a layered graph as planes in space. Off: flat and melded views "
+            "only, and a stack asked for is shown flat."
+        )
+        form.addRow("Arrangements:", self.arrangements_space)
         self.author = QtWidgets.QLineEdit(settings.author)
         self.author.setPlaceholderText("written in the work item versions you save")
         form.addRow("Your name:", self.author)
@@ -631,6 +638,7 @@ class SettingsDialog(QtWidgets.QDialog):
             properties_floating=self.properties_floating.isChecked(),
             properties_opacity=self.properties_opacity.value() / 100,
             make_room=self.make_room.isChecked(),
+            arrangements_space=self.arrangements_space.isChecked(),
             make_room_movement=self.make_room_movement.isChecked(),
             change_colours=COLOUR_BLIND if self.change_colours.isChecked() else STANDARD,
         )

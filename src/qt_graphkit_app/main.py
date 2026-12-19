@@ -76,6 +76,8 @@ from graphkit_core.perspective.palette import PaletteError, load_palette, use_pa
 from graphkit_core.backstage import TemplateStore, TuningStore
 from graphkit_core.schema import SchemaStore
 from graphkit_core.walk_tools import walk_tools
+from graphkit_core.arrangement.tools import arrangement_tools
+from qt_graphkit_app.arrangements import Arrangements
 from graphkit_core.perspective.trail import CHAT, PERSON, by_initiator
 from graphkit_core.rpc.focus import EditorFocus
 from graphkit_core.viewer.model import Views
@@ -325,10 +327,17 @@ class MainWindow(QtWidgets.QMainWindow):
         # rule sets (D65): the View card's "Show:" choice, the exception hook, code proposals
         self.rule_sets = RuleSets(self)
 
+        # View > Arrangement (qt-graphkit D70): a layered graph flat, melded or as planes in space
+        self.arrangements = Arrangements(
+            self,
+            lambda: self.settings.arrangements_space,
+            lambda text: self.statusBar().showMessage(text, 8000),
+        )
         tools = (
             graph_tools(self.gk)
             + perspective_tools(self.gk, lambda: self.gk.perspectives)
             + walk_tools(self.gk, by="")  # in tandem with the user; gk.driver says who (D35)
+            + arrangement_tools(self.arrangements)  # asked as the person asks, logged (D70)
             + perspective_file_tools(
                 lambda: self.gk.perspectives,
                 lambda: (self.gk.perspective, self.gk.camera),
@@ -532,6 +541,8 @@ class MainWindow(QtWidgets.QMainWindow):
         act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+N"))
         act.setToolTip("For your second screen: the steps, the words and what comes next")
         act.triggered.connect(lambda _=False: self.presenters.open())
+        self.arrangement_menu = view.addMenu("&Arrangement")
+        self.arrangements.fill_menu(self.arrangement_menu)
         self.talk_action = view.addAction("&Talk panel")
         self.talk_action.setCheckable(True)
         self.talk_action.setChecked(self.guide_display.receding.presence.shown)
@@ -1165,6 +1176,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.apply_panel_text(settings.panel_text)
         self.room.apply(settings.make_room, settings.make_room_movement)
         self.changes.set_colours(settings.change_colours)
+        if settings.arrangements_space != previous.arrangements_space:
+            self.arrangements.apply_space(settings.arrangements_space)
         self._show_play_pen()
         self._use_voices(settings)  # from the next callout
         self.guide_display.talk_panel.refresh()
