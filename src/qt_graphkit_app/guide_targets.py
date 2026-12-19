@@ -133,8 +133,33 @@ def guide_display(window) -> GuideDisplay:
         display.add(f"desk.{s.id}", f"The {s.title} panel", p, safe=False)
         display.add(f"desk.{s.id}.options", f"{s.title}: its options (⋯)", p.more_b, safe=False)
         _placement_targets(display, dv, s.id, s.title, p)
+    _area_targets(display, dv, window)
     display.revealer = lambda name, widget: _reveal(dv, name, widget)
     return display
+
+
+SIZE_STEP = 0.7  # a "smaller" press: 70% of the panel's drawn size or of its area's share
+
+
+def _area_targets(display: GuideDisplay, dv, window) -> None:
+    """Each docked area's share of the desk as two safe presses, for scriptlets that look for
+    the size a panel stops being useful at (``desk.area.<area>.smaller`` / ``.larger``)."""
+    from graphkit_core.mwidget.desk import AREA_LEAST, AREA_MOST
+
+    for area in dv.desk.sizes:
+
+        def step(k: float, a: str = area) -> None:
+            now = dv.desk.sizes[a]
+            dv.op({"op": "area", "area": a, "size": min(AREA_MOST, max(AREA_LEAST, now * k))})
+
+        for name, k in (("smaller", SIZE_STEP), ("larger", 1 / SIZE_STEP)):
+            display.add(
+                f"desk.area.{area}.{name}",
+                f"The {area} area {name}",
+                window.desk_view,
+                safe=True,
+                press=lambda k=k, step=step: step(k),
+            )
 
 
 def _reveal(dv, name: str, widget) -> bool:
@@ -176,6 +201,19 @@ def _placement_targets(display: GuideDisplay, dv, sid: str, title: str, panel) -
         press=lambda: op("grow" if placement() == "shrunk" else "shrink"),
         checked=lambda: placement() == "shrunk",
     )
+
+    def resize(k: float) -> None:
+        r = dv.desk.rect(sid)
+        dv.op({"op": "size", "surface": sid, "w": max(0.05, r.w * k), "h": max(0.05, r.h * k)})
+
+    for name, k in (("smaller", SIZE_STEP), ("larger", 1 / SIZE_STEP)):
+        display.add(
+            f"desk.{sid}.{name}",
+            f"{title}: {name} (floats it)",
+            panel,
+            safe=True,
+            press=lambda k=k: resize(k),
+        )
     display.add(
         f"desk.{sid}.floating",
         f"{title}: floating",

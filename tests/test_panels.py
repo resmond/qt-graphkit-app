@@ -266,3 +266,18 @@ def test_answers_to_a_scripts_questions_are_kept(window, tmp_path):
     scripts.answer("one", "a graph")
     assert scripts.answer_for("one") == "a graph"
     assert (tmp_path / "answers" / "ask.jsonl").read_text().count('"answer": "a graph"') == 1
+
+
+def test_a_guide_script_may_make_a_panel_or_an_area_smaller_and_larger(window, qtbot):
+    """Scriptlets look for the size a panel stops being useful at (2026-12-19)."""
+    d, display = window.desk, window.guide_display
+    before = d.sizes["bottom"]
+    display.press("desk.area.bottom.smaller")
+    assert d.sizes["bottom"] < before
+    display.press("desk.area.bottom.larger")
+    assert abs(d.sizes["bottom"] - before) < 0.01
+    sid = "console"
+    w0 = d.rect(sid).w
+    display.press(f"desk.{sid}.smaller")
+    assert d.surface(sid).placement != "docked" and d.rect(sid).w < w0
+    assert display.target(f"desk.{sid}.larger").safe
