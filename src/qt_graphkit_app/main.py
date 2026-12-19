@@ -1695,6 +1695,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.console.output.textChanged.connect(self._console_output)
         # input on top, output below (a splitter); history and exceptions open under them
         self.console_panel = ConsolePanel(self.console)
+        # its smaller forms slide as the desk's look says (reduced motion: at once)
+        self.console_panel.motion = lambda: design.MOTION_MS[self.desk.look["motion"]]
         self.console_input = self.console_panel.input
         TypeIntoInput(self.console.output, self.console_input)  # typing anywhere in it works
         self.console_stack = QtWidgets.QStackedWidget()
