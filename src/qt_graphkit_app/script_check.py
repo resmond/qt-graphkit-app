@@ -4,9 +4,16 @@
     python -m qt_graphkit_app.script_check --open              the same, presented in two windows
     python -m qt_graphkit_app.script_check my.toml --graph FILE      over a small graph from a file
     python -m qt_graphkit_app.script_check my.toml --changes DIR --checkout NAME=PATH
+    python -m qt_graphkit_app.script_check my.toml --open --voices SETTINGS --voice-order NAME
 
 Both use a play-pen of their own: a new folder with copies of the proposed changes and with the
 app's settings, state and data, which is deleted at the end. Nothing of the person's is written.
+
+**Presented** (``--open``), the presenter's window takes the answer to each step's question; the
+answers are kept outside the play-pen, in ``--answers`` (a folder; by default ``answers`` beside the
+script). ``--voices`` reads the voices of a settings file (only read: ``voices``, ``voice_order``,
+``speech_rate``), ``--voice-order`` keeps only the voices named (this computer's own voice is
+always the last), and the lines are recorded ahead, so the voice does not wait.
 
 **The test** is hidden, makes no sound, and has a stand-in for the person (``StandIn``), which
 accepts the start, presses Next and what a step waits for, and gives the verdict the script names.
@@ -27,6 +34,7 @@ import time
 import tomllib
 from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Any
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
 SCRIPT = EXAMPLES / "scripts" / "proposed-change.toml"
@@ -140,9 +148,15 @@ class StandIn:
             self.display.callout_box.buttons["Next"].click()
 
 
-def play_pen(changes: Path, checkouts: Mapping[str, Path], graph: Path | None = None):
+def play_pen(
+    changes: Path,
+    checkouts: Mapping[str, Path],
+    graph: Path | None = None,
+    voices: Mapping[str, Any] | None = None,
+):
     """A main window that says PLAY-PEN, over these proposed changes and the demo graph, or the
-    one in the file ``graph``."""
+    one in the file ``graph``. ``voices``: ``voices``, ``voice_order`` and ``speech_rate`` for
+    its settings (none: the computer's own voice)."""
     import dataclasses
 
     from graphkit_core.settings.store import Settings
@@ -163,6 +177,8 @@ def play_pen(changes: Path, checkouts: Mapping[str, Path], graph: Path | None = 
             scripts=graph.parent / "scripts",
         )
     kept = Settings(author="Play-pen", play_pen=True, work_items_dir=str(changes.parent / "items"))
+    if voices:
+        kept = dataclasses.replace(kept, **voices)
     window = MainWindow({"demo": entry}, llms={}, settings=kept)
     window.resize(1600, 1000)
     return window
@@ -193,6 +209,21 @@ def run_test(window, script, each: Callable[[str], None] = lambda step: None, ad
     return run
 
 
+def read_voices(path: Path, order: str = "") -> dict[str, Any]:
+    """From the settings file ``path`` (only read): its voices, the order to try them in and the
+    pace, keeping only the voices named in ``order`` ("a,b"; "": its own order)."""
+    from graphkit_core.settings.store import load_settings
+
+    found = load_settings(Path(path).expanduser())
+    names = [n.strip() for n in order.split(",") if n.strip()] or list(found.voices_in_order())
+    voices = {n: found.voices[n] for n in names if n in found.voices}
+    return {
+        "voices": voices,
+        "voice_order": tuple(voices),
+        "speech_rate": found.speech_rate,
+    }
+
+
 def parse(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(
         prog="script_check",
@@ -210,6 +241,13 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
         "--continuous", action="store_true", help="steps go on by themselves where they may"
     )
     ap.add_argument("--picture", type=Path, help="save the presenter's window at the end (PNG)")
+    ap.add_argument(
+        "--answers", type=Path, help="a folder for the answers (default: answers beside the script)"
+    )
+    ap.add_argument("--voices", type=Path, help="a settings file to read the voices from (--open)")
+    ap.add_argument(
+        "--voice-order", default="", help="the voices to use, first to last, by name (a,b)"
+    )
     return ap.parse_args(argv)
 
 
@@ -249,15 +287,19 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
     if not args.open:
         app_main.system_voice = app_main.system_player = Silence
-    window = play_pen(changes, checkouts, args.graph)
+    voices = read_voices(args.voices, args.voice_order) if args.open and args.voices else None
+    window = play_pen(changes, checkouts, args.graph, voices)
     if args.open:
         window.showMaximized()
     else:
         window.show()
     window.open_source("demo")
     if args.open:
+        window.scripts.answers_to = (args.answers or args.script.parent / "answers").expanduser()
         window.presenters.open()
         window.scripts.open(args.script)
+        if voices:
+            window.scripts.prepare(script)  # every line recorded ahead, in the background
         if args.continuous:
             window.scripts.set_advance(CONTINUOUS)
         return app.exec()

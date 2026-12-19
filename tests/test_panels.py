@@ -235,3 +235,34 @@ def test_a_guide_script_may_shrink_float_zoom_and_fit_panels(window, qtbot):
     assert d.view["zoom"] == 1.0
     for name in ("desk.zoom-in", "desk.fit"):
         assert display.target(name).safe
+
+
+def test_the_guide_brings_up_a_hidden_panel_it_needs(window, qtbot):
+    """A step pointing into a hidden panel shows that panel first (2026-12-19)."""
+    d, display = window.desk, window.guide_display
+    hidden = next(
+        s.id for s in d.surfaces if not s.shown and f"desk.{s.id}.shrunk" in display._entries
+    )
+    assert not display.target(f"desk.{hidden}.shrunk").visible
+    assert display.reveal(f"desk.{hidden}.shrunk") is True
+    assert d.surface(hidden).shown
+    qtbot.waitUntil(lambda: display.target(f"desk.{hidden}.shrunk").visible)
+    assert display.reveal(f"desk.{hidden}.shrunk") is False  # already up: nothing to do
+    assert display.reveal("desk.zoom") is False  # not a panel
+
+
+def test_answers_to_a_scripts_questions_are_kept(window, tmp_path):
+    script = tmp_path / "ask.toml"
+    script.write_text(
+        'kind = "guide script"\ntitle = "Asking"\n\n[[step]]\nname = "one"\ntitle = "One"\n'
+        'text = "Look."\nquestion = "What do you see?"\n'
+    )
+    scripts = window.scripts
+    scripts.answers_to = tmp_path / "answers"
+    assert scripts.open(script)
+    assert scripts.asks() is None  # not at a step yet
+    scripts.run.cursor.go("one")
+    assert scripts.asks() == ("one", "What do you see?")
+    scripts.answer("one", "a graph")
+    assert scripts.answer_for("one") == "a graph"
+    assert (tmp_path / "answers" / "ask.jsonl").read_text().count('"answer": "a graph"') == 1

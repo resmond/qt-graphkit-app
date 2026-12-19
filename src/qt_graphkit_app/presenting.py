@@ -97,6 +97,8 @@ class PresentersWindow:
             win.set_font(self._font)
         self.presses = Presses(w, win.note_press)
         w.guide_display.lead_from(win)
+        win.asks, win.answer_for = w.scripts.asks, w.scripts.answer_for
+        win.answered.connect(w.scripts.answer)
         win.closed.connect(self._closed)
         win.menu.aboutToShow.connect(self._fill_menu)
         w.review.changed.connect(self.follow)
@@ -105,9 +107,11 @@ class PresentersWindow:
         talk.watch(self.follow)
 
     def _place(self, win: PresenterWindow) -> None:
-        """On another screen than the main window's, when there is one. A Wayland desktop places
-        windows itself and only lets a program name the screen of one that fills it: there it fills
-        the screen (F11 or Escape ends that)."""
+        """On another screen than the main window's, when there is one, as an ordinary window the
+        person can move, snap and resize (F11 fills the screen, Escape ends that; it opens filling
+        the screen only if it did when it was last closed). A Wayland desktop places windows itself:
+        there the screen is only asked for, and a desktop script may place it (2026-12-19: filling
+        the screen by itself left it stuck there)."""
         kept = app_state.presenter_window()
         screens = {s.name(): s for s in QtGui.QGuiApplication.screens()}
         main = self.window.screen().name()
@@ -124,9 +128,10 @@ class PresentersWindow:
                     Qt.LayoutDirection.LeftToRight, Qt.AlignmentFlag.AlignCenter, size, room
                 )
             )
-        if kept["full"] or (wayland and name != main):
+        if wayland and name != main:
             win.winId()  # its window exists now, so that it can be given a screen
             win.windowHandle().setScreen(screen)
+        if kept["full"]:
             win.showFullScreen()
         else:
             win.showNormal()

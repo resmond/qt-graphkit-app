@@ -133,7 +133,28 @@ def guide_display(window) -> GuideDisplay:
         display.add(f"desk.{s.id}", f"The {s.title} panel", p, safe=False)
         display.add(f"desk.{s.id}.options", f"{s.title}: its options (⋯)", p.more_b, safe=False)
         _placement_targets(display, dv, s.id, s.title, p)
+    display.revealer = lambda name, widget: _reveal(dv, name, widget)
     return display
+
+
+def _reveal(dv, name: str, widget) -> bool:
+    """Show the hidden panel that holds a target, so a guide can go on (2026-12-19): the panel
+    named by ``desk.<id>...``, or the one the target's widget is in. True: it is coming."""
+    desk = dv.desk
+    ids = {s.id for s in desk.surfaces}
+    sid = ""
+    if name.startswith("desk.") and (head := name.split(".")[1]) in ids:
+        sid = head
+    elif widget is not None:
+        for s in desk.surfaces:
+            panel = dv.panels.get(s.id)
+            if panel is not None and (panel is widget or panel.isAncestorOf(widget)):
+                sid = s.id
+                break
+    if not sid or desk.surface(sid).shown:
+        return False
+    dv.op({"op": "show", "surface": sid})
+    return True
 
 
 def _placement_targets(display: GuideDisplay, dv, sid: str, title: str, panel) -> None:

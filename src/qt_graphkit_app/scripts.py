@@ -6,6 +6,10 @@ that is open, starting, leaving and taking it up again, and its recordings made 
 ``perspective:<file name without .toml>``. Pressing one changes what the graph shows, and nothing
 else.
 
+**Answers** (2026-12-19): with ``answers_to`` set (a folder), the answer to a step's question,
+typed in the presenter's window, is kept in ``<answers_to>/<script file name>.jsonl``
+(``graphkit_core.sequence.answers``).
+
 Only the person comes here, through the Journey menu and the presenter's window: no tool does.
 """
 
@@ -16,6 +20,7 @@ from pathlib import Path
 from graphkit_core.perspective import PerspectiveError
 from graphkit_core.perspective import load as load_perspective
 from graphkit_core.sequence.advance import ADVANCES, STEP_BY_STEP
+from graphkit_core.sequence.answers import AnswerLog
 from graphkit_core.sequence.run import ScriptRun
 from graphkit_core.sequence.script import Script, ScriptError, load_script, script_files
 from graphkit_core.talk import Ahead
@@ -33,6 +38,8 @@ class GuideScripts:
         self.run: ScriptRun | None = None
         self.ahead: Ahead | None = None
         self._perspectives: list[str] = []  # the targets that came with the script
+        self.answers_to: Path | None = None  # where answers are kept (None: no answer box)
+        self.answers: AnswerLog | None = None
 
     # ---- which there are -----------------------------------------------------------------------
     def folder(self) -> Path | None:
@@ -65,6 +72,10 @@ class GuideScripts:
         self.close()
         advance = self.advance
         self.run = ScriptRun(script, self.window.guide_display.guide)
+        self.answers = None
+        if self.answers_to is not None:
+            name = Path(path).name
+            self.answers = AnswerLog(self.answers_to / f"{Path(path).stem}.jsonl", script, name)
         self.run.set_advance(advance)
         self.run.watch(self._changed)
         self._add_perspectives(Path(path).parent / "perspectives")
@@ -123,6 +134,30 @@ class GuideScripts:
         if run is not None:
             run.close()
             self.window.presenters.follow()
+
+    # ---- answers to a step's question ----------------------------------------------------------
+    def asks(self) -> tuple[str, str] | None:
+        """The present step's question, (its name, the question), when answers are kept."""
+        run = self.run
+        if run is None or self.answers is None or not run.cursor.at:
+            return None
+        try:
+            step = run.script.step(run.cursor.at)
+        except StopIteration:
+            return None
+        return (step.name, step.question) if step.question else None
+
+    def answer_for(self, step: str) -> str:
+        return self.answers.last(step) if self.answers is not None else ""
+
+    def answer(self, step: str, text: str) -> None:
+        """Keep the person's answer to ``step``'s question."""
+        if self.answers is None or self.run is None:
+            return
+        try:
+            self.answers.add(self.run.script.step(step), text)
+        except (ValueError, OSError, StopIteration) as exc:
+            self.tell(f"The answer was not kept: {exc}")
 
     def _changed(self, what: str) -> None:
         """What the person has to know, also without a presenter's window."""
