@@ -64,6 +64,14 @@ def test_the_panel_shows_at_first_and_its_place_choice_and_absence_are_remembere
     assert make().guide_display.talk_panel.isVisible()  # it was pinned
 
 
+def test_a_fresh_window_starts_with_speaking_on_unless_the_setting_says_false(monkeypatch, make):
+    from graphkit_core.talk import speaks_at_start
+
+    monkeypatch.setattr("qt_graphkit_app.main.speaks_at_start", speaks_at_start)
+    assert choices(make(extra={"speak_at_start": False})) == ["off"] * 3  # as it was left
+    assert choices(make()) == ["on", "off", "off"]
+
+
 def test_a_state_file_with_nonsense_is_no_problem(make):
     state.remember(talk={"place": ["left", None], "speaking": 7})
     assert choices(make()) == ["off"] * 3

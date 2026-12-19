@@ -110,6 +110,14 @@ def silent_voice(monkeypatch):
     monkeypatch.setattr("qt_graphkit_app.main.system_player", SilentPlayer)
 
 
+@pytest.fixture(autouse=True)
+def speaking_as_left(monkeypatch):
+    """Speaking starts as the last run left it, as if ``speak_at_start = false``: the silent
+    voice never finishes a line, and most tests are about something else. A test of the setting
+    puts the real rule back."""
+    monkeypatch.setattr("qt_graphkit_app.main.speaks_at_start", lambda _extra: False)
+
+
 @pytest.fixture
 def run_core(tmp_path):
     """Start graphkit-core in this process for a work items directory (as the extension would

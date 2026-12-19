@@ -73,6 +73,7 @@ from graphkit_core.talk import (
     SpdSay,
     SpokenLog,
     pace_of,
+    speaks_at_start,
 )
 from graphkit_core.view_material import ViewMaterial, keep_view_tool, view_material
 from graphkit_core.graph_tools import (
@@ -1077,7 +1078,7 @@ class MainWindow(QtWidgets.QMainWindow):
         kept = app_state.talk()
         if "pace" not in kept:  # the setting from before the slider
             kept["pace"] = pace_of(self.settings.speech_rate)
-        talk.restore(kept)
+        talk.restore(kept, speak_at_start=speaks_at_start(self.settings.extra))
         talk.watch(lambda: app_state.remember_talk(**talk.remembered()))
         if "place" in kept:  # the person put it there; else it rests in the status bar (D48)
             panel.set_share(*kept["place"])

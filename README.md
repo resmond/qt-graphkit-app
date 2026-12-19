@@ -546,6 +546,7 @@ command or a server. The names here are made up:
 ```toml
 voice_order = ["narrator", "workshop"]   # who is tried first; this computer's own voice is last
 recordings_mb = 500                      # the size the recordings should stay under
+speak_at_start = true                    # Speaking is on at every start; false: as last left
 
 [voices.narrator]
 title = "Narrator"                       # the name shown
