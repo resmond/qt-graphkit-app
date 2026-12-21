@@ -96,6 +96,7 @@ from graphkit_core.viewer.model import Views
 from graphkit_core.viewer.tools import view_tools
 from qt_graphkit_app.presenter import PresenterHost
 from qt_graphkit_app.presentation import RuleSets
+from graphkit_core.findings_tools import findings_tools
 from graphkit_core.near_miss_tools import near_miss_tools
 from qt_graphkit_app.viewer.widget import ViewerWidget
 from qt_graphkit_app.appearance import apply_theme, scheme_of_theme
@@ -418,6 +419,8 @@ class MainWindow(QtWidgets.QMainWindow):
             + view_tools(lambda: self.views, self.author, made_with)
             + near_miss_tools(lambda: self.rule_sets.hook, lambda: made_with() or self.author())
             + reveal_tools(lambda: self.rule_sets.revealer())
+            # the findings probe (open-source analysis base): measures and analyzer findings
+            + findings_tools(lambda: self.gk.widget.text, lambda i: self.gk.graph.nodes.get(i))
             + core_draft_tools(self.core)
         )
         toolbox = ToolBox(tools, available=self._tool_offered)

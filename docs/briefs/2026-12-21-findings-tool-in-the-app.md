@@ -20,7 +20,7 @@ brief registers it, so the chat and agents over the editor link (and so MCP) can
 
 1. **Register the tool** in the window's tool list (`main.py`, beside `near_miss_tools` and `reveal_tools`):
 
-   ```python
+   ```text
    from graphkit_core.findings_tools import findings_tools
    ...
    + findings_tools(lambda: self.gk.widget.text, lambda i: self.gk.widget.graph.nodes.get(i))

@@ -50,6 +50,7 @@ def test_window_has_a_chat_panel_with_the_graph_tools(window):
         *["publish_view", "read_view"],
         *["near_misses", "review_near_miss"],
         "reveal",
+        "findings_for",
     ]  # the job draft tools join while a work item is open in the builder
     assert window.namespace["chat"] is window.chat
     for spec in window.chat.tools.specs:  # every schema is an object the model can fill
@@ -81,6 +82,17 @@ def test_show_select_and_node(window):
     assert window.gk.selected == ["PartDesign::FeatureExtrude"]
     node = call(window, "node", node_id="PartDesign::FeatureExtrude")
     assert node["type"] == window.gk.node("PartDesign::FeatureExtrude").type
+
+
+def test_findings_for_answers_without_failing_where_the_source_has_none(window):
+    """The findings probe (open-source analysis base): the demo source has no node-text tables,
+    so the answer says so; a node not in the view is said, not raised."""
+    call(window, "show", node_id="PartDesign::FeatureExtrude")
+    report = call(window, "findings_for", node_id="PartDesign::FeatureExtrude")
+    assert report["node"] == "PartDesign::FeatureExtrude" and "none" in report
+    assert "tables" in report["none"] or "no findings" in report["none"]
+    missing = call(window, "findings_for", node_id="No::Such")
+    assert missing == {"node": "No::Such", "none": "not shown in the view"}
 
 
 def test_a_bad_node_id_is_an_error_for_the_model(window):
