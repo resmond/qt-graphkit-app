@@ -41,10 +41,12 @@ def test_menus(window):
     view = window.menuBar().actions()[1].menu()
     shortcuts = [a.shortcut().toString() for a in view.actions() if not a.isSeparator()]
     assert shortcuts == [
+        "",  # View > Panels
         "Ctrl+`",
         "Ctrl+Shift+L",
         "",  # Author a query on the schema (D67)
         "Ctrl+Shift+R",
+        "Ctrl+Shift+C",  # the chat
         "Ctrl+Shift+P",
         "Ctrl+Shift+K",
         "Ctrl+Shift+N",

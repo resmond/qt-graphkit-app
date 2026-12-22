@@ -134,6 +134,7 @@ from graphkit_core.work_items import (
 )
 from qt_graphkit_app.work_items.widget import WorkItemsWidget
 
+DOCKED_FIRST = {"chat"}  # panels that open docked until the person floats them (a chat grows)
 CORE_CLIENT = "graphkit-core"  # the client name graphkit-core's presenter link says hello with
 WORK_ITEM_WRITES = {"create_work_item", "save_iteration", "revise_charter"}
 PART_WRITES = {"save_part"}
@@ -592,6 +593,8 @@ class MainWindow(QtWidgets.QMainWindow):
             act.triggered.connect(lambda _=False, n=name: self.open_source(n))
 
         view = self.menuBar().addMenu("&View")
+        self._panels_menu(view)
+        view.addSeparator()
         self.console_action = view.addAction("&Console")
         self.console_action.setCheckable(True)
         self.console_action.setChecked(False)  # shown from its button over the graph
@@ -606,6 +609,9 @@ class MainWindow(QtWidgets.QMainWindow):
         review = view.addAction("&Review a proposed change")
         review.setShortcut(QtGui.QKeySequence("Ctrl+Shift+R"))
         review.triggered.connect(lambda _=False: self.panel_switches["review"].toggle())
+        chat = view.addAction("C&hat")
+        chat.setShortcut(QtGui.QKeySequence("Ctrl+Shift+C"))
+        chat.triggered.connect(lambda _=False: self.panel_switches["chat"].toggle())
         act = view.addAction("&Preview")
         act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+P"))
         act.triggered.connect(
@@ -1537,7 +1543,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     # ---- panels shown from the graph's buttons (D28) -------------------------------------
     def _panel_switches(self) -> None:
-        """The Cypher viewer, the console, Lenses and Review: hidden at start, each shown from
+        """The Cypher viewer, the console, Lenses, Review and the chat: each shown from
         its button down the graph's top right edge, floating over the graph or docked in its
         area (the person's last choice)."""
         sp = QtWidgets.QStyle.StandardPixmap
@@ -1567,10 +1573,17 @@ class MainWindow(QtWidgets.QMainWindow):
                 sp.SP_DialogApplyButton,
                 "Review a proposed change (Ctrl+Shift+R)",
             ),
+            (
+                "chat",
+                ("internet-chat", "dialog-messages", "mail-message-new"),
+                sp.SP_MessageBoxQuestion,
+                "Chat (Ctrl+Shift+C)",
+            ),
         ]:
             button = self.graph_widget.add_panel_button(name, theme_icon(icons, fallback), tip)
+            first = "docked" if name in DOCKED_FIRST else "floating"  # until the person moves it
             switch = PanelSwitch(
-                name, self.desk_view, button, app_state.panel_placement(name) or "floating"
+                name, self.desk_view, button, app_state.panel_placement(name) or first
             )
             switch.placement_changed.connect(
                 lambda placement, n=name: app_state.remember_panel_placement(n, placement)
@@ -1648,7 +1661,11 @@ class MainWindow(QtWidgets.QMainWindow):
         self._look_actions: list[QtGui.QAction] = []
         menu.aboutToShow.connect(lambda: self._refresh_looks(menu))
         self._refresh_looks(menu)
-        panels = menu.addMenu("&Panels")
+        self.desk_shortcuts = self.desk_view.bind_keys(self)
+
+    def _panels_menu(self, view: QtWidgets.QMenu) -> None:
+        """View > Panels: every panel of the desk, ticked while shown."""
+        panels = view.addMenu("&Panels")
         for s in self.desk.surfaces:
             if s.id in self.desk_view.fixed:
                 continue
@@ -1658,7 +1675,6 @@ class MainWindow(QtWidgets.QMainWindow):
             panels.aboutToShow.connect(
                 lambda a=a, sid=s.id: a.setChecked(self.desk.surface(sid).shown)
             )
-        self.desk_shortcuts = self.desk_view.bind_keys(self)
 
     def _refresh_looks(self, menu: QtWidgets.QMenu) -> None:
         """Density, Motion, Scheme and Tone as the desk has them now (an agent may have

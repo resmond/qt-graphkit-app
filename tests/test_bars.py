@@ -55,13 +55,13 @@ def test_publishing_needs_publisher_in_the_roles_file(w):
 
 def test_the_panel_buttons_stand_in_their_mwidget_column(w):
     strip = w.panel_strip
-    assert list(strip.shown) == ["cypher", "console", "lenses", "review"]
+    assert list(strip.shown) == ["cypher", "console", "lenses", "review", "chat"]
     assert all(b is w.panel_switches[k].button for k, b in strip.shown.items())
     assert w.graph_widget.panel_buttons.isAncestorOf(strip)
     w.mwidgets.set_hidden("panel-strip", "review", True)
     assert not w.panel_switches["review"].button.isVisible()
     w.mwidgets.move("panel-strip", "lenses", -2)
-    assert list(strip.shown) == ["lenses", "cypher", "console"]
+    assert list(strip.shown) == ["lenses", "cypher", "console", "chat"]
     w.panel_switches["lenses"].button.click()  # the button still shows its panel
     assert w.panel_switches["lenses"].shown()
 
@@ -103,3 +103,23 @@ def test_the_view_card_is_built_from_its_spec(w):
     body.shown["inside"].click()
     assert w.text_inside_action.isChecked()
     assert card.chip.text() == "View · text inside nodes on"
+
+
+def test_view_holds_panels_and_the_chat_has_a_button(w):
+    """Source, View, Layout, Query first; View > Panels; the chat's button in the column,
+    docked the first time; View > Chat (Ctrl+Shift+C) shows and hides it."""
+    titles = [a.text().replace("&", "") for a in w.menuBar().actions()]
+    assert titles[:4] == ["Source", "View", "Layout", "Query"]
+    menus = {a.text().replace("&", ""): a.menu() for a in w.menuBar().actions()}
+    in_view = {a.text().replace("&", ""): a for a in menus["View"].actions()}
+    assert in_view["Panels"].menu() is not None
+    assert "Panels" not in {a.text().replace("&", "") for a in menus["Layout"].actions()}
+    assert in_view["Chat"].shortcut().toString() == "Ctrl+Shift+C"
+    chat = w.panel_switches["chat"]
+    assert chat.button in w.mwidgets.bars["panel-strip"].shown.values()
+    assert chat.placement == "docked"
+    was = chat.shown()
+    in_view["Chat"].trigger()
+    assert chat.shown() != was
+    chat.button.click()
+    assert chat.shown() == was

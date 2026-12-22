@@ -8,3 +8,4 @@ items:
   - {key: console, label: Console, kind: part}
   - {key: lenses, label: Lenses, kind: part}
   - {key: review, label: Review, kind: part}
+  - {key: chat, label: Chat, kind: part}
