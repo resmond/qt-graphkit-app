@@ -15,6 +15,8 @@ graphkit-core holds the job and its rules (D23); this window keeps no builder st
   ``QUIET_MS`` of quiet; never hover, zoom or panning;
 - sends the perspective shown after each step of ``gk.trail`` (``events.perspective``, the
   file form with the camera, and the number of steps), the last of a burst;
+- shows ``present.write`` (a write Claude Code made, approved in its own prompt) as a notice
+  in the status bar, without taking focus or asking again (milestone Approved writes);
 - says ``events.closing`` before the link closes.
 """
 
@@ -68,6 +70,7 @@ class PresenterHost(QtCore.QObject):
             "present.clear": self.clear,
             "present.perspective": self.perspective,
             "present.camera": self.camera,
+            "present.write": self.write,
         }
 
     # ---- present.* ---------------------------------------------------------------------
@@ -124,6 +127,12 @@ class PresenterHost(QtCore.QObject):
         except (TypeError, ValueError) as exc:
             raise RpcError(INVALID_PARAMS, str(exc)) from None
         return {"turned": turned}
+
+    def write(self, params: dict[str, Any]) -> dict[str, Any]:
+        if not params.get("tool"):
+            raise RpcError(INVALID_PARAMS, "present.write takes an agent write's entry")
+        self.w.show_agent_write(dict(params))
+        return {"shown": True}
 
     def input(self, params: dict[str, Any]) -> dict[str, Any]:
         node, key = str(params.get("node") or ""), str(params.get("key") or "")

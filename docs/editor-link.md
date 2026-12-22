@@ -223,6 +223,17 @@ claude mcp add -s local graphkit-read -- ~/src/qt-graphkit-app/.venv/bin/qt-grap
 
 Each tool also tells Claude Code what it changes (`readOnlyHint` for the reading ones).
 
+### Claude Code's writes, shown in the app
+
+A write from Claude Code is approved in Claude Code's own prompt; the app does not ask again,
+but shows it. Each `host-agent` call to a tool whose effect is `write` or `run` is kept in
+graphkit-core's log (`graphkit_core.agent_writes`, in the user's state directory) and shown as a
+notice in the status bar: graphkit-core sends its own tools' writes as `present.write`
+{at, tool, who, work_item?, driver?, args?, error?}, and the app records the writes made through
+its own link (graph, viewer and exhibit tools) the same way. **Work items > Agent writes...**
+lists the log, newest first, writes made while the app was closed included; a row with a work
+item opens it.
+
 ## From Python
 
 ```python

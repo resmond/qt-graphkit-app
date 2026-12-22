@@ -36,6 +36,8 @@ from qt_graphkit.widgets.capture import add_targets as add_capture_targets
 from pyqtgraph.console import ConsoleWidget
 
 from graphkit_core import tool_profiles
+from graphkit_core.agent_writes import AgentWrites
+from graphkit_core.agent_writes import line as agent_write_line
 from graphkit_core.mwidget.desk import Desk
 from graphkit_core.mwidget.tools import GROUP as LAYOUT_GROUP
 from graphkit_core.mwidget.tools import layout_tools
@@ -94,6 +96,7 @@ from graphkit_core.perspective.trail import CHAT, PERSON, by_initiator
 from graphkit_core.rpc.focus import EditorFocus
 from graphkit_core.viewer.model import Views
 from graphkit_core.viewer.tools import view_tools
+from qt_graphkit_app.agent_writes import NOTICE_MS, WHO, AgentWritesWindow
 from qt_graphkit_app.presenter import PresenterHost
 from qt_graphkit_app.presentation import RuleSets
 from graphkit_core.findings_tools import findings_tools
@@ -463,6 +466,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.gk.on_selection(self._selection_for_viewer)
         # present.* from graphkit-core over the editor link (B5)
         self.presenter = PresenterHost(self)
+        # Claude Code's writes, approved in its prompt: shown and listed, not asked again
+        self.agent_writes = AgentWritesWindow(
+            lambda: AgentWrites(self.work_items_dir()), self.open_work_item, self
+        )
 
         # Job builder: opens as a third column between the chat and the console (hidden until
         # a work item is opened in it); a work item's Open in job builder fills it
@@ -724,6 +731,9 @@ class MainWindow(QtWidgets.QMainWindow):
         act = items.addAction("&Job builder")
         act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+J"))
         act.triggered.connect(lambda _=False: self.show_job_builder())
+        act = items.addAction("&Agent writes...")
+        act.setToolTip("The writes Claude Code made (approved in its prompt), newest first")
+        act.triggered.connect(lambda _=False: self.agent_writes.open())
         items.addSeparator()
         self.link_action = items.addAction("&Editor link (VS Code, scripts)")
         self.link_action.setCheckable(True)
@@ -1857,6 +1867,17 @@ class MainWindow(QtWidgets.QMainWindow):
         self.work_items_dock.show()
         self.work_items_dock.raise_()
 
+    def open_work_item(self, item_id: str) -> None:
+        """Select a work item in the work items widget and bring it into view."""
+        self.work_items.refresh(select=item_id)
+        self.show_work_items()
+
+    def show_agent_write(self, entry: dict) -> None:
+        """A write Claude Code made: a notice that stays a while and takes no focus."""
+        self.statusBar().showMessage(agent_write_line(entry), NOTICE_MS)
+        if self.agent_writes.isVisible():
+            self.agent_writes.refresh()
+
     def open_work_item_in_chat(self, version) -> None:
         """Start a conversation about a work item version: a prompt (not sent) that asks the
         model to read it with its tool, so the file's text reaches the model as tool data."""
@@ -2057,11 +2078,33 @@ class MainWindow(QtWidgets.QMainWindow):
         self._link_caller = initiator  # made_with() says who drafted what the tool writes
         self.gk.driver = by_initiator(initiator)  # and the trail, who made each step (D35)
 
-    def _link_called(self, name: str, args, outcome, _initiator: str) -> None:
+    def _link_called(self, name: str, args, outcome, initiator: str) -> None:
         self._link_caller = None
         self.gk.driver = PERSON  # the call is over
+        if initiator == "host-agent" and self.link is not None:
+            self._agent_wrote(name, args, outcome)
         if not name.startswith((f"{GUIDE_GROUP}_", f"{EXHIBIT_GROUP}_", f"{LAYOUT_GROUP}_")):
             self.toolbox.called.emit(name, args, outcome)  # as if the chat had called it
+
+    def _agent_wrote(self, name: str, args, outcome) -> None:
+        """A write Claude Code made through this window's link: kept in the core's log and
+        shown, as the core does for its own tools (the entry and the log are the core's)."""
+        spec = next((s for s in self.link.dispatcher.specs() if s.name == name), None)
+        if spec is None or spec.side_effect not in ("write", "run"):
+            return
+        writes = AgentWrites(self.work_items_dir())
+        entry = writes.entry(
+            name,
+            args if isinstance(args, dict) else {},
+            WHO,
+            outcome.content if outcome.is_error else "",
+        )
+        try:
+            writes.record(entry)
+        except OSError as exc:  # the write itself stands; say why it is not kept
+            self.statusBar().showMessage(f"Agent write not kept: {exc}", NOTICE_MS)
+            return
+        self.show_agent_write(entry)
 
     def _link_show(self, params) -> dict:
         nodes = [str(n) for n in params.get("nodes", [])]
