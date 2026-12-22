@@ -53,6 +53,7 @@ def test_window_shows_what_a_tool_publishes(qtbot, tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
     w = MainWindow(settings=Settings(work_items_dir=str(tmp_path / ".work-items")))
     qtbot.addWidget(w)
+    w.chat.tools.approver = lambda spec, args: True  # publish_view asks first (Approved writes)
     out = w.chat.tools.call("publish_view", {"markdown": PAGE, "title": "Pad"})
     assert not out.is_error, out.content
     assert w.viewer.title.text() == "Pad" and "Callers of Pad" in w.viewer.page.toPlainText()
