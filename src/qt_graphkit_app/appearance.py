@@ -11,7 +11,7 @@ the application once, and again when the palette changes so its colours follow).
 
 from __future__ import annotations
 
-from qt_graphkit._qt import Qt, QtGui, QtWidgets
+from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets
 
 THEMES = ("light", "dark")
 # the desk's scheme for each theme (qt-graphkit D69: the panels draw in dark, medium or light;
@@ -94,3 +94,76 @@ def apply_theme(theme: str, app: QtWidgets.QApplication | None = None) -> None:
         app.setStyleSheet("")
         app.setStyleSheet(PANEL_STYLE)
         _styled = theme
+
+
+# The status bar along the window's bottom (the owner, 2026-12-22): larger, higher contrast, and
+# clear of the screen's edge so reaching for it does not bring up the taskbar. Its passing
+# messages (bottom left) at twice the text size, until they move into message bubbles.
+STATUS_SCALE = 1.3  # the bar's own controls, against the panels' text size
+MESSAGE_SCALE = 2.0  # its messages, likewise
+STATUS_MARGINS = (8, 4, 8, 14)  # px: left, top, right, bottom (the bottom kept off the edge)
+
+
+def status_line_height(base_px: int) -> int:
+    """The height of a message line at its size: Qt sizes the bar by what sits in it, not by
+    its message font, so a strut of this height holds it open."""
+    return round(base_px * MESSAGE_SCALE * 1.5)
+
+
+class StatusStrut(QtWidgets.QWidget):
+    """An empty item that holds the status bar open: the bar takes its height from its items'
+    size hints (``QStatusBar.reformat``), and a fixed size alone gives none. It also keeps the
+    place of a widget drawn over the bar (``follow``: the talk chip, which stands just left of
+    the bar's buttons), so the bar's message ends before it instead of running under it."""
+
+    def __init__(self, gap: int = 0) -> None:
+        super().__init__()
+        self._height, self._width, self._gap = 0, 0, gap
+        self._followed: QtWidgets.QWidget | None = None
+
+    def set_height(self, height: int) -> None:
+        self._height = height
+        self._apply()
+
+    def follow(self, widget: QtWidgets.QWidget) -> None:
+        """Be as wide as ``widget`` (and ``gap`` each side) while it shows."""
+        self._followed = widget
+        widget.installEventFilter(self)
+        self._track()
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802 - Qt override
+        kinds = (QtCore.QEvent.Type.Resize, QtCore.QEvent.Type.Show, QtCore.QEvent.Type.Hide)
+        if obj is self._followed and event.type() in kinds:
+            self._track()
+        return False
+
+    def _track(self) -> None:
+        w = self._followed
+        width = w.width() + 2 * self._gap if w is not None and w.isVisible() else 0
+        if width != self._width:
+            self._width = width
+            self._apply()
+
+    def _apply(self) -> None:
+        self.setFixedSize(self._width, self._height)
+        self.updateGeometry()
+
+    def sizeHint(self):  # noqa: N802 - Qt override
+        return QtCore.QSize(self._width, self._height)
+
+    def minimumSizeHint(self):  # noqa: N802 - Qt override
+        return self.sizeHint()
+
+
+def status_bar_qss(colours: dict[str, str], base_px: int) -> str:
+    """The status bar's sheet, in the desk's colours (``design.COLOURS[scheme]``): the brightest
+    text on the window colour, a strong line above. Its messages are drawn in its own font;
+    what sits in it (``QStatusBar > QWidget``) gets the bar's size, which reaches inside them."""
+    c = colours
+    bar, message = round(base_px * STATUS_SCALE), round(base_px * MESSAGE_SCALE)
+    return f"""
+QStatusBar {{ background: {c["window"]}; color: {c["title"]}; border-top: 2px solid
+  {c["border-strong"]}; font-size: {message}px; font-weight: 600; }}
+QStatusBar::item {{ border: none; }}
+QStatusBar > QWidget {{ font-size: {bar}px; font-weight: normal; color: {c["title"]}; }}
+"""

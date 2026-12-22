@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from graphkit_core.mwidget import Defaults, Store
+from qt_graphkit._qt import QtCore
 
 from qt_graphkit_app import bars
 from qt_graphkit_app.main import MainWindow
@@ -123,3 +124,25 @@ def test_view_holds_panels_and_the_chat_has_a_button(w):
     assert chat.shown() != was
     chat.button.click()
     assert chat.shown() == was
+
+
+def test_the_status_bar_is_tall_clear_of_the_edge_and_leaves_the_chip_room(w, qtbot):
+    """The owner, 2026-12-22: larger, higher contrast, space below; the bar's message (twice the
+    panel text) ends before the talk chip, which stands over the bar inside it."""
+    from qt_graphkit_app.appearance import STATUS_MARGINS, status_line_height
+
+    w.resize(1600, 900)
+    w.show()
+    qtbot.waitExposed(w)
+    qtbot.wait(50)
+    bar, strut = w.statusBar(), w._status_strut
+    assert bar.height() >= status_line_height(w.desk_view.base_px) + STATUS_MARGINS[3]
+    assert bar.contentsMargins().bottom() == STATUS_MARGINS[3]
+    assert "font-size" in bar.styleSheet() and "QStatusBar > QWidget" in bar.styleSheet()
+    chip = w.guide_display.receding.chip
+    assert chip.isVisible()  # the talk panel at rest: its chip on the bar
+    at = bar.mapFromGlobal(chip.mapToGlobal(QtCore.QPoint(0, 0)))  # the chip is the window's
+    on_bar = QtCore.QRect(at, chip.size())
+    assert bar.rect().contains(on_bar)  # inside the bar
+    assert strut.geometry().contains(on_bar.center())  # where the message does not go
+    assert strut.width() >= chip.width()

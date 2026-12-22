@@ -340,9 +340,12 @@ def test_make_room_for_the_code(window, size):
     if code.isHidden():
         place = window.guide_display.target("code:lines=52")
         assert not place.visible and "press strip.code" in place.note
-        window.code.show_member("link")  # shown again: it unfolds
+        window.code.show_member("link")  # shown again: it unfolds, where there is room
         settle()
-        assert code.isVisible() and make.forms["code"] != "strip"
+        if size[1] >= 800:
+            assert code.isVisible() and make.forms["code"] != "strip"
+        else:  # 1280x700: the taller status bar (2026-12-22) leaves too little; a strip, in reach
+            assert code.isVisible() or make.forms["code"] == "strip"
     code.close_button.click()
     settle()
     window.apply_settings(replace(window.settings, make_room=False))

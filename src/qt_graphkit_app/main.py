@@ -102,7 +102,14 @@ from qt_graphkit_app.presentation import RuleSets
 from graphkit_core.findings_tools import findings_tools
 from graphkit_core.near_miss_tools import near_miss_tools
 from qt_graphkit_app.viewer.widget import ViewerWidget
-from qt_graphkit_app.appearance import apply_theme, scheme_of_theme
+from qt_graphkit_app.appearance import (
+    STATUS_MARGINS,
+    StatusStrut,
+    apply_theme,
+    scheme_of_theme,
+    status_line_height,
+    status_bar_qss,
+)
 from graphkit_core.mwidget import design
 from qt_graphkit_app.console_panel import ConsolePanel
 from qt_graphkit_app.panels import PanelSwitch, TypeIntoInput, theme_icon
@@ -134,6 +141,7 @@ from graphkit_core.work_items import (
 )
 from qt_graphkit_app.work_items.widget import WorkItemsWidget
 
+CHIP_GAP = 8  # px kept clear each side of the talk chip, which stands over the status bar
 DOCKED_FIRST = {"chat"}  # panels that open docked until the person floats them (a chat grows)
 CORE_CLIENT = "graphkit-core"  # the client name graphkit-core's presenter link says hello with
 WORK_ITEM_WRITES = {"create_work_item", "save_iteration", "revise_charter"}
@@ -535,6 +543,8 @@ class MainWindow(QtWidgets.QMainWindow):
         ):
             signal.connect(lambda *_: self._preview_timer.start())
 
+        self._status_strut = StatusStrut(gap=CHIP_GAP)  # holds the bar open to its message font
+        self.statusBar().addPermanentWidget(self._status_strut)
         self._restore_desk()
         self._desk_look()
         self._build_menus()
@@ -777,6 +787,7 @@ class MainWindow(QtWidgets.QMainWindow):
         panel.closed.connect(lambda: self.talk_action.setChecked(False))  # its x, as the menu
         if self.mwidgets.kept_open("talk-panel") or (new and self._talk_pinned_before):
             panel.pin.setChecked(True)  # open (pinned), and kept so
+        self._status_strut.follow(card.chip)  # the bar's message ends before the chip
         for part in (panel, card.chip):  # open or at rest, right-click it for its editor
             part.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             part.customContextMenuRequested.connect(
@@ -1161,6 +1172,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if px != self.desk_view.base_px:
             self.desk_view.base_px = px
             self.desk_view.refresh()
+            self._desk_look()  # the menus and the status bar follow the text size
         self.graph_widget.properties.setFont(font)  # in its card or its side panel
         card = self.graph_widget.properties_card
         if not card.moved:
@@ -1700,6 +1712,11 @@ class MainWindow(QtWidgets.QMainWindow):
         look = self.desk.look
         sheet = design.app_qss(self.desk.theme["scheme"], look["density"], self.desk_view.base_px)
         self.menuBar().setStyleSheet(sheet)
+        colours = design.COLOURS[design.scheme_of(self.desk.theme["scheme"])]
+        bar = self.statusBar()
+        bar.setStyleSheet(status_bar_qss(colours, self.desk_view.base_px))
+        bar.setContentsMargins(*STATUS_MARGINS)
+        self._status_strut.set_height(status_line_height(self.desk_view.base_px))
 
     def set_console_shown(self, shown: bool) -> None:
         self.panel_switches["console"].set_shown(shown)
