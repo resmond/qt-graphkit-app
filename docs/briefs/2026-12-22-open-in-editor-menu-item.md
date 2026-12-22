@@ -2,7 +2,8 @@
 id: brief-2026-12-22-open-in-editor-menu-item
 kind: brief
 track: T2
-status: in-progress
+status: done
+closed_by: qt-graphkit-app@5c81719
 read_first:
   - src/qt_graphkit_app/presenter.py
   - ../graphkit-core/docs/briefs/2026-12-22-locate-editor-positions.md
