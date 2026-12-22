@@ -2,7 +2,8 @@
 id: brief-2026-12-21-findings-tool-in-the-app
 kind: brief
 track: T2
-status: open
+status: done
+closed_by: qt-graphkit-app@7a00e20
 read_first:
   - ../graphkit-core/src/graphkit_core/findings_tools.py
   - src/qt_graphkit_app/main.py
