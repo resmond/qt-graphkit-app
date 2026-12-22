@@ -2,7 +2,8 @@
 id: brief-2026-12-22-show-agent-writes
 kind: brief
 track: T2
-status: in-progress
+status: done
+closed_by: qt-graphkit-app@b5ac32a
 read_first:
   - ../graphkit-core/src/graphkit_core/agent_writes.py
   - ../graphkit-core/docs/briefs/2026-12-22-approved-writes-milestone.md
