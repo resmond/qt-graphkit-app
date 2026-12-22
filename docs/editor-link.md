@@ -86,6 +86,18 @@ is blocked. It is one file, `<work item>/driving.yaml`, kept out of git.
 - `workItems.changed {tool}`: a work item or material was written, by any chat or client.
   Read again what you show.
 
+**Events the app sends graphkit-core** (B5: the core presents here, connected to the link as
+client `graphkit-core`; the app sends events of note, the core keeps the rules):
+- `events.selection {ids, source}`: the person's own selection, the last of a burst.
+- `events.input {node, key, ids}`: Done on a `present.input` prompt.
+- `events.perspective {perspective, steps, source}`: the perspective shown after a trail step.
+- `events.query {query, ok, error}`: how a `present.query` went.
+- `events.open {id, source}`: **Open in editor** on a graph node's right-click menu (or
+  Work items > Open selected node in editor, Ctrl+Shift+E), offered while the core is on the
+  link. The core finds the node's place (`graphkit_core.locate`) and sends every editor
+  `editor.open`.
+- `events.closing {}`: the link is about to close.
+
 **6. Replies that come later.** A tool that waits for the person answers when they do, up to its
 `wait` (seconds). Other requests are answered meanwhile, so match replies by `id`.
 

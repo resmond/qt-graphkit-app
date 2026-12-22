@@ -134,6 +134,7 @@ from graphkit_core.work_items import (
 )
 from qt_graphkit_app.work_items.widget import WorkItemsWidget
 
+CORE_CLIENT = "graphkit-core"  # the client name graphkit-core's presenter link says hello with
 WORK_ITEM_WRITES = {"create_work_item", "save_iteration", "revise_charter"}
 PART_WRITES = {"save_part"}
 LENS_WRITES = {"save_lens", "review_result"}
@@ -320,6 +321,7 @@ class MainWindow(QtWidgets.QMainWindow):
             )
         )
         self.lenses.reviewed.connect(lambda _: self.gk.widget.refresh_lenses())
+        self.graph_widget.on_node_menu(self._open_in_editor_menu)  # while the core presents
         self._revisions: dict[tuple[str, str], str | None] = {}  # (source, project) -> rev
         # perspective rules matching lens = "...": results lenses only (a query lens would
         # change what the view shows while it is being drawn)
@@ -741,6 +743,10 @@ class MainWindow(QtWidgets.QMainWindow):
             "Let an editor on this machine (your user only) use this window's tools"
         )
         self.link_action.toggled.connect(self.set_editor_link)
+        act = items.addAction("&Open selected node in editor")
+        act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+E"))
+        act.setToolTip("VS Code opens the selected node's file at its line (through graphkit-core)")
+        act.triggered.connect(lambda _=False: self.open_selected_in_editor())
 
         # the menu bar: an MWidget too (qt-graphkit D63); each menu offered as its menu action
         menus = {
@@ -2116,6 +2122,35 @@ class MainWindow(QtWidgets.QMainWindow):
         self.raise_()
         self.activateWindow()
         return {"ok": True}
+
+    def core_presenting(self) -> bool:
+        """graphkit-core is connected to this window's link (it presents here, B5)."""
+        return self.link is not None and CORE_CLIENT in self.link.clients
+
+    def _open_in_editor_menu(self, menu, node_id: str) -> None:
+        if self.core_presenting():
+            act = menu.addAction("Open in editor")
+            act.setToolTip("VS Code opens this node's file at its line (through graphkit-core)")
+            act.triggered.connect(lambda _=False, n=node_id: self.open_in_editor(n))
+
+    def open_in_editor(self, node_id: str) -> None:
+        """Ask graphkit-core to open a node's place in the editors (``events.open``): where
+        the node's text is, is the core's to find (``graphkit_core.locate``)."""
+        self.notify_link("events.open", {"id": node_id, "source": self.source_name or ""})
+        self.statusBar().showMessage(f"Opening {node_id} in the editor...", NOTICE_MS)
+
+    def open_selected_in_editor(self) -> None:
+        selected = list(self.gk.selected)
+        if not self.core_presenting():
+            self.statusBar().showMessage(
+                "Open in editor needs graphkit-core on the editor link (open the link; VS Code "
+                "starts the core)",
+                NOTICE_MS,
+            )
+        elif len(selected) != 1:
+            self.statusBar().showMessage("Select one node to open it in the editor", NOTICE_MS)
+        else:
+            self.open_in_editor(selected[0])
 
     def notify_link(self, method: str, params: dict | None = None) -> None:
         if self.link is not None:
