@@ -16,8 +16,9 @@ read_first:
 **After:** `brief-2026-12-24-explorer-phase-1`. Do not start until the Explorer is merged into `main` in all three.
 
 It takes up D2, D3 and D6 to D9 of the IntelliJ observations. It is also the step "Approvals and popups" of the work item
-**Surfaces** (`2026-12-22-surfaces-aligning-the-app-s-panels-overl-9209` in `~/src/drafts`). Do it once, in one of the two places: read
-that work item's latest iteration first, and stop and tell the owner if the step is already done there.
+**Surfaces** (`2026-12-22-surfaces-aligning-the-app-s-panels-overl-9209` in `~/src/drafts`). The owner settled on 2026-12-24 that it is done here, and that
+Surfaces leaves the step until the Explorer is merged. Still read that work item's latest iteration first, and stop and tell the
+owner if the step was done there after all.
 
 ## Where it stands (2026-12-24)
 
@@ -35,9 +36,7 @@ that work item's latest iteration first, and stop and tell the owner if the step
 - **Why after the Explorer.** It adds four actions that need approval, and it teaches the chat's `ToolBox` to wait for a result that comes
   later. A question that does not block needs exactly that.
 
-## The owner's to confirm
-
-These are readings, not yet the owner's words. Build them as written unless the owner has changed them here.
+## Settled by the owner (2026-12-24)
 
 1. **The question is a card above the bottom bar, at the right**, over the graph. It does not block the window. (Surfaces: everything opens
    upwards from the bar; the person and the assistant are at the right.)
