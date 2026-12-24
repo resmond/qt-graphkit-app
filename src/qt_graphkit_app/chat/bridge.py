@@ -6,6 +6,9 @@ signal) and waits for its outcome; called on the GUI thread itself, it runs the 
 A tool with ``needs_approval`` runs only if ``approver(spec, args)`` returns True (the chat
 widget asks the user); without an approver it is refused.
 
+A handler may give a ``Later`` (git runs, say). A worker's call waits for it, while the GUI thread
+goes on; a call made on the GUI thread itself cannot wait and gets what the ``Later`` says now.
+
 ``called`` reports every call with its outcome, on the GUI thread, so the transcript can show
 it in order with the reply text.
 """
@@ -14,13 +17,14 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from concurrent.futures import CancelledError, Future
+from concurrent.futures import CancelledError, Future, InvalidStateError
 from typing import Any
 
-from graphkit_core.tools import ToolOutcome, ToolSpec, run_handler
+from graphkit_core.tools import Later, ToolOutcome, ToolSpec, start_handler
 from qt_graphkit._qt import Qt, QtCore, Signal
 
 Approver = Callable[[ToolSpec, Mapping[str, Any]], bool]
+CLOSED = ToolOutcome("the chat window was closed", is_error=True)
 
 
 class ToolBox(QtCore.QObject):
@@ -70,13 +74,13 @@ class ToolBox(QtCore.QObject):
         future: Future = Future()
         with self._lock:
             if self._closed:
-                return ToolOutcome("the chat window was closed", is_error=True)
+                return CLOSED
             self._pending.add(future)
         self._requested.emit((name, args, future))
         try:
             return future.result()
         except CancelledError:
-            return ToolOutcome("the chat window was closed", is_error=True)
+            return CLOSED
         finally:
             with self._lock:
                 self._pending.discard(future)
@@ -87,25 +91,49 @@ class ToolBox(QtCore.QObject):
             self._closed = True
             pending = list(self._pending)
         for future in pending:
-            future.cancel()
+            if not future.cancel():  # its call is running: a result that comes later is ignored
+                _settle(future, CLOSED)
 
     def _run_request(self, request) -> None:
         name, args, future = request
         if not future.set_running_or_notify_cancel():
             return
-        future.set_result(self._run(name, args))
+        out = self._start(name, args)
+        if isinstance(out, Later):
+            out.then(lambda outcome, _error: self._ended(name, args, future, outcome))
+        else:
+            self._ended(name, args, future, out)
+
+    def _ended(self, name: str, args: dict[str, Any], future: Future, outcome: ToolOutcome) -> None:
+        if self._closed:
+            _settle(future, CLOSED)
+            return
+        _settle(future, outcome)
+        self.called.emit(name, args, outcome)
 
     def _run(self, name: str, args: dict[str, Any]) -> ToolOutcome:
-        spec = self._specs.get(name)
-        if spec is None:
-            outcome = ToolOutcome(f"unknown tool {name!r}", is_error=True)
-        elif not self._offered(spec):
-            outcome = ToolOutcome(f"{name} is not offered to this chat now", is_error=True)
-        elif spec.needs_approval and not (self.approver and self.approver(spec, args)):
-            outcome = ToolOutcome("the user did not approve this call", is_error=True)
-        else:
-            if self.calling is not None:
-                self.calling(name)
-            outcome = run_handler(spec, args)
+        out = self._start(name, args)
+        outcome = ToolOutcome(out.now) if isinstance(out, Later) else out
         self.called.emit(name, args, outcome)
         return outcome
+
+    def _start(self, name: str, args: dict[str, Any]) -> ToolOutcome | Later:
+        spec, closed = self._specs.get(name), self._closed
+        if spec is None:
+            return ToolOutcome(f"unknown tool {name!r}", is_error=True)
+        if not self._offered(spec):
+            return ToolOutcome(f"{name} is not offered to this chat now", is_error=True)
+        if spec.needs_approval and not (self.approver and self.approver(spec, args)):
+            return ToolOutcome("the user did not approve this call", is_error=True)
+        if self._closed and not closed:  # while the question stood there
+            return CLOSED
+        if self.calling is not None:
+            self.calling(name)
+        return start_handler(spec, args)
+
+
+def _settle(future: Future, outcome: ToolOutcome) -> None:
+    try:
+        future.set_result(outcome)
+    except InvalidStateError:
+        pass  # it was given its outcome when the window closed

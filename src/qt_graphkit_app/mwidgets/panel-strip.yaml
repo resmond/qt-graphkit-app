@@ -4,6 +4,7 @@ shape: bar
 place: top-right
 direction: column
 items:
+  - {key: explorer, label: Explorer, kind: part}
   - {key: cypher, label: Cypher viewer, kind: part}
   - {key: console, label: Console, kind: part}
   - {key: lenses, label: Lenses, kind: part}

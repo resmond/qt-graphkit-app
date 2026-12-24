@@ -3,12 +3,17 @@
 Enter sends, Shift+Enter starts a new line. The transcript shows the user's prompts, the
 reply as it streams, each tool call with its result, and failures. Text is inserted as plain
 text (never parsed as HTML), whatever the model or a tool returns.
+
+A host may say what the conversation is about (``set_subject``), show a line over the prompt box
+(``set_notice``), and be asked before a message goes out (``before_send``), where it may begin a new
+conversation (``start_over``).
 """
 
 from __future__ import annotations
 
+import html
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from graphkit_core.chat.backend import ChatBackend, Failed, Finished, Notice, TextDelta
@@ -35,6 +40,8 @@ class PromptEdit(QtWidgets.QPlainTextEdit):
 
 
 class ChatWidget(QtWidgets.QWidget):
+    cleared = Signal()  # the person cleared the conversation
+
     def __init__(
         self,
         backend: ChatBackend,
@@ -47,6 +54,14 @@ class ChatWidget(QtWidgets.QWidget):
             self.tools.approver = self.ask_approval
         self.session = ChatSession(backend, self.tools, parent=self)
 
+        self.before_send: Callable[[], None] | None = None  # a message is about to go out
+        self.subject = QtWidgets.QLabel()
+        self.subject.setTextFormat(Qt.TextFormat.RichText)
+        self.subject.hide()
+        self.notice = QtWidgets.QLabel()
+        self.notice.setTextFormat(Qt.TextFormat.PlainText)
+        self.notice.setWordWrap(True)
+        self.notice.hide()
         self.transcript = QtWidgets.QTextBrowser()
         self.transcript.setOpenLinks(False)
         self.prompt = PromptEdit()
@@ -63,7 +78,9 @@ class ChatWidget(QtWidgets.QWidget):
             buttons.addWidget(b)
         layout = QtWidgets.QVBoxLayout(self)
         layout.setContentsMargins(2, 2, 2, 2)
+        layout.addWidget(self.subject)
         layout.addWidget(self.transcript, 1)
+        layout.addWidget(self.notice)
         layout.addWidget(self.prompt)
         layout.addLayout(buttons)
 
@@ -80,7 +97,11 @@ class ChatWidget(QtWidgets.QWidget):
     # ---- actions -----------------------------------------------------------------------
     def submit(self) -> bool:
         text = self.prompt.toPlainText().strip()
-        if not text or not self.session.send(text):
+        if not text or self.session.busy:
+            return False
+        if self.before_send is not None:
+            self.before_send()
+        if not self.session.send(text):
             return False
         self.prompt.clear()
         self._block("You", text, "#2a6")
@@ -91,6 +112,31 @@ class ChatWidget(QtWidgets.QWidget):
         self.session.reset()
         self.transcript.clear()
         self._in_reply = False
+        self.cleared.emit()
+
+    def set_subject(self, name: str, colour: str = "") -> None:
+        """What the conversation is about, over the transcript; "" for nothing."""
+        self.subject.setText(f"{_stripe(colour)}<b>{html.escape(name)}</b>" if name else "")
+        self.subject.setVisible(bool(name))
+
+    def set_notice(self, text: str) -> None:
+        """A line over the prompt box, about the next message; "" takes it away."""
+        self.notice.setText(text)
+        self.notice.setVisible(bool(text))
+
+    def start_over(self, backend: ChatBackend, name: str = "", colour: str = "") -> None:
+        """A new conversation, with ``backend``; what was said stays in the transcript, with a line
+        that names the new one (``name``) after it."""
+        self.session.replace_backend(backend)
+        self._on_busy(False)
+        self._in_reply = False
+        if name and not self.transcript.document().isEmpty():
+            cursor = self._end()
+            cursor.insertHtml("<hr>")
+            cursor = self._end()
+            cursor.insertBlock(QtGui.QTextBlockFormat(), QtGui.QTextCharFormat())
+            cursor.insertHtml(f"{_stripe(colour)}<b>{html.escape(name)}</b>")
+            self._scroll()
 
     def set_backend(self, backend: ChatBackend) -> None:
         """Talk to ``backend`` from now on; the old conversation is forgotten."""
@@ -184,6 +230,10 @@ class ChatWidget(QtWidgets.QWidget):
 
     def transcript_text(self) -> str:
         return self.transcript.toPlainText()
+
+
+def _stripe(colour: str) -> str:
+    return f'<span style="color:{html.escape(colour)}">\u258c</span>' if colour else ""
 
 
 def _args_text(args: Mapping[str, Any]) -> str:

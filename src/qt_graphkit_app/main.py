@@ -58,6 +58,7 @@ from qt_graphkit_app.guide_targets import guide_display
 from qt_graphkit_app.room import Room
 from qt_graphkit_app.quick_notes import QuickNotes
 from qt_graphkit_app.evidence import CodeExhibits
+from qt_graphkit_app.explorer_host import ExplorerHost
 from qt_graphkit_app.changes import ProposedChanges
 from qt_graphkit_app.presenting import PresentersWindow
 from graphkit_core.exhibit.tools import GROUP as EXHIBIT_GROUP
@@ -143,7 +144,8 @@ from graphkit_core.work_items import (
 )
 from qt_graphkit_app.work_items.widget import WorkItemsWidget
 
-DOCKED_FIRST = {"chat"}  # panels that open docked until the person floats them (a chat grows)
+# panels that open docked until the person floats them (a chat grows)
+DOCKED_FIRST = {"chat", "explorer"}
 CORE_CLIENT = "graphkit-core"  # the client name graphkit-core's presenter link says hello with
 WORK_ITEM_WRITES = {"create_work_item", "save_iteration", "revise_charter"}
 PART_WRITES = {"save_part"}
@@ -363,6 +365,12 @@ class MainWindow(QtWidgets.QMainWindow):
         self.review_dock = self.desk_view.handle("review")
         self.work_items_dock.visibilityChanged.connect(lambda _: self._center_timer.start())
 
+        # Explorer: the person's repositories and folders, and what the chat is about; and Diff
+        self._link_caller: str | None = None  # the initiator of the link call running now
+        self.explorer = ExplorerHost(
+            self, lambda: self._link_caller is None, lambda: self.settings.change_colours
+        )
+
         # Chat dock: the shared chat widget; the Chat menu picks its backend (plan: "Queued:
         # chat windows in the app"): Claude, each local model server (sources.toml and
         # Settings), and the model-free echo backend; Settings chooses the one at start.
@@ -382,7 +390,6 @@ class MainWindow(QtWidgets.QMainWindow):
 
         self.made_with = made_with
 
-        self._link_caller: str | None = None  # the initiator of the link call running now
         # graphkit-core holds the job being built (D23); this window shows it (B5)
         self.core = CoreClient(self.work_items_dir, self)
         self.views = Views(self.work_items_dir)
@@ -436,6 +443,7 @@ class MainWindow(QtWidgets.QMainWindow):
             + reveal_tools(lambda: self.rule_sets.revealer())
             # the findings probe (open-source analysis base): measures and analyzer findings
             + findings_tools(lambda: self.gk.widget.text, lambda i: self.gk.graph.nodes.get(i))
+            + self.explorer.tools()
             + core_draft_tools(self.core)
         )
         toolbox = ToolBox(tools, available=self._tool_offered)
@@ -445,6 +453,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.link = None  # the editor link (rpc.server.LinkServer), when turned on
         self.editor_focus = EditorFocus()  # what the editor has selected (rpc.focus)
         self.chat = ChatWidget(self.chat_backends[self.chat_backend_name][0](), toolbox)
+        self.explorer.follow_with(
+            self.chat, lambda: self.chat_backends[self.chat_backend_name][0]()
+        )
         self.namespace["chat"] = self.chat
         self.chat.setContentsMargins(PAD, 0, 0, 0)
 
@@ -575,7 +586,7 @@ class MainWindow(QtWidgets.QMainWindow):
                     model=claude.model,
                     effort=claude.effort,
                     max_tokens=claude.max_tokens,
-                    system=SYSTEM_PROMPT,
+                    system=self._system_text(),
                     api_key=lambda: _keyring_key(keys.CLAUDE),
                     no_key_hint=CLAUDE_HINT,
                 ),
@@ -588,7 +599,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.chat_backends[f"llm:{name}"] = (
                 lambda c=cfg, s=from_settings: LocalLLMBackend(
                     c,
-                    system=SYSTEM_PROMPT,
+                    system=self._system_text(),
                     api_key=(lambda: _keyring_key(keys.llm_key(c.name))) if s else None,
                 ),
                 cfg.title or f"Local LLM: {name}",
@@ -596,6 +607,10 @@ class MainWindow(QtWidgets.QMainWindow):
             self._backend_specs[f"llm:{name}"] = cfg
         self.chat_backends["echo"] = (EchoBackend, "Echo (no model)")
         self._backend_specs["echo"] = None
+
+    def _system_text(self) -> str:
+        """For a conversation that begins now: what the tools do, and the repository it is about."""
+        return self.explorer.system(SYSTEM_PROMPT)
 
     def _build_menus(self) -> None:
         source_menu = self.menuBar().addMenu("&Source")
@@ -1268,6 +1283,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.guide_display.guide.talk.close()  # silent, also if the guide was not over the link
         self.room.make.set_on(False)
         self.core.close()
+        self.explorer.close()
         self.chat.shutdown()
         super().closeEvent(event)
 
@@ -1328,6 +1344,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def use_chat_backend(self, name: str) -> None:
         """Switch the chat dock to a backend in ``chat_backends``; starts a new conversation."""
+        self.explorer.forget()
         self.chat.set_backend(self.chat_backends[name][0]())
         self.chat_backend_name = name
         self.chat_actions[name].setChecked(True)
@@ -1351,6 +1368,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.apply_panel_text(settings.panel_text)
         self.room.apply(settings.make_room, settings.make_room_movement)
         self.changes.set_colours(settings.change_colours)
+        self.explorer.restyle()
         if settings.arrangements_space != previous.arrangements_space:
             self.arrangements.apply_space(settings.arrangements_space)
         self._show_play_pen()
@@ -1368,6 +1386,7 @@ class MainWindow(QtWidgets.QMainWindow):
             current in changed_keys or old.get(current) != self._backend_specs[current]
         ):
             self.chat_backend_name = current
+            self.explorer.forget()
             self.chat.set_backend(self.chat_backends[current][0]())
         self._build_chat_menu()
         self._update_work_items_dir()
@@ -1572,12 +1591,18 @@ class MainWindow(QtWidgets.QMainWindow):
 
     # ---- panels shown from the graph's buttons (D28) -------------------------------------
     def _panel_switches(self) -> None:
-        """The Cypher viewer, the console, Lenses, Review and the chat: each shown from
-        its button down the graph's top right edge, floating over the graph or docked in its
+        """The Explorer, the Cypher viewer, the console, Lenses, Review and the chat: each shown
+        from its button down the graph's top right edge, floating over the graph or docked in its
         area (the person's last choice)."""
         sp = QtWidgets.QStyle.StandardPixmap
         self.panel_switches: dict[str, PanelSwitch] = {}
         for name, icons, fallback, tip in [
+            (
+                "explorer",
+                ("folder-git", "folder-open", "folder"),
+                sp.SP_DirOpenIcon,
+                "Explorer: repositories and folders",
+            ),
             (
                 "cypher",
                 ("code-context", "database", "text-x-script"),
@@ -2139,6 +2164,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.gk.driver = PERSON  # the call is over
         if initiator == "host-agent" and self.link is not None:
             self._agent_wrote(name, args, outcome)
+        if self.explorer.is_tool(name):
+            return  # its result is not there yet, and it is about the caller's work, not the chat's
         if not name.startswith((f"{GUIDE_GROUP}_", f"{EXHIBIT_GROUP}_", f"{LAYOUT_GROUP}_")):
             self.toolbox.called.emit(name, args, outcome)  # as if the chat had called it
 
@@ -2206,7 +2233,9 @@ class MainWindow(QtWidgets.QMainWindow):
         if self.link is not None:
             self.link.notify(method, params)
 
-    def _tool_calling(self, _name: str) -> None:
+    def _tool_calling(self, name: str) -> None:
+        if self.explorer.is_tool(name):
+            return  # it changes no view, and git may take long
         self.gk.driver = CHAT  # the steps this call makes are the chat's (D35)
 
     def _tool_called(self, name: str, _args, outcome) -> None:

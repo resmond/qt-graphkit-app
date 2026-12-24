@@ -3,6 +3,7 @@
 import threading
 
 import pytest
+from graphkit_core.tools import Later
 from qt_graphkit._qt import Qt, QtCore
 
 from qt_graphkit_app.chat import (
@@ -79,6 +80,61 @@ def test_close_releases_a_waiting_worker(qapp):
     assert not t.is_alive()
     assert result["o"].is_error
     assert box.call("add", {"a": 1, "b": 1}) == ToolOutcome("2")  # GUI thread: still direct
+
+
+def later_tool():
+    given = []
+
+    def handler():
+        given.append(Later("Not there yet."))
+        return given[-1]
+
+    return given, ToolSpec("slow", "Takes a while.", handler)
+
+
+def in_a_worker(box, name):
+    result = {}
+    t = threading.Thread(target=lambda: result.update(o=box.call(name, {})))
+    t.start()
+    return t, result
+
+
+def test_a_worker_waits_for_a_result_that_comes_later(qtbot):
+    given, spec = later_tool()
+    box = ToolBox([spec])
+    seen = []
+    box.called.connect(lambda name, args, outcome: seen.append(outcome))
+    t, result = in_a_worker(box, "slow")
+    qtbot.waitUntil(lambda: bool(given), timeout=TIMEOUT)
+    assert t.is_alive() and not seen
+    given[0].resolve({"n": 1})
+    t.join(timeout=2)
+    assert result["o"] == ToolOutcome('{"n": 1}') and seen == [result["o"]]
+    assert box.call("slow", {}) == ToolOutcome("Not there yet.")  # the GUI thread cannot wait
+
+
+def test_closing_releases_a_worker_whose_call_is_running(qtbot):
+    given, spec = later_tool()
+    box = ToolBox([spec])
+    seen = []
+    box.called.connect(lambda *x: seen.append(x))
+    t, result = in_a_worker(box, "slow")
+    qtbot.waitUntil(lambda: bool(given), timeout=TIMEOUT)
+    box.close()
+    t.join(timeout=2)
+    assert not t.is_alive()
+    assert result["o"] == ToolOutcome("the chat window was closed", is_error=True)
+    given[0].resolve("too late")
+    assert not seen
+
+
+def test_a_yes_after_closing_runs_nothing(qtbot):
+    ran = []
+    box = ToolBox([ToolSpec("risky", "", lambda: ran.append(1), needs_approval=True)])
+    box.approver = lambda spec, args: box.close() or True  # the window goes while it asks
+    t, result = in_a_worker(box, "risky")
+    qtbot.waitUntil(lambda: not t.is_alive(), timeout=TIMEOUT)
+    assert result["o"].is_error and not ran
 
 
 @pytest.fixture
@@ -217,3 +273,30 @@ def test_session_works_from_a_qobject_parent(qapp):
     s = ChatSession(EchoBackend(), DirectTools(), parent=parent)
     assert s.parent() is parent
     s.shutdown()
+
+
+def test_the_subject_the_notice_and_a_new_conversation(qtbot, chat):
+    assert chat.subject.isHidden() and chat.notice.isHidden()
+    chat.set_subject("a <b>", "#2f8aa6")
+    chat.set_notice("Next: another")
+    assert "a &lt;b&gt;" in chat.subject.text() and not chat.subject.isHidden()
+    assert chat.notice.text() == "Next: another"
+    chat.start_over(EchoBackend(delay=0), "first")
+    assert chat.transcript_text() == ""  # nothing to divide yet
+    order = []
+    chat.before_send = lambda: order.append(chat.session.busy)
+    chat.prompt.setPlainText("one")
+    assert chat.submit() and not chat.submit() and order == [False]
+    qtbot.waitUntil(lambda: not chat.session.busy, timeout=TIMEOUT)
+    new = EchoBackend(delay=0)
+    chat.before_send = lambda: chat.start_over(new, "c <d>", "#2f8aa6")
+    chat.prompt.setPlainText("two")
+    chat.submit()
+    qtbot.waitUntil(lambda: not chat.session.busy, timeout=TIMEOUT)
+    text = chat.transcript_text()
+    assert new.history == ["two"]
+    assert text.index("one") < text.index("\u258cc <d>") < text.index("You: two")
+    cleared = []
+    chat.cleared.connect(lambda: cleared.append(1))
+    chat.clear()
+    assert cleared

@@ -191,6 +191,33 @@ graphkit-core's `exhibit`, the window qt-graphkit's `EvidenceWindows`, and what 
   `exhibit_comment`.
 - While a guide is paused or stopped, the tools that change the view are refused, as all others.
 
+## The repositories in the Explorer
+
+The Explorer panel lists the person's repositories and plain folders. Its tools (group `explorer`)
+are offered to the app's chat and over the link. `repo` is a repository's name, as `explorer_repos`
+gives it.
+
+| Tool | Does | Approval |
+|---|---|---|
+| `explorer_repos` | the list, with branch, number of changes and which one is active | no |
+| `repo_status` | changed files, staged and not staged | no |
+| `repo_files` | files, by folder or part of a name | no |
+| `repo_file` | lines of a file, on disk or at a commit | no |
+| `repo_diff` | what changed in a file: not staged, staged, or in a commit | no |
+| `repo_commits`, `repo_branches` | the latest commits; the local branches | no |
+| `repo_stage`, `repo_unstage` | the files named | yes |
+| `repo_commit` | commits the staged files, which must be exactly the ones listed | yes |
+| `repo_switch` | switches to a branch, or creates one | yes |
+
+- The reading tools may leave `repo` out. A call over the link then means the active repository; the
+  chat's calls mean the one its conversation is about. The writing tools must name it.
+- The answer comes when git is done, so match replies by `id`.
+- There is no tool to push, fetch or pull, or to change the list: those are the person's.
+- Not read: anything outside the repository, files git ignores, and files whose names say they hold
+  secrets (`.env`, `*.pem`, `*.key` and the like). Their names may be listed.
+- A write by Claude Code is approved in its own prompt. The app's list of agent writes notes it when
+  git starts; if git refuses, the status bar says so.
+
 ## From Claude Code: the MCP bridge
 
 `qt-graphkit-mcp` is a stdio MCP server that passes Claude Code's tool calls on, as
@@ -200,7 +227,7 @@ graphkit-core's `exhibit`, the window qt-graphkit's `EvidenceWindows`, and what 
   items, materials, parts and the editor focus always go there, so their files have one writer.
   The VS Code extension talks to the core as well.
 - **This app**, while its editor link is open on the repository: the graph, sources, the job
-  draft and the viewer.
+  draft, the viewer and the Explorer's repositories.
 
 Register it once per repository (local scope: nothing is written into the repository):
 
