@@ -2,7 +2,7 @@
 # the bottom; the work product's menus stay at the top). Right-click it to move, hide, rename or
 # send items elsewhere; your changes are yours (the in-presentation layer); publish them with
 # authority to make them the defaults. View and Talk are the labels of their cards (D73): a click
-# opens the card above the bar, a second click closes it (on Talk: its ▴; a word is a switch).
+# opens the card above the bar, a second click closes it (on Talk: its ⋯; a word is a switch).
 # Messages take the room between the person's items at the left and the window's at the right.
 id: bottom-bar
 title: Bottom bar

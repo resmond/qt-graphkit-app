@@ -40,21 +40,20 @@ def choices(w):
     return [r.choice for r in w.guide_display.guide.talk.rows()]
 
 
-def test_the_panel_shows_at_first_and_its_place_choice_and_absence_are_remembered(qtbot, make):
+def test_the_panel_shows_at_first_and_its_choice_and_absence_are_remembered(qtbot, make):
     w = make()
     panel = w.guide_display.talk_panel
     chip = w.guide_display.receding.chip
     assert chip.isVisible() and w.talk_action.isChecked() and choices(w) == ["off"] * 3
     for name in ("speaking", "listening", "selecting"):
         press(qtbot, w, name, "on")
-    panel.set_share(0.25, 0.5)
-    panel.placed.emit(0.25, 0.5)
+    panel.set_share(0.25, 0.5)  # dragged: for as long as it is open
     w.talk_action.trigger()
     assert not panel.isVisible() and not chip.isVisible()
     w.close()
     again = make()
     assert choices(again) == ["on", "off", "off"]
-    assert again.guide_display.talk_panel.share == (0.25, 0.5)
+    assert not again.guide_display.talk_panel.by_hand
     assert not again.guide_display.talk_panel.isVisible() and not again.talk_action.isChecked()
     again.talk_action.trigger()
     assert again.guide_display.receding.chip.isVisible()
