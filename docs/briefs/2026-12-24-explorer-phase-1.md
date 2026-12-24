@@ -192,9 +192,10 @@ One group, `explorer`. Each result names the repository it is about.
 - `repo` is a root's name. Reading tools may leave it out: the chat's calls then use `chat_root`, MCP calls the active root. Writing
   tools **must** name it. The root is fixed when the call arrives, not when git runs.
 - `repo_commit` refuses if the staged files are not exactly the ones listed. So the approval question shows what is committed.
-- **Approval also applies to Claude Code over MCP.** Today the dispatcher in `rpc/protocol.py` asks only when the initiator is
-  `agent`; a `host-agent` is not asked. Add a field to `ToolSpec` (`ask_host_agent`, default False), set it on these four tools, and
-  have the dispatcher honour it. Other tools behave as before. The person acting in an editor (`user`) is not asked.
+- **Who asks for the approval.** For the app's chat, the app asks (`needs_approval`, as today). For Claude Code over MCP, Claude Code's own
+  prompt is the approval, and the app does not ask again: that is the recorded decision `claude-code-is-the-session` ("Approve a
+  write once, in Claude Code"). Do not change the dispatcher. The tool descriptions say plainly that the tool changes the
+  repository. The person acting in an editor (`user`) is not asked.
 - **What agents may not read:** paths outside the root after resolving links, files git ignores, and files whose name matches `.env`,
   `.env.*`, `secrets.*`, `credentials*`, `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`. This holds for `repo_file` and `repo_diff`, at any commit.
   The name may be listed; the content may not. The person's own panel is not limited.
@@ -284,7 +285,7 @@ A refusal is shown in the card with *Show details* (git's own words) and *Dismis
 | `tools.py` | the tools of section 10 |
 
 Existing files that may change: `exhibit/change.py` (split `read_change` so that the part after its two commits are resolved can be
-given other sides; what it does today stays the same), `tools.py` and `rpc/protocol.py` (`ask_host_agent`), `pyproject.toml`.
+given other sides; what it does today stays the same), `pyproject.toml`.
 
 **qt-graphkit**, new: `widgets/explorer.py` (the panel), `widgets/explorer_row.py`, `widgets/look_inside.py`, `widgets/diff_panel.py`. They draw the core's view and
 emit what the person did; no rule and no git. Qt only through `qt_graphkit._qt`; colours, sizes and motion from `mwidget.design`. Existing:
@@ -309,7 +310,7 @@ A commit in each repository touched, and a line in `PROGRESS.md`, at each one.
 0. `uv sync --offline` in the three worktrees; the three suites pass before anything changes. If they do not, record which
    tests fail and go on: those are not yours.
 1. **Core, reading:** roots, git, read, diff, tree.
-2. **Core, acting:** actions, state, follow, tools, `ask_host_agent`.
+2. **Core, acting:** actions, state, follow, tools.
 3. **Widgets:** the panel, rows, the Diff panel, keys and menus.
 4. **App:** host, tools, `ToolBox`, chat. From here the panel is usable.
 5. **Look inside, then find by name.** These are last, being the most work for the least risk if left out. If one cannot be
@@ -328,8 +329,8 @@ All of this is tested on throwaway repositories, except where it says otherwise.
 5. A file staged from outside between the view and the click stops the commit.
 6. Opening another card changes the chat's subject only on the next message. A reply running during the switch still reads its own
    repository. The graph's source, the work items folder and the perspective are the same objects before and after.
-7. No agent tool can push, fetch or pull. The four writing tools run only after a Yes, from the chat **and** as a `host-agent`. After a No,
-   the repository is unchanged.
+7. No agent tool can push, fetch or pull. The four writing tools run from the chat only after a Yes; after a No, the repository is
+   unchanged. All four carry `needs_approval` and the effect `write`.
 8. `repo_file` and `repo_diff` refuse an ignored file, `.env`, `../` and a link that leads outside.
 9. With a git that sleeps for 3 s, the interface keeps handling events. Closing the window releases a waiting chat worker.
 10. The list, order, colours and active root survive a restart. A damaged `explorer.json` does not stop the app.
