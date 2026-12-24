@@ -32,6 +32,7 @@ from qt_graphkit.widgets import (
     ZoomControls,
 )
 from qt_graphkit.widgets.capture import add_targets as add_capture_targets
+from qt_graphkit.widgets.receding import switches_sheet
 
 from pyqtgraph.console import ConsoleWidget
 
@@ -669,7 +670,8 @@ class MainWindow(QtWidgets.QMainWindow):
         # the controls that stand along the bottom of the window, in bottom.yaml's order (D72)
         self.bottom = make_bottom(self)
         self.mwidgets.stand_along(self.bottom)
-        self.graph_widget.seat_status(self.statusBar())  # at the far left (D73)
+        messages = self.graph_widget.seat_status(self.statusBar())
+        self.mwidgets.offer("bottom-bar/message", messages)  # every message, in one place (D73)
         # quick notes (D68): one entry point, on the bottom bar and the Quick notes card
         self.note_action = view.addAction("&Quick note")
         self.note_action.setShortcut(QtGui.QKeySequence("Ctrl+Alt+N"))
@@ -696,7 +698,7 @@ class MainWindow(QtWidgets.QMainWindow):
         for key, action in bottom.items():
             self.mwidgets.offer(f"bottom-bar/{key}", action)
         self.bottom_bar = self.mwidgets.bar("bottom-bar")
-        self.statusBar().addPermanentWidget(self.bottom_bar)
+        self.statusBar().addPermanentWidget(self.bottom_bar, 1)  # all the room there is
         # the desk's zoom at a glance: − 100% + Fit all (D69)
         self.zoom_controls = ZoomControls(self.desk_view)
         self.statusBar().addPermanentWidget(self.zoom_controls)
@@ -1729,7 +1731,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.menuBar().setStyleSheet(sheet)
         colours = design.COLOURS[design.scheme_of(self.desk.theme["scheme"])]
         bar = self.statusBar()
-        bar.setStyleSheet(status_bar_qss(colours, self.desk_view.base_px))
+        bar.setStyleSheet(status_bar_qss(colours, self.desk_view.base_px) + switches_sheet(colours))
         bar.setContentsMargins(*STATUS_MARGINS)
         self._status_strut.set_height(status_line_height(self.desk_view.base_px))
 

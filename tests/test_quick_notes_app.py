@@ -162,3 +162,15 @@ def test_a_note_dragged_elsewhere_stays_there(w, qtbot):
     card.more.setChecked(True)
     qtbot.wait(30)
     assert card.pos() == QtCore.QPoint(40, 40)
+
+
+def test_in_a_low_window_the_part_behind_the_dots_scrolls(w, qtbot):
+    w.resize(1400, 700)
+    qtbot.wait(30)
+    w.note_action.trigger()
+    card = w.quick_notes.card
+    card.more.setChecked(True)
+    qtbot.wait(30)
+    assert card.fold.verticalScrollBar().maximum() > 0
+    assert card.keep.isVisible()
+    assert card.mapTo(w, QtCore.QPoint(0, card.height())).y() <= w.statusBar().y()

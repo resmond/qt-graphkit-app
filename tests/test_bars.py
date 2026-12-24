@@ -24,9 +24,10 @@ def w(qtbot):
 
 def test_the_bottom_bar_shows_its_items_from_the_spec(w):
     assert list(w.bottom_bar.shown) == [
-        "view",
         "talk",
         "note",
+        "message",
+        "view",
         "console",
     ]  # the others are hidden until shown
     assert w.bottom_bar.parent() is not None and w.bottom_bar.isVisible()
@@ -37,7 +38,7 @@ def test_the_bottom_bar_shows_its_items_from_the_spec(w):
 def test_the_persons_changes_are_kept_with_the_apps_state(w):
     w.mwidgets.set_hidden("bottom-bar", "fit", False)
     w.mwidgets.move("bottom-bar", "fit", -5)
-    assert list(w.bottom_bar.shown) == ["fit", "view", "talk", "note", "console"]
+    assert list(w.bottom_bar.shown) == ["fit", "talk", "note", "message", "view", "console"]
     again = Store(bars.store_path()).state("bottom-bar").layout
     assert again.order[0] == "fit" and "fit" not in again.hidden
     assert str(bars.store_path()).startswith(os.environ["QT_GRAPHKIT_APP_STATE"].rsplit("/", 1)[0])
@@ -129,9 +130,9 @@ def test_view_holds_panels_and_the_chat_has_a_button(w):
     assert chat.shown() == was
 
 
-def test_the_status_bar_is_tall_and_holds_the_count_and_the_cards_labels(w, qtbot):
-    """The owner, 2026-12-22: larger, higher contrast, space below; and 2026-12-24 (D73): what is
-    shown stands at its far left, the cards' labels are its items."""
+def test_the_status_bar_is_tall_and_holds_the_switches_first(w, qtbot):
+    """The owner, 2026-12-22: larger, higher contrast, space below; and 2026-12-24 (D74): the
+    talk panel's switches at its far left, Quick note beside them, no count of nodes."""
     from qt_graphkit_app.appearance import STATUS_MARGINS, status_line_height
 
     w.resize(1600, 900)
@@ -141,25 +142,33 @@ def test_the_status_bar_is_tall_and_holds_the_count_and_the_cards_labels(w, qtbo
     assert bar.height() >= status_line_height(w.desk_view.base_px) + STATUS_MARGINS[3]
     assert bar.contentsMargins().bottom() == STATUS_MARGINS[3]
     assert "font-size" in bar.styleSheet() and "QStatusBar > QWidget" in bar.styleSheet()
-    count = w.graph_widget.status
-    assert count.text() == "0 nodes shown" and count.isVisible()
-    row = [count, *w.bottom_bar.shown.values()]
+    message = w.graph_widget.status
+    message.setText("0 nodes shown")
+    assert message.isVisible() and message.said() == ""
+    message.setText("a: name written")
+    assert message.said() == "a: name written"
+    row = list(w.bottom_bar.shown.values())
+    assert row[0] is w.guide_display.receding.chip and row[2] is message
     boxes = [QtCore.QRect(p.mapTo(w, QtCore.QPoint(0, 0)), p.size()) for p in row]
-    assert all(bar.geometry().contains(b) for b in boxes) and boxes[0].left() < 20
+    assert all(bar.geometry().contains(b) for b in boxes) and boxes[0].left() < 40
     assert all(a.right() < b.left() for a, b in zip(boxes, boxes[1:], strict=False))
+    assert max(b.center().y() for b in boxes) - min(b.center().y() for b in boxes) <= 1
 
 
-def test_a_narrow_window_shortens_the_talk_label_and_drops_nothing(w, qtbot):
+def test_a_narrow_window_shortens_the_switches_and_drops_nothing(w, qtbot):
     w.statusBar().clearMessage()
     talk = w.guide_display.receding
     for width, short in ((1700, False), (1000, True), (1700, False)):
         w.resize(width, 800)
         qtbot.wait(60)
-        assert talk.short is short, width
+        assert talk.chip.short is short, width
         assert w.width() == width
         for p in (*w.bottom_bar.shown.values(), w.zoom_controls):
             at = QtCore.QRect(p.mapTo(w, QtCore.QPoint(0, 0)), p.size())
             assert p.isVisible() and w.rect().contains(at)
+        words = [b for b in talk.chip.words.values() if not b.isHidden()] + [talk.chip.opener]
+        ends = [(b.x(), b.x() + b.width()) for b in words]
+        assert all(a[1] <= b[0] for a, b in zip(ends, ends[1:], strict=False)), width
 
 
 def test_what_opens_from_the_bar_covers_neither_the_bar_nor_each_other(w, qtbot):

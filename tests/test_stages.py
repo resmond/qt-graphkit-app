@@ -29,7 +29,7 @@ def test_the_review_takes_the_stage_and_the_start_gives_it_back(qtbot, window): 
     pane = pick(window)
     settle()
     assert graph.ground.isVisible() and not graph.panel_buttons.isVisible()
-    assert not graph.properties_card.isVisible() and not graph.status.isVisible()
+    assert not graph.properties_card.isVisible()
     assert stages.crumbs.buttons[1].text() == "Review: Say more"
     click(qtbot, pane.next)
     settle()

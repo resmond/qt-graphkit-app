@@ -1,8 +1,8 @@
 # What opens above the bottom bar (qt-graphkit D72, D73), each zone read left to right.
-# Left: the view; centre: the work; right: the person and the assistant. A name is an MWidget
+# Left: the person and the assistant; centre: the work; right: the view. A name is an MWidget
 # card's id (mwidgets/*.yaml), or "quick-note", the note itself. Each opens above its own item in
 # the bar; a control not named here still places itself. The items' order in the bar is the bar's
 # own (mwidgets/bottom-bar.yaml).
-left: [view-card]
+left: [talk-panel, quick-note]
 centre: []
-right: [talk-panel, quick-note]
+right: [view-card]

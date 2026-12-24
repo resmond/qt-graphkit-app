@@ -101,7 +101,7 @@ def apply_theme(theme: str, app: QtWidgets.QApplication | None = None) -> None:
 # messages (bottom left) at twice the text size, until they move into message bubbles.
 STATUS_SCALE = 1.3  # the bar's own controls, against the panels' text size
 MESSAGE_SCALE = 2.0  # its messages, likewise
-MESSAGE_LEAST = 14  # letters of a message that always have room
+MESSAGE_LEAST = 14  # letters of a message that have room before the talk panel's words shorten
 STATUS_MARGINS = (8, 4, 8, 14)  # px: left, top, right, bottom (the bottom kept off the edge)
 
 
@@ -132,13 +132,13 @@ class StatusStrut(QtWidgets.QWidget):
 
 
 class BarFit(QtCore.QObject):
-    """Shortens a label in the status bar while the window is too narrow for it in full: the bar's
-    items and ``MESSAGE_LEAST`` of the message always have room, and no button is dropped.
-    ``label`` has ``chip``, ``shorten(on)`` and ``full_width()`` (the talk panel's)."""
+    """Shortens the talk panel's words in the status bar while the window is too narrow for them
+    in full and ``MESSAGE_LEAST`` letters of a message; no button is dropped. ``items`` are what
+    stands in the bar; ``talk`` is its card (``chip.short``, ``chip.saved()``, ``shorten``)."""
 
-    def __init__(self, bar: QtWidgets.QStatusBar, items: list, label) -> None:
+    def __init__(self, bar: QtWidgets.QStatusBar, items: list, talk) -> None:
         super().__init__(bar)
-        self.bar, self.items, self.label = bar, items, label
+        self.bar, self.items, self.talk = bar, items, talk
         self._soon = QtCore.QTimer(self)
         self._soon.setSingleShot(True)
         self._soon.setInterval(0)
@@ -152,13 +152,13 @@ class BarFit(QtCore.QObject):
         return False
 
     def fit(self) -> None:
-        chip = self.label.chip
+        chip = self.talk.chip
         if not chip.isVisible():
             return
-        now = sum(w.sizeHint().width() for w in self.items)
-        need = now - chip.sizeHint().width() + self.label.full_width()
-        least = MESSAGE_LEAST * self.bar.fontMetrics().averageCharWidth()
-        self.label.shorten(need + least > self.bar.width())
+        need = sum(w.minimumSizeHint().width() for w in self.items)
+        need += chip.saved() if chip.short else 0
+        least = MESSAGE_LEAST * self.items[0].fontMetrics().averageCharWidth()
+        self.talk.shorten(need + least > self.bar.contentsRect().width())
 
 
 def status_bar_qss(colours: dict[str, str], base_px: int) -> str:
