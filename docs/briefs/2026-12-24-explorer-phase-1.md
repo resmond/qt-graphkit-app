@@ -292,8 +292,8 @@ the exports in `widgets/__init__.py`. Reuse `CodePage` for the diff if it works 
 
 **qt-graphkit-app**, new: `explorer_host.py` (threads, timers, the wiring). Existing:
 - `main.py`: a few lines. Create the host; add the panel (id `explorer`, area `left`, family `code`, hidden at first), the tools and the switch
-  button; add `explorer` to `DOCKED_FIRST`; let the backends' `system=` come from a method; close the host in `closeEvent`. Shortcut
-  Ctrl+Shift+E if it is free, otherwise none.
+  button; add `explorer` to `DOCKED_FIRST`; let the backends' `system=` come from a method; close the host in `closeEvent`. No
+  shortcut in phase 1: Ctrl+Shift+E is already taken in the app.
 - `mwidgets/panel-strip.yaml`: one row, `explorer`, at the top, and the expected list in `tests/test_bars.py`.
 - `chat/bridge.py` as in section 11.
 - `chat/widget.py`: the subject line, the notice and a hook before sending. These are general; `chat/` must not know about the Explorer.
