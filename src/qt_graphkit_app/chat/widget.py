@@ -60,7 +60,7 @@ class ChatWidget(QtWidgets.QWidget):
         self.subject.hide()
         self.notice = QtWidgets.QLabel()
         self.notice.setTextFormat(Qt.TextFormat.PlainText)
-        self.notice.setWordWrap(True)
+        self.notice.setMinimumWidth(1)
         self.notice.hide()
         self.transcript = QtWidgets.QTextBrowser()
         self.transcript.setOpenLinks(False)
@@ -91,6 +91,8 @@ class ChatWidget(QtWidgets.QWidget):
         self.session.event.connect(self._on_event)
         self.session.busy_changed.connect(self._on_busy)
         self.tools.called.connect(self._on_tool_called)
+        self._bottom = 0  # where the transcript's end was when it was last written to
+        self.transcript.verticalScrollBar().rangeChanged.connect(self._range_changed)
         self._on_busy(False)
         self._in_reply = False  # the transcript's last block is reply text
 
@@ -118,10 +120,14 @@ class ChatWidget(QtWidgets.QWidget):
         """What the conversation is about, over the transcript; "" for nothing."""
         self.subject.setText(f"{_stripe(colour)}<b>{html.escape(name)}</b>" if name else "")
         self.subject.setVisible(bool(name))
+        # in a low panel the line takes its room from the transcript, not from the buttons
+        two_lines = 2 * self.transcript.fontMetrics().lineSpacing()
+        self.transcript.setMinimumHeight(two_lines if name else 0)
 
     def set_notice(self, text: str) -> None:
         """A line over the prompt box, about the next message; "" takes it away."""
         self.notice.setText(text)
+        self.notice.setToolTip(text)
         self.notice.setVisible(bool(text))
 
     def start_over(self, backend: ChatBackend, name: str = "", colour: str = "") -> None:
@@ -223,7 +229,15 @@ class ChatWidget(QtWidgets.QWidget):
 
     def _scroll(self) -> None:
         bar = self.transcript.verticalScrollBar()
-        bar.setValue(bar.maximum())
+        self._bottom = bar.maximum()
+        bar.setValue(self._bottom)
+
+    def _range_changed(self, _least: int, most: int) -> None:
+        """The transcript is lower or higher now: at its end, it stays there."""
+        bar = self.transcript.verticalScrollBar()
+        if bar.value() >= min(self._bottom, most):
+            self._bottom = most
+            bar.setValue(most)
 
     def _text_colour(self) -> QtGui.QColor:
         return self.palette().color(QtGui.QPalette.ColorRole.Text)
