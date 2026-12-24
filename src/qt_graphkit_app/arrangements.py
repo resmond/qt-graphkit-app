@@ -1,4 +1,4 @@
-"""View > Arrangement (qt-graphkit D70): a layered graph shown flat, melded or as a stack of planes.
+"""Windows > Arrangement (qt-graphkit D70): a layered graph flat, melded or as stacked planes.
 
 App glue only: the rules are graphkit-core's ``arrangement``, the view qt-graphkit's
 ``ArrangedView``. ``Arrangements`` owns the window (made when first asked for), the menu and what
@@ -66,7 +66,7 @@ class ArrangementsWindow(QtWidgets.QMainWindow):
 
 
 class Arrangements:
-    """The window, the View > Arrangement menu, and the host the arrangement tools use."""
+    """The window, the Windows > Arrangement menu, and the host the arrangement tools use."""
 
     def __init__(
         self,
@@ -120,7 +120,7 @@ class Arrangements:
 
     # ---- the menu ----------------------------------------------------------------------------
     def fill_menu(self, menu: QtWidgets.QMenu) -> None:
-        """View > Arrangement: open the window, then one entry per arrangement on offer."""
+        """Windows > Arrangement: open the window, then one entry per arrangement on offer."""
         self.menu = menu
         menu.clear()
         self.actions = {}

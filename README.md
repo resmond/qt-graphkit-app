@@ -13,7 +13,7 @@ uv run pytest
 Status: Phase 4 started. The window holds qt-graphkit's `GraphWidget` (scene, property panel,
 messages), a **Source** menu (a built-in PartDesign demo, plus the Neo4j databases and LinuxCNC HAL
 configurations in your local config, below), a **Query** menu (the open source's named queries, e.g. codegraph's "A class, its methods
-and their callers"), a **View** menu (Arrange graph `Ctrl+L`, Expand selected `Ctrl+E`, Hide selected `Del`) and a Python
+and their callers"), a **View** card in the bottom bar (Arrange graph `Ctrl+L`, Expand `Ctrl+E`, Hide `Del`) and a Python
 console whose `gk` drives the same graph you see:
 
 ```
@@ -33,7 +33,7 @@ the left; Lenses, Review and the Revelation-renderer on the right; the **Cypher 
 panel has a bar: drag it to move the panel (a docked one comes loose), ◱ shrinks it, ⇱ floats
 it and ⇲ docks it again, × hides it, ⋯ has its text size, its own options and its attention;
 right-click the bar to put it beside or below in another panel. Drag the gap between areas to
-resize them. **Layout** in the bottom bar has the standard layout, Make room and the
+resize them. **Layout** in the bottom bar has the standard layout, Make room, a list of every panel and the
 desk's looks (density, motion, scheme, tone). The desk zooms and pans: Ctrl+wheel on the empty desk or
 Ctrl+Shift+wheel anywhere (Ctrl+wheel on the graph is still the graph's own zoom), − 100% + Fit
 all in the bottom bar, Ctrl+Shift+− / + / 0 / 9; zoom out to arrange panels beyond the window,
@@ -74,9 +74,9 @@ next. **Cypher text** switches to the query alone, as plain text you can edit. C
 back (`read_view`) your edits and what you did since: the nodes you selected in the graph, the
 queries you ran, the mode you chose, and answers them in its next page. Each page is a new
 version (in the work item's `views/` when Claude names one, else a cache directory); older ones
-are in the drop-down, read only. Links in a page are not followed. **View > Console** (Ctrl+`, or the Console button
+are in the drop-down, read only. Links in a page are not followed. **Ctrl+`** (or the Console button
 over the graph) hides and shows the console; the row is shared again either way.
-The console's **Console / Preview** buttons flip it to a read-only preview (View > Preview,
+The console's **Console / Preview** buttons flip it to a read-only preview (Windows > Preview,
 Ctrl+Shift+P) of the work item version, the selected material, the job draft as the YAML it would
 save, what a Save would change (a diff against the job version reopened, or the last one
 saved), or the selected catalog part. Markdown is rendered, other formats shown as text, links
@@ -185,7 +185,7 @@ later** makes a run and puts its command on the clipboard, for a night queue. Th
 follows progress; a run shows its comparison (a table per measure, variants against inputs,
 failures with their last output line), and **Keep comparison...** keeps it as a material.
 
-The **backstage window** (**View > Backstage window**, Ctrl+Shift+K; qt-graphkit decision D32)
+The **backstage window** (**Windows > Backstage window**, Ctrl+Shift+K; qt-graphkit decision D32)
 shows how the graph view is made, as a graph of its own in a separate window that can sit on
 another screen, where it reopens next time. It follows the view and shows each stage in the
 order it acts, each as a card with the values in effect:
@@ -279,7 +279,7 @@ items folder's `tuning-sets/`:
 - the view settings;
 - the perspective as it stood, beside them as `<name>.perspective.toml`.
 
-The **Lenses** pane (**View > Lenses**, Ctrl+Shift+L) lists the saved **lenses**: named
+The **Lenses** pane (its button over the graph, Ctrl+Shift+L) lists the saved **lenses**: named
 selections of nodes (decision D26), from a model job's results collection with conditions on its
 answers and a review filter, or from a named query of the source. They are TOML files in the
 work items folder's `lenses/` (graphkit-core `lens`); **New lens...** writes one from a template,
@@ -348,8 +348,8 @@ list with the arrow keys, it waits until you press Enter or go elsewhere.
 ### Review a proposed change
 
 A provisional way of showing a review (decision D45). Name a folder of proposed changes for a source
-(`changes = "~/changes"` in `sources.toml`), then open **View > Review a proposed change**
-(Ctrl+Shift+R) and pick one. Nothing here merges or changes code: a verdict is a recommendation.
+(`changes = "~/changes"` in `sources.toml`), then open **Review** (its button over the graph,
+Ctrl+Shift+R) and pick one. Nothing here merges or changes code: a verdict is a recommendation.
 
 - The **introduction** says what you judge, how large it is and where, and what your verdict does.
 - Choose an order: **Change first** (Change, Reason, Evidence, Doubt, Verdict) or **Reasons first**
@@ -393,7 +393,7 @@ and log line written carries `play_pen: true`, so that trying things out is not 
 
 ### The presenter's window, and guide scripts
 
-A prototype to try (decision D49, proposed). **View > Presenter's window** (Ctrl+Shift+N) opens a window for
+A prototype to try (decision D49, proposed). **Windows > Presenter's window** (Ctrl+Shift+N) opens a window for
 your second screen. During a review it shows the steps as a line, the present step with what there is to say,
 what comes next, the words of the voice, the time, and what was last pressed in the main window. Its buttons, a
 click on a step and the keys (Left, Right, Page Up, Page Down, Home, End) move the review in the main window.
@@ -481,10 +481,9 @@ click takes a mark away, with **Shift** too it marks the whole list or panel aro
 clears them all. Marking presses nothing. Windows of their own (a detached panel, a dialog) cannot
 be marked.
 
-The **talk panel** rests as one line at the bottom right that says what is on (decision D48,
-provisional). Move the pointer near it, or press **Alt+T**, and it opens; it goes back shortly after
-you leave it, or with **Esc**. **Pin** keeps it open, you can drag it anywhere, and **View > Talk
-panel** hides it. It has three choices, each **Off**, **On** or **Once** (decision D40):
+The **talk panel** rests in the bottom bar, at the far left: **Speaking** and **Listening**, bold green while on; a
+click on a word turns it on or off. **⋯**, or **Alt+T**, opens the panel above it; **Esc** or a second click closes it,
+and **Pin** keeps it open. Right-click the bar to leave it out. It has three choices, each **Off**, **On** or **Once** (decision D40):
 
 - **Speaking**: the app reads an agent's callouts aloud, in this computer's own voice
   (speech-dispatcher's `spd-say`, on Linux) or in voices you add (below). Without a voice the row
@@ -506,7 +505,7 @@ panel** hides it. It has three choices, each **Off**, **On** or **Once** (decisi
 
 ### The capture window
 
-**Ctrl+Shift+Space** (**View > Listen**), or **Listening > On**, opens a line low in the window (decision D51,
+**Ctrl+Shift+Space**, or a click on **Listening** in the bottom bar, opens a line low in the window (decision D51,
 provisional). Speak: the words appear, fainter while they may still change. Click into the line to
 edit it; what you change stays. Nothing leaves it until you press **Go** (Enter). Go answers the
 guide's question if that expects words; else it goes to the agent that listens over the editor link

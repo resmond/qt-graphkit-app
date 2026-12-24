@@ -36,8 +36,7 @@ def say(w, text, whole=True):
 
 
 def listen(w):
-    act = next(a for a in w.findChildren(type(w.talk_action)) if a.text() == "L&isten")
-    act.trigger()
+    w.view_actions["listen"].trigger()
 
 
 def test_it_shows_itself_low_in_the_middle_and_says_why_it_cannot_hear(w, qtbot):
@@ -103,7 +102,7 @@ def test_neither_the_callout_nor_the_talk_panel_covers_it(w, qtbot):
         assert part.isVisible() and not part.geometry().intersects(bar.geometry())
     high = bar.y()
     display.guide.stop()
-    w.talk_action.trigger()
+    display.receding.rest()
     listen(w)
     qtbot.wait(50)
     assert bar.isVisible() and bar.y() > high  # back at its place

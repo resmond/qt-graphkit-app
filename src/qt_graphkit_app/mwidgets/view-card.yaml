@@ -4,10 +4,12 @@ shape: card
 place: bottom-left
 summary: [inside]
 items:
-  - {key: show, label: "Show:", kind: part, look: named, tip: "Which rule set shows the graph: one per intent (D65)"}
-  - {key: inside, label: Text inside nodes, kind: toggle, tip: "Show a node's text in the node itself"}
-  - {key: follow, label: Follow changes, kind: toggle, tip: "When what is shown changes shape, close the gaps and fit the view again, until you zoom or pan by hand (D65)"}
-  - {key: fit, label: Fit graph, kind: action}
-  - {key: layout, label: Arrange graph, kind: action}
-  - {key: expand, label: Expand selected, kind: action}
-  - {key: hide-text, label: Hide all text, kind: action}
+  - {key: show, label: "Show:", kind: part, look: named, section: Graph, tip: "Which rule set shows the graph: one per intent (D65)"}
+  - {key: inside, label: Text inside nodes, kind: toggle, section: Graph, tip: "Show a node's text in the node itself"}
+  - {key: follow, label: Follow changes, kind: toggle, section: Graph, tip: "When what is shown changes shape, close the gaps and fit the view again, until you zoom or pan by hand (D65)"}
+  - {key: fit, label: Fit graph, kind: action, section: Graph, tip: "All of the graph in view (Ctrl+0)"}
+  - {key: layout, label: Arrange graph, kind: action, section: Graph, tip: "Lay the nodes out again (Ctrl+L)"}
+  - {key: hide-text, label: Hide all text, kind: action, section: Graph, tip: "Put every node's text away (Ctrl+Shift+T)"}
+  - {key: expand, label: Expand, kind: action, section: Selected nodes, tip: "Show what the selected nodes are connected to (Ctrl+E)"}
+  - {key: hide, label: Hide, kind: action, section: Selected nodes, tip: "Take the selected nodes out of the view (Del)"}
+  - {key: text, label: Show text, kind: action, section: Selected nodes, tip: "Show the text of the selected nodes (Ctrl+T)"}

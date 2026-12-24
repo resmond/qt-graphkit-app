@@ -80,10 +80,10 @@ def test_the_panel_buttons_stand_in_their_mwidget_column(w):
 
 def test_the_menu_bar_is_an_mwidget(w):
     titles = lambda: [a.text() for a in w.menuBar().actions()]  # noqa: E731
-    assert titles()[:2] == ["&Source", "&View"]
+    assert titles()[:2] == ["&Source", "Wi&ndows"]
     w.mwidgets.move("menu-bar", "work-items", -7)
     w.mwidgets.set_hidden("menu-bar", "perspective", True)
-    assert titles()[:3] == ["&Work items", "&Source", "&View"]
+    assert titles()[:3] == ["&Work items", "&Source", "Wi&ndows"]
     assert "&Perspective" not in titles()
     assert w.menu_bar.shown["journey"].menu() is w.journey_menu
 
@@ -112,28 +112,24 @@ def test_the_view_card_is_built_from_its_spec(w):
     card, body = w.view_card, w.mwidgets.bodies["view-card"]
     assert card.state == "label" and card.chip.text() == "View"
     assert card.about == "View · text inside nodes off"
-    keys = ["show", "inside", "follow", "fit", "layout", "expand", "hide-text"]
+    keys = ["show", "inside", "follow", "fit", "layout", "hide-text", "expand", "hide", "text"]
     assert list(body.shown) == [f"view-card/{k}" for k in keys]
     body.shown["view-card/inside"].findChild(QtWidgets.QCheckBox).click()
     assert w.text_inside_action.isChecked()
     assert card.about == "View · text inside nodes on"
 
 
-def test_view_holds_panels_and_the_chat_has_a_button(w):
-    """Source, View, Query first (Layout is a card in the bottom bar); View > Panels;
-    the chat's button in the column, docked the first time; View > Chat
-    (Ctrl+Shift+C) shows and hides it."""
+def test_view_and_layout_are_cards_and_the_chat_has_a_button(w):
+    """Source, Windows, Query first: View and Layout are cards in the bottom bar (D75, D76). The
+    chat's button is in the column, docked the first time; Ctrl+Shift+C shows and hides it."""
     titles = [a.text().replace("&", "") for a in w.menuBar().actions()]
-    assert titles[:3] == ["Source", "View", "Query"] and "Layout" not in titles
-    menus = {a.text().replace("&", ""): a.menu() for a in w.menuBar().actions()}
-    in_view = {a.text().replace("&", ""): a for a in menus["View"].actions()}
-    assert in_view["Panels"].menu() is not None
-    assert in_view["Chat"].shortcut().toString() == "Ctrl+Shift+C"
+    assert titles[:3] == ["Source", "Windows", "Query"] and not {"View", "Layout"} & set(titles)
+    by_key = next(a for a in w.actions() if a.shortcut().toString() == "Ctrl+Shift+C")
     chat = w.panel_switches["chat"]
     assert chat.button in w.mwidgets.bars["panel-strip"].shown.values()
     assert chat.placement == "docked"
     was = chat.shown()
-    in_view["Chat"].trigger()
+    by_key.trigger()
     assert chat.shown() != was
     chat.button.click()
     assert chat.shown() == was

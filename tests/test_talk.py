@@ -40,22 +40,19 @@ def choices(w):
     return [r.choice for r in w.guide_display.guide.talk.rows()]
 
 
-def test_the_panel_shows_at_first_and_its_choice_and_absence_are_remembered(qtbot, make):
+def test_the_panel_shows_at_first_and_its_choices_are_remembered(qtbot, make):
     w = make()
     panel = w.guide_display.talk_panel
     chip = w.guide_display.receding.chip
-    assert chip.isVisible() and w.talk_action.isChecked() and choices(w) == ["off"] * 3
+    assert chip.isVisible() and choices(w) == ["off"] * 3
     for name in ("speaking", "listening", "selecting"):
         press(qtbot, w, name, "on")
     panel.set_share(0.25, 0.5)  # dragged: for as long as it is open
-    w.talk_action.trigger()
-    assert not panel.isVisible() and not chip.isVisible()
     w.close()
     again = make()
     assert choices(again) == ["on", "off", "off"]
     assert not again.guide_display.talk_panel.by_hand
-    assert not again.guide_display.talk_panel.isVisible() and not again.talk_action.isChecked()
-    again.talk_action.trigger()
+    assert not again.guide_display.talk_panel.isVisible()
     assert again.guide_display.receding.chip.isVisible()
     again.guide_display.receding.open()
     again.guide_display.talk_panel.pin.click()
@@ -178,15 +175,17 @@ def test_an_agent_reads_the_rows_and_the_buttons_are_not_its_to_press(make):
 
 def test_speak_and_listen_unfolds_and_its_x_rests_it_in_the_bar(qtbot, make):
     """D68: the app's talk panel unfolds by its spec (1.5x, levels, no tearing). D73: its x rests
-    it, as every card in the bar; View > Talk panel takes it out of the bar."""
+    it, as every card in the bar; the bar's editor takes it out, and its key still opens it."""
     w = make()
     w.open_talk_panel()
     panel = w.guide_display.talk_panel
     assert panel.head.isVisible() and panel.zoom == 1.5 and panel.level == 2
     assert panel.spec is not None and panel.spec.tears is False
-    assert w.talk_action.isChecked()
     qtbot.mouseClick(panel.level_buttons["away"], Qt.MouseButton.LeftButton)
     chip = w.guide_display.receding.chip
-    assert not panel.isVisible() and chip.isVisible() and w.talk_action.isChecked()
-    w.talk_action.trigger()
+    assert not panel.isVisible() and chip.isVisible()
+    assert "Ctrl+Shift+Space" in chip.words["listening"].toolTip()
+    w.mwidgets.set_hidden("bottom-bar", "talk", True)
     assert not chip.isVisible()
+    w.open_talk_panel()
+    assert panel.isVisible()

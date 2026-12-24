@@ -1,4 +1,4 @@
-"""Quick notes in the app (D68, D73): one entry point (the bottom bar, the View menu), its options
+"""Quick notes in the app (D68, D73): one entry point (the bottom bar, its key), its options
 on the note itself; a note goes to the person's notes queue with what was being done; Pick
 attaches a card's field; a choice set back at once offers a note; a super-notes statement is
 queued once."""

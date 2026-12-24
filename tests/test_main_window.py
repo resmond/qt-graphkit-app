@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from qt_graphkit._qt import Qt
 
 from qt_graphkit_app.main import MainWindow, build_window, parse_args
 
@@ -29,7 +30,7 @@ def test_menus(window):
     titles = [a.text() for a in window.menuBar().actions()]
     assert titles == [
         "&Source",
-        "&View",
+        "Wi&ndows",
         "&Query",
         "&Perspective",
         "&Journey",
@@ -37,35 +38,31 @@ def test_menus(window):
         "&Work items",
     ]
     assert not window.menuBar().actions()[2].isEnabled()  # until a source is open
-    view = window.menuBar().actions()[1].menu()
-    shortcuts = [a.shortcut().toString() for a in view.actions() if not a.isSeparator()]
-    assert shortcuts == [
-        "",  # View > Panels
-        "Ctrl+`",
-        "Ctrl+Shift+L",
-        "",  # Author a query on the schema (D67)
-        "Ctrl+Shift+R",
-        "Ctrl+Shift+C",  # the chat
-        "Ctrl+Shift+P",
-        "Ctrl+Shift+K",
-        "Ctrl+Shift+N",
-        "",  # View > Arrangement (D70)
-        "",  # the talk panel
-        "Ctrl+Shift+Space",
-        "Alt+T",
-        "Ctrl+0",
-        "Ctrl+L",
-        "Ctrl+E",
-        "Del",
-        "Ctrl+T",
-        "Ctrl+Shift+T",
-        "Ctrl+Alt+N",  # Quick note (D68)
-        "",
-        "",  # Follow changes (D65)
-    ]
+    windows = window.menuBar().actions()[1].menu()
+    keys = {a.text(): a.shortcut().toString() for a in windows.actions()}
+    assert keys == {  # what opens now and then (qt-graphkit D76)
+        "&Author a query on the schema": "",
+        "&Backstage window": "Ctrl+Shift+K",
+        "Presenter's &window": "Ctrl+Shift+N",
+        "&Preview": "Ctrl+Shift+P",
+        "A&rrangement": "",
+    }
+    kept = {a.shortcut().toString() for a in window.actions()}  # their keys, with no menu
+    assert kept >= {
+        *("Ctrl+`", "Ctrl+Shift+L", "Ctrl+Shift+R", "Ctrl+Shift+C", "Ctrl+Shift+Space", "Alt+T"),
+        *("Ctrl+0", "Ctrl+L", "Ctrl+E", "Del", "Ctrl+T", "Ctrl+Shift+T", "Ctrl+Alt+N"),
+    }
     assert not window.graph_widget.text_inside
     window.text_inside_action.trigger()
     assert window.graph_widget.text_inside
+
+
+def test_a_key_works_without_a_menu(shown, qtbot):
+    w = shown
+    w.activateWindow()
+    was = w.console_action.isChecked()
+    qtbot.keyClick(w, Qt.Key.Key_QuoteLeft, Qt.KeyboardModifier.ControlModifier)
+    qtbot.waitUntil(lambda: w.console_action.isChecked() is not was)
 
 
 def test_demo_source_opens_on_pad_and_its_neighbours(window):

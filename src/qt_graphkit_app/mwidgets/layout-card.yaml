@@ -6,6 +6,7 @@ shape: card
 place: bottom-right
 items:
   - {key: standard, label: Standard layout, kind: action, section: Panels, tip: "Every panel home, docked, at its standard size; the desk at 100%"}
+  - {key: panels, label: Show panels, kind: part, section: Panels, tip: "Every panel, ticked while it shows"}
   - {key: make-room, label: Make room for what is in focus, kind: toggle, section: Panels, tip: "The panel in focus gets more room, the others give way"}
   - {key: density, label: Density, kind: choice, look: named, section: Look, choices: [comfortable, compact], tip: "How much space there is in and between things"}
   - {key: motion, label: Motion, kind: choice, look: named, section: Look, choices: ["on", reduced], tip: "Whether panels glide to their places or are there at once"}

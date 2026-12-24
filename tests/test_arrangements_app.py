@@ -1,4 +1,4 @@
-"""View > Arrangement (qt-graphkit D70): the menu, the window, the switch in the settings, the
+"""Windows > Arrangement (qt-graphkit D70): the menu, the window, the switch in the settings, the
 example script, and a model asking through the arrangement tools."""
 
 from __future__ import annotations
@@ -26,9 +26,9 @@ def _texts(menu):
     return [a.text() for a in menu.actions() if not a.isSeparator()]
 
 
-def test_the_view_menu_offers_the_arrangements(window):
-    view = window.menuBar().actions()[1].menu()
-    assert "&Arrangement" in [a.text() for a in view.actions()]
+def test_the_windows_menu_offers_the_arrangements(window):
+    windows = window.menuBar().actions()[1].menu()
+    assert "A&rrangement" in [a.text() for a in windows.actions()]
     texts = _texts(window.arrangement_menu)
     assert texts[0] == "&Open the arrangements window"
     assert "&Stack in space" in texts and "Meld two layers, &woven" in texts

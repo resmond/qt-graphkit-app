@@ -154,7 +154,7 @@ def test_the_layout_card_shows_and_changes_what_the_desk_has(window, qtbot):
     """What was the Layout menu (qt-graphkit D75), the desk's own values, whoever changes them."""
     window.layout_card.click()
     body = window.mwidgets.bodies["layout-card"]
-    keys = ["standard", "make-room", "density", "motion", "scheme", "tone"]
+    keys = ["standard", "panels", "make-room", "density", "motion", "scheme", "tone"]
     assert body.isVisible() and list(body.shown) == [f"layout-card/{k}" for k in keys]
 
     def picks(key):
@@ -167,13 +167,20 @@ def test_the_layout_card_shows_and_changes_what_the_desk_has(window, qtbot):
         return [t for t, b in picks(key).items() if b.isChecked()]
 
     look, theme = window.desk.look, window.desk.theme
-    for key in keys[2:]:
+    for key in keys[3:]:
         assert chosen(key) == [(look | theme)[key]]
     picks("density")["compact"].click()
     assert window.desk.look["density"] == "compact"
     qtbot.waitUntil(lambda: chosen("density") == ["compact"])
     window.desk_view.op({"op": "scheme", "value": "medium"})  # an agent, say
     qtbot.waitUntil(lambda: chosen("scheme") == ["medium"])
+    panels = {a.text(): a for a in window.panels_button.menu().actions()}
+    window.panels_button.menu().aboutToShow.emit()
+    assert len(panels) == 8 and not panels["Lenses"].isChecked()
+    panels["Lenses"].trigger()
+    assert window.desk.surface("lenses").shown
+    window.panels_button.menu().aboutToShow.emit()
+    assert panels["Lenses"].isChecked()
     was = window.make_room_action.isChecked()
     body.shown["layout-card/make-room"].findChild(QtWidgets.QCheckBox).click()
     assert window.make_room_action.isChecked() is not was

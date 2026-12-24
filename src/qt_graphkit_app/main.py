@@ -1,4 +1,4 @@
-"""Main window: GraphWidget (scene, property panel, status), Source and View menus, and a Python
+"""Main window: GraphWidget (scene, property panel, status), its menus, and a Python
 console whose ``gk`` drives the same widget the user sees.
 
     qt-graphkit-app [--source demo|<configured>] [--script examples/expand_callers.py]
@@ -15,7 +15,7 @@ import json
 import os
 import runpy
 import sys
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -308,7 +308,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.desk_view.panel("work-items").installEventFilter(self)
 
         # Lenses (D26): named selections over a model job's results, reviewed node by node;
-        # on the right, hidden until View > Lenses
+        # on the right, hidden until asked for
         self.code: CodeExhibits | None = None  # the code window (D41), once there is a guide
         self.lenses = LensesPane(
             self.lens_store,
@@ -391,7 +391,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # rule sets (D65): the View card's "Show:" choice, the exception hook, code proposals
         self.rule_sets = RuleSets(self)
 
-        # View > Arrangement (qt-graphkit D70): a layered graph flat, melded or as planes in space
+        # Windows > Arrangement (qt-graphkit D70): a layered graph flat, melded or as planes
         self.arrangements = Arrangements(
             self,
             lambda: self.settings.arrangements_space,
@@ -605,68 +605,23 @@ class MainWindow(QtWidgets.QMainWindow):
             act = source_menu.addAction(name)
             act.triggered.connect(lambda _=False, n=name: self.open_source(n))
 
-        view = self.menuBar().addMenu("&View")
-        self._panels_menu(view)
-        view.addSeparator()
-        self.console_action = view.addAction("&Console")
-        self.console_action.setCheckable(True)
-        self.console_action.setChecked(False)  # shown from its button over the graph
-        self.console_action.setShortcut(QtGui.QKeySequence("Ctrl+`"))
-        self.console_action.toggled.connect(self.set_console_shown)
-        lenses = view.addAction("&Lenses")
-        lenses.setShortcut(QtGui.QKeySequence("Ctrl+Shift+L"))
-        lenses.triggered.connect(lambda _=False: self.panel_switches["lenses"].toggle())
-        author = view.addAction("&Author a query on the schema")
-        author.setToolTip("Choose offers from a cursor on the open source's schema (D67)")
-        author.triggered.connect(lambda _=False: self.open_authoring())
-        review = view.addAction("&Review a proposed change")
-        review.setShortcut(QtGui.QKeySequence("Ctrl+Shift+R"))
-        review.triggered.connect(lambda _=False: self.panel_switches["review"].toggle())
-        chat = view.addAction("C&hat")
-        chat.setShortcut(QtGui.QKeySequence("Ctrl+Shift+C"))
-        chat.triggered.connect(lambda _=False: self.panel_switches["chat"].toggle())
-        act = view.addAction("&Preview")
-        act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+P"))
-        act.triggered.connect(
-            lambda _=False: self.show_in_preview(self.preview_source.currentData())
-        )
-        act = view.addAction("&Backstage window")
-        act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+K"))
-        act.setToolTip("This view's query, perspective and settings as a graph, tuned live")
-        act.triggered.connect(lambda _=False: self.show_backstage())
-        act = view.addAction("Presenter's &window")
-        act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+N"))
-        act.setToolTip("For your second screen: the steps, the words and what comes next")
-        act.triggered.connect(lambda _=False: self.presenters.open())
-        self.arrangement_menu = view.addMenu("&Arrangement")
-        self.arrangements.fill_menu(self.arrangement_menu)
-        self.talk_action = view.addAction("&Talk panel")
-        self.talk_action.setCheckable(True)
-        self.talk_action.setChecked(self.guide_display.receding.presence.shown)
-        self.talk_action.setToolTip("Speaking, Listening and Selecting: off, on or once")
-        self.talk_action.toggled.connect(self.set_talk_panel_shown)
-        act = listen = view.addAction("L&isten")
-        act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+Space"))
-        act.setToolTip("Say something: the words wait in a line for Go. Again: stop listening")
-        act.triggered.connect(lambda _=False: self.capture_bar.toggle())
-        act = view.addAction("Open the talk panel")
-        act.setShortcut(QtGui.QKeySequence("Alt+T"))
-        act.setToolTip("Opens it and moves the keyboard there; Escape sends it back to rest")
-        act.triggered.connect(lambda _=False: self.open_talk_panel())
-        view.addSeparator()
-        self.view_actions: dict[str, QtGui.QAction] = {"listen": listen}
-        for key, text, shortcut, slot in [
-            ("fit", "&Fit graph", "Ctrl+0", self.gk.fit_all),
-            ("arrange", "Arran&ge graph", "Ctrl+L", self.gk.layout),
-            ("expand", "&Expand selected", "Ctrl+E", self.expand_selected),
-            ("hide", "&Hide selected", "Delete", self.hide_selected),
-            ("text", "Show &text of selected", "Ctrl+T", self.show_text_selected),
-            ("hide-text", "Hide all te&xt", "Ctrl+Shift+T", self.gk.hide_text),
-        ]:
-            act = view.addAction(text)
-            act.setShortcut(QtGui.QKeySequence(shortcut))
-            act.triggered.connect(lambda _=False, s=slot: s())
-            self.view_actions[key] = act
+        # what a button, a card or a panel offers is in no menu; its key works all the same (D76)
+        switches, add = self.panel_switches, self._command
+        self.console_action = add("Console", "Ctrl+`", self.set_console_shown, checkable=True)
+        add("Lenses", "Ctrl+Shift+L", switches["lenses"].toggle)
+        add("Review a proposed change", "Ctrl+Shift+R", switches["review"].toggle)
+        add("Chat", "Ctrl+Shift+C", switches["chat"].toggle)
+        add("Open the talk panel", "Alt+T", self.open_talk_panel)
+        self.view_actions: dict[str, QtGui.QAction] = {
+            "listen": add("Listen", "Ctrl+Shift+Space", self.capture_bar.toggle),
+            "fit": add("Fit graph", "Ctrl+0", self.gk.fit_all),
+            "arrange": add("Arrange graph", "Ctrl+L", self.gk.layout),
+            "expand": add("Expand selected", "Ctrl+E", self.expand_selected),
+            "hide": add("Hide selected", "Delete", self.hide_selected),
+            "text": add("Show text of selected", "Ctrl+T", self.show_text_selected),
+            "hide-text": add("Hide all text", "Ctrl+Shift+T", self.gk.hide_text),
+        }
+        windows = self._windows_menu()
         # the bottom bar: an MWidget the person rearranges in place (qt-graphkit D63)
         self.mwidgets = make_mwidgets(self)
         # the controls that stand along the bottom of the window, in bottom.yaml's order (D72)
@@ -675,11 +630,9 @@ class MainWindow(QtWidgets.QMainWindow):
         messages = self.graph_widget.seat_status(self.statusBar())
         self.mwidgets.offer("bottom-bar/message", messages)  # every message, in one place (D73)
         # quick notes (D68): one entry point, on the bottom bar and the Quick notes card
-        self.note_action = view.addAction("&Quick note")
-        self.note_action.setShortcut(QtGui.QKeySequence("Ctrl+Alt+N"))
+        self.note_action = add("Quick note", "Ctrl+Alt+N", self._note_pressed)
         self.note_action.setToolTip("A note while the moment is fresh, typed or spoken (D68)")
         self.note_action.setCheckable(True)  # pressed while the note is open
-        self.note_action.triggered.connect(lambda _=False: self._note_pressed())
         self.quick_notes = QuickNotes(
             self,
             self.mwidgets,
@@ -718,7 +671,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.mwidgets.offer(f"panel-strip/{name}", switch.button)
         self.panel_strip = self.mwidgets.bar("panel-strip")
         self.graph_widget.set_panel_bar(self.panel_strip)
-        self.text_inside_action = view.addAction("Text &inside nodes")
+        self.text_inside_action = QtGui.QAction("Text inside nodes", self)
         self.text_inside_action.setCheckable(True)
         self.text_inside_action.setToolTip(
             "Show a node's text in the node itself rather than in a viewer beside it"
@@ -727,7 +680,7 @@ class MainWindow(QtWidgets.QMainWindow):
             lambda on: setattr(self.graph_widget, "text_inside", on)
         )
         # D65: the layout follows what is shown (reflow) and the view fits it (follow framing)
-        self.follow_action = view.addAction("&Follow changes")
+        self.follow_action = QtGui.QAction("Follow changes", self)
         self.follow_action.setCheckable(True)
         self.follow_action.setChecked(True)
         self.follow_action.setToolTip(
@@ -777,7 +730,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # the menu bar: an MWidget too (qt-graphkit D63); each menu offered as its menu action
         menus = {
             "source": source_menu,
-            "view": view,
+            "windows": windows,
             "query": self.query_menu,
             "perspective": self.perspective_menu,
             "journey": self.journey_menu,
@@ -793,7 +746,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.mwidgets.follow("talk-panel", panel.arrange)
         new = not kept_before("talk-panel")
         card = self.mwidgets.card("talk-panel", self.guide_display.receding)
+        card.sit_keys = {LISTENING: "Ctrl+Shift+Space"}
         self.mwidgets.seat("talk-panel", "bottom-bar/talk")  # its label is the bar's item
+        card.chip.keys[LISTENING] = "Ctrl+Shift+Space"
+        card.chip.say([])
         if self.mwidgets.kept_open("talk-panel") or (new and self._talk_pinned_before):
             panel.pin.setChecked(True)  # open (pinned), and kept so
         for part in (panel, card.chip):  # open or at rest, right-click it for its editor
@@ -810,6 +766,8 @@ class MainWindow(QtWidgets.QMainWindow):
             "layout": self.view_actions["arrange"],
             "expand": self.view_actions["expand"],
             "hide-text": self.view_actions["hide-text"],
+            "hide": self.view_actions["hide"],
+            "text": self.view_actions["text"],
         }
         for key, action in view_card.items():
             self.mwidgets.offer(f"view-card/{key}", action)
@@ -819,6 +777,59 @@ class MainWindow(QtWidgets.QMainWindow):
         self._layout_card()
         self.bar_fit = BarFit(self.statusBar(), [self.bottom_bar], self.guide_display.receding)
         self.quick_notes.seen_values()  # every toggle is offered by now
+
+    def _command(
+        self, text: str, shortcut: str, do: Callable, checkable: bool = False
+    ) -> QtGui.QAction:
+        """A command of the window with a key, for whatever button offers it. ``checkable``:
+        ``do`` is told whether it is on now."""
+        act = QtGui.QAction(text, self)
+        act.setShortcut(QtGui.QKeySequence(shortcut))
+        act.setCheckable(checkable)
+        if checkable:
+            act.toggled.connect(do)
+        else:
+            act.triggered.connect(lambda _=False: do())
+        self.addAction(act)  # its key works with no menu to hold it
+        return act
+
+    def _windows_menu(self) -> QtWidgets.QMenu:
+        """What opens now and then, most of it in a window of its own (qt-graphkit D76)."""
+        menu = self.menuBar().addMenu("Wi&ndows")
+        menu.setToolTipsVisible(True)
+        for text, shortcut, tip, do in (
+            (
+                "&Author a query on the schema",
+                "",
+                "Choose offers from a cursor on the open source's schema (D67)",
+                self.open_authoring,
+            ),
+            (
+                "&Backstage window",
+                "Ctrl+Shift+K",
+                "This view's query, perspective and settings as a graph, tuned live",
+                self.show_backstage,
+            ),
+            (
+                "Presenter's &window",
+                "Ctrl+Shift+N",
+                "For your second screen: the steps, the words and what comes next",
+                lambda: self.presenters.open(),
+            ),
+            (
+                "&Preview",
+                "Ctrl+Shift+P",
+                "A read-only preview, in the Console's panel",
+                lambda: self.show_in_preview(self.preview_source.currentData()),
+            ),
+        ):
+            act = menu.addAction(text)
+            act.setShortcut(QtGui.QKeySequence(shortcut))
+            act.setToolTip(tip)
+            act.triggered.connect(lambda _=False, do=do: do())
+        self.arrangement_menu = menu.addMenu("A&rrangement")
+        self.arrangements.fill_menu(self.arrangement_menu)
+        return menu
 
     def _note_pressed(self) -> None:
         """Its button or key: open a note; again: close it, unless something is written in it."""
@@ -1139,7 +1150,7 @@ class MainWindow(QtWidgets.QMainWindow):
         receding = self.guide_display.receding
         # its pin is kept as the card's state in the MWidget store (D63); the old setting seeds it
         self._talk_pinned_before = kept.get("pinned") is True
-        receding.start(kept.get("shown") is not False, False)
+        receding.start(True, False)  # its label is the bar's item: hidden there, if at all
 
     def _use_voices(self, settings: Settings) -> None:
         self.recordings.max_bytes = settings.recordings_mb * 1_000_000
@@ -1161,14 +1172,9 @@ class MainWindow(QtWidgets.QMainWindow):
             facts["selected"] = list(self.gk.selected)[:20]
         return {k: v for k, v in facts.items() if v}
 
-    def set_talk_panel_shown(self, shown: bool) -> None:
-        self.guide_display.receding.show(shown)
-        self.guide_display.raise_parts()
-        app_state.remember_talk(shown=shown)
-
     def open_talk_panel(self) -> None:
-        self.talk_action.setChecked(True)
         self.guide_display.receding.open()
+        self.guide_display.raise_parts()
 
     def apply_overlay_settings(self, settings: Settings) -> None:
         """Message size and the floating property card's opacity (D27)."""
@@ -1681,6 +1687,9 @@ class MainWindow(QtWidgets.QMainWindow):
         )
         mw.offer("layout-card/standard", self.standard_action)
         mw.offer("layout-card/make-room", self.make_room_action)
+        self.panels_button = QtWidgets.QPushButton("Show panels")
+        self.panels_button.setMenu(self._panels_menu(self.panels_button))
+        mw.offer("layout-card/panels", self.panels_button)
         for key in ("density", "motion", "scheme", "tone"):
             mw.offer_choice(
                 f"layout-card/{key}",
@@ -1691,9 +1700,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.layout_card = mw.make_card("layout-card", self, UnfoldingBody)
         mw.seat("layout-card", "bottom-bar/layout-card")
 
-    def _panels_menu(self, view: QtWidgets.QMenu) -> None:
-        """View > Panels: every panel of the desk, ticked while shown."""
-        panels = view.addMenu("&Panels")
+    def _panels_menu(self, parent: QtWidgets.QWidget) -> QtWidgets.QMenu:
+        """Every panel of the desk, ticked while shown."""
+        panels = QtWidgets.QMenu(parent)
         for s in self.desk.surfaces:
             if s.id in self.desk_view.fixed:
                 continue
@@ -1703,6 +1712,7 @@ class MainWindow(QtWidgets.QMainWindow):
             panels.aboutToShow.connect(
                 lambda a=a, sid=s.id: a.setChecked(self.desk.surface(sid).shown)
             )
+        return panels
 
     def _show_surface(self, sid: str, on: bool) -> None:
         switch = self.panel_switches.get(sid)

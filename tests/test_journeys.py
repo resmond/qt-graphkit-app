@@ -87,26 +87,25 @@ def test_buttons_around_a_node_offer_its_mutations_while_a_journey_is_open(qtbot
     assert ring.buttons == [] and w.graph_widget.action_provider is None
 
 
-def test_fit_all_from_the_view_menu_and_when_a_source_opens(qtbot, monkeypatch):
+def test_fit_graph_by_its_key_and_when_a_source_opens(qtbot, monkeypatch):
     w = MainWindow()
     qtbot.addWidget(w)
     fits = []
     monkeypatch.setattr(w.graph_widget, "fit_all", lambda: fits.append(1) or True)
     w.open_source("demo")
     assert w.graph_widget.sync.auto_fit  # every load, the first included, ends fitted
-    view = next(a for a in w.menuBar().actions() if a.text() == "&View").menu()
-    act = next(a for a in view.actions() if a.text() == "&Fit graph")
+    act = w.view_actions["fit"]
     assert act.shortcut().toString() == "Ctrl+0"
     act.trigger()
     assert fits == [1]
 
 
-def test_the_backstage_window_opens_from_the_view_menu_and_keeps_its_place(qtbot):
+def test_the_backstage_window_opens_from_the_windows_menu_and_keeps_its_place(qtbot):
     w = MainWindow()
     qtbot.addWidget(w)
     w.open_source("demo")
-    view = next(a for a in w.menuBar().actions() if a.text() == "&View").menu()
-    act = next(a for a in view.actions() if a.text() == "&Backstage window")
+    windows = next(a for a in w.menuBar().actions() if a.text() == "Wi&ndows").menu()
+    act = next(a for a in windows.actions() if a.text() == "&Backstage window")
     assert act.shortcut().toString() == "Ctrl+Shift+K"
     act.trigger()
     win = w.backstage_window
