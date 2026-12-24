@@ -1,8 +1,9 @@
 # The bottom bar (D63, the code layer): the window's own tools, at the bottom (tooling comes from
 # the bottom; the work product's menus stay at the top). Right-click it to move, hide, rename or
 # send items elsewhere; your changes are yours (the in-presentation layer); publish them with
-# authority to make them the defaults. View and Talk are the labels of their cards (D73): a click
+# authority to make them the defaults. View, Layout and Talk are the labels of their cards (D73): a click
 # opens the card above the bar, a second click closes it (on Talk: its ⋯; a word is a switch).
+# Neighbours of one group share a box (D75). Console is hidden: its button is over the graph.
 # Messages take the room between the person's items at the left and the window's at the right.
 id: bottom-bar
 title: Bottom bar
@@ -12,9 +13,11 @@ items:
   - {key: talk, label: Talk, kind: part, tip: "Speaking, Listening and Selecting: a click on a word turns it on or off"}
   - {key: note, label: Quick note, kind: action, tip: "A quick note while the moment is fresh (Ctrl+Alt+N); its options are behind its ⋯"}
   - {key: message, label: Messages, kind: part, tip: "What the app has to say, for a while"}
-  - {key: view, label: View, kind: part, tip: "How the graph is shown: its rule set, text, fit and layout"}
+  - {key: view, label: View, kind: part, group: window, tip: "How the graph is shown: its rule set, text, fit and arrangement"}
+  - {key: layout-card, label: Layout, kind: part, group: window, tip: "How the panels stand and look"}
+  - {key: zoom, label: Zoom, kind: part, group: window, tip: "The desk's zoom: − 100% + Fit all"}
   - {key: listen, label: Listen, kind: action, hidden: true, tip: "Say something: the words wait in a line for Go"}
-  - {key: fit, label: Fit all, kind: action, hidden: true}
-  - {key: layout, label: Layout, kind: action, hidden: true}
+  - {key: fit, label: Fit graph, kind: action, hidden: true}
+  - {key: layout, label: Arrange graph, kind: action, hidden: true}
   - {key: expand, label: Expand selected, kind: action, hidden: true}
-  - {key: console, label: Console, kind: action, tip: "Show or hide the Python console"}
+  - {key: console, label: Console, kind: action, hidden: true, tip: "Show or hide the Python console"}

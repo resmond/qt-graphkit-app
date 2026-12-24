@@ -2,7 +2,7 @@
 of buttons and options on each, and a console that takes typing anywhere in it."""
 
 import pytest
-from qt_graphkit._qt import QtCore, QtGui
+from qt_graphkit._qt import QtCore, QtGui, QtWidgets
 
 from qt_graphkit_app.main import MainWindow
 
@@ -150,13 +150,39 @@ def test_the_bottom_row_is_low_and_the_panels_level(window, qtbot):
     assert viewer.geometry().right() < console.geometry().left()
 
 
-def test_the_layout_menu_zoom_controls_and_keys(window, qtbot):
-    menu = window.layout_menu
-    texts = [a.text() for a in menu.actions()]
-    assert texts[0] == "&Standard layout" and "&Make room for what is in focus" in texts
-    assert {"Density", "Motion", "Scheme", "Tone"} <= set(texts)
-    menu.aboutToShow.emit()  # made afresh: still one of each
-    assert [a.text() for a in menu.actions()].count("Scheme") == 1
+def test_the_layout_card_shows_and_changes_what_the_desk_has(window, qtbot):
+    """What was the Layout menu (qt-graphkit D75), the desk's own values, whoever changes them."""
+    window.layout_card.click()
+    body = window.mwidgets.bodies["layout-card"]
+    keys = ["standard", "make-room", "density", "motion", "scheme", "tone"]
+    assert body.isVisible() and list(body.shown) == [f"layout-card/{k}" for k in keys]
+
+    def picks(key):
+        return {
+            b.text(): b
+            for b in body.shown[f"layout-card/{key}"].findChildren(QtWidgets.QPushButton)
+        }
+
+    def chosen(key):
+        return [t for t, b in picks(key).items() if b.isChecked()]
+
+    look, theme = window.desk.look, window.desk.theme
+    for key in keys[2:]:
+        assert chosen(key) == [(look | theme)[key]]
+    picks("density")["compact"].click()
+    assert window.desk.look["density"] == "compact"
+    qtbot.waitUntil(lambda: chosen("density") == ["compact"])
+    window.desk_view.op({"op": "scheme", "value": "medium"})  # an agent, say
+    qtbot.waitUntil(lambda: chosen("scheme") == ["medium"])
+    was = window.make_room_action.isChecked()
+    body.shown["layout-card/make-room"].findChild(QtWidgets.QCheckBox).click()
+    assert window.make_room_action.isChecked() is not was
+    window.desk_view.op({"op": "float", "surface": "console"})
+    body.shown["layout-card/standard"].click()
+    assert window.desk.surface("console").placement == "docked"
+
+
+def test_the_zoom_controls_and_keys(window, qtbot):
     zoom = window.zoom_controls
     zoom.out_b.click()
     assert window.desk.view["zoom"] < 1 and zoom.level.text() != "100%"
@@ -164,9 +190,6 @@ def test_the_layout_menu_zoom_controls_and_keys(window, qtbot):
     assert window.desk.at_home() and zoom.level.text() == "100%"
     keys = {sc.key().toString() for sc in window.desk_shortcuts}
     assert {"Ctrl+Shift+-", "Ctrl+Shift+0", "Ctrl+Shift+9"} <= keys
-    window.desk_view.op({"op": "float", "surface": "console"})
-    menu.actions()[0].trigger()  # Standard: docked again
-    assert window.desk.surface("console").placement == "docked"
 
 
 def test_the_layout_is_kept_between_runs_but_panels_start_as_they_did(window, qtbot):

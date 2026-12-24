@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from graphkit_core.mwidget import Defaults, Store
 from qt_graphkit._qt import QtCore, QtWidgets
+from qt_graphkit.widgets.mwidget import GROUP
 
 from qt_graphkit_app import bars
 from qt_graphkit_app.main import MainWindow
@@ -28,17 +29,25 @@ def test_the_bottom_bar_shows_its_items_from_the_spec(w):
         "note",
         "message",
         "view",
-        "console",
+        "layout-card",
+        "zoom",
     ]  # the others are hidden until shown
     assert w.bottom_bar.parent() is not None and w.bottom_bar.isVisible()
+    box = w.bottom_bar.shown["view"].parentWidget()
+    assert box.objectName() == GROUP  # one box around these three, and only these
+    grouped = {k for k, p in w.bottom_bar.shown.items() if p.parentWidget() is box}
+    assert grouped == {"view", "layout-card", "zoom"}
+    w.mwidgets.set_hidden("bottom-bar", "console", False)  # the person may have it back
     w.bottom_bar.shown["console"].click()
     assert w.console_action.isChecked()
+    assert w.zoom_controls.isVisible() and len(w.bottom_bar.findChildren(QtWidgets.QFrame, GROUP))
 
 
 def test_the_persons_changes_are_kept_with_the_apps_state(w):
     w.mwidgets.set_hidden("bottom-bar", "fit", False)
-    w.mwidgets.move("bottom-bar", "fit", -5)
-    assert list(w.bottom_bar.shown) == ["fit", "talk", "note", "message", "view", "console"]
+    w.mwidgets.move("bottom-bar", "fit", -7)
+    rest = ["talk", "note", "message", "view", "layout-card", "zoom"]
+    assert list(w.bottom_bar.shown) == ["fit", *rest]
     again = Store(bars.store_path()).state("bottom-bar").layout
     assert again.order[0] == "fit" and "fit" not in again.hidden
     assert str(bars.store_path()).startswith(os.environ["QT_GRAPHKIT_APP_STATE"].rsplit("/", 1)[0])
@@ -111,14 +120,14 @@ def test_the_view_card_is_built_from_its_spec(w):
 
 
 def test_view_holds_panels_and_the_chat_has_a_button(w):
-    """Source, View, Layout, Query first; View > Panels; the chat's button in the column,
-    docked the first time; View > Chat (Ctrl+Shift+C) shows and hides it."""
+    """Source, View, Query first (Layout is a card in the bottom bar); View > Panels;
+    the chat's button in the column, docked the first time; View > Chat
+    (Ctrl+Shift+C) shows and hides it."""
     titles = [a.text().replace("&", "") for a in w.menuBar().actions()]
-    assert titles[:4] == ["Source", "View", "Layout", "Query"]
+    assert titles[:3] == ["Source", "View", "Query"] and "Layout" not in titles
     menus = {a.text().replace("&", ""): a.menu() for a in w.menuBar().actions()}
     in_view = {a.text().replace("&", ""): a for a in menus["View"].actions()}
     assert in_view["Panels"].menu() is not None
-    assert "Panels" not in {a.text().replace("&", "") for a in menus["Layout"].actions()}
     assert in_view["Chat"].shortcut().toString() == "Ctrl+Shift+C"
     chat = w.panel_switches["chat"]
     assert chat.button in w.mwidgets.bars["panel-strip"].shown.values()
@@ -163,7 +172,7 @@ def test_a_narrow_window_shortens_the_switches_and_drops_nothing(w, qtbot):
         qtbot.wait(60)
         assert talk.chip.short is short, width
         assert w.width() == width
-        for p in (*w.bottom_bar.shown.values(), w.zoom_controls):
+        for p in w.bottom_bar.shown.values():
             at = QtCore.QRect(p.mapTo(w, QtCore.QPoint(0, 0)), p.size())
             assert p.isVisible() and w.rect().contains(at)
         words = [b for b in talk.chip.words.values() if not b.isHidden()] + [talk.chip.opener]

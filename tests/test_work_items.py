@@ -72,7 +72,7 @@ def test_window_wires_work_items_to_the_chat(qtbot, tmp_path):
     qtbot.addWidget(w)
     assert w.work_items.store.root == root
     assert w.desk_view.handle("work-items").widget() is w.work_items  # a panel (D69)
-    assert "&Show work items" in [a.text() for a in w.menuBar().actions()[7].menu().actions()]
+    assert "&Show work items" in [a.text() for a in w.menuBar().actions()[6].menu().actions()]
 
     w.chat.tools.approver = lambda spec, args: True  # the user approves
     out = w.chat.tools.call(

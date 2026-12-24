@@ -13,7 +13,7 @@ uv run pytest
 Status: Phase 4 started. The window holds qt-graphkit's `GraphWidget` (scene, property panel,
 messages), a **Source** menu (a built-in PartDesign demo, plus the Neo4j databases and LinuxCNC HAL
 configurations in your local config, below), a **Query** menu (the open source's named queries, e.g. codegraph's "A class, its methods
-and their callers"), a **View** menu (Layout `Ctrl+L`, Expand selected `Ctrl+E`, Hide selected `Del`) and a Python
+and their callers"), a **View** menu (Arrange graph `Ctrl+L`, Expand selected `Ctrl+E`, Hide selected `Del`) and a Python
 console whose `gk` drives the same graph you see:
 
 ```
@@ -33,8 +33,8 @@ the left; Lenses, Review and the Revelation-renderer on the right; the **Cypher 
 panel has a bar: drag it to move the panel (a docked one comes loose), ◱ shrinks it, ⇱ floats
 it and ⇲ docks it again, × hides it, ⋯ has its text size, its own options and its attention;
 right-click the bar to put it beside or below in another panel. Drag the gap between areas to
-resize them. The **Layout** menu has the standard layout, Make room, the desk's zoom and its
-looks (density, motion, scheme, tone). The desk zooms and pans: Ctrl+wheel on the empty desk or
+resize them. **Layout** in the bottom bar has the standard layout, Make room and the
+desk's looks (density, motion, scheme, tone). The desk zooms and pans: Ctrl+wheel on the empty desk or
 Ctrl+Shift+wheel anywhere (Ctrl+wheel on the graph is still the graph's own zoom), − 100% + Fit
 all in the bottom bar, Ctrl+Shift+− / + / 0 / 9; zoom out to arrange panels beyond the window,
 then back in. The layout is kept between runs. Work items and materials are kept in the editor
@@ -74,8 +74,8 @@ next. **Cypher text** switches to the query alone, as plain text you can edit. C
 back (`read_view`) your edits and what you did since: the nodes you selected in the graph, the
 queries you ran, the mode you chose, and answers them in its next page. Each page is a new
 version (in the work item's `views/` when Claude names one, else a cache directory); older ones
-are in the drop-down, read only. Links in a page are not followed. **View > Console** (Ctrl+`, or the Console button at
-the right of the status bar) hides and shows the console; the row is shared again either way.
+are in the drop-down, read only. Links in a page are not followed. **View > Console** (Ctrl+`, or the Console button
+over the graph) hides and shows the console; the row is shared again either way.
 The console's **Console / Preview** buttons flip it to a read-only preview (View > Preview,
 Ctrl+Shift+P) of the work item version, the selected material, the job draft as the YAML it would
 save, what a Save would change (a diff against the job version reopened, or the last one

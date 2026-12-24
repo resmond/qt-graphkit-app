@@ -1,0 +1,13 @@
+# How the window's panels stand and look (qt-graphkit D75): what was the Layout menu. The desk's
+# zoom is beside its button in the bottom bar, not repeated here.
+id: layout-card
+title: Layout
+shape: card
+place: bottom-right
+items:
+  - {key: standard, label: Standard layout, kind: action, section: Panels, tip: "Every panel home, docked, at its standard size; the desk at 100%"}
+  - {key: make-room, label: Make room for what is in focus, kind: toggle, section: Panels, tip: "The panel in focus gets more room, the others give way"}
+  - {key: density, label: Density, kind: choice, look: named, section: Look, choices: [comfortable, compact], tip: "How much space there is in and between things"}
+  - {key: motion, label: Motion, kind: choice, look: named, section: Look, choices: ["on", reduced], tip: "Whether panels glide to their places or are there at once"}
+  - {key: scheme, label: Scheme, kind: choice, look: named, section: Look, choices: [dark, medium, light], tip: "The colours of the panels and the bars"}
+  - {key: tone, label: Tone, kind: choice, look: named, section: Look, choices: [one, attention], tip: "One scheme for every panel, or lighter the more attention a panel has"}

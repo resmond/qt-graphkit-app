@@ -95,7 +95,7 @@ def test_fit_all_from_the_view_menu_and_when_a_source_opens(qtbot, monkeypatch):
     w.open_source("demo")
     assert w.graph_widget.sync.auto_fit  # every load, the first included, ends fitted
     view = next(a for a in w.menuBar().actions() if a.text() == "&View").menu()
-    act = next(a for a in view.actions() if a.text() == "&Fit all")
+    act = next(a for a in view.actions() if a.text() == "&Fit graph")
     assert act.shortcut().toString() == "Ctrl+0"
     act.trigger()
     assert fits == [1]

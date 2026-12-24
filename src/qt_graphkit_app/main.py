@@ -32,6 +32,8 @@ from qt_graphkit.widgets import (
     ZoomControls,
 )
 from qt_graphkit.widgets.capture import add_targets as add_capture_targets
+from qt_graphkit.widgets.mwidget import GROUP
+from qt_graphkit.widgets.overlays import box_sheet
 from qt_graphkit.widgets.receding import switches_sheet
 
 from pyqtgraph.console import ConsoleWidget
@@ -653,18 +655,18 @@ class MainWindow(QtWidgets.QMainWindow):
         act.triggered.connect(lambda _=False: self.open_talk_panel())
         view.addSeparator()
         self.view_actions: dict[str, QtGui.QAction] = {"listen": listen}
-        for text, shortcut, slot in [
-            ("&Fit all", "Ctrl+0", self.gk.fit_all),
-            ("&Layout", "Ctrl+L", self.gk.layout),
-            ("&Expand selected", "Ctrl+E", self.expand_selected),
-            ("&Hide selected", "Delete", self.hide_selected),
-            ("Show &text of selected", "Ctrl+T", self.show_text_selected),
-            ("Hide all te&xt", "Ctrl+Shift+T", self.gk.hide_text),
+        for key, text, shortcut, slot in [
+            ("fit", "&Fit graph", "Ctrl+0", self.gk.fit_all),
+            ("arrange", "Arran&ge graph", "Ctrl+L", self.gk.layout),
+            ("expand", "&Expand selected", "Ctrl+E", self.expand_selected),
+            ("hide", "&Hide selected", "Delete", self.hide_selected),
+            ("text", "Show &text of selected", "Ctrl+T", self.show_text_selected),
+            ("hide-text", "Hide all te&xt", "Ctrl+Shift+T", self.gk.hide_text),
         ]:
             act = view.addAction(text)
             act.setShortcut(QtGui.QKeySequence(shortcut))
             act.triggered.connect(lambda _=False, s=slot: s())
-            self.view_actions[text.replace("&", "").lower()] = act
+            self.view_actions[key] = act
         # the bottom bar: an MWidget the person rearranges in place (qt-graphkit D63)
         self.mwidgets = make_mwidgets(self)
         # the controls that stand along the bottom of the window, in bottom.yaml's order (D72)
@@ -689,9 +691,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.quick_notes.shown.connect(self.note_action.setChecked)
         bottom = {
             "listen": self.view_actions["listen"],
-            "fit": self.view_actions["fit all"],
-            "layout": self.view_actions["layout"],
-            "expand": self.view_actions["expand selected"],
+            "fit": self.view_actions["fit"],
+            "layout": self.view_actions["arrange"],
+            "expand": self.view_actions["expand"],
             "console": self.console_action,
             "note": self.note_action,
         }
@@ -701,7 +703,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.statusBar().addPermanentWidget(self.bottom_bar, 1)  # all the room there is
         # the desk's zoom at a glance: − 100% + Fit all (D69)
         self.zoom_controls = ZoomControls(self.desk_view)
-        self.statusBar().addPermanentWidget(self.zoom_controls)
+        self.mwidgets.offer("bottom-bar/zoom", self.zoom_controls)
         self.guide_display.add("desk.zoom", "The desk's zoom: − 100% + Fit all", self.zoom_controls)
         z = self.zoom_controls  # each a guide script may press: they change only the view
         for name, title, button in (
@@ -734,7 +736,7 @@ class MainWindow(QtWidgets.QMainWindow):
         )
         self.follow_action.toggled.connect(lambda on: self.gk.follow_changes(on))
 
-        self._layout_menu()
+        self.desk_shortcuts = self.desk_view.bind_keys(self)
         self.query_menu = self.menuBar().addMenu("&Query")
         self.query_menu.setEnabled(False)
 
@@ -776,7 +778,6 @@ class MainWindow(QtWidgets.QMainWindow):
         menus = {
             "source": source_menu,
             "view": view,
-            "layout": self.layout_menu,
             "query": self.query_menu,
             "perspective": self.perspective_menu,
             "journey": self.journey_menu,
@@ -805,19 +806,18 @@ class MainWindow(QtWidgets.QMainWindow):
         view_card = {
             "inside": self.text_inside_action,
             "follow": self.follow_action,
-            "fit": self.view_actions["fit all"],
-            "layout": self.view_actions["layout"],
-            "expand": self.view_actions["expand selected"],
-            "hide-text": self.view_actions["hide all text"],
+            "fit": self.view_actions["fit"],
+            "layout": self.view_actions["arrange"],
+            "expand": self.view_actions["expand"],
+            "hide-text": self.view_actions["hide-text"],
         }
         for key, action in view_card.items():
             self.mwidgets.offer(f"view-card/{key}", action)
         self.mwidgets.offer("view-card/show", self.rule_sets.choice)
         self.view_card = self.mwidgets.make_card("view-card", self, UnfoldingBody)
         self.mwidgets.seat("view-card", "bottom-bar/view")
-        self.bar_fit = BarFit(
-            self.statusBar(), [self.bottom_bar, self.zoom_controls], self.guide_display.receding
-        )
+        self._layout_card()
+        self.bar_fit = BarFit(self.statusBar(), [self.bottom_bar], self.guide_display.receding)
         self.quick_notes.seen_values()  # every toggle is offered by now
 
     def _note_pressed(self) -> None:
@@ -1667,27 +1667,29 @@ class MainWindow(QtWidgets.QMainWindow):
         self.desk_view.changed.connect(self._keep_desk)
         self._desk_ready = True
 
-    def _layout_menu(self) -> None:
-        """Layout: the standard layout, Make room, the desk's zoom, and its looks."""
-        menu = self.menuBar().addMenu("La&yout")
-        self.layout_menu = menu
-        act = menu.addAction("&Standard layout")
-        act.setToolTip("Every panel home, docked, at its standard size; the desk at 100%")
-        act.triggered.connect(lambda _=False: self.desk_view.op({"op": "standard"}))
-        self.make_room_action = menu.addAction("&Make room for what is in focus")
+    def _layout_card(self) -> None:
+        """Layout, beside View in the bottom bar (qt-graphkit D75): the standard layout, Make
+        room, and the desk's looks as it has them now (an agent may change them too)."""
+        mw, dv = self.mwidgets, self.desk_view
+        self.standard_action = QtGui.QAction("Standard layout", self)
+        self.standard_action.triggered.connect(lambda _=False: dv.op({"op": "standard"}))
+        self.make_room_action = QtGui.QAction("Make room for what is in focus", self)
         self.make_room_action.setCheckable(True)
         self.make_room_action.setChecked(self.settings.make_room)
         self.make_room_action.toggled.connect(
             lambda on: self.room.apply(on, self.settings.make_room_movement)
         )
-        menu.addSeparator()
-        self.desk_view.zoom_actions(menu)
-        menu.addSeparator()
-        self._look_at = menu.addSeparator()  # the looks go above it, made afresh on each show
-        self._look_actions: list[QtGui.QAction] = []
-        menu.aboutToShow.connect(lambda: self._refresh_looks(menu))
-        self._refresh_looks(menu)
-        self.desk_shortcuts = self.desk_view.bind_keys(self)
+        mw.offer("layout-card/standard", self.standard_action)
+        mw.offer("layout-card/make-room", self.make_room_action)
+        for key in ("density", "motion", "scheme", "tone"):
+            mw.offer_choice(
+                f"layout-card/{key}",
+                lambda k=key: (self.desk.look | self.desk.theme)[k],
+                lambda v, k=key: dv.op({"op": k, "value": v}),
+            )
+        dv.look_changed.connect(lambda: mw.refresh("layout-card"))
+        self.layout_card = mw.make_card("layout-card", self, UnfoldingBody)
+        mw.seat("layout-card", "bottom-bar/layout-card")
 
     def _panels_menu(self, view: QtWidgets.QMenu) -> None:
         """View > Panels: every panel of the desk, ticked while shown."""
@@ -1701,17 +1703,6 @@ class MainWindow(QtWidgets.QMainWindow):
             panels.aboutToShow.connect(
                 lambda a=a, sid=s.id: a.setChecked(self.desk.surface(sid).shown)
             )
-
-    def _refresh_looks(self, menu: QtWidgets.QMenu) -> None:
-        """Density, Motion, Scheme and Tone as the desk has them now (an agent may have
-        changed them)."""
-        for a in self._look_actions:
-            menu.removeAction(a)
-        tmp = QtWidgets.QMenu(menu)
-        self.desk_view.look_menus(tmp)
-        self._look_actions = list(tmp.actions())
-        for a in self._look_actions:
-            menu.insertAction(self._look_at, a)
 
     def _show_surface(self, sid: str, on: bool) -> None:
         switch = self.panel_switches.get(sid)
@@ -1728,7 +1719,11 @@ class MainWindow(QtWidgets.QMainWindow):
         self.menuBar().setStyleSheet(sheet)
         colours = design.COLOURS[design.scheme_of(self.desk.theme["scheme"])]
         bar = self.statusBar()
-        bar.setStyleSheet(status_bar_qss(colours, self.desk_view.base_px) + switches_sheet(colours))
+        bar.setStyleSheet(
+            status_bar_qss(colours, self.desk_view.base_px)
+            + switches_sheet(colours)
+            + box_sheet(GROUP, colours)
+        )
         bar.setContentsMargins(*STATUS_MARGINS)
         self._status_strut.set_height(status_line_height(self.desk_view.base_px))
 

@@ -30,14 +30,13 @@ def test_menus(window):
     assert titles == [
         "&Source",
         "&View",
-        "La&yout",
         "&Query",
         "&Perspective",
         "&Journey",
         "&Chat",
         "&Work items",
     ]
-    assert not window.menuBar().actions()[3].isEnabled()  # until a source is open
+    assert not window.menuBar().actions()[2].isEnabled()  # until a source is open
     view = window.menuBar().actions()[1].menu()
     shortcuts = [a.shortcut().toString() for a in view.actions() if not a.isSeparator()]
     assert shortcuts == [
@@ -281,9 +280,8 @@ def test_job_builder_takes_its_share_of_the_bottom_row(shown, qtbot, run_core):
 def test_console_can_be_closed_and_opened(shown, qtbot, run_core):
     w = shown
     run_core(w.work_items_dir())
-    assert (
-        w.console_action.isChecked() and w.bottom_bar.shown["console"].isChecked()
-    )  # the bottom bar's button
+    assert w.console_action.isChecked()
+    assert w.panel_strip.shown["console"].isChecked()  # its button over the graph
     w.console_action.trigger()
     qtbot.waitUntil(lambda: w.bottom_docks() == [w.viewer_dock, w.chat_dock_widget])
     assert not w.console_action.isChecked()
