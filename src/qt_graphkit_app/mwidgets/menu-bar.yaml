@@ -6,7 +6,6 @@ items:
   - {key: source, label: Source, kind: action}
   - {key: windows, label: Windows, kind: action}
   - {key: query, label: Query, kind: action}
-  - {key: perspective, label: Perspective, kind: action}
   - {key: journey, label: Journey, kind: action}
   - {key: chat, label: Chat, kind: action}
   - {key: work-items, label: Work items, kind: action}

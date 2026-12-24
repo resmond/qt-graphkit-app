@@ -32,7 +32,6 @@ def test_menus(window):
         "&Source",
         "Wi&ndows",
         "&Query",
-        "&Perspective",
         "&Journey",
         "&Chat",
         "&Work items",
@@ -391,8 +390,8 @@ def test_example_perspectives_parse():
         assert p.arrangement is not None and p.camera is not None, path.name
 
 
-def test_perspective_menu(qtbot, tmp_path, monkeypatch):
-    from graphkit_core.perspective import PerspectiveStore, parse
+def kept_window(qtbot, tmp_path):
+    from graphkit_core.perspective import PerspectiveStore
 
     from qt_graphkit_app.main import MainWindow
 
@@ -400,24 +399,76 @@ def test_perspective_menu(qtbot, tmp_path, monkeypatch):
     qtbot.addWidget(w)
     w.open_source("demo")
     w.gk.widget.sync.animate_ms = 0
-    w.gk.perspectives = store = PerspectiveStore(tmp_path)
-    store.save(parse({"name": "Planes", "arrangement": {"x": {"rank": "INHERITS"}}}))
+    w.gk.perspectives = PerspectiveStore(tmp_path)
+    w.perspectives.refresh()
+    return w
 
-    def actions():
-        w._build_perspective_menu()  # as when the menu opens
-        return {a.text().replace("&", ""): a for a in w.perspective_menu.actions() if a.text()}
 
-    acts = actions()
-    assert "Planes" in acts and not acts["Save perspective..."].isEnabled()
-    w.turn_view(30, 0)  # nothing arranged: says so
+def pick(box, text):
+    box.setCurrentIndex(box.findText(text))
+    box.activated.emit(box.currentIndex())
+
+
+def entries(box):
+    return [box.itemText(i) for i in range(box.count()) if box.itemText(i)]
+
+
+def test_the_perspective_band_of_the_view_card(qtbot, tmp_path):
+    from graphkit_core.perspective import parse
+
+    w = kept_window(qtbot, tmp_path)
+    band, acts = w.perspectives, w.view_actions
+    planes = parse({"name": "Planes", "arrangement": {"x": {"rank": "INHERITS"}}})
+    w.gk.perspectives.save(planes)
+    (tmp_path / "broken.toml").write_text("name = 3")
+    band.choice.about_to_open.emit()  # read as it opens
+    said = ["Plain look", "broken (cannot be read)", "Planes", "Open file..."]
+    assert entries(band.choice) == said and band.choice.currentText() == "Plain look"
+    acts["turn-right"].trigger()  # nothing arranged: says so
     assert "nothing to turn" in w.statusBar().currentMessage()
-    acts["Planes"].trigger()
-    assert w.gk.perspective.name == "Planes" and actions()["Planes"].isChecked()
-    acts = actions()
-    assert acts["Viewpoint"].isEnabled() and acts["Save perspective..."].isEnabled()
-    acts["Turn right"].trigger()
-    assert w.gk.camera.yaw == 30
-    actions()["Back (a stage, or else a step of the view)"].trigger()
-    assert w.gk.camera.yaw == 0
-    actions()["Plain look"].trigger()
+    assert band.viewpoint.currentText() == "(nothing to turn)"
+    pick(band.choice, "Planes")
+    assert w.gk.perspective.name == "Planes" and band.choice.currentText() == "Planes"
+    pick(band.viewpoint, "face-zy")
+    assert w.gk.camera.viewpoint == "face-zy"
+    yaw = w.gk.camera.yaw
+    acts["turn-right"].trigger()
+    assert w.gk.camera.yaw != yaw and band.viewpoint.currentIndex() == -1
+    acts["step-back"].trigger()
+    assert w.gk.camera.yaw == yaw and band.viewpoint.currentText() == "face-zy"
+    pick(band.choice, "Plain look")
     assert w.gk.perspective is None
+    w.gk.use({"name": "By a model"})
+    assert band.choice.currentText() == "By a model (not saved)"
+
+
+def test_the_view_is_saved_with_its_nodes_and_opens_again(qtbot, tmp_path):
+    w = kept_window(qtbot, tmp_path)
+    band = w.perspectives
+    shown = list(w.gk.graph.nodes)[:2]
+    w.gk.show(*shown)
+    w.view_actions["save"].trigger()  # with no perspective in use
+    d = band.dialog
+    assert "the 2 nodes shown" in d.kept.text() and not d.save.isEnabled()
+    d.name.setText("Two of them")
+    d.tags.setText("test, , demo")
+    assert d.save.isEnabled() and d.save.text() == "Save"
+    d.accept()
+    assert band.choice.currentText() == "Two of them"
+    kept = w.gk.perspectives.load("two-of-them")
+    assert kept.selection.source == "demo" and kept.tags == ("test", "demo")
+    pick(band.choice, "Plain look")
+    w.open_source("demo")
+    w.gk.perspectives = type(w.gk.perspectives)(tmp_path)  # the source has its own folder
+    band.refresh()
+    assert set(w.gk.graph.nodes) != set(shown)
+    pick(band.choice, "Two of them")
+    assert set(w.gk.graph.nodes) == set(shown)
+    d = band.ask_save()
+    assert d.name.text() == "Two of them" and d.save.text() == "Replace"
+    d.name.setText("Another")
+    assert d.save.text() == "Save"
+    d.reject()
+    w.gk.use(None)
+    w.gk.hide(*shown)
+    assert band.ask_save() is None and "nothing is shown" in w.statusBar().currentMessage()

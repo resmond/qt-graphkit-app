@@ -13,7 +13,8 @@ uv run pytest
 Status: Phase 4 started. The window holds qt-graphkit's `GraphWidget` (scene, property panel,
 messages), a **Source** menu (a built-in PartDesign demo, plus the Neo4j databases and LinuxCNC HAL
 configurations in your local config, below), a **Query** menu (the open source's named queries, e.g. codegraph's "A class, its methods
-and their callers"), a **View** card in the bottom bar (Arrange graph `Ctrl+L`, Expand `Ctrl+E`, Hide `Del`) and a Python
+and their callers"), a **View** card in the bottom bar (the perspective in use and Save, which keeps the look and the
+nodes shown; Arrange graph `Ctrl+L`, Expand `Ctrl+E`, Hide `Del`) and a Python
 console whose `gk` drives the same graph you see:
 
 ```

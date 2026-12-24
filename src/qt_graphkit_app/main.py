@@ -87,7 +87,7 @@ from graphkit_core.graph_tools import (
     perspective_tools,
     reveal_tools,
 )
-from graphkit_core.perspective import VIEWPOINTS, PerspectiveError, PerspectiveStore
+from graphkit_core.perspective import PerspectiveError, PerspectiveStore
 from graphkit_core.perspective import load as load_perspective
 from graphkit_core.perspective.palette import PaletteError, load_palette, use_palette
 from graphkit_core.backstage import TemplateStore, TuningStore
@@ -101,6 +101,7 @@ from graphkit_core.viewer.model import Views
 from graphkit_core.viewer.tools import view_tools
 from qt_graphkit_app.agent_writes import NOTICE_MS, WHO, AgentWritesWindow
 from qt_graphkit_app.presenter import PresenterHost
+from qt_graphkit_app.perspectives import TURNS, Perspectives
 from qt_graphkit_app.presentation import RuleSets
 from graphkit_core.findings_tools import findings_tools
 from graphkit_core.near_miss_tools import near_miss_tools
@@ -390,6 +391,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.views = Views(self.work_items_dir)
         # rule sets (D65): the View card's "Show:" choice, the exception hook, code proposals
         self.rule_sets = RuleSets(self)
+        self.perspectives = Perspectives(self)  # the card's Perspective band (D77)
 
         # Windows > Arrangement (qt-graphkit D70): a layered graph flat, melded or as planes
         self.arrangements = Arrangements(
@@ -620,7 +622,14 @@ class MainWindow(QtWidgets.QMainWindow):
             "hide": add("Hide selected", "Delete", self.hide_selected),
             "text": add("Show text of selected", "Ctrl+T", self.show_text_selected),
             "hide-text": add("Hide all text", "Ctrl+Shift+T", self.gk.hide_text),
+            "save": add("Save perspective...", "", self.perspectives.ask_save),
+            "step-back": add("Step back", "Alt+Left", self.go_back),
         }
+        add("Forward to the next stage", "Alt+Right", self.go_forward)  # the line of stages
+        for key, text, shortcut, yaw, pitch in TURNS:
+            self.view_actions[key] = add(
+                text, shortcut, lambda y=yaw, p=pitch: self.perspectives.turn(y, p)
+            )
         windows = self._windows_menu()
         # the bottom bar: an MWidget the person rearranges in place (qt-graphkit D63)
         self.mwidgets = make_mwidgets(self)
@@ -693,10 +702,6 @@ class MainWindow(QtWidgets.QMainWindow):
         self.query_menu = self.menuBar().addMenu("&Query")
         self.query_menu.setEnabled(False)
 
-        self.perspective_menu = self.menuBar().addMenu("&Perspective")
-        self.perspective_menu.aboutToShow.connect(self._build_perspective_menu)
-        self._build_perspective_menu()
-
         self.journey_menu = self.menuBar().addMenu("&Journey")
         self.journey_menu.aboutToShow.connect(self._build_journey_menu)
 
@@ -732,7 +737,6 @@ class MainWindow(QtWidgets.QMainWindow):
             "source": source_menu,
             "windows": windows,
             "query": self.query_menu,
-            "perspective": self.perspective_menu,
             "journey": self.journey_menu,
             "chat": self.chat_menu,
             "work-items": items,
@@ -768,10 +772,15 @@ class MainWindow(QtWidgets.QMainWindow):
             "hide-text": self.view_actions["hide-text"],
             "hide": self.view_actions["hide"],
             "text": self.view_actions["text"],
+            "save": self.view_actions["save"],
+            "step-back": self.view_actions["step-back"],
+            **{key: self.view_actions[key] for key, *_ in TURNS},
         }
         for key, action in view_card.items():
             self.mwidgets.offer(f"view-card/{key}", action)
         self.mwidgets.offer("view-card/show", self.rule_sets.choice)
+        self.mwidgets.offer("view-card/perspective", self.perspectives.choice)
+        self.mwidgets.offer("view-card/viewpoint", self.perspectives.viewpoint)
         self.view_card = self.mwidgets.make_card("view-card", self, UnfoldingBody)
         self.mwidgets.seat("view-card", "bottom-bar/view")
         self._layout_card()
@@ -903,63 +912,6 @@ class MainWindow(QtWidgets.QMainWindow):
         act.setMenuRole(QtGui.QAction.MenuRole.PreferencesRole)
         act.triggered.connect(lambda _=False: self.open_settings())
 
-    # ---- perspectives (qt-graphkit D25) -----------------------------------------------------
-    TURNS = (
-        ("Turn &left", "Ctrl+Shift+Left", -30.0, 0.0),
-        ("Turn &right", "Ctrl+Shift+Right", 30.0, 0.0),
-        ("Tilt &up", "Ctrl+Shift+Up", 0.0, 15.0),
-        ("Tilt &down", "Ctrl+Shift+Down", 0.0, -15.0),
-    )
-
-    def _build_perspective_menu(self) -> None:
-        """Saved perspectives (read when the menu opens), the plain look, a file; the
-        viewpoints and turns of an arranged view; back a step; save."""
-        menu = self.perspective_menu
-        menu.clear()
-        store = self.gk.perspectives
-        entries = store.entries() if store is not None else []
-        current = self.gk.perspective.name if self.gk.perspective else None
-        for entry in entries:
-            if "error" in entry:
-                act = menu.addAction(f"{entry['file']} (cannot be read)")
-                act.setToolTip(entry["error"])
-                act.setEnabled(False)
-                continue
-            act = menu.addAction(entry["name"])
-            act.setCheckable(True)
-            act.setChecked(entry["name"] == current)
-            act.setToolTip(entry.get("description") or ", ".join(entry.get("tags", [])))
-            act.triggered.connect(lambda _=False, f=entry["file"]: self.use_perspective(f))
-        if not entries:
-            menu.addAction("No saved perspectives").setEnabled(False)
-        menu.addSeparator()
-        menu.addAction("&Open file...").triggered.connect(self.open_perspective_file)
-        menu.addAction("&Plain look").triggered.connect(lambda: self.use_perspective(None))
-        menu.addSeparator()
-        arranged = self.gk.camera is not None
-        views = menu.addMenu("&Viewpoint")
-        views.setEnabled(arranged)
-        for name in VIEWPOINTS:
-            act = views.addAction(name)
-            act.setCheckable(True)
-            act.setChecked(arranged and self.gk.camera.viewpoint == name)
-            act.triggered.connect(lambda _=False, n=name: self.gk.viewpoint(n))
-        # shortcuts stay enabled: the menu is rebuilt only when it opens
-        for text, shortcut, yaw, pitch in self.TURNS:
-            act = menu.addAction(text)
-            act.setShortcut(QtGui.QKeySequence(shortcut))
-            act.triggered.connect(lambda _=False, y=yaw, p=pitch: self.turn_view(y, p))
-        menu.addSeparator()
-        back = menu.addAction("&Back (a stage, or else a step of the view)")
-        back.setShortcut(QtGui.QKeySequence("Alt+Left"))
-        back.triggered.connect(self.go_back)
-        forward = menu.addAction("&Forward to the next stage")
-        forward.setShortcut(QtGui.QKeySequence("Alt+Right"))
-        forward.triggered.connect(self.go_forward)
-        save = menu.addAction("&Save perspective...")
-        save.setEnabled(self.gk.perspective is not None and store is not None)
-        save.triggered.connect(self.save_perspective)
-
     # ---- journeys (experimental, qt-graphkit D29) ------------------------------------------
     def _build_journey_menu(self) -> None:
         """The example journeys (read when the menu opens), a file, and closing the one open;
@@ -1020,63 +972,14 @@ class MainWindow(QtWidgets.QMainWindow):
         except (PerspectiveError, OSError, RuntimeError) as exc:
             self.statusBar().showMessage(f"Perspective: {exc}", 10000)
 
-    def open_perspective_file(self) -> None:
-        path, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self, "Open perspective", str(self.work_items_dir()), "Perspectives (*.toml)"
-        )
-        if path:
-            self.use_perspective(path)
-
-    def turn_view(self, yaw: float, pitch: float) -> None:
-        if not self.gk.pivot(yaw, pitch):
-            self.statusBar().showMessage("The perspective arranges nothing to turn", 5000)
-
     def go_back(self) -> None:
         """Alt+Left: to the earlier stage (D47); on the first one, the last step in the graph."""
         if not self.stages.step(-1):
-            self.perspective_back()
+            self.perspectives.back()
 
     def go_forward(self) -> None:
         if not self.stages.step(1):
             self.statusBar().showMessage("There is no later stage", 5000)
-
-    def perspective_back(self) -> None:
-        if len(self.gk.trail):
-            self.gk.back()
-        else:
-            self.statusBar().showMessage("Nothing to go back to", 5000)
-
-    def save_perspective(self) -> None:
-        p = self.gk.perspective
-        if p is None:
-            return
-        name, ok = QtWidgets.QInputDialog.getText(self, "Save perspective", "Name:", text=p.name)
-        if not ok or not name.strip():
-            return
-        tags, ok = QtWidgets.QInputDialog.getText(
-            self, "Save perspective", "Tags (comma-separated):", text=", ".join(p.tags)
-        )
-        if not ok:
-            return
-        try:
-            path = self.gk.save(
-                name.strip(), tags=[t.strip() for t in tags.split(",") if t.strip()]
-            )
-        except PerspectiveError as exc:
-            if "exists" not in str(exc):
-                self.statusBar().showMessage(f"Perspective: {exc}", 10000)
-                return
-            answer = QtWidgets.QMessageBox.question(
-                self, "Save perspective", f"{exc.args[0].split(';')[0]}. Replace it?"
-            )
-            if answer != QtWidgets.QMessageBox.StandardButton.Yes:
-                return
-            path = self.gk.save(
-                name.strip(),
-                tags=[t.strip() for t in tags.split(",") if t.strip()],
-                overwrite=True,
-            )
-        self.statusBar().showMessage(f"Saved {path.name}", 8000)
 
     def _build_query_menu(self) -> None:
         """One action per named query of the open source; parameters asked for in a dialog."""
@@ -1322,12 +1225,29 @@ class MainWindow(QtWidgets.QMainWindow):
         try:
             perspective = load_perspective(path)
             selection = perspective.bind(**params).selection
-            self.gk.use(perspective, fetch=False, **params)
+            if selection is not None and selection.nodes:  # the nodes it keeps: looked up at once
+                self.gk.use(perspective, **params)
+                return
+            chosen = perspective.chosen  # its composites need the nodes: shown once they came
+            self.gk.use(perspective.choose(None), fetch=False, **params)
         except (PerspectiveError, OSError, ValueError, KeyError) as exc:
             self.graph_widget.status.setText(f"{self.source_name}: cannot start with {path}: {exc}")
             return
         if selection is not None and selection.query is not None:
+            if chosen is not None:
+                self._choose_once_loaded(perspective.name, chosen)
             self.graph_widget.load_async(named=selection.query, params=dict(selection.args))
+
+    def _choose_once_loaded(self, perspective: str, rule_set: str) -> None:
+        """Show ``rule_set`` after the next load, if ``perspective`` is still in use then."""
+
+        def loaded(_sub) -> None:
+            self.graph_widget.loaded.disconnect(loaded)
+            now = self.gk.perspective
+            if now is not None and now.name == perspective:
+                self.gk.show_rule_set(rule_set)
+
+        self.graph_widget.loaded.connect(loaded)
 
     def use_chat_backend(self, name: str) -> None:
         """Switch the chat dock to a backend in ``chat_backends``; starts a new conversation."""
@@ -1907,6 +1827,7 @@ class MainWindow(QtWidgets.QMainWindow):
         root = self.work_items_dir()
         # saved perspectives (D25) are kept with the work items, so they are shared alike
         self.gk.perspectives = PerspectiveStore(root / "perspectives")
+        self.perspectives.refresh()
         self.gk.tuning_sets = TuningStore(root / "tuning-sets")  # D32, kept alike
         self.gk.walk_templates = walk_templates(root)
         self._use_palette(root)
