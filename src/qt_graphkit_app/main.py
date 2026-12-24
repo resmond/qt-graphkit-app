@@ -114,7 +114,7 @@ from graphkit_core.mwidget import design
 from qt_graphkit_app.console_panel import ConsolePanel
 from qt_graphkit_app.panels import PanelSwitch, TypeIntoInput, theme_icon
 from qt_graphkit_app.scripts import GuideScripts
-from qt_graphkit_app.bars import kept_before, make_mwidgets
+from qt_graphkit_app.bars import kept_before, make_bottom, make_mwidgets
 from qt_graphkit_app.journeys import JourneyError, JourneyHost, journey_files
 from qt_graphkit_app.preview import PreviewPane
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
@@ -666,6 +666,10 @@ class MainWindow(QtWidgets.QMainWindow):
             self.view_actions[text.replace("&", "").lower()] = act
         # the bottom bar: an MWidget the person rearranges in place (qt-graphkit D63)
         self.mwidgets = make_mwidgets(self)
+        # the controls that stand along the bottom of the window, in bottom.yaml's order (D72)
+        self.bottom = make_bottom(self)
+        self.mwidgets.stand_along(self.bottom)
+        self.graph_widget.status.stand_along(self.bottom)
         # quick notes (D68): one entry point, on the bottom bar and the Quick notes card
         self.note_action = view.addAction("&Quick note")
         self.note_action.setShortcut(QtGui.QKeySequence("Ctrl+Alt+N"))
@@ -806,7 +810,7 @@ class MainWindow(QtWidgets.QMainWindow):
         for key, action in view_card.items():
             self.mwidgets.offer(f"view-card/{key}", action)
         self.mwidgets.offer("view-card/show", self.rule_sets.choice)
-        self.view_card = self.mwidgets.make_card("view-card", self)
+        self.view_card = self.mwidgets.make_card("view-card", self, UnfoldingBody)
         self.mwidgets.offer("quick-note/note", self.note_action)
         self.quick_note_card = self.mwidgets.make_card("quick-note", self, UnfoldingBody)
         self.quick_notes.seen_values()  # every toggle is offered by now

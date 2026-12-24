@@ -4,7 +4,7 @@ shape: card
 place: bottom-left
 summary: [inside]
 items:
-  - {key: show, label: "Show:", kind: part, tip: "Which rule set shows the graph: one per intent (D65)"}
+  - {key: show, label: "Show:", kind: part, look: named, tip: "Which rule set shows the graph: one per intent (D65)"}
   - {key: inside, label: Text inside nodes, kind: toggle, tip: "Show a node's text in the node itself"}
   - {key: follow, label: Follow changes, kind: toggle, tip: "When what is shown changes shape, close the gaps and fit the view again, until you zoom or pan by hand (D65)"}
   - {key: fit, label: Fit all, kind: action}

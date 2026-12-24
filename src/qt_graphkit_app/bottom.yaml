@@ -1,0 +1,7 @@
+# The controls along the bottom of the window (qt-graphkit D72), each zone read left to right.
+# Left: the view; centre: the work; right: the person and the assistant. A name is an MWidget
+# card's id (mwidgets/*.yaml) or "messages", the message bubble over the graph. A control not
+# named here still places itself. Change the order here; nothing else has to change.
+left: [view-card, messages]
+centre: []
+right: [talk-panel]

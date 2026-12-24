@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 from graphkit_core.mwidget import Defaults, Store
-from qt_graphkit._qt import QtCore
+from qt_graphkit._qt import QtCore, QtWidgets
 
 from qt_graphkit_app import bars
 from qt_graphkit_app.main import MainWindow
@@ -100,8 +100,9 @@ def test_the_talk_panel_is_a_card_its_pin_kept_in_the_store(w):
 def test_the_view_card_is_built_from_its_spec(w):
     card, body = w.view_card, w.mwidgets.bodies["view-card"]
     assert card.state == "label" and card.chip.text() == "View · text inside nodes off"
-    assert list(body.shown) == ["show", "inside", "follow", "fit", "layout", "expand", "hide-text"]
-    body.shown["inside"].click()
+    keys = ["show", "inside", "follow", "fit", "layout", "expand", "hide-text"]
+    assert list(body.shown) == [f"view-card/{k}" for k in keys]
+    body.shown["view-card/inside"].findChild(QtWidgets.QCheckBox).click()
     assert w.text_inside_action.isChecked()
     assert card.chip.text() == "View · text inside nodes on"
 
@@ -146,3 +147,22 @@ def test_the_status_bar_is_tall_clear_of_the_edge_and_leaves_the_chip_room(w, qt
     assert bar.rect().contains(on_bar)  # inside the bar
     assert strut.geometry().contains(on_bar.center())  # where the message does not go
     assert strut.width() >= chip.width()
+
+
+def test_the_controls_in_the_order_file_stand_along_the_bottom(w, qtbot):
+    """bottom.yaml (qt-graphkit D72): each name is a card or the message bubble; none covers
+    another or the status bar, open or at rest."""
+    order = w.bottom.order
+    names = {*order.left, *order.centre, *order.right}
+    assert names <= {*w.mwidgets.cards, "messages"}
+    w.graph_widget.status.setText("28 nodes shown")
+    w.view_card.click()
+    w.guide_display.receding.click()
+    qtbot.wait(50)
+    parts = [w.view_card.chip, w.view_card.panel, w.graph_widget.status]
+    parts += [w.guide_display.receding.panel]
+    boxes = [QtCore.QRect(p.mapTo(w, QtCore.QPoint(0, 0)), p.size()) for p in parts]
+    assert all(p.isVisibleTo(w) for p in parts)
+    for i, a in enumerate(boxes):
+        assert a.bottom() < w.statusBar().y()
+        assert not any(a.intersects(b) for b in boxes[i + 1 :])

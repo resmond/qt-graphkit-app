@@ -4,7 +4,7 @@ box opens in place, Fail fast proposes code in a pane, near misses go to the exc
 from pathlib import Path
 
 import pytest
-from qt_graphkit._qt import QtCore
+from qt_graphkit._qt import QtCore, QtWidgets
 
 from qt_graphkit_app import presentation
 from qt_graphkit_app.main import MainWindow
@@ -127,9 +127,9 @@ def test_switching_sets_refits_the_view_and_follow_changes_turns_it_off(window, 
     for title in ("As written", "Main path", "Check, then do"):
         choose(window, title)
         assert fitted(), title  # the view followed the change
-    item = window.mwidgets.bodies["view-card"].shown["follow"]
+    item = window.mwidgets.bodies["view-card"].shown["view-card/follow"]
     assert window.follow_action.isChecked()
-    item.click()  # the View card's "Follow changes", off
+    item.findChild(QtWidgets.QCheckBox).click()  # the View card's "Follow changes", off
     assert not window.follow_action.isChecked() and not window.gk.follow_changes()
     kept = viewer.transform().m11()
     choose(window, "As written")

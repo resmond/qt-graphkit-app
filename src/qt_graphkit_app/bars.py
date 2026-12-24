@@ -1,7 +1,8 @@
 """The window's MWidget bars (qt-graphkit D63): glue only. The specs are this package's
 ``mwidgets/*.yaml`` (the code layer); the presentation rules are ``mwidgets/rules.json`` beside
 them (written by publishing); the person's own layer is kept with the app's state; publishing
-authority comes from ``~/.config/qt-graphkit-app/roles.toml``."""
+authority comes from ``~/.config/qt-graphkit-app/roles.toml``. Which controls stand
+along the bottom of the window, and in what order, is ``bottom.yaml`` (D72)."""
 
 from __future__ import annotations
 
@@ -10,7 +11,8 @@ import os
 from pathlib import Path
 
 from graphkit_core.mwidget import Defaults, Store, allows, load_roles, load_specs, roles_path
-from qt_graphkit.widgets import MWidgets
+from graphkit_core.mwidget.bottom import load_order
+from qt_graphkit.widgets import Bottom, MWidgets
 
 from qt_graphkit_app import state as app_state
 
@@ -35,6 +37,10 @@ def allowed() -> tuple[bool, str]:
 def make_mwidgets(parent=None) -> MWidgets:
     specs = load_specs(sorted(HERE.glob("*.yaml")))
     return MWidgets(specs, Store(store_path()), Defaults(rules_path()), allowed, parent)
+
+
+def make_bottom(window) -> Bottom:
+    return Bottom(window, load_order(HERE.parent / "bottom.yaml"))
 
 
 def kept_before(mwidget: str) -> bool:
