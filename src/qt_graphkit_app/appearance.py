@@ -101,6 +101,7 @@ def apply_theme(theme: str, app: QtWidgets.QApplication | None = None) -> None:
 # messages (bottom left) at twice the text size, until they move into message bubbles.
 STATUS_SCALE = 1.3  # the bar's own controls, against the panels' text size
 MESSAGE_SCALE = 2.0  # its messages, likewise
+MESSAGE_LEAST = 14  # letters of a message that always have room
 STATUS_MARGINS = (8, 4, 8, 14)  # px: left, top, right, bottom (the bottom kept off the edge)
 
 
@@ -112,47 +113,52 @@ def status_line_height(base_px: int) -> int:
 
 class StatusStrut(QtWidgets.QWidget):
     """An empty item that holds the status bar open: the bar takes its height from its items'
-    size hints (``QStatusBar.reformat``), and a fixed size alone gives none. It also keeps the
-    place of a widget drawn over the bar (``follow``: the talk chip, which stands just left of
-    the bar's buttons), so the bar's message ends before it instead of running under it."""
+    size hints (``QStatusBar.reformat``), and a fixed size alone gives none."""
 
-    def __init__(self, gap: int = 0) -> None:
+    def __init__(self) -> None:
         super().__init__()
-        self._height, self._width, self._gap = 0, 0, gap
-        self._followed: QtWidgets.QWidget | None = None
+        self._height = 0
 
     def set_height(self, height: int) -> None:
         self._height = height
-        self._apply()
-
-    def follow(self, widget: QtWidgets.QWidget) -> None:
-        """Be as wide as ``widget`` (and ``gap`` each side) while it shows."""
-        self._followed = widget
-        widget.installEventFilter(self)
-        self._track()
-
-    def eventFilter(self, obj, event) -> bool:  # noqa: N802 - Qt override
-        kinds = (QtCore.QEvent.Type.Resize, QtCore.QEvent.Type.Show, QtCore.QEvent.Type.Hide)
-        if obj is self._followed and event.type() in kinds:
-            self._track()
-        return False
-
-    def _track(self) -> None:
-        w = self._followed
-        width = w.width() + 2 * self._gap if w is not None and w.isVisible() else 0
-        if width != self._width:
-            self._width = width
-            self._apply()
-
-    def _apply(self) -> None:
-        self.setFixedSize(self._width, self._height)
+        self.setFixedSize(0, height)
         self.updateGeometry()
 
     def sizeHint(self):  # noqa: N802 - Qt override
-        return QtCore.QSize(self._width, self._height)
+        return QtCore.QSize(0, self._height)
 
     def minimumSizeHint(self):  # noqa: N802 - Qt override
         return self.sizeHint()
+
+
+class BarFit(QtCore.QObject):
+    """Shortens a label in the status bar while the window is too narrow for it in full: the bar's
+    items and ``MESSAGE_LEAST`` of the message always have room, and no button is dropped.
+    ``label`` has ``chip``, ``shorten(on)`` and ``full_width()`` (the talk panel's)."""
+
+    def __init__(self, bar: QtWidgets.QStatusBar, items: list, label) -> None:
+        super().__init__(bar)
+        self.bar, self.items, self.label = bar, items, label
+        self._soon = QtCore.QTimer(self)
+        self._soon.setSingleShot(True)
+        self._soon.setInterval(0)
+        self._soon.timeout.connect(self.fit)
+        bar.installEventFilter(self)
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802 - Qt override
+        kinds = QtCore.QEvent.Type
+        if event.type() in (kinds.Resize, kinds.LayoutRequest, kinds.Show):
+            self._soon.start()
+        return False
+
+    def fit(self) -> None:
+        chip = self.label.chip
+        if not chip.isVisible():
+            return
+        now = sum(w.sizeHint().width() for w in self.items)
+        need = now - chip.sizeHint().width() + self.label.full_width()
+        least = MESSAGE_LEAST * self.bar.fontMetrics().averageCharWidth()
+        self.label.shorten(need + least > self.bar.width())
 
 
 def status_bar_qss(colours: dict[str, str], base_px: int) -> str:

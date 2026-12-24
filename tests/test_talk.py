@@ -177,9 +177,9 @@ def test_an_agent_reads_the_rows_and_the_buttons_are_not_its_to_press(make):
     assert len(found["targets"]) == 22 and all(t["person_only"] for t in found["targets"])
 
 
-def test_speak_and_listen_unfolds_and_its_x_is_the_menus_toggle(qtbot, make):
-    """D68: the app's talk panel unfolds by its spec (1.5x, levels, no tearing); its x hides it
-    as View > Talk panel does, and the toggle follows."""
+def test_speak_and_listen_unfolds_and_its_x_rests_it_in_the_bar(qtbot, make):
+    """D68: the app's talk panel unfolds by its spec (1.5x, levels, no tearing). D73: its x rests
+    it, as every card in the bar; View > Talk panel takes it out of the bar."""
     w = make()
     w.open_talk_panel()
     panel = w.guide_display.talk_panel
@@ -187,4 +187,7 @@ def test_speak_and_listen_unfolds_and_its_x_is_the_menus_toggle(qtbot, make):
     assert panel.spec is not None and panel.spec.tears is False
     assert w.talk_action.isChecked()
     qtbot.mouseClick(panel.level_buttons["away"], Qt.MouseButton.LeftButton)
-    assert not w.talk_action.isChecked() and not panel.isVisible()
+    chip = w.guide_display.receding.chip
+    assert not panel.isVisible() and chip.isVisible() and w.talk_action.isChecked()
+    w.talk_action.trigger()
+    assert not chip.isVisible()

@@ -4,7 +4,8 @@ queue, the rules that offer a note and the statement are graphkit-core's (``note
 the settings' ``[hearing]`` server, cleaning the optional ``[cleaner]`` (S1-mini by Superwhisper,
 off by default).
 
-One entry point: **New quick note** (Ctrl+Alt+N), on the bottom bar and the Quick notes card.
+One entry point: **Quick note** (Ctrl+Alt+N), on the bottom bar; the note opens above it, and its
+options are behind its ⋯ (D73).
 While the card is open and **Pick** is on, a click on a field of an MWidget card (one drawn the
 unfolding way) attaches that field instead of changing it, outlined while attached.
 """
@@ -29,12 +30,14 @@ from graphkit_core.notes import (
 from graphkit_core.talk.cleaning import CleanerConfig
 from graphkit_core.talk.dictation import speech_here
 from graphkit_core.talk.hearing import HearingConfig
-from qt_graphkit._qt import QtCore, QtWidgets
-from qt_graphkit.widgets import Bubbles, NoteCard, OfferToast, UnfoldingBody
+from qt_graphkit._qt import QtCore, QtWidgets, Signal
+from qt_graphkit.widgets import Bottom, Bubbles, NoteCard, OfferToast, UnfoldingBody
 from qt_graphkit.widgets.mwidget import MWidgets
+from qt_graphkit.widgets.unfolding import editor
 
 SPEC = "quick-note"
-WIDTH, BIG = 520, (1100, 700)
+BUTTON = "bottom-bar/note"  # the bar's item it opens above
+WIDTH, BIG = 560, (1100, 700)
 
 
 class QuickNotes(QtCore.QObject):
@@ -42,6 +45,8 @@ class QuickNotes(QtCore.QObject):
 
     ``context()`` gives what goes with a note besides the activity: nodes (selected), where,
     state. ``settings()`` gives the app's settings (for ``hearing`` and the ``[cleaner]``)."""
+
+    shown = Signal(bool)  # a note was opened, or closed
 
     def __init__(
         self,
@@ -51,9 +56,10 @@ class QuickNotes(QtCore.QObject):
         hearing: Callable[[], HearingConfig],
         cleaner: Callable[[], dict | None] = lambda: None,
         folder: Folder | None = None,
+        bottom: Bottom | None = None,
     ) -> None:
         super().__init__(window)
-        self.window, self.mwidgets = window, mwidgets
+        self.window, self.mwidgets, self.bottom = window, mwidgets, bottom
         self.base_context, self.hearing, self.cleaner_settings = context, hearing, cleaner
         self.folder = folder or Folder(default_folder())
         self.activity = Activity()
@@ -99,16 +105,14 @@ class QuickNotes(QtCore.QObject):
             self.card.open(trigger, why, text)
             return self.card
         host = self.window.centralWidget() or self.window
-        value = self.mwidgets.value
-        cleaner = CleanerConfig.read(self.cleaner_settings()) if value(SPEC, "clean") else None
         hearing = self.hearing()
         card = NoteCard(
             host,
             self.context,
             speech_here(hearing),
             hearing,
-            listen_at_once=bool(value(SPEC, "listen")),
-            cleaner=cleaner,
+            listen_at_once=bool(self.mwidgets.value(SPEC, "listen")),
+            cleaner=self._cleaner(),
             folder=self.folder,
         )
         self.card = card
@@ -119,13 +123,53 @@ class QuickNotes(QtCore.QObject):
         card.super_sent.connect(self._super_sent)
         card.expanded.connect(lambda _on: self._place())
         card.closed.connect(self.close)
+        card.resized.connect(self._place)
+        card.set_options(self._options())
+        if self.bottom is not None and self.bottom.lists(SPEC):
+            self.bottom.add(
+                SPEC,
+                card,
+                True,
+                here=lambda: not card.big and not card.by_hand,
+                label=lambda: self.mwidgets.place_of(BUTTON, self.window),
+            )
         QtWidgets.QApplication.instance().installEventFilter(self)  # Pick
         card.show()
         self._place()
         card.open(trigger, why, text)
+        self.shown.emit(True)
         return card
 
+    @property
+    def idle(self) -> bool:
+        """Whether a note is open with nothing in it that closing it would lose."""
+        c = self.card
+        return c is not None and not (
+            c.big or c.editing or c.targets or c.hearer.listening or c.text.toPlainText().strip()
+        )
+
+    def _cleaner(self) -> CleanerConfig | None:
+        on = self.mwidgets.value(SPEC, "clean")
+        return CleanerConfig.read(self.cleaner_settings()) if on else None
+
+    def _options(self) -> list[QtWidgets.QWidget]:
+        """A control for each option of quick notes, in the person's order."""
+        rows = []
+        for p in self.mwidgets.arranged()[SPEC]:
+            if not p.hidden:
+                key, value = p.item.key, self.mwidgets.value(SPEC, p.item.key)
+                w = editor(p.item, value, lambda v, k=key: self.mwidgets.set_value(SPEC, k, v))
+                w.setObjectName(f"option:{key}")
+                w.setToolTip(p.item.tip)
+                w.setFocusPolicy(QtCore.Qt.FocusPolicy.NoFocus)  # typing stays in the note
+                rows.append(w)
+        return rows
+
     def close(self) -> None:
+        if self.card is None:
+            return
+        if self.bottom is not None:
+            self.bottom.remove(SPEC, True)
         QtWidgets.QApplication.instance().removeEventFilter(self)
         for w in (self.card, self.bubbles):
             if w is not None:
@@ -133,6 +177,7 @@ class QuickNotes(QtCore.QObject):
                 w.deleteLater()
         self.card = self.bubbles = None
         self._unpick_all()
+        self.shown.emit(False)
 
     def _place(self) -> None:
         card, host = self.card, self.card.parentWidget() if self.card else None
@@ -145,11 +190,24 @@ class QuickNotes(QtCore.QObject):
             card.layout().activate()
             w = min(WIDTH, host.width() - 28)
             h = card.needed(w)
-            card.setGeometry(14, host.height() - h - 44, w, h)  # clear of the View card's label
+            card.resize(w, h)
+            if card.by_hand:
+                pass  # where the person dragged it
+            elif self.bottom is not None and self.bottom.lists(SPEC):
+                at = self.bottom.where(SPEC, card.size(), True)
+                card.move(host.mapFrom(self.window, at))
+            else:
+                card.move(14, host.height() - h - 14)
         card.raise_()
-        if self.bubbles is not None:
+        self._bubbles_along()
+
+    def _bubbles_along(self) -> None:
+        """The bubbles of the notes said so far stand on the note, wherever it goes."""
+        card = self.card
+        if card is not None and self.bubbles is not None:
             self.bubbles.setVisible(not card.big and bool(self.bubbles.notes))
-            self.bubbles.anchor(QtCore.QPoint(14, card.y() - 8), 0, min(card.width(), 420))
+            at = QtCore.QPoint(card.x(), card.y() - 8)
+            self.bubbles.anchor(at, 0, min(card.width(), 420))
 
     # ---- notes out
     def _saved(self, note) -> None:
@@ -195,6 +253,9 @@ class QuickNotes(QtCore.QObject):
     # ---- Pick: a click on a card's field attaches it
     def eventFilter(self, obj, e) -> bool:  # noqa: N802 - Qt override
         card = self.card
+        if card is not None and obj is card and e.type() == QtCore.QEvent.Type.Move:
+            self._bubbles_along()
+            return False
         if (
             card is None
             or not card.picking
@@ -248,6 +309,8 @@ class QuickNotes(QtCore.QObject):
         old = self.values.get((mwidget, key))
         self.values[(mwidget, key)] = value
         self.did(f"{mwidget}: {key} = {value}")
+        if mwidget == SPEC and self.card is not None:
+            self.card.use(bool(self.mwidgets.value(SPEC, "listen")), self._cleaner())
         if old is not None and old != value:
             title = f"{self.titles().get(mwidget, mwidget)} › {self.titles().get(key, key)}"
             self.seen(

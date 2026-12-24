@@ -1,6 +1,7 @@
-"""Quick notes in the app (D68): one entry point (the bottom bar, the Quick notes card, the View
-menu); a note goes to the person's notes queue with what was being done; Pick attaches a card's
-field; a choice set back at once offers a note; a super-notes statement is queued once."""
+"""Quick notes in the app (D68, D73): one entry point (the bottom bar, the View menu), its options
+on the note itself; a note goes to the person's notes queue with what was being done; Pick
+attaches a card's field; a choice set back at once offers a note; a super-notes statement is
+queued once."""
 
 import pytest
 from graphkit_core.notes import SUPER, Folder, default_folder
@@ -22,8 +23,7 @@ def w(qtbot):
 
 def test_one_entry_point_opens_a_card_and_a_note_is_queued(w, qtbot):
     assert w.mwidgets.actions["bottom-bar/note"] is w.note_action
-    assert w.mwidgets.actions["quick-note/note"] is w.note_action
-    assert isinstance(w.mwidgets.bodies["quick-note"], UnfoldingBody)
+    assert "quick-note" not in w.mwidgets.bodies  # no card of its own (D73)
     w.note_action.trigger()
     card = w.quick_notes.card
     assert isinstance(card, NoteCard) and card.isVisible()
@@ -65,21 +65,22 @@ def test_a_bubble_deleted_leaves_the_queue(w, qtbot):
 
 
 def test_pick_attaches_a_cards_field_instead_of_changing_it(w, qtbot):
-    body = w.mwidgets.bodies["quick-note"]
-    body.pin.setChecked(True)  # the Quick notes card open
+    body = w.mwidgets.bodies["view-card"]
+    assert isinstance(body, UnfoldingBody)
+    body.pin.setChecked(True)  # the View card open
     qtbot.wait(20)
     w.note_action.trigger()
     card = w.quick_notes.card
-    row = body.shown["quick-note/offers"]
+    row = body.shown["view-card/follow"]
     box = row if isinstance(row, QtWidgets.QCheckBox) else row.findChild(QtWidgets.QCheckBox)
-    assert row.property("field") == "offers"
+    assert row.property("field") == "follow"
     was = box.isChecked()
     qtbot.mouseClick(box, Qt.MouseButton.LeftButton)
     assert box.isChecked() == was  # picked, not changed
-    assert card.targets == ["quick-note/offers"] and row.property("picked") is True
-    assert "Quick notes › Offer a note" in card.nodes.text()
+    assert card.targets == ["view-card/follow"] and row.property("picked") is True
+    assert "View › Follow changes" in card.nodes.text()
     qtbot.keyClick(card.text, Qt.Key.Key_Return)
-    assert Folder(default_folder()).queue.all()[-1].targets == ["quick-note/offers"]
+    assert Folder(default_folder()).queue.all()[-1].targets == ["view-card/follow"]
     assert row.property("picked") is False  # the outline goes with the note
 
 
@@ -113,3 +114,51 @@ def test_a_super_notes_statement_is_queued_once(w, qtbot):
 def test_the_quick_note_shortcut(w):
     assert w.note_action.shortcut().toString() == "Ctrl+Alt+N"
     assert QtCore.QCoreApplication.instance() is not None
+
+
+def test_the_button_opens_the_note_above_it_and_closes_one_with_nothing_in_it(w, qtbot):
+    button = w.bottom_bar.shown["note"]
+    qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
+    qtbot.wait(30)
+    card = w.quick_notes.card
+    at = QtCore.QRect(card.mapTo(w, QtCore.QPoint(0, 0)), card.size())
+    label = QtCore.QRect(button.mapTo(w, QtCore.QPoint(0, 0)), button.size())
+    assert at.bottom() < label.top() and at.left() <= label.center().x() <= at.right()
+    assert button.isChecked()
+    card.text.setPlainText("half a thought")
+    qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
+    assert w.quick_notes.card is card and button.isChecked()  # what was written is kept
+    card.text.clear()
+    qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
+    assert w.quick_notes.card is None and not button.isChecked()
+    w.note_action.trigger()
+    w.quick_notes.card.cancel()  # Esc or its x
+    assert not button.isChecked()
+
+
+def test_the_options_are_behind_the_notes_dots_and_kept(w, qtbot):
+    w.note_action.trigger()
+    card = w.quick_notes.card
+    offers = card.findChild(QtWidgets.QCheckBox, "option:offers")
+    assert offers.isChecked() and not offers.isVisible()
+    card.more.setChecked(True)
+    qtbot.wait(30)
+    assert offers.isVisible()
+    assert card.mapTo(w, QtCore.QPoint(0, card.height())).y() <= w.statusBar().y()
+    offers.click()
+    assert w.mwidgets.value("quick-note", "offers") is False
+    w.quick_notes.close()
+    w.note_action.trigger()
+    assert not w.quick_notes.card.findChild(QtWidgets.QCheckBox, "option:offers").isChecked()
+
+
+def test_a_note_dragged_elsewhere_stays_there(w, qtbot):
+    w.note_action.trigger()
+    qtbot.wait(30)
+    card = w.quick_notes.card
+    card.by_hand = True  # as after a drag by its empty parts
+    card.move(40, 40)
+    w.view_card.click()
+    card.more.setChecked(True)
+    qtbot.wait(30)
+    assert card.pos() == QtCore.QPoint(40, 40)

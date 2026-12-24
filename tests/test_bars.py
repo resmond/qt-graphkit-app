@@ -24,6 +24,7 @@ def w(qtbot):
 
 def test_the_bottom_bar_shows_its_items_from_the_spec(w):
     assert list(w.bottom_bar.shown) == [
+        "view",
         "talk",
         "note",
         "console",
@@ -36,7 +37,7 @@ def test_the_bottom_bar_shows_its_items_from_the_spec(w):
 def test_the_persons_changes_are_kept_with_the_apps_state(w):
     w.mwidgets.set_hidden("bottom-bar", "fit", False)
     w.mwidgets.move("bottom-bar", "fit", -5)
-    assert list(w.bottom_bar.shown) == ["fit", "talk", "note", "console"]
+    assert list(w.bottom_bar.shown) == ["fit", "view", "talk", "note", "console"]
     again = Store(bars.store_path()).state("bottom-bar").layout
     assert again.order[0] == "fit" and "fit" not in again.hidden
     assert str(bars.store_path()).startswith(os.environ["QT_GRAPHKIT_APP_STATE"].rsplit("/", 1)[0])
@@ -99,12 +100,13 @@ def test_the_talk_panel_is_a_card_its_pin_kept_in_the_store(w):
 
 def test_the_view_card_is_built_from_its_spec(w):
     card, body = w.view_card, w.mwidgets.bodies["view-card"]
-    assert card.state == "label" and card.chip.text() == "View · text inside nodes off"
+    assert card.state == "label" and card.chip.text() == "View"
+    assert card.about == "View · text inside nodes off"
     keys = ["show", "inside", "follow", "fit", "layout", "expand", "hide-text"]
     assert list(body.shown) == [f"view-card/{k}" for k in keys]
     body.shown["view-card/inside"].findChild(QtWidgets.QCheckBox).click()
     assert w.text_inside_action.isChecked()
-    assert card.chip.text() == "View · text inside nodes on"
+    assert card.about == "View · text inside nodes on"
 
 
 def test_view_holds_panels_and_the_chat_has_a_button(w):
@@ -127,42 +129,51 @@ def test_view_holds_panels_and_the_chat_has_a_button(w):
     assert chat.shown() == was
 
 
-def test_the_status_bar_is_tall_clear_of_the_edge_and_leaves_the_chip_room(w, qtbot):
-    """The owner, 2026-12-22: larger, higher contrast, space below; the bar's message (twice the
-    panel text) ends before the talk chip, which stands over the bar inside it."""
+def test_the_status_bar_is_tall_and_holds_the_count_and_the_cards_labels(w, qtbot):
+    """The owner, 2026-12-22: larger, higher contrast, space below; and 2026-12-24 (D73): what is
+    shown stands at its far left, the cards' labels are its items."""
     from qt_graphkit_app.appearance import STATUS_MARGINS, status_line_height
 
     w.resize(1600, 900)
-    w.show()
-    qtbot.waitExposed(w)
+    w.statusBar().clearMessage()
     qtbot.wait(50)
-    bar, strut = w.statusBar(), w._status_strut
+    bar = w.statusBar()
     assert bar.height() >= status_line_height(w.desk_view.base_px) + STATUS_MARGINS[3]
     assert bar.contentsMargins().bottom() == STATUS_MARGINS[3]
     assert "font-size" in bar.styleSheet() and "QStatusBar > QWidget" in bar.styleSheet()
-    chip = w.guide_display.receding.chip
-    assert chip.isVisible()  # the talk panel at rest: its chip on the bar
-    at = bar.mapFromGlobal(chip.mapToGlobal(QtCore.QPoint(0, 0)))  # the chip is the window's
-    on_bar = QtCore.QRect(at, chip.size())
-    assert bar.rect().contains(on_bar)  # inside the bar
-    assert strut.geometry().contains(on_bar.center())  # where the message does not go
-    assert strut.width() >= chip.width()
+    count = w.graph_widget.status
+    assert count.text() == "0 nodes shown" and count.isVisible()
+    row = [count, *w.bottom_bar.shown.values()]
+    boxes = [QtCore.QRect(p.mapTo(w, QtCore.QPoint(0, 0)), p.size()) for p in row]
+    assert all(bar.geometry().contains(b) for b in boxes) and boxes[0].left() < 20
+    assert all(a.right() < b.left() for a, b in zip(boxes, boxes[1:], strict=False))
 
 
-def test_the_controls_in_the_order_file_stand_along_the_bottom(w, qtbot):
-    """bottom.yaml (qt-graphkit D72): each name is a card or the message bubble; none covers
-    another or the status bar, open or at rest."""
+def test_a_narrow_window_shortens_the_talk_label_and_drops_nothing(w, qtbot):
+    w.statusBar().clearMessage()
+    talk = w.guide_display.receding
+    for width, short in ((1700, False), (1000, True), (1700, False)):
+        w.resize(width, 800)
+        qtbot.wait(60)
+        assert talk.short is short, width
+        assert w.width() == width
+        for p in (*w.bottom_bar.shown.values(), w.zoom_controls):
+            at = QtCore.QRect(p.mapTo(w, QtCore.QPoint(0, 0)), p.size())
+            assert p.isVisible() and w.rect().contains(at)
+
+
+def test_what_opens_from_the_bar_covers_neither_the_bar_nor_each_other(w, qtbot):
     order = w.bottom.order
     names = {*order.left, *order.centre, *order.right}
-    assert names <= {*w.mwidgets.cards, "messages"}
-    w.graph_widget.status.setText("28 nodes shown")
+    assert names <= {*w.mwidgets.cards, "quick-note"}
+    w.resize(1900, 1000)
     w.view_card.click()
     w.guide_display.receding.click()
-    qtbot.wait(50)
-    parts = [w.view_card.chip, w.view_card.panel, w.graph_widget.status]
-    parts += [w.guide_display.receding.panel]
+    w.note_action.trigger()
+    qtbot.wait(60)
+    parts = [w.view_card.panel, w.guide_display.receding.panel, w.quick_notes.card]
     boxes = [QtCore.QRect(p.mapTo(w, QtCore.QPoint(0, 0)), p.size()) for p in parts]
-    assert all(p.isVisibleTo(w) for p in parts)
+    assert all(p.isVisible() for p in parts)
     for i, a in enumerate(boxes):
         assert a.bottom() < w.statusBar().y()
         assert not any(a.intersects(b) for b in boxes[i + 1 :])

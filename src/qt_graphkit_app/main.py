@@ -104,6 +104,7 @@ from graphkit_core.near_miss_tools import near_miss_tools
 from qt_graphkit_app.viewer.widget import ViewerWidget
 from qt_graphkit_app.appearance import (
     STATUS_MARGINS,
+    BarFit,
     StatusStrut,
     apply_theme,
     scheme_of_theme,
@@ -141,7 +142,6 @@ from graphkit_core.work_items import (
 )
 from qt_graphkit_app.work_items.widget import WorkItemsWidget
 
-CHIP_GAP = 8  # px kept clear each side of the talk chip, which stands over the status bar
 DOCKED_FIRST = {"chat"}  # panels that open docked until the person floats them (a chat grows)
 CORE_CLIENT = "graphkit-core"  # the client name graphkit-core's presenter link says hello with
 WORK_ITEM_WRITES = {"create_work_item", "save_iteration", "revise_charter"}
@@ -543,7 +543,7 @@ class MainWindow(QtWidgets.QMainWindow):
         ):
             signal.connect(lambda *_: self._preview_timer.start())
 
-        self._status_strut = StatusStrut(gap=CHIP_GAP)  # holds the bar open to its message font
+        self._status_strut = StatusStrut()  # holds the bar open to its message font
         self.statusBar().addPermanentWidget(self._status_strut)
         self._restore_desk()
         self._desk_look()
@@ -669,21 +669,23 @@ class MainWindow(QtWidgets.QMainWindow):
         # the controls that stand along the bottom of the window, in bottom.yaml's order (D72)
         self.bottom = make_bottom(self)
         self.mwidgets.stand_along(self.bottom)
-        self.graph_widget.status.stand_along(self.bottom)
+        self.graph_widget.seat_status(self.statusBar())  # at the far left (D73)
         # quick notes (D68): one entry point, on the bottom bar and the Quick notes card
         self.note_action = view.addAction("&Quick note")
         self.note_action.setShortcut(QtGui.QKeySequence("Ctrl+Alt+N"))
         self.note_action.setToolTip("A note while the moment is fresh, typed or spoken (D68)")
-        self.note_action.triggered.connect(lambda _=False: self.quick_note())
+        self.note_action.setCheckable(True)  # pressed while the note is open
+        self.note_action.triggered.connect(lambda _=False: self._note_pressed())
         self.quick_notes = QuickNotes(
             self,
             self.mwidgets,
             self._note_context,
             lambda: self.settings.hearing,
             lambda: self.settings.extra.get("cleaner"),
+            bottom=self.bottom,
         )
+        self.quick_notes.shown.connect(self.note_action.setChecked)
         bottom = {
-            "talk": self.talk_action,
             "listen": self.view_actions["listen"],
             "fit": self.view_actions["fit all"],
             "layout": self.view_actions["layout"],
@@ -788,10 +790,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.mwidgets.follow("talk-panel", panel.arrange)
         new = not kept_before("talk-panel")
         card = self.mwidgets.card("talk-panel", self.guide_display.receding)
-        panel.closed.connect(lambda: self.talk_action.setChecked(False))  # its x, as the menu
+        self.mwidgets.seat("talk-panel", "bottom-bar/talk")  # its label is the bar's item
         if self.mwidgets.kept_open("talk-panel") or (new and self._talk_pinned_before):
             panel.pin.setChecked(True)  # open (pinned), and kept so
-        self._status_strut.follow(card.chip)  # the bar's message ends before the chip
         for part in (panel, card.chip):  # open or at rest, right-click it for its editor
             part.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             part.customContextMenuRequested.connect(
@@ -811,9 +812,19 @@ class MainWindow(QtWidgets.QMainWindow):
             self.mwidgets.offer(f"view-card/{key}", action)
         self.mwidgets.offer("view-card/show", self.rule_sets.choice)
         self.view_card = self.mwidgets.make_card("view-card", self, UnfoldingBody)
-        self.mwidgets.offer("quick-note/note", self.note_action)
-        self.quick_note_card = self.mwidgets.make_card("quick-note", self, UnfoldingBody)
+        self.mwidgets.seat("view-card", "bottom-bar/view")
+        self.bar_fit = BarFit(
+            self.statusBar(), [self.bottom_bar, self.zoom_controls], self.guide_display.receding
+        )
         self.quick_notes.seen_values()  # every toggle is offered by now
+
+    def _note_pressed(self) -> None:
+        """Its button or key: open a note; again: close it, unless something is written in it."""
+        if self.quick_notes.idle:
+            self.quick_notes.close()
+        else:
+            self.quick_note()
+        self.note_action.setChecked(self.quick_notes.card is not None)
 
     def quick_note(self, trigger: str = "by hand", why: str = "", text: str = ""):
         """Open a quick note (D68); the card stays for the next one until Esc."""

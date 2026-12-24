@@ -9,4 +9,4 @@ items:
   - {key: listening, label: Listening, kind: part, look: line}
   - {key: trigger, label: Trigger word, kind: part, level: 3, tip: "The trigger word and spoken answers"}
   - {key: selecting, label: Selecting, kind: part, look: line}
-  - {key: pin, label: Pin, kind: part, level: 3}
+  - {key: pin, label: Pin, kind: part}  # in the title row, as on every card
