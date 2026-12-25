@@ -117,6 +117,7 @@ def guide_display(window) -> GuideDisplay:
         ("lenses.claim", "The claim a verdict is about, in one line", pane.claim, False),
         ("work-items", "Work items", window.work_items, False),
         ("chat", "The app's chat", window.chat, False),
+        ("chat.message", "Where a message to the chat is written", window.chat.prompt, False),
         ("console", "The Python console", window.console_dock.panel(), False),
         ("properties", "The selected node's properties", window.graph_widget.properties, False),
         ("graph", "The graph", window.graph_widget.sync.node_graph.viewer(), False),

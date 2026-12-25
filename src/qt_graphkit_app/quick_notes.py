@@ -50,6 +50,7 @@ class QuickNotes(QtCore.QObject):
     state. ``settings()`` gives the app's settings (for ``hearing`` and the ``[cleaner]``)."""
 
     shown = Signal(bool)  # a note was opened, or closed
+    placed = Signal()  # it stands elsewhere, or is another size
 
     def __init__(
         self,
@@ -205,6 +206,14 @@ class QuickNotes(QtCore.QObject):
                 card.move(14, host.height() - h - 14)
         card.raise_()
         self._bubbles_along()
+        self.placed.emit()
+
+    def where(self) -> QtCore.QRect | None:
+        """The open note, in the window's coordinates."""
+        card = self.card
+        if card is None or not card.isVisible():
+            return None
+        return QtCore.QRect(card.mapTo(self.window, QtCore.QPoint(0, 0)), card.size())
 
     def _bubbles_along(self) -> None:
         """The bubbles of the notes said so far stand on the note, wherever it goes."""

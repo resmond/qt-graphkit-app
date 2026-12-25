@@ -79,6 +79,8 @@ class NoteContext(QtCore.QObject):
         if step is None:
             return
         about = ", ".join(str(v) for v in step.args.values() if isinstance(v, str | int | float))
+        if step.op == "use":
+            about = about or "the plain look"
         self.did(BY.get(step.by, "") + cut(f"{step.op} {about}".strip()))
 
     def _asked(self, q) -> None:

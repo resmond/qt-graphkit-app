@@ -713,6 +713,9 @@ class MainWindow(QtWidgets.QMainWindow):
             bottom=self.bottom,
         )
         self.quick_notes.shown.connect(self.note_action.setChecked)
+        self.guide_display.in_use += [self.quick_notes.where, self.question_card.where]
+        self.quick_notes.placed.connect(self.guide_display.room_changed)
+        self.question_card.turned.connect(self.guide_display.room_changed)
         bottom = {
             "listen": self.view_actions["listen"],
             "fit": self.view_actions["fit"],
