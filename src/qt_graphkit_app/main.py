@@ -993,14 +993,16 @@ class MainWindow(QtWidgets.QMainWindow):
             QtCore.QTimer.singleShot(0, self._first_sizes)  # once the panels have their sizes
 
     def _first_sizes(self) -> None:
-        """The left area at least as wide as the Explorer's title and its rows need."""
+        """Its side at least as wide as the Explorer's title and its rows need."""
         panel, wide = self.desk_view.panel("explorer"), self.desk_view.width()
         need = self.explorer.panel.foot.least_width()
-        if panel.isVisible() and self.panel_switches["explorer"].placement == "docked":
+        side = self.desk.surface("explorer").area
+        docked = self.panel_switches["explorer"].placement == "docked"
+        if panel.isVisible() and docked and side != "bottom":
             if panel.width() < need and wide > 0:
-                share = self.desk.sizes["left"] * need / max(panel.width(), 1)
+                share = self.desk.sizes[side] * need / max(panel.width(), 1)
                 size = min(share, EXPLORER_MOST)
-                self.desk_view.op({"op": "area", "area": "left", "size": size}, animate=False)
+                self.desk_view.op({"op": "area", "area": side, "size": size}, animate=False)
         self.center_graph()
 
     def resizeEvent(self, event) -> None:  # noqa: N802 - Qt override

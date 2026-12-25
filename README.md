@@ -30,11 +30,12 @@ approve).
 The window is one desk of panels (qt-graphkit D69, MPanels): the graph in the centre, with the
 property panel over its top right and panel buttons down its right edge (below); work items on
 the left; Lenses, Review and the Revelation-renderer on the right; the **Cypher viewer**, the
-**Chat**, the job builder and the **Console** along the bottom, sharing the row evenly. Each
-panel has a bar: drag it to move the panel (a docked one comes loose), ◱ shrinks it, ⇱ floats
-it and ⇲ docks it again, × hides it, ⋯ has its text size, its own options and its attention;
-right-click the bar to put it beside or below in another panel. Drag the gap between areas to
-resize them. **Layout** in the bottom bar has the standard layout, Make room, a list of every panel and the
+**Chat**, the job builder and the **Console** along the bottom. Each
+panel has a bar: drag it to move the panel (a docked one comes loose). Near the left, right or bottom
+edge, or over a docked panel, an outline shows where it docks when you let go. ◱ shrinks it, ⇱ floats
+it and ⇲ docks it where it was docked last, × hides it, ⋯ has its text size, its own options and its attention;
+right-click the bar to dock it at a side, or put it beside or below in another panel. Drag the gap
+between areas, or between two panels in one area, to resize them. **Layout** in the bottom bar has the standard layout, Make room, a list of every panel and the
 desk's looks (density, motion, scheme, tone). The desk zooms and pans: Ctrl+wheel on the empty desk or
 Ctrl+Shift+wheel anywhere (Ctrl+wheel on the graph is still the graph's own zoom), − 100% + Fit
 all in the bottom bar, Ctrl+Shift+− / + / 0 / 9; zoom out to arrange panels beyond the window,
