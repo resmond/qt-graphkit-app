@@ -194,12 +194,13 @@ def test_what_opens_from_the_bar_covers_neither_the_bar_nor_each_other(w, qtbot)
         assert not any(a.intersects(b) for b in boxes[i + 1 :])
 
 
-def test_the_bars_words_stand_out_on_a_dark_desktop(qtbot, qapp, monkeypatch):
+def test_the_bars_words_stand_out_on_a_dark_desktop(qtbot, qapp):
     """The desktop may be dark (or turn dark in the evening) while the app is set to light."""
     from graphkit_core.mwidget import design
     from qt_graphkit._qt import QtGui
+    from qt_graphkit.widgets.look import qt_palette
 
-    from qt_graphkit_app import appearance
+    from qt_graphkit_app.main import Settings
 
     def light(c):
         parts = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
@@ -215,16 +216,14 @@ def test_the_bars_words_stand_out_on_a_dark_desktop(qtbot, qapp, monkeypatch):
         words += [w.view_card.chip, w.layout_card.chip]
         assert {"Quick note", "View", "Layout", "100%"} <= {b.text() for b in words}
         for b in words:
-            text, own = b.palette().windowText().color(), b.palette().button().color()
+            text = b.palette().windowText().color()  # raised buttons: graphkit-core's own test
             assert contrast(text, ground) >= 4.5, (scheme, b.text())
-            if isinstance(b, QtWidgets.QPushButton):  # it has a ground of its own
-                assert contrast(b.palette().buttonText().color(), own) >= 4.5, (scheme, b.text())
 
-    appearance.apply_theme("light", qapp)  # what the app started with is known from now on
-    style, before = appearance._original
-    monkeypatch.setattr(appearance, "_original", (style, appearance.dark_palette()))
+    before = qapp.palette()
+    qapp.setProperty("worn", None)
+    qapp.setPalette(qt_palette("dark"))  # a dark desktop
     try:
-        w = MainWindow()  # set to light, on a dark desktop
+        w = MainWindow(settings=Settings(theme="light"))
         qtbot.addWidget(w)
         w.show()
         qtbot.waitExposed(w)
@@ -237,3 +236,4 @@ def test_the_bars_words_stand_out_on_a_dark_desktop(qtbot, qapp, monkeypatch):
             check(w, scheme)
     finally:
         qapp.setPalette(before)
+        qapp.setProperty("worn", None)

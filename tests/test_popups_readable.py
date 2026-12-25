@@ -18,16 +18,6 @@ from qt_graphkit._qt import QtCore, QtGui, QtWidgets
 TEXT = 4.5  # WCAG AA for text
 INK = 20  # pixels (on a 2-pixel grid) that must reach it: glyphs, not a frame line
 
-# Popups opened from inside a desk panel inherit its text colour; it shows where the app's palette
-# and the panel's scheme differ (the light theme, the panels dark by default). To be fixed in
-# graphkit-core's design and qt-graphkit's panel (briefs of 2026-12-22); strict, so the fix shows
-# here as a pass, and the mark goes.
-IN_PANEL = pytest.mark.xfail(
-    strict=True,
-    reason="a desk panel's sheet colours popups opened inside it (graphkit-core design popup "
-    "rules + qt-graphkit panel, briefs 2026-12-22)",
-)
-
 
 def _lum(c: QtGui.QColor) -> float:
     def ch(v: int) -> float:
@@ -74,19 +64,13 @@ def window(request, qtbot, tmp_path):
     return w
 
 
-def _known(request, window) -> None:
-    if window.settings.theme == "light":
-        request.applymarker(IN_PANEL)
-
-
 def _shown(qtbot, popup: QtWidgets.QWidget) -> QtWidgets.QWidget:
     popup.show()
     qtbot.wait(30)
     return popup
 
 
-def test_a_text_boxs_menu_in_a_panel(request, window, qtbot):
-    _known(request, window)
+def test_a_text_boxs_menu_in_a_panel(window, qtbot):
     box = window.chat.prompt
     menu = box.createStandardContextMenu()
     menu.setParent(box, menu.windowFlags())  # as Qt opens it: the text box's child
@@ -94,8 +78,7 @@ def test_a_text_boxs_menu_in_a_panel(request, window, qtbot):
     menu.close()
 
 
-def test_a_message_box_from_a_panel(request, window, qtbot):
-    _known(request, window)
+def test_a_message_box_from_a_panel(window, qtbot):
     box = QtWidgets.QMessageBox(window.chat)  # as the chat asks for approval
     box.setText("The assistant wants to run create_work_item(title='Pad').")
     _shown(qtbot, box)
@@ -103,8 +86,7 @@ def test_a_message_box_from_a_panel(request, window, qtbot):
     box.close()
 
 
-def test_an_input_dialog_from_a_panel(request, window, qtbot):
-    _known(request, window)
+def test_an_input_dialog_from_a_panel(window, qtbot):
     ask = QtWidgets.QInputDialog(window.work_items)  # as New work item... asks
     ask.setLabelText("Title:")
     ask.setTextValue("Pad callers")

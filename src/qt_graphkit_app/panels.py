@@ -9,14 +9,6 @@ from qt_graphkit._qt import QtCore, QtGui, QtWidgets, Signal
 from qt_graphkit.widgets.mpanels import MPanels
 
 
-def theme_icon(names: tuple[str, ...], fallback: QtWidgets.QStyle.StandardPixmap) -> QtGui.QIcon:
-    """The first of ``names`` the desktop's icon theme has, else a Qt standard icon."""
-    for name in names:
-        if QtGui.QIcon.hasThemeIcon(name):
-            return QtGui.QIcon.fromTheme(name)
-    return QtWidgets.QApplication.style().standardIcon(fallback)
-
-
 class PanelSwitch(QtCore.QObject):
     """A panel shown and hidden by its button over the graph (D28), now a surface of the
     window's MPanels desk (D69): floating over the graph (the default) or docked in its area.

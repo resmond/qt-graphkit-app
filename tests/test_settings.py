@@ -226,33 +226,55 @@ def test_author_and_work_items_directory_round_trip(qtbot):
     assert load_settings().shared_parts_dir == "~/shared"
 
 
-def test_theme_setting_switches_dark_and_back(qtbot):
-    from qt_graphkit._qt import QtGui, QtWidgets
+def test_the_theme_setting_dresses_the_whole_app_from_the_design_table(qtbot):
+    from graphkit_core.mwidget import design
+    from qt_graphkit._qt import QtWidgets
+    from qt_graphkit.widgets.look import scheme_at
 
     from qt_graphkit_app.main import MainWindow
 
     app = QtWidgets.QApplication.instance()
-    window_role = QtGui.QPalette.ColorRole.Window
-    from qt_graphkit_app.appearance import apply_theme, style_name
-
-    apply_theme("light")  # the platform's style, under the panel style
-    start_style, start_colour = style_name(), app.palette().color(window_role)
+    assert Settings().theme == "dark"  # the main look (qt-graphkit D79)
     w = MainWindow(sources={}, llms={}, settings=Settings())
     qtbot.addWidget(w)
     try:
+        assert scheme_at() == "dark" == w.desk.theme["scheme"]
         d = dialog(qtbot, w.settings)
-        assert d.theme.currentData() == "light"
-        d.theme.setCurrentIndex(d.theme.findData("dark"))
+        assert d.theme.currentData() == "dark"
+        d.theme.setCurrentIndex(d.theme.findData("light"))
         d.accept()
-        assert load_settings().theme == "dark"
+        assert load_settings().theme == "light"
         w.apply_settings(d.settings)
-        assert style_name() == "fusion"
-        assert app.palette().color(window_role).lightness() < 100
-        w.apply_settings(Settings(theme="light"))
-        assert style_name() == start_style
-        assert app.palette().color(window_role) == start_colour
+        assert scheme_at() == "light" == w.desk.theme["scheme"]
+        assert app.palette().window().color().name() == design.colour("light", "surface")
+        assert app.style().objectName() == "fusion" or app.styleSheet()
+        w.desk_view.op({"op": "scheme", "value": "dark"})  # the Layout card's choice
+        assert scheme_at() == "dark"
     finally:
         w.apply_settings(Settings())
+
+
+def test_the_app_looks_the_same_on_a_light_and_on_a_dark_desktop(qtbot):
+    from qt_graphkit._qt import QtGui, QtWidgets
+    from qt_graphkit.widgets.look import qt_palette
+
+    from qt_graphkit_app.main import MainWindow
+
+    app = QtWidgets.QApplication.instance()
+    before, roles = app.palette(), QtGui.QPalette.ColorRole
+    seen = []
+    for desktop in ("light", "dark"):
+        app.setProperty("worn", None)
+        app.setPalette(qt_palette(desktop))
+        w = MainWindow(sources={}, llms={}, settings=Settings())
+        qtbot.addWidget(w)
+        qtbot.wait(20)  # Qt tells its windows about a palette with its next events
+        parts = (w, w.statusBar(), w.menuBar())
+        names = (roles.Window, roles.WindowText, roles.Button, roles.Highlight)
+        seen.append([[p.palette().color(r).name() for r in names] for p in parts])
+    app.setPalette(before)
+    app.setProperty("worn", None)
+    assert seen[0] == seen[1]
 
 
 def test_making_room_is_off_until_it_is_chosen(qtbot):

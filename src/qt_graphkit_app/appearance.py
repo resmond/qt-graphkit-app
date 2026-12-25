@@ -1,9 +1,8 @@
 """Light or dark: the one appearance choice in Settings (app glue).
 
-Light leaves the app as Qt starts it (the platform's style and palette). Dark switches to Qt's
-Fusion style with a fixed dark palette, which looks the same on every platform. Going back to
-light restores what the app started with. Not a theme system: following the desktop's own
-scheme can come later.
+Either way the whole app takes its colours from the design table (qt-graphkit D79 and its
+``docs/style-guide.md``): one palette and one sheet, the same on a light and on a dark desktop. The
+Layout card may change the scheme for the window as it is; the app wears what the desk says.
 
 Either way the boundaries between panels are drawn as a visible band (``PANEL_STYLE``, set on
 the application once, and again when the palette changes so its colours follow).
@@ -11,26 +10,23 @@ the application once, and again when the palette changes so its colours follow).
 
 from __future__ import annotations
 
-from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets
+from qt_graphkit._qt import Qt, QtCore, QtWidgets
+from qt_graphkit.widgets.look import wear
 
-THEMES = ("light", "dark")
+THEMES = ("dark", "light")
 # the desk's scheme for each theme (qt-graphkit D69: the panels draw in dark, medium or light;
 # their tones follow attention from there)
 SCHEMES = {"light": "light", "dark": "dark"}
 SEPARATOR = 6  # px: the band between docked panels
 HANDLE = 5  # px: a splitter handle inside a panel
 PANEL_STYLE = f"""
-QMainWindow::separator {{ background: palette(mid); width: {SEPARATOR}px; height: {SEPARATOR}px; }}
-QMainWindow::separator:hover {{ background: palette(highlight); }}
-QSplitter::handle {{ background: palette(mid); }}
+QMainWindow::separator {{ background: palette(dark); width: {SEPARATOR}px; height: {SEPARATOR}px; }}
+QMainWindow::separator:hover {{ background: palette(link); }}
+QSplitter::handle {{ background: palette(dark); }}
 QSplitter::handle:horizontal {{ width: {HANDLE}px; }}
 QSplitter::handle:vertical {{ height: {HANDLE}px; }}
-QSplitter::handle:hover {{ background: palette(highlight); }}
+QSplitter::handle:hover {{ background: palette(link); }}
 """
-
-_original: tuple[str, QtGui.QPalette] | None = None
-_styled: str | None = None  # the theme the panel style's colours were taken from
-_style_name = ""  # the style set (under the panel style, app.style().name() is empty)
 
 
 def scheme_of_theme(theme: str) -> str:
@@ -38,62 +34,18 @@ def scheme_of_theme(theme: str) -> str:
     return SCHEMES.get(theme, "dark")
 
 
-def style_name() -> str:
-    """The Qt style the theme set ("fusion" in dark, else the platform's)."""
-    return _style_name
-
-
-def dark_palette() -> QtGui.QPalette:
-    c = QtGui.QColor
-    role = QtGui.QPalette.ColorRole
-    p = QtGui.QPalette()
-    for r, colour in [
-        (role.Window, c(53, 53, 53)),
-        (role.WindowText, c(230, 230, 230)),
-        (role.Base, c(36, 36, 36)),
-        (role.AlternateBase, c(48, 48, 48)),
-        (role.ToolTipBase, c(53, 53, 53)),
-        (role.ToolTipText, c(230, 230, 230)),
-        (role.Text, c(230, 230, 230)),
-        (role.Button, c(58, 58, 58)),
-        (role.ButtonText, c(230, 230, 230)),
-        (role.BrightText, c(255, 90, 90)),
-        (role.Link, c(90, 160, 230)),
-        (role.Highlight, c(42, 110, 180)),
-        (role.HighlightedText, c(255, 255, 255)),
-        (role.PlaceholderText, c(140, 140, 140)),
-    ]:
-        p.setColor(r, colour)
-    disabled = QtGui.QPalette.ColorGroup.Disabled
-    for r in (role.WindowText, role.Text, role.ButtonText):
-        p.setColor(disabled, r, c(120, 120, 120))
-    return p
-
-
-def apply_theme(theme: str, app: QtWidgets.QApplication | None = None) -> None:
-    global _original
+def wear_scheme(scheme: str, app: QtWidgets.QApplication | None = None) -> None:
+    """The application in a scheme of the table; nothing happens when it wears it already."""
     app = app or QtWidgets.QApplication.instance()
     if app is None:
         return
     # with a style sheet in use, a panel's font reaches what is in it only if Qt is told so
     app.setAttribute(Qt.ApplicationAttribute.AA_UseStyleSheetPropagationInWidgetStyles)
-    if _original is None:
-        _original = (app.style().name(), QtGui.QPalette(app.palette()))
-    global _style_name
-    if theme == "dark":
-        _style_name = "fusion"
-        app.setStyle("Fusion")
-        app.setPalette(dark_palette())
-    else:
-        style, palette = _original
-        _style_name = style
-        app.setStyle(style)
-        app.setPalette(palette)
-    global _styled
-    if _styled != theme or app.styleSheet() != PANEL_STYLE:  # set once: it costs every widget
-        app.setStyleSheet("")
-        app.setStyleSheet(PANEL_STYLE)
-        _styled = theme
+    wear(app, scheme, PANEL_STYLE)
+
+
+def apply_theme(theme: str, app: QtWidgets.QApplication | None = None) -> None:
+    wear_scheme(scheme_of_theme(theme), app)
 
 
 # The status bar along the window's bottom (the owner, 2026-12-22): larger, higher contrast, and
@@ -161,27 +113,15 @@ class BarFit(QtCore.QObject):
         self.talk.shorten(need + least > self.bar.contentsRect().width())
 
 
-def bar_palette(colours: dict[str, str]) -> QtGui.QPalette:
-    """What sits in the status bar, in the bar's own colours (``design.COLOURS[scheme]``). The
-    desktop's palette may be dark while the bar is light: its text would be white on white."""
-    c, role = {k: QtGui.QColor(v) for k, v in colours.items()}, QtGui.QPalette.ColorRole
-    p = QtGui.QPalette(c["surface-raised"], c["window"])  # the shades of the edges from these
-    for r in (role.WindowText, role.ButtonText, role.Text):
-        p.setColor(r, c["title"])
-        p.setColor(QtGui.QPalette.ColorGroup.Disabled, r, c["text-dim"])
-    p.setColor(role.Base, c["surface"])
-    return p
-
-
 def status_bar_qss(colours: dict[str, str], base_px: int) -> str:
     """The status bar's sheet, in the desk's colours (``design.COLOURS[scheme]``): the brightest
-    text on the window colour, a strong line above. Its messages are drawn in its own font;
+    text on the window colour, a faint line above. Its messages are drawn in its own font;
     what sits in it (``QStatusBar > QWidget``) gets the bar's size, which reaches inside them."""
     c = colours
     bar, message = round(base_px * STATUS_SCALE), round(base_px * MESSAGE_SCALE)
     return f"""
-QStatusBar {{ background: {c["window"]}; color: {c["title"]}; border-top: 2px solid
-  {c["border-strong"]}; font-size: {message}px; font-weight: 600; }}
+QStatusBar {{ background: {c["window"]}; color: {c["title"]}; border-top: 1px solid
+  {c["border"]}; font-size: {message}px; font-weight: 600; }}
 QStatusBar::item {{ border: none; }}
 QStatusBar > QWidget {{ font-size: {bar}px; font-weight: normal; color: {c["title"]}; }}
 """

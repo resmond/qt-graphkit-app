@@ -41,9 +41,10 @@ from pyqtgraph.console import ConsoleWidget
 from graphkit_core import tool_profiles
 from graphkit_core.agent_writes import AgentWrites
 from graphkit_core.agent_writes import line as agent_write_line
-from graphkit_core.mwidget.desk import Desk
+from graphkit_core.mwidget.desk import STYLE, Desk
 from graphkit_core.mwidget.tools import GROUP as LAYOUT_GROUP
 from graphkit_core.mwidget.tools import layout_tools
+from graphkit_core.mwidget.unfolding import nodes_fact
 from graphkit_core.variants.tools import variant_tools
 from graphkit_core.lens import (
     LensStore,
@@ -112,14 +113,14 @@ from qt_graphkit_app.appearance import (
     BarFit,
     StatusStrut,
     apply_theme,
-    bar_palette,
+    wear_scheme,
     scheme_of_theme,
     status_line_height,
     status_bar_qss,
 )
 from graphkit_core.mwidget import design
 from qt_graphkit_app.console_panel import ConsolePanel
-from qt_graphkit_app.panels import PanelSwitch, TypeIntoInput, theme_icon
+from qt_graphkit_app.panels import PanelSwitch, TypeIntoInput
 from qt_graphkit_app.scripts import GuideScripts
 from qt_graphkit_app.bars import kept_before, make_bottom, make_mwidgets
 from qt_graphkit_app.journeys import JourneyError, JourneyHost, journey_files
@@ -678,8 +679,6 @@ class MainWindow(QtWidgets.QMainWindow):
         for key, action in bottom.items():
             self.mwidgets.offer(f"bottom-bar/{key}", action)
         self.bottom_bar = self.mwidgets.bar("bottom-bar")
-        scheme = design.scheme_of(self.desk.theme["scheme"])
-        self.bottom_bar.set_colours(bar_palette(design.COLOURS[scheme]))
         self.statusBar().addPermanentWidget(self.bottom_bar, 1)  # all the room there is
         # the desk's zoom at a glance: − 100% + Fit all (D69)
         self.zoom_controls = ZoomControls(self.desk_view)
@@ -797,6 +796,17 @@ class MainWindow(QtWidgets.QMainWindow):
         for key, action in view_card.items():
             self.mwidgets.offer(f"view-card/{key}", action)
         self.mwidgets.offer("view-card/show", self.rule_sets.choice)
+        self.mwidgets.offer_fact(
+            "view-card/Graph", lambda: nodes_fact(len(self.graph_widget.graph))
+        )
+        self.mwidgets.offer_fact(
+            "view-card/Selected nodes", lambda: nodes_fact(len(self.graph_widget.selected_ids()))
+        )
+        self._facts = QtCore.QTimer(self)  # once for many changes at a time
+        self._facts.setSingleShot(True)
+        self._facts.timeout.connect(self.mwidgets.refresh_facts)
+        self.graph_widget.selection_changed.connect(lambda _ids: self._facts.start(0))
+        self.graph_widget.graph.subscribe(lambda _change: self._facts.start(0))
         self.mwidgets.offer("view-card/perspective", self.perspectives.choice)
         self.mwidgets.offer("view-card/viewpoint", self.perspectives.viewpoint)
         self.view_card = self.mwidgets.make_card("view-card", self, UnfoldingBody)
@@ -1520,47 +1530,16 @@ class MainWindow(QtWidgets.QMainWindow):
         """The Explorer, the Cypher viewer, the console, Lenses, Review and the chat: each shown
         from its button down the graph's top right edge, floating over the graph or docked in its
         area (the person's last choice)."""
-        sp = QtWidgets.QStyle.StandardPixmap
         self.panel_switches: dict[str, PanelSwitch] = {}
-        for name, icons, fallback, tip in [
-            (
-                "explorer",
-                ("folder-git", "folder-open", "folder"),
-                sp.SP_DirOpenIcon,
-                "Explorer: repositories and folders",
-            ),
-            (
-                "cypher",
-                ("code-context", "database", "text-x-script"),
-                sp.SP_FileDialogDetailedView,
-                "Cypher viewer",
-            ),
-            (
-                "console",
-                ("utilities-terminal", "terminal", "system-run"),
-                sp.SP_ComputerIcon,
-                "Console (Ctrl+`)",
-            ),
-            (
-                "lenses",
-                ("view-filter", "search", "edit-find"),
-                sp.SP_FileDialogContentsView,
-                "Lenses (Ctrl+Shift+L)",
-            ),
-            (
-                "review",
-                ("vcs-diff", "document-edit-verify", "dialog-ok-apply"),
-                sp.SP_DialogApplyButton,
-                "Review a proposed change (Ctrl+Shift+R)",
-            ),
-            (
-                "chat",
-                ("internet-chat", "dialog-messages", "mail-message-new"),
-                sp.SP_MessageBoxQuestion,
-                "Chat (Ctrl+Shift+C)",
-            ),
+        for name, icon, tip in [
+            ("explorer", "folder-tree", "Explorer: repositories and folders"),
+            ("cypher", "file-text", "Cypher viewer"),
+            ("console", "square-terminal", "Console (Ctrl+`)"),
+            ("lenses", "filter", "Lenses (Ctrl+Shift+L)"),
+            ("review", "git-compare-arrows", "Review a proposed change (Ctrl+Shift+R)"),
+            ("chat", "message-square", "Chat (Ctrl+Shift+C)"),
         ]:
-            button = self.graph_widget.add_panel_button(name, theme_icon(icons, fallback), tip)
+            button = self.graph_widget.add_panel_button(name, icon, tip)
             first = "docked" if name in DOCKED_FIRST else "floating"  # until the person moves it
             switch = PanelSwitch(
                 name, self.desk_view, button, app_state.panel_placement(name) or first
@@ -1611,7 +1590,10 @@ class MainWindow(QtWidgets.QMainWindow):
                 else x
                 for x in kept.get("surfaces") or []
             ]
-            self.desk_view.restore(kept)
+            restored = self.desk_view.restore(kept)
+            if not restored or kept.get("style") != STYLE:  # kept under an earlier look
+                scheme = scheme_of_theme(self.settings.theme)
+                self.desk_view.op({"op": "scheme", "value": scheme})
         else:
             self.desk_view.op({"op": "scheme", "value": scheme_of_theme(self.settings.theme)})
         self._desk_timer = QtCore.QTimer(self)
@@ -1673,6 +1655,7 @@ class MainWindow(QtWidgets.QMainWindow):
         """The menu bar's menus in the theme's scheme and the look's density (the panels style
         themselves; a style sheet on the whole window would restyle every widget in it)."""
         look = self.desk.look
+        wear_scheme(design.scheme_of(self.desk.theme["scheme"]))  # one scheme for all of it (D79)
         sheet = design.app_qss(self.desk.theme["scheme"], look["density"], self.desk_view.base_px)
         self.menuBar().setStyleSheet(sheet)
         colours = design.COLOURS[design.scheme_of(self.desk.theme["scheme"])]
@@ -1682,8 +1665,6 @@ class MainWindow(QtWidgets.QMainWindow):
             + switches_sheet(colours)
             + box_sheet(GROUP, colours)
         )
-        if hasattr(self, "bottom_bar"):  # the first look comes before there is a bar
-            self.bottom_bar.set_colours(bar_palette(colours))
         bar.setContentsMargins(*STATUS_MARGINS)
         self._status_strut.set_height(status_line_height(self.desk_view.base_px))
 
