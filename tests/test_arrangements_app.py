@@ -1,5 +1,5 @@
-"""Windows > Arrangement (qt-graphkit D70): the menu, the window, the switch in the settings, the
-example script, and a model asking through the arrangement tools."""
+"""Arrangement in the Explorer's Frontiers (qt-graphkit D70, D82): the choices, the window, the
+switch in the settings, the example script, and a model asking through the arrangement tools."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from graphkit_core.arrangement import FLAT, MELD, MODEL, STACK
 
+from qt_graphkit_app.frontiers import frontiers
 from qt_graphkit_app.main import MainWindow
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
@@ -22,36 +23,34 @@ def window(qtbot):
     return w
 
 
-def _texts(menu):
-    return [a.text() for a in menu.actions() if not a.isSeparator()]
+def _texts(window):
+    found = next(f for f in frontiers(window) if f.key == "arrangement")
+    return [c.label for c in found.choices]
 
 
-def test_the_windows_menu_offers_the_arrangements(window):
-    windows = window.menuBar().actions()[1].menu()
-    assert "A&rrangement" in [a.text() for a in windows.actions()]
-    texts = _texts(window.arrangement_menu)
-    assert texts[0] == "&Open the arrangements window"
-    assert "&Stack in space" in texts and "Meld two layers, &woven" in texts
+def test_frontiers_offers_the_arrangements(window):
+    texts = _texts(window)
+    assert "Stack in space" in texts and "Meld two layers, woven" in texts
 
 
 def test_stack_is_absent_when_switched_off(window):
     window.apply_settings(replace(window.settings, arrangements_space=False))
-    assert "&Stack in space" not in _texts(window.arrangement_menu)
+    assert "Stack in space" not in _texts(window)
     window.apply_settings(replace(window.settings, arrangements_space=True))
-    assert "&Stack in space" in _texts(window.arrangement_menu)
+    assert "Stack in space" in _texts(window)
 
 
-def test_the_menu_arranges_the_window(window, qtbot):
+def test_a_choice_arranges_the_window(window, qtbot):
     window.apply_settings(replace(window.settings, arrangements_space=False))
-    act = window.arrangements.actions["meld-woven"]
-    act.trigger()
+    foot = window.explorer_foot
+    assert foot.act("choose-frontier", ("arrangement", "meld-woven"))
     w = window.arrangements.window
     assert w is not None and w.isVisible()
     shown = w.view.arranger.shown
     assert shown.kind == MELD and shown.style == "woven"
-    assert act.isChecked()
+    assert ("meld-woven", "Meld two layers, woven", True) in window.arrangements.offered()
     w.layer.setCurrentText("schema")
-    window.arrangements.actions["flat"].trigger()
+    foot.act("choose-frontier", ("arrangement", "flat"))
     assert w.view.arranger.shown.kind == FLAT
     assert w.view.arranger.shown.depths == (w.view.layered.depth("schema"),)
 

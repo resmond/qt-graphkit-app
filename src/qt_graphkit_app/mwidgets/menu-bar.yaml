@@ -1,9 +1,8 @@
+# Source and Query stay until a Chart's developer chooses what the menu bar shows (D82).
 id: menu-bar
 title: Menu bar
 shape: menu
 place: top
 items:
   - {key: source, label: Source, kind: action}
-  - {key: windows, label: Windows, kind: action}
   - {key: query, label: Query, kind: action}
-  - {key: journey, label: Journey, kind: action}

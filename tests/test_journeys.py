@@ -1,4 +1,4 @@
-"""Journeys (experimental, D29): a journey's guesses, offered in the Journey menu."""
+"""Journeys (experimental, D29): a journey's guesses, offered in the Explorer's Journey section."""
 
 import dataclasses
 
@@ -30,20 +30,19 @@ def test_guesses_show_their_view_panels_and_card_without_a_row(qtbot, monkeypatc
     w.open_journey(EXAMPLES / "from-top-to-x.toml")
     row = w.graph_widget.choices
     assert not row.isVisible()  # no row of buttons along the bottom (dropped 2026-12-16)
-    w._build_journey_menu()
-    labels = [a.text() for a in w.journey_menu.actions()]
-    assert "Overview" in labels and "Qt in its parts" in labels
+    rows = lambda: {r.left[0].text: r for r in w.explorer_foot.sections.views()[2].rows}  # noqa: E731
+    assert "Overview" in rows() and "Qt in its parts" in rows()  # unfolded by itself
     assert app_state.load()["last_journey"].endswith("from-top-to-x.toml")
     w.panel_switches["console"].set_shown(True)
-    w.journeys.show_guess("qt-parts")
+    act = rows()["Qt in its parts"].click
+    assert w.explorer_foot.act(act.what, act.args)
     assert used[-1][0].endswith("perspectives/components.toml")
     assert used[-1][1] == {"split_qt": True}
     assert not w.panel_switches["console"].shown()  # the guess hides it
     card = w.journeys.card
     assert card.isVisible() and "Qt in its parts" in card.title.text()
     assert "Best guess." in card.findChild(type(w.journeys.text)).toPlainText()
-    w._build_journey_menu()
-    assert next(a for a in w.journey_menu.actions() if a.text() == "Qt in its parts").isChecked()
+    assert rows()["Qt in its parts"].icon != rows()["Overview"].icon
     w.close_journey()
     assert not card.isVisible()
     assert app_state.load()["last_journey"] is None
@@ -100,14 +99,14 @@ def test_fit_graph_by_its_key_and_when_a_source_opens(qtbot, monkeypatch):
     assert fits == [1]
 
 
-def test_the_backstage_window_opens_from_the_windows_menu_and_keeps_its_place(qtbot):
+def test_the_backstage_window_opens_from_frontiers_and_by_its_key_and_keeps_its_place(qtbot):
     w = MainWindow()
     qtbot.addWidget(w)
     w.open_source("demo")
-    windows = next(a for a in w.menuBar().actions() if a.text() == "Wi&ndows").menu()
-    act = next(a for a in windows.actions() if a.text() == "&Backstage window")
-    assert act.shortcut().toString() == "Ctrl+Shift+K"
-    act.trigger()
+    w.explorer_foot.act("open-frontier", ("backstage",))
+    assert w.backstage_window.isVisible()
+    w.backstage_window.close()
+    next(a for a in w.actions() if a.shortcut().toString() == "Ctrl+Shift+K").trigger()
     win = w.backstage_window
     assert win.isVisible() and "stage:steps" in win.view.graph
     assert w.gk.tuning_sets.root.name == "tuning-sets"

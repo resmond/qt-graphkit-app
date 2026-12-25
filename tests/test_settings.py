@@ -1,6 +1,7 @@
 """Settings: the per-user file, keys in the keyring, the dialog, and the window applying them."""
 
 import threading
+from dataclasses import replace
 
 import pytest
 from graphkit_core.claude_chat import ClaudeBackend
@@ -241,16 +242,15 @@ def test_the_theme_setting_dresses_the_whole_app_from_the_design_table(qtbot):
     try:
         assert scheme_at() == "dark" == w.desk.theme["scheme"]
         d = dialog(qtbot, w.settings)
-        assert d.theme.currentData() == "dark"
-        d.theme.setCurrentIndex(d.theme.findData("light"))
-        d.accept()
-        assert load_settings().theme == "light"
-        w.apply_settings(d.settings)
+        assert not hasattr(d, "theme")  # light or dark is the Layout card's Scheme alone (D82)
+        w.apply_settings(replace(w.settings, theme="light"))  # a change made in the file
         assert scheme_at() == "light" == w.desk.theme["scheme"]
         assert app.palette().window().color().name() == design.colour("light", "surface")
         assert app.style().objectName() == "fusion" or app.styleSheet()
         w.desk_view.op({"op": "scheme", "value": "dark"})  # the Layout card's choice
         assert scheme_at() == "dark"
+        w.apply_settings(replace(w.settings, author="Ada"))  # another setting: the scheme stays
+        assert scheme_at() == "dark" == w.desk.theme["scheme"]
     finally:
         w.apply_settings(Settings())
 

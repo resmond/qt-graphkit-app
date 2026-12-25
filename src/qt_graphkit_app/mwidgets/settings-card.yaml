@@ -1,0 +1,11 @@
+# The person's switches, gathered in one place (qt-graphkit D82): a card under the ⋯ at the top
+# right. What is here acts at once; the Settings window holds the rest until it has moved here.
+# Light or dark is the Layout card's Scheme, and nowhere else.
+id: settings-card
+title: Settings
+shape: card
+place: top-right
+items:
+  - {key: link, label: "Editor link (VS Code, scripts)", kind: toggle, section: Assistants, tip: "Let an editor on this machine (your user only) use this window's tools"}
+  - {key: agent-writes, label: Agent writes..., kind: action, section: Assistants, tip: "The writes Claude Code made (approved in its prompt), newest first"}
+  - {key: all, label: All settings..., kind: action, section: Everything else, tip: "Claude, local LLMs, general and voices (Ctrl+,)"}

@@ -1,5 +1,5 @@
 # Journey from-top-to-[x] (docs/journeys.md): best guesses, one button each along the bottom
-# of the graph. Open it from the Journey menu with the codegraph source (FreeCAD).
+# of the graph. Open it under Journey in the Explorer with the codegraph source (FreeCAD).
 name = "from-top-to-[x]"
 description = """The overview a technical presentation starts from (the application at the \
 top, platform libraries at the bottom), then down towards a purpose."""

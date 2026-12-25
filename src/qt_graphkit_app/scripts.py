@@ -10,7 +10,8 @@ else.
 typed in the presenter's window, is kept in ``<answers_to>/<script file name>.jsonl``
 (``graphkit_core.sequence.answers``).
 
-Only the person comes here, through the Journey menu and the presenter's window: no tool does.
+Only the person comes here, through the Explorer's Journey section and the presenter's window:
+no tool does.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from pathlib import Path
 from graphkit_core.messages import PROBLEM, REPORT
 from graphkit_core.perspective import PerspectiveError
 from graphkit_core.perspective import load as load_perspective
+from graphkit_core.projection.app_sections import Choice, ScriptNow
 from graphkit_core.sequence.advance import ADVANCES, STEP_BY_STEP
 from graphkit_core.sequence.answers import AnswerLog
 from graphkit_core.sequence.run import ScriptRun
@@ -37,6 +39,7 @@ class GuideScripts:
     def __init__(self, window) -> None:
         self.window = window
         self.run: ScriptRun | None = None
+        self.path: Path | None = None  # the open one's file
         self.ahead: Ahead | None = None
         self._perspectives: list[str] = []  # the targets that came with the script
         self.answers_to: Path | None = None  # where answers are kept (None: no answer box)
@@ -72,6 +75,7 @@ class GuideScripts:
         self.tell("")
         self.close()
         advance = self.advance
+        self.path = Path(path)
         self.run = ScriptRun(script, self.window.guide_display.guide)
         self.answers = None
         if self.answers_to is not None:
@@ -126,6 +130,7 @@ class GuideScripts:
         app_state.remember(advance=name)
         if self.run is not None:
             self.run.set_advance(name)
+        self.window.explorer_foot.draw()
 
     def close(self) -> None:
         run, self.run = self.run, None
@@ -135,6 +140,7 @@ class GuideScripts:
         if run is not None:
             run.close()
             self.window.presenters.follow()
+            self.window.explorer_foot.draw()
 
     # ---- answers to a step's question ----------------------------------------------------------
     def asks(self) -> tuple[str, str] | None:
@@ -165,11 +171,12 @@ class GuideScripts:
         run = self.run
         if run is None:
             return
+        self.window.explorer_foot.draw()
         if what == "advance":  # also when it was changed in a pause
             app_state.remember(advance=run.advance)
         if what == "end" and run.resumable:
             at = run.script.step(run.cursor.at).title if run.cursor.at else "the start"
-            again = "Journey > Go on with the script takes it up again"
+            again = "Its line under Journey in the Explorer takes it up again"
             self.window.say(REPORT, f"The script was left at {at}. {again}", ms=TOLD)
         elif run.problem and not run.running:
             self.window.say(PROBLEM, f"Script: {run.problem}", "script")
@@ -200,7 +207,33 @@ class GuideScripts:
         self.ahead = self.lines_of(script)
         self.ahead.start()
 
-    # ---- the menus -----------------------------------------------------------------------------
+    def voice_words(self) -> str:
+        """What making the open script's recordings ahead would take."""
+        ahead = self.lines_of(self.run.script)
+        words = f"Prepare the voice: {len(ahead.lines)} lines"
+        if paid := ahead.paid():
+            words += f", {paid:,} characters for a voice that costs money"
+        return words
+
+    # ---- where they are offered ----------------------------------------------------------------
+    def now(
+        self, voice: bool = True
+    ) -> tuple[tuple[Choice, ...], ScriptNow | None, tuple[Choice, ...]]:
+        """For the Explorer: the scripts, the open one (``voice``: with what its
+        recordings would take), and how a script goes on."""
+        run, script = self.run, None
+        if run is not None:
+            at = run.script.step(run.here).title if not run.running and run.resumable else ""
+            words = self.voice_words() if voice else ""
+            script = ScriptNow(str(self.path), run.script.title, run.running, at, words)
+        return (
+            tuple(Choice(str(p), p.stem) for p in self.files()),
+            script,
+            tuple(
+                Choice(a.name, a.title, a.name == self.advance, a.does) for a in ADVANCES.values()
+            ),
+        )
+
     def fill(self, menu: QtWidgets.QMenu, pick, parent: QtWidgets.QWidget) -> None:
         """The scripts, what can be done with the open one, and its voice. ``pick(path)``: the
         person chose one."""
@@ -234,11 +267,7 @@ class GuideScripts:
             act(f"Leave the script: {title}", run.leave)
         elif run.resumable:
             act(f"Go on with the script, at: {run.script.step(run.here).title}", run.resume)
-        ahead = self.lines_of(run.script)
-        words = f"Prepare the voice: {len(ahead.lines)} lines"
-        if paid := ahead.paid():
-            words += f", {paid:,} characters for a voice that costs money"
-        act(words, lambda: self.prepare(run.script))
+        act(self.voice_words(), lambda: self.prepare(run.script))
         act(f"Close the script: {title}", self.close)
 
 

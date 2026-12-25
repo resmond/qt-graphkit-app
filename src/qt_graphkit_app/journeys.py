@@ -1,6 +1,7 @@
 """Journeys in the window (experimental; docs/journeys.md, qt-graphkit D29): a journey's guesses
-in the Journey menu (the row of buttons along the bottom of the graph was dropped on 2026-12-16;
-the bars become malleable). Choosing one shows its view (perspective, parameters, selection,
+in the Explorer's Journey section (the row of buttons along the bottom of the graph was dropped
+on 2026-12-16; the bars become malleable). Choosing one shows its view (perspective, parameters,
+selection,
 panels) and a card that says what the guess is. The format and the text are
 graphkit-core's (``graphkit_core.journey``); this is the glue.
 
@@ -98,7 +99,7 @@ class JourneyHost:
         window.say(REPORT, f"{node.label}: {mutation.label}", "mutation")
 
     def open(self, path: str | Path) -> Journey:
-        """Open ``path``; its guesses are offered in the Journey menu. Raises JourneyError for a
+        """Open ``path``; its guesses are offered in the Explorer. Raises JourneyError for a
         bad file."""
         journey = load_journey(path)
         self.journey, self.current = journey, None
@@ -135,6 +136,7 @@ class JourneyHost:
             if switch is not None:
                 switch.set_shown(True)
         gk.select(*guess.select)
+        window.explorer_foot.draw()
         self.card.title.setText(f"Guess: {guess.label}")
         self.text.setMarkdown(guess_text(guess))
         self.card.show()

@@ -75,15 +75,16 @@ def window(qtbot, changes, narrator, monkeypatch, tmp_path):  # noqa: F811
     w.scripts.close()
 
 
-def menu(window):
-    """The Journey menu as it is when it opens: its entries by their words."""
-    window._build_journey_menu()
-    return {a.text(): a for a in window.journey_menu.actions()}
+def journey(window):
+    """The Explorer's Journey section, unfolded: its lines by their name."""
+    window.explorer_foot.sections.unfolded.add("journey")
+    return {r.left[0].text: r for r in window.explorer_foot.sections.views()[2].rows}
 
 
-def choose(window, words):
-    (act,) = [a for text, a in menu(window).items() if text.startswith(words)]
-    act.trigger()
+def choose(window, line, words):
+    """What a person does on a script's line: the entry ``words`` of its menu."""
+    (act,) = [a for a in journey(window)[line].menu if a is not None and a.text == words]
+    assert window.explorer_foot.act(act.what, act.args)
 
 
 def waits_at(qtbot, window, step):
@@ -93,12 +94,12 @@ def waits_at(qtbot, window, step):
 
 
 def begun(qtbot, window):
-    choose(window, "more-words")
+    choose(window, "more-words", "Start")
     press(qtbot, window, "Start")
     return waits_at(qtbot, window, "intro")
 
 
-def test_it_is_started_from_the_journey_menu_over_the_real_source(qtbot, window):
+def test_it_is_started_from_the_explorer_over_the_real_source(qtbot, window):
     run = begun(qtbot, window)
     assert window.presenters.shown is None  # it opens only when it is asked for
     assert window.review.session.subject.title == "Say more"
@@ -112,17 +113,18 @@ def test_it_is_started_from_the_journey_menu_over_the_real_source(qtbot, window)
 def test_it_is_left_and_taken_up_again_where_the_person_is(qtbot, window):
     run = begun(qtbot, window)
     win = window.presenters.open()
-    choose(window, "Leave the script")
+    choose(window, "more-words", "Leave")
     assert run.ended == "Left" and "left at What it is" in window.statusBar().currentMessage()
     pick(window)
     click(qtbot, window.review.next)
     win.close()  # the script does not need it
-    choose(window, "Go on with the script, at: The change")
+    assert journey(window)["more-words"].left[1].text == "left at The change"
+    choose(window, "more-words", "Go on")
     waits_at(qtbot, window, "change")
     assert window.scripts.run is run
-    choose(window, "Close the script")
+    choose(window, "more-words", "Close")
     assert window.scripts.run is None and window.guide_display.guide.state == IDLE
-    assert not any(t.startswith(("Leave", "Go on", "Prepare")) for t in menu(window))
+    assert [a.text for a in journey(window)["more-words"].menu if a] == ["Start"]
 
 
 def test_it_follows_the_review_that_the_person_moves(qtbot, window):
@@ -155,7 +157,7 @@ def test_an_agent_on_the_link_cannot_move_it(qtbot, window, tmp_path):
             assert "More words" in str(agent.call(name, **args)), name
         assert run.cursor.at == "intro" and guide.state == DRIVING and guide.asking
         assert agent.call("guide_targets", within="panel.")["script"]["step"] == "What it is"
-        choose(window, "Leave the script")
+        choose(window, "more-words", "Leave")
         out = agent.begin("guide_start", title="On from here", wait=8)
         press(qtbot, window, "Start")  # allowed now, and from here on it may
         assert agent.end(out) == {"started": True}
@@ -169,12 +171,12 @@ def test_the_voice_is_prepared_on_request_and_speaks_in_the_script(qtbot, window
     talk = window.guide_display.guide.talk
     talk.choose("speaking", "on")
     assert window.scripts.open(window.scripts.files()[0]) and not window.recordings.all()
-    words = [t for t in menu(window) if t.startswith("Prepare the voice: 5 lines, ")]
-    assert words and "money" in words[0]
-    choose(window, "Prepare the voice")
+    words = window.scripts.voice_words()
+    assert words.startswith("Prepare the voice: 5 lines, ") and "money" in words
+    choose(window, "more-words", words)
     qtbot.waitUntil(lambda: window.scripts.ahead.done, timeout=10000)
     assert "5 of 5 lines are recorded" in window.statusBar().currentMessage()
-    assert "money" not in "".join(menu(window))
+    assert "money" not in window.scripts.voice_words()
     sent = window.recordings.sent()
     begun(qtbot, window)
     qtbot.waitUntil(lambda: len(talk.speaker.player.played) == 2)  # the start, and the first step
@@ -192,13 +194,13 @@ def test_script_check_has_only_this_computers_voice(qtbot, tmp_path):
 def test_what_is_wrong_is_said_in_the_main_window(window):
     bad = window.scripts.folder() / "bad.toml"
     bad.write_text("kind = 3")
-    choose(window, "bad")
+    choose(window, "bad", "Start")
     assert "bad.toml" in window.graph_widget.status.said() and window.scripts.run is None
     window.guide_display.guide.start("An agent's")
     window.guide_display.callout_box.buttons["Start"].click()
     if window.guide_display.guide.state != DRIVING:  # the button is deaf at first
         window.guide_display.guide._answered("choice", "Start")
-    choose(window, "more-words")
+    choose(window, "more-words", "Start")
     assert "An agent is guiding now" in window.graph_widget.status.said()
     window.scripts.close()
     assert window.guide_display.guide.state == DRIVING  # closing it does not end the agent's

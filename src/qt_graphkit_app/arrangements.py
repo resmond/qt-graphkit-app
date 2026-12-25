@@ -1,9 +1,10 @@
-"""Windows > Arrangement (qt-graphkit D70): a layered graph flat, melded or as stacked planes.
+"""Arrangements (qt-graphkit D70): a layered graph flat, melded or as stacked planes; offered in the
+Explorer's Frontiers (D82).
 
 App glue only: the rules are graphkit-core's ``arrangement``, the view qt-graphkit's
-``ArrangedView``. ``Arrangements`` owns the window (made when first asked for), the menu and what
+``ArrangedView``. ``Arrangements`` owns the window (made when first asked for), the choices and what
 the arrangement tools need (``arranger``, ``arrange``, ``choose``), so the person and a model ask
-the same way and both are logged. "Stack in space" is absent from the menu when the settings'
+the same way and both are logged. "Stack in space" is not offered when the settings'
 ``arrangements_space`` is off; a stack asked for then (by a model) is shown flat with the reason.
 
 The layered graph is the example's five-layer chain (``examples/arrangements/chain.json``) until
@@ -16,17 +17,17 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 
 from graphkit_core.arrangement import FLAT, MELD, STACK, STACKED, WOVEN, Asked, Layered
-from qt_graphkit._qt import QtCore, QtGui, QtWidgets
+from qt_graphkit._qt import QtCore, QtWidgets
 from qt_graphkit.widgets import ArrangedView
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "arrangements" / "chain.json"
 
-#: The menu's entries: (key, text, arrangement, meld style).
+#: The choices: (key, text, arrangement, meld style).
 ENTRIES = (
-    ("flat", "&Flat: one layer", FLAT, None),
-    ("meld-stacked", "&Meld two layers, stacked", MELD, STACKED),
-    ("meld-woven", "Meld two layers, &woven", MELD, WOVEN),
-    ("stack", "&Stack in space", STACK, None),
+    ("flat", "Flat: one layer", FLAT, None),
+    ("meld-stacked", "Meld two layers, stacked", MELD, STACKED),
+    ("meld-woven", "Meld two layers, woven", MELD, WOVEN),
+    ("stack", "Stack in space", STACK, None),
 )
 
 
@@ -66,19 +67,19 @@ class ArrangementsWindow(QtWidgets.QMainWindow):
 
 
 class Arrangements:
-    """The window, the Windows > Arrangement menu, and the host the arrangement tools use."""
+    """The window, the choices on offer, and the host the arrangement tools use."""
 
     def __init__(
         self,
         parent: QtWidgets.QWidget,
         space_on: Callable[[], bool],
         say: Callable[[str], None] = lambda _t: None,
+        changed: Callable[[], None] = lambda: None,
     ) -> None:
         self.parent, self.space_on, self.say = parent, space_on, say
         self.window: ArrangementsWindow | None = None
         self.layered: Layered | None = None
-        self.menu: QtWidgets.QMenu | None = None
-        self.actions: dict[str, QtGui.QAction] = {}
+        self.changed = changed  # what is offered or shown is another
 
     # ---- the window ------------------------------------------------------------------------
     def show(self, layered: Layered | None = None) -> ArrangementsWindow:
@@ -91,55 +92,36 @@ class Arrangements:
             self.layered = layered or self.layered or Layered.load(EXAMPLE)
             self.window = ArrangementsWindow(self.layered, self.space_on(), self.parent)
             self.window.view.arranged.connect(self._arranged)
-            self._mark()
+            self.changed()
         self.window.show()
         self.window.raise_()
         self.window.activateWindow()
         return self.window
 
     def _arranged(self, asked: Asked) -> None:
-        self._mark()
+        self.changed()
         by = " (asked by a model)" if asked.by == "model" else ""
         reason = f": {asked.reason}" if asked.reason else ""
         self.say(f"Arrangement: {asked.shown.says(self.window.view.layered)}{by}{reason}")
 
-    def _mark(self) -> None:
-        if self.window is None:
-            return
-        s = self.window.view.arranger.shown
-        key = {FLAT: "flat", STACK: "stack"}.get(s.kind) or f"meld-{s.style}"
-        for k, act in self.actions.items():
-            act.setChecked(k == key)
+    def offered(self) -> list[tuple[str, str, bool]]:
+        """(key, words, whether it is shown now) of each arrangement that can be chosen."""
+        now = None
+        if self.window is not None:
+            s = self.window.view.arranger.shown
+            now = {FLAT: "flat", STACK: "stack"}.get(s.kind) or f"meld-{s.style}"
+        space = self.space_on()  # switched off: not offered at all
+        return [(k, t, k == now) for k, t, kind, _s in ENTRIES if kind != STACK or space]
 
     def apply_space(self, on: bool) -> None:
-        """The settings' switch changed: the menu and an open window follow."""
-        if self.menu is not None:
-            self.fill_menu(self.menu)
+        """The settings' switch changed: an open window follows."""
         if self.window is not None:
             self.window.view.set_space(on)
+        self.changed()
 
-    # ---- the menu ----------------------------------------------------------------------------
-    def fill_menu(self, menu: QtWidgets.QMenu) -> None:
-        """Windows > Arrangement: open the window, then one entry per arrangement on offer."""
-        self.menu = menu
-        menu.clear()
-        self.actions = {}
-        act = menu.addAction("&Open the arrangements window")
-        act.setToolTip("A layered graph shown flat, melded, or as planes in space")
-        act.triggered.connect(lambda _=False: self.show())
-        menu.addSeparator()
-        group = QtGui.QActionGroup(menu)
-        for key, text, kind, style in ENTRIES:
-            if kind == STACK and not self.space_on():
-                continue  # switched off: not offered at all
-            act = menu.addAction(text)
-            act.setCheckable(True)
-            group.addAction(act)
-            act.triggered.connect(lambda _=False, k=kind, s=style: self.by_person(k, s))
-            self.actions[key] = act
-        self._mark()
-
-    def by_person(self, kind: str, style: str | None) -> Asked:
+    def pick(self, key: str) -> Asked:
+        """The person chose one."""
+        kind, style = next((k, s) for name, _t, k, s in ENTRIES if name == key)
         window = self.show()
         return window.view.arrange(kind, window.upper_layers(kind), style)
 

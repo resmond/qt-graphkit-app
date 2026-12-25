@@ -58,8 +58,8 @@ Over the graph (qt-graphkit D27):
   **Console** and the **Lenses** panel; none is shown at start. Each comes up as a card over
   the graph (move it by its bar, resize it by its corner, close it with its ×); its ⇲ docks it
   in its area and ⇱ floats it again. The app remembers where you put each. A greyed button is a panel that cannot be used now (for now all can).
-- **Journeys** (experimental; `docs/journeys.md`): the **Journey** menu opens a journey file,
-  such as `from-top-to-x` with the codegraph source. Its guesses are listed in the Journey menu
+- **Journeys** (experimental; `docs/journeys.md`): **Journey** in the Explorer opens a journey file,
+  such as `from-top-to-x` with the codegraph source. Its guesses are listed under it
   (the row of buttons along the bottom was dropped on 2026-12-16). Choosing one shows its view, and a card says what the guess is, what the view
   shows, what the chat would be told and what is not built yet. The last journey opened comes
   back at the next start; **Close journey** removes the buttons. While a journey is open, a
@@ -77,7 +77,7 @@ queries you ran, the mode you chose, and answers them in its next page. Each pag
 version (in the work item's `views/` when Claude names one, else a cache directory); older ones
 are in the drop-down, read only. Links in a page are not followed. **Ctrl+`** (or the Console button
 over the graph) hides and shows the console; the row is shared again either way.
-The console's **Console / Preview** buttons flip it to a read-only preview (Windows > Preview,
+The console's **Console / Preview** buttons flip it to a read-only preview (Explorer > Frontiers > Preview,
 Ctrl+Shift+P) of the work item version, the selected material, the job draft as the YAML it would
 save, what a Save would change (a diff against the job version reopened, or the last one
 saved), or the selected catalog part. Markdown is rendered, other formats shown as text, links
@@ -103,7 +103,7 @@ between Claude (`claude-opus-5-5`, via the Anthropic Messages API) and a model-f
 change the view: it saves and runs nothing (no approvals to answer), from its next request.
 
 Each user supplies their own Claude API key (from platform.claude.com > API keys): enter it in
-**Windows > Settings...** (Ctrl+,), which keeps it in that user's keyring (KDE Wallet or GNOME
+**⋯ > All settings...** (top right, Ctrl+,), which keeps it in that user's keyring (KDE Wallet or GNOME
 Keyring via the Secret Service, the macOS Keychain, the Windows Credential Manager), never in a
 file; **Test key** checks it with a free request. Without a stored key the app falls back to the
 Anthropic SDK's own lookup (`ANTHROPIC_API_KEY`, or a profile from `ant auth login`). API use is
@@ -186,7 +186,7 @@ later** makes a run and puts its command on the clipboard, for a night queue. Th
 follows progress; a run shows its comparison (a table per measure, variants against inputs,
 failures with their last output line), and **Keep comparison...** keeps it as a material.
 
-The **backstage window** (**Windows > Backstage window**, Ctrl+Shift+K; qt-graphkit decision D32)
+The **backstage window** (**Explorer > Frontiers > Backstage**, Ctrl+Shift+K; qt-graphkit decision D32)
 shows how the graph view is made, as a graph of its own in a separate window that can sit on
 another screen, where it reopens next time. It follows the view and shows each stage in the
 order it acts, each as a card with the values in effect:
@@ -394,7 +394,7 @@ and log line written carries `play_pen: true`, so that trying things out is not 
 
 ### The presenter's window, and guide scripts
 
-A prototype to try (decision D49, proposed). **Windows > Presenter's window** (Ctrl+Shift+N) opens a window for
+A prototype to try (decision D49, proposed). **Explorer > Frontiers > Presenter's window** (Ctrl+Shift+N) opens a window for
 your second screen. During a review it shows the steps as a line, the present step with what there is to say,
 what comes next, the words of the voice, the time, and what was last pressed in the main window. Its buttons, a
 click on a step and the keys (Left, Right, Page Up, Page Down, Home, End) move the review in the main window.
@@ -404,8 +404,8 @@ Escape ends it.
 
 A **guide script** is a file of steps that a guide follows: what to press to get there, what to point at, the
 words, what to wait for, and what should be true afterwards. Name a folder of them in the source's entry
-(`scripts = "~/scripts"` in `sources.toml`), then pick one in the **Journey** menu and press **Start**; or use
-**Script** and **Begin** in the presenter's window, which need not be open otherwise. In the Journey menu you can also
+(`scripts = "~/scripts"` in `sources.toml`), then pick one under **Journey** in the Explorer and press **Start**; or use
+**Script** and **Begin** in the presenter's window, which need not be open otherwise. On its line under Journey you can also
 
 - **leave the script** at any step, and go on by hand or with an agent (the guide's **Stop** leaves it too);
 - **go on with the script**, at the step for what is in view now;
@@ -646,7 +646,7 @@ start = { query = "class_callers", name = "PartDesign::FeatureExtrude" }
 # results = "~/.cache/codegraph/llm-runs"  # model jobs' results collections, for lenses
 # reviews = "~/reviews"                    # where verdicts go (default: beside each run)
 # changes = "~/changes"                    # proposed changes to judge, one file each
-# scripts = "~/scripts"                    # guide scripts for the Journey menu, one file each
+# scripts = "~/scripts"                    # guide scripts, listed under Journey, one file each
 ```
 
 ```

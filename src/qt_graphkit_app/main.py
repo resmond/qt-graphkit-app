@@ -114,6 +114,7 @@ from graphkit_core.findings_tools import findings_tools
 from graphkit_core.near_miss_tools import near_miss_tools
 from qt_graphkit_app.viewer.widget import ViewerWidget
 from qt_graphkit_app.appearance import (
+    CORNER_MARGINS,
     STATUS_MARGINS,
     BarFit,
     StatusStrut,
@@ -128,6 +129,8 @@ from qt_graphkit_app.console_panel import ConsolePanel
 from qt_graphkit_app.panels import PanelSwitch, TypeIntoInput
 from qt_graphkit_app.scripts import GuideScripts
 from qt_graphkit_app.bars import kept_before, make_bottom, make_mwidgets
+from qt_graphkit_app.frontiers import KEYS as FRONTIER_KEYS
+from qt_graphkit_app.frontiers import open_frontier
 from qt_graphkit_app.journeys import JourneyError, JourneyHost, journey_files
 from qt_graphkit_app.preview import PreviewPane
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
@@ -189,7 +192,7 @@ CONSOLE_HELP = (
 )
 
 CLAUDE_HINT = (
-    "Claude: no API key, or the API refused it. Enter your key in Windows > Settings... "
+    "Claude: no API key, or the API refused it. Enter your key in Settings (Ctrl+,) "
     "(or set ANTHROPIC_API_KEY), then send again."
 )
 
@@ -407,13 +410,13 @@ class MainWindow(QtWidgets.QMainWindow):
         # rule sets (D65): the View card's "Show:" choice, the exception hook, code proposals
         self.rule_sets = RuleSets(self)
         self.perspectives = Perspectives(self)  # for the Explorer's section and the card
-        self.explorer_foot = ExplorerFoot(self, self.explorer)  # both sections (D81)
 
-        # Windows > Arrangement (qt-graphkit D70): a layered graph flat, melded or as planes
+        # arrangements (qt-graphkit D70): a layered graph flat, melded or as planes
         self.arrangements = Arrangements(
             self,
             lambda: self.settings.arrangements_space,
             lambda text: self.say(REPORT, text),
+            lambda: self.explorer_foot.draw(),
         )
         tools = (
             graph_tools(self.gk)
@@ -552,8 +555,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self._talk_panel()
         self.scripts = GuideScripts(self)
         self.presenters = PresentersWindow(self)  # for the second screen, once it is opened (D49)
-        # a journey's guesses, offered in the Journey menu (experimental, D29)
+        # a journey's guesses, offered in the Explorer (experimental, D29)
         self.journeys = JourneyHost(self)
+        self.explorer_foot = ExplorerFoot(self, self.explorer)  # its sections (D81, D82)
         self.apply_panel_text(self.settings.panel_text)  # every panel is made by now
         last = app_state.load().get("last_journey")
         if isinstance(last, str) and Path(last).is_file():
@@ -675,7 +679,8 @@ class MainWindow(QtWidgets.QMainWindow):
             )
         self._make_chat_actions()
         self.desk_view.extras["chat"] = self._fill_chat_menu
-        windows = self._windows_menu()
+        for key, (text, shortcut) in FRONTIER_KEYS.items():
+            add(text, shortcut, lambda k=key: open_frontier(self, k))
         # the bottom bar: an MWidget the person rearranges in place (qt-graphkit D63)
         self.mwidgets = make_mwidgets(self)
         # the controls that stand along the bottom of the window, in bottom.yaml's order (D72)
@@ -748,15 +753,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.query_menu = self.menuBar().addMenu("&Query")
         self.query_menu.setEnabled(False)
 
-        self.journey_menu = self.menuBar().addMenu("&Journey")
-        self.journey_menu.aboutToShow.connect(self._build_journey_menu)
-
         # the menu bar: an MWidget too (qt-graphkit D63); each menu offered as its menu action
         menus = {
             "source": source_menu,
-            "windows": windows,
             "query": self.query_menu,
-            "journey": self.journey_menu,
         }
         for key, menu in menus.items():
             self.mwidgets.offer(f"menu-bar/{key}", menu.menuAction())
@@ -811,6 +811,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.view_card = self.mwidgets.make_card("view-card", self, UnfoldingBody)
         self.mwidgets.seat("view-card", "bottom-bar/view")
         self._layout_card()
+        self._settings_card()
         self.bar_fit = BarFit(self.statusBar(), [self.bottom_bar], self.guide_display.receding)
         self.quick_notes.seen_values()  # every toggle is offered by now
 
@@ -829,58 +830,23 @@ class MainWindow(QtWidgets.QMainWindow):
         self.addAction(act)  # its key works with no menu to hold it
         return act
 
-    def _windows_menu(self) -> QtWidgets.QMenu:
-        """What opens now and then, most of it in a window of its own (qt-graphkit D76)."""
-        menu = self.menuBar().addMenu("Wi&ndows")
-        menu.setToolTipsVisible(True)
-        for text, shortcut, tip, do in (
-            (
-                "&Author a query on the schema",
-                "",
-                "Choose offers from a cursor on the open source's schema (D67)",
-                self.open_authoring,
-            ),
-            (
-                "&Backstage window",
-                "Ctrl+Shift+K",
-                "This view's query, perspective and settings as a graph, tuned live",
-                self.show_backstage,
-            ),
-            (
-                "Presenter's &window",
-                "Ctrl+Shift+N",
-                "For your second screen: the steps, the words and what comes next",
-                lambda: self.presenters.open(),
-            ),
-            (
-                "&Preview",
-                "Ctrl+Shift+P",
-                "A read-only preview, in the Console's panel",
-                lambda: self.show_in_preview(self.preview_source.currentData()),
-            ),
-        ):
-            act = menu.addAction(text)
-            act.setShortcut(QtGui.QKeySequence(shortcut))
-            act.setToolTip(tip)
-            act.triggered.connect(lambda _=False, do=do: do())
-        self.arrangement_menu = menu.addMenu("A&rrangement")
-        self.arrangements.fill_menu(self.arrangement_menu)
-        menu.addSeparator()
-        act = menu.addAction("A&gent writes...")
-        act.setToolTip("The writes Claude Code made (approved in its prompt), newest first")
-        act.triggered.connect(lambda _=False: self.agent_writes.open())
-        self.link_action = menu.addAction("&Editor link (VS Code, scripts)")
+    def _settings_card(self) -> None:
+        """The ⋯ at the right end of the menu bar and its card (qt-graphkit D82)."""
+        mw = self.mwidgets
+        self.link_action = QtGui.QAction("Editor link (VS Code, scripts)", self)
         self.link_action.setCheckable(True)
-        self.link_action.setToolTip(
-            "Let an editor on this machine (your user only) use this window's tools"
-        )
         self.link_action.toggled.connect(self.set_editor_link)
-        menu.addSeparator()
-        act = menu.addAction("&Settings...")
-        act.setShortcut(QtGui.QKeySequence("Ctrl+,"))
-        act.setMenuRole(QtGui.QAction.MenuRole.PreferencesRole)
-        act.triggered.connect(lambda _=False: self.open_settings())
-        return menu
+        writes = QtGui.QAction("Agent writes...", self)
+        writes.triggered.connect(lambda _=False: self.agent_writes.open())
+        self.settings_action = self._command("All settings...", "Ctrl+,", self.open_settings)
+        self.settings_action.setMenuRole(QtGui.QAction.MenuRole.PreferencesRole)
+        mw.offer("settings-card/link", self.link_action)
+        mw.offer("settings-card/agent-writes", writes)
+        mw.offer("settings-card/all", self.settings_action)
+        self.settings_card = mw.make_card("settings-card", self, UnfoldingBody, asked=True)
+        mw.seat("settings-card", "top-bar/settings", sign="⋯")
+        self.menu_bar_end.layout().addWidget(mw.bar("top-bar"))
+        self.menuBar().adjustSize()
 
     def _note_pressed(self) -> None:
         """Its button or key: open a note; again: close it, unless something is written in it."""
@@ -954,33 +920,6 @@ class MainWindow(QtWidgets.QMainWindow):
         menu.addSeparator()
         menu.addAction(self.explore_action)
 
-    def _build_journey_menu(self) -> None:
-        """The example journeys (read when the menu opens), a file, and closing the one open;
-        then the open journey's guesses. Below, the guide scripts."""
-        menu = self.journey_menu
-        menu.clear()
-        host = getattr(self, "journeys", None)
-        current = host.journey.path if host is not None and host.journey else None
-        for path in journey_files():
-            act = menu.addAction(path.stem)
-            act.setCheckable(True)
-            act.setChecked(path.resolve() == current)
-            act.triggered.connect(lambda _=False, p=path: self.open_journey(p))
-        menu.addSeparator()
-        menu.addAction("&Open file...").triggered.connect(self.open_journey_file)
-        close = menu.addAction("&Close journey")
-        close.setEnabled(current is not None)
-        close.triggered.connect(self.close_journey)
-        if host is not None and host.journey is not None:
-            menu.addSeparator()
-            for g in host.journey.guesses:
-                act = menu.addAction(g.label)
-                act.setCheckable(True)
-                act.setChecked(g.name == host.current)
-                act.triggered.connect(lambda _=False, n=g.name: host.show_guess(n))
-        menu.addSection("Guide scripts")
-        self.scripts.fill(menu, self.scripts.start, self)
-
     def open_journey(self, path, remember: bool = True) -> None:
         try:
             journey = self.journeys.open(path)
@@ -989,7 +928,8 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         if remember:
             app_state.remember(last_journey=str(journey.path))
-        guesses = f"{len(journey.guesses)} guesses in the Journey menu"
+        self.explorer_foot.show_guesses()
+        guesses = f"{len(journey.guesses)} guesses under Journey in the Explorer"
         self.say(REPORT, f"Journey {journey.name}: {guesses}", "journey")
 
     def open_journey_file(self) -> None:
@@ -1005,6 +945,7 @@ class MainWindow(QtWidgets.QMainWindow):
     def close_journey(self) -> None:
         self.journeys.close()
         app_state.remember(last_journey=None)
+        self.explorer_foot.draw()
 
     def use_perspective(self, perspective) -> None:
         try:
@@ -1321,8 +1262,8 @@ class MainWindow(QtWidgets.QMainWindow):
     def apply_settings(self, settings: Settings, changed_keys: set[str] | frozenset = frozenset()):
         old = dict(self._backend_specs)
         previous, self.settings = self.settings, settings
-        apply_theme(settings.theme)
         if settings.theme != previous.theme:  # the desk follows a new theme
+            apply_theme(settings.theme)
             self.desk_view.op({"op": "scheme", "value": scheme_of_theme(settings.theme)})
         self.apply_overlay_settings(settings)
         self.apply_panel_text(settings.panel_text)
@@ -1419,7 +1360,11 @@ class MainWindow(QtWidgets.QMainWindow):
             sign.setStyleSheet(
                 "background: #ffd33d; color: #1f2328; font-weight: bold; padding: 3px 12px;"
             )
-            self.menuBar().setCornerWidget(sign)
+            self.menu_bar_end = QtWidgets.QWidget()  # this, then the ⋯ (D82)
+            row = QtWidgets.QHBoxLayout(self.menu_bar_end)
+            row.setContentsMargins(*CORNER_MARGINS)
+            row.addWidget(sign)
+            self.menuBar().setCornerWidget(self.menu_bar_end)
         on = self.settings.play_pen
         sign.setVisible(on)
         self.menuBar().adjustSize()

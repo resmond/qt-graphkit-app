@@ -24,7 +24,6 @@ from graphkit_core.settings.store import (
     MESSAGE_SIZES,
     MIN_OPACITY,
     PANEL_TEXT,
-    THEMES,
     ClaudeSettings,
     Settings,
     SettingsError,
@@ -404,11 +403,6 @@ class SettingsDialog(QtWidgets.QDialog):
         self.start_chat.setEditable(False)
         form.addRow("Chat at start:", self.start_chat)
         self._fill_start_chat(settings.start_chat)
-        self.theme = QtWidgets.QComboBox()
-        for name in THEMES:
-            self.theme.addItem(name.capitalize(), name)
-        self.theme.setCurrentIndex(max(self.theme.findData(settings.theme), 0))
-        form.addRow("Appearance:", self.theme)
         # the graph's overlays (D27)
         self.message_size = QtWidgets.QComboBox()
         for name in MESSAGE_SIZES:
@@ -457,8 +451,8 @@ class SettingsDialog(QtWidgets.QDialog):
         self.arrangements_space = QtWidgets.QCheckBox("Offer planes in space (the stack)")
         self.arrangements_space.setChecked(settings.arrangements_space)
         self.arrangements_space.setToolTip(
-            "Windows > Arrangement: a layered graph as planes in space. Off: flat and melded views "
-            "only, and a stack asked for is shown flat."
+            "Arrangement, in the Explorer's Frontiers: a layered graph as planes in space. "
+            "Off: flat and melded views only, and a stack asked for is shown flat."
         )
         form.addRow("Arrangements:", self.arrangements_space)
         self.author = QtWidgets.QLineEdit(settings.author)
@@ -629,7 +623,6 @@ class SettingsDialog(QtWidgets.QDialog):
             llms=llms,
             author=self.author.text().strip(),
             work_items_dir=self.work_items_dir.text().strip(),
-            theme=self.theme.currentData(),
             shared_parts_dir=self.shared_parts_dir.text().strip(),
             message_size=self.message_size.currentData(),
             panel_text=self.panel_text.value(),

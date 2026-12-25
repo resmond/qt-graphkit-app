@@ -116,6 +116,6 @@ def test_windows_of_the_window_itself(window, qtbot):
     qtbot.wait(30)
     assert ink(window.agent_writes) >= INK
     window.agent_writes.close()
-    menu = window.menuBar().actions()[1].menu()  # Windows, as the menu bar opens it
+    menu = window.desk_view.build_options("chat")  # the Chat panel's ⋯
     assert ink(_shown(qtbot, menu)) >= INK
     menu.close()

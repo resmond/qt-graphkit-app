@@ -1,0 +1,7 @@
+# What stands at the right end of the menu bar (qt-graphkit D82): the ⋯ of the Settings card.
+id: top-bar
+title: Top bar
+shape: bar
+place: top-right
+items:
+  - {key: settings, label: Settings, kind: part, tip: "Settings and switches; all of them: Ctrl+,"}

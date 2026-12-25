@@ -28,30 +28,14 @@ def test_window_builds_with_one_binding(window):
 
 def test_menus(window):
     titles = [a.text() for a in window.menuBar().actions()]
-    assert titles == [
-        "&Source",
-        "Wi&ndows",
-        "&Query",
-        "&Journey",
-    ]
-    assert not window.menuBar().actions()[2].isEnabled()  # until a source is open
-    windows = window.menuBar().actions()[1].menu()
-    keys = {a.text(): a.shortcut().toString() for a in windows.actions() if a.text()}
-    assert keys == {  # what opens now and then (qt-graphkit D76)
-        "&Author a query on the schema": "",
-        "&Backstage window": "Ctrl+Shift+K",
-        "Presenter's &window": "Ctrl+Shift+N",
-        "&Preview": "Ctrl+Shift+P",
-        "A&rrangement": "",
-        "A&gent writes...": "",
-        "&Editor link (VS Code, scripts)": "",
-        "&Settings...": "Ctrl+,",
-    }
+    assert titles == ["&Source", "&Query"]  # the others are in the Explorer and under ⋯ (D82)
+    assert not window.menuBar().actions()[1].isEnabled()  # until a source is open
     kept = {a.shortcut().toString() for a in window.actions()}  # their keys, with no menu
     assert kept >= {
         *("Ctrl+`", "Ctrl+Shift+L", "Ctrl+Shift+R", "Ctrl+Shift+C", "Ctrl+Shift+Space", "Alt+T"),
         *("Ctrl+0", "Ctrl+L", "Ctrl+E", "Del", "Ctrl+T", "Ctrl+Shift+T", "Ctrl+Alt+N"),
         *("Ctrl+Shift+W", "Ctrl+Shift+J", "Ctrl+Shift+E"),
+        *("Ctrl+Shift+K", "Ctrl+Shift+N", "Ctrl+Shift+P", "Ctrl+,"),
     }
     assert not window.graph_widget.text_inside
     window.text_inside_action.trigger()

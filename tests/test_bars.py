@@ -81,12 +81,31 @@ def test_the_panel_buttons_stand_in_their_mwidget_column(w):
 
 def test_the_menu_bar_is_an_mwidget(w):
     titles = lambda: [a.text() for a in w.menuBar().actions()]  # noqa: E731
-    assert titles()[:2] == ["&Source", "Wi&ndows"]
-    w.mwidgets.move("menu-bar", "journey", -6)
-    w.mwidgets.set_hidden("menu-bar", "query", True)
-    assert titles()[:3] == ["&Journey", "&Source", "Wi&ndows"]
-    assert "&Query" not in titles()
-    assert w.menu_bar.shown["journey"].menu() is w.journey_menu
+    assert titles() == ["&Source", "&Query"]
+    w.mwidgets.move("menu-bar", "query", -1)
+    assert titles() == ["&Query", "&Source"]
+    assert w.menu_bar.shown["query"].menu() is w.query_menu
+    w.mwidgets.set_hidden("menu-bar", "source", True)
+    assert titles() == ["&Query"]
+
+
+def test_the_settings_card_opens_under_its_sign_at_the_top_right(w, qtbot, monkeypatch):
+    card = w.settings_card
+    chip = card.chip
+    assert chip.text() == "⋯" and w.menuBar().isAncestorOf(chip) and not card.panel.isVisible()
+    qtbot.mouseClick(chip, QtCore.Qt.MouseButton.LeftButton)
+    qtbot.wait(20)
+    assert card.panel.isVisible()
+    at, bar = card.panel.geometry(), w.menuBar().geometry()
+    assert at.top() > bar.bottom() and at.center().x() > w.width() / 2
+    assert at.right() <= w.width()
+    opened = []
+    monkeypatch.setattr(w.agent_writes, "open", lambda: opened.append("writes"))
+    w.mwidgets.actions["settings-card/agent-writes"].trigger()
+    assert opened == ["writes"]
+    qtbot.mouseClick(chip, QtCore.Qt.MouseButton.LeftButton)
+    qtbot.wait(20)
+    assert not card.panel.isVisible() and chip.isVisible()
 
 
 def test_the_talk_panels_lines_follow_its_mwidget(w):
@@ -122,10 +141,10 @@ def test_the_view_card_is_built_from_its_spec(w):
 
 
 def test_view_and_layout_are_cards_and_the_chat_has_a_button(w):
-    """Source, Windows, Query first: View and Layout are cards in the bottom bar (D75, D76). The
+    """View and Layout are cards in the bottom bar (D75, D76). The
     chat's button is in the column, docked the first time; Ctrl+Shift+C shows and hides it."""
     titles = [a.text().replace("&", "") for a in w.menuBar().actions()]
-    assert titles[:3] == ["Source", "Windows", "Query"] and not {"View", "Layout"} & set(titles)
+    assert titles == ["Source", "Query"]
     by_key = next(a for a in w.actions() if a.shortcut().toString() == "Ctrl+Shift+C")
     chat = w.panel_switches["chat"]
     assert chat.button in w.mwidgets.bars["panel-strip"].shown.values()

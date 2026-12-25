@@ -54,6 +54,7 @@ def apply_theme(theme: str, app: QtWidgets.QApplication | None = None) -> None:
 STATUS_SCALE = 1.3  # the bar's own controls, against the panels' text size
 MESSAGE_SCALE = 2.0  # its messages, likewise
 MESSAGE_LEAST = 14  # letters of a message that have room before the talk panel's words shorten
+CORNER_MARGINS = (8, 2, 8, 2)  # px: around what stands at the right end of the menu bar
 STATUS_MARGINS = (8, 4, 8, 14)  # px: left, top, right, bottom (the bottom kept off the edge)
 
 
