@@ -192,7 +192,7 @@ def test_in_a_low_window_the_part_behind_the_dots_scrolls(w, qtbot):
 
 def test_a_note_says_what_was_open_and_what_was_done_and_has_a_picture(w, qtbot):
     folder = Folder(default_folder())
-    folder.set_mood("platform")
+    folder.set_mood("toolbuilding")
     w.desk_view.op({"op": "show", "surface": "chat"}, animate=False)
     w.chat.prompt.setFocus()
     w.view_actions["fit"].trigger()
@@ -204,7 +204,7 @@ def test_a_note_says_what_was_open_and_what_was_done_and_has_a_picture(w, qtbot)
         card.text.setPlainText(words)
         qtbot.keyClick(card.text, Qt.Key.Key_Return)
     first, second = folder.queue.all()
-    assert first.state["mood"] == "platform" and first.state["panel"]
+    assert first.state["mood"] == "toolbuilding" and first.state["panel"]
     assert "opened the Chat panel" in first.doing
     assert 'asked the chat: "which class is this?"' in first.doing
     assert not any("Quick note" in d for d in first.doing)
