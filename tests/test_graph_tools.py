@@ -51,6 +51,9 @@ def test_window_has_a_chat_panel_with_the_graph_tools(window):
         *["near_misses", "review_near_miss"],
         "reveal",
         "findings_for",
+        *["explorer_repos", "repo_status", "repo_files", "repo_file", "repo_diff"],
+        *["repo_commits", "repo_branches"],
+        *["repo_stage", "repo_unstage", "repo_commit", "repo_switch"],
     ]  # the job draft tools join while a work item is open in the builder
     assert window.namespace["chat"] is window.chat
     for spec in window.chat.tools.specs:  # every schema is an object the model can fill
