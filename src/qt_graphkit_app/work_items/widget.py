@@ -145,6 +145,9 @@ class WorkItemsWidget(QtWidgets.QWidget):
         self.versions_box.setMinimumContentsLength(8)
         self.view = QtWidgets.QPlainTextEdit()
         self.view.setReadOnly(True)
+        self.view.setPlaceholderText(
+            "Pick a work item above or in the Explorer, or write a new one with New..."
+        )
         self.driving = QtWidgets.QLabel()  # who is driving the work item (graphkit-core driving)
         self.driving.setWordWrap(True)
         self.driving.setVisible(False)
@@ -171,11 +174,13 @@ class WorkItemsWidget(QtWidgets.QWidget):
         self.import_button = QtWidgets.QPushButton("Import...")
         self.refresh_button = QtWidgets.QPushButton("Refresh")
 
-        pick = QtWidgets.QHBoxLayout()
-        pick.addWidget(self.status_filter)
-        pick.addWidget(self.items_box, 3)
-        pick.addWidget(self.versions_box, 1)
-        # two rows, so the window fits a narrow dock (top left of the app)
+        # the name has a line of its own: the panel is narrow (top left of the app)
+        pick = QtWidgets.QGridLayout()
+        pick.addWidget(self.items_box, 0, 0, 1, 2)
+        pick.addWidget(self.status_filter, 1, 0)
+        pick.addWidget(self.versions_box, 1, 1)
+        pick.setColumnStretch(1, 1)
+        self.status_filter.setToolTip("Which work items are offered, by status")
         buttons = button_grid(
             [
                 self.new_button,
@@ -187,7 +192,7 @@ class WorkItemsWidget(QtWidgets.QWidget):
                 self.import_button,
                 self.refresh_button,
             ],
-            3,  # three columns: the work items dock can be narrowed to about 300 px
+            2,  # more would cut their words in a narrow panel
         )
         layout = QtWidgets.QVBoxLayout(self)
         layout.addWidget(self.where)

@@ -2,7 +2,7 @@
 id: brief-2026-12-24-one-style-and-last-menus
 kind: brief
 track: T2
-status: open
+status: in-progress
 read_first:
   - CLAUDE.md
   - ../qt-graphkit/CLAUDE.md

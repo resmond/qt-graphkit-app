@@ -121,7 +121,7 @@ Each message to Claude is a billed API request. A request Claude declines is ret
 model the API chooses (server-side fallback); one that is still declined is shown and taken out of
 the conversation.
 
-A local model server joins the **Chat** menu when added in **Settings > Local LLMs**, or with an
+A local model server joins the choices in the Chat panel's **⋯** when added in **Settings > Local LLMs**, or with an
 `[llm.<name>]` table in the hand-written local config (below; a name may be in only one of them). Any server with the OpenAI-compatible chat API works: llama.cpp's `llama-server` (run
 with `--jinja` for tool calls), vLLM, LM Studio. The local model gets the same graph actions;
 set `tools = false` for a server or model without tool calling.
@@ -144,7 +144,7 @@ transcript (`context_tokens = ...` sets the size for a server that does not repo
 model's reasoning is not shown, only "(thinking...)"; Stop works while the server is busy or still
 reading the prompt.
 
-**Work items** (the panel at the top left; **Work items** menu, Ctrl+Shift+W) are tasks people
+**Work items** (the panel at the top left; also in the Explorer; Ctrl+Shift+W) are tasks people
 write down and share. Each has a **charter** (title, intent, background, related work: the part
 that rarely changes) and **iterations**, each a fresh picture of where things stand (plan, open
 questions, notes). Pick a work item, then its latest iteration or a charter version; **Open in

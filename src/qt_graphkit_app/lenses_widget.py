@@ -56,7 +56,7 @@ from graphkit_core.lens.results import SourceLines
 from graphkit_core.review.kinds import CLAIM, DOUBT, EVIDENCE, FINDING
 from graphkit_core.review.steps import INTRO, Walk
 from qt_graphkit._qt import Qt, QtCore, QtWidgets, Signal
-from qt_graphkit.widgets import Accordion, dialog_buttons
+from qt_graphkit.widgets import Accordion, HintedList, dialog_buttons
 
 from qt_graphkit_app.judging import Judging
 
@@ -182,7 +182,7 @@ class LensesPane(QtWidgets.QWidget):
         self.results: Results | None = None  # their results collection (one lens or several)
         self.collections: list[Results] = []  # every results collection behind the picked
 
-        self.lenses = QtWidgets.QListWidget()
+        self.lenses = HintedList("No lenses here yet: New lens... writes one")
         self.lenses.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.ExtendedSelection)
         self.combine = QtWidgets.QComboBox()
         self.combine.addItem("in all picked lenses", "all")
@@ -818,14 +818,9 @@ class LensesPane(QtWidgets.QWidget):
             )
         )
         problem.setWordWrap(True)
-        buttons = QtWidgets.QDialogButtonBox(
-            QtWidgets.QDialogButtonBox.StandardButton.Save
-            | QtWidgets.QDialogButtonBox.StandardButton.Cancel
-        )
         form = QtWidgets.QVBoxLayout(dialog)
         form.addWidget(edit)
         form.addWidget(problem)
-        form.addWidget(buttons)
 
         def save() -> None:
             try:
@@ -836,6 +831,5 @@ class LensesPane(QtWidgets.QWidget):
             dialog.accept()
             self.refresh(keep=[path.stem])
 
-        buttons.accepted.connect(save)
-        buttons.rejected.connect(dialog.reject)
+        form.addWidget(dialog_buttons(dialog, "Save the lens", accept=save))
         dialog.exec()

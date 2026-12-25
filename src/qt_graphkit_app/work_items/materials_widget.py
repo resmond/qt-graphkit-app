@@ -22,7 +22,7 @@ from graphkit_core.work_items.materials import (
 )
 from graphkit_core.work_items.native import NATIVE
 from qt_graphkit._qt import Qt, QtWidgets, Signal
-from qt_graphkit.widgets import ask, dialog_buttons
+from qt_graphkit.widgets import HintedList, ask, dialog_buttons
 
 SPELLED = {"fcstd": "FCStd", "fcbak": "FCBak", "fcmacro": "FCMacro", "fcmat": "FCMat"}
 
@@ -159,7 +159,7 @@ class MaterialsPane(QtWidgets.QWidget):
         self.item_id: str | None = None
         self.setAcceptDrops(True)
 
-        self.list = QtWidgets.QListWidget()
+        self.list = HintedList("No materials yet: add a file, paste a text, or keep the view")
         self.view = QtWidgets.QPlainTextEdit()
         self.view.setReadOnly(True)
         self.add_button = QtWidgets.QPushButton("Add file...")

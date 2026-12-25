@@ -65,6 +65,10 @@ class ChatWidget(QtWidgets.QWidget):
         self.notice.hide()
         self.transcript = QtWidgets.QTextBrowser()
         self.transcript.setOpenLinks(False)
+        self.transcript.setPlaceholderText(
+            "Ask about the graph, or have it show, save or change something. "
+            "It asks before it writes."
+        )
         self.prompt = PromptEdit()
         self.prompt.setPlaceholderText("Message (Enter sends, Shift+Enter new line)")
         self.prompt.setFixedHeight(self.prompt.fontMetrics().lineSpacing() * 4 + 12)
