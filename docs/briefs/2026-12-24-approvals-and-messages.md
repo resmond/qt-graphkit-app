@@ -2,7 +2,7 @@
 id: brief-2026-12-24-approvals-and-messages
 kind: brief
 track: T2
-status: in-progress
+status: done
 read_first:
   - CLAUDE.md
   - ../qt-graphkit/CLAUDE.md
