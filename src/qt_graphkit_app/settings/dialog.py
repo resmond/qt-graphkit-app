@@ -23,7 +23,6 @@ from graphkit_core.settings.store import (
     EFFORTS,
     MESSAGE_SIZES,
     MIN_OPACITY,
-    PANEL_TEXT,
     ClaudeSettings,
     Settings,
     SettingsError,
@@ -409,12 +408,6 @@ class SettingsDialog(QtWidgets.QDialog):
             self.message_size.addItem(name.capitalize(), name)
         self.message_size.setCurrentIndex(max(self.message_size.findData(settings.message_size), 0))
         form.addRow("Graph messages:", self.message_size)
-        self.panel_text = QtWidgets.QSpinBox()
-        self.panel_text.setRange(*PANEL_TEXT)
-        self.panel_text.setSingleStep(10)
-        self.panel_text.setSuffix(" % of the desktop's text size")
-        self.panel_text.setValue(settings.panel_text)
-        form.addRow("Panel text:", self.panel_text)
         self.properties_floating = QtWidgets.QCheckBox("Float over the graph (else a side panel)")
         self.properties_floating.setChecked(settings.properties_floating)
         self.properties_opacity = QtWidgets.QSpinBox()
@@ -625,7 +618,6 @@ class SettingsDialog(QtWidgets.QDialog):
             work_items_dir=self.work_items_dir.text().strip(),
             shared_parts_dir=self.shared_parts_dir.text().strip(),
             message_size=self.message_size.currentData(),
-            panel_text=self.panel_text.value(),
             properties_floating=self.properties_floating.isChecked(),
             properties_opacity=self.properties_opacity.value() / 100,
             make_room=self.make_room.isChecked(),

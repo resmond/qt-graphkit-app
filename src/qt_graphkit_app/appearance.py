@@ -10,6 +10,7 @@ the application once, and again when the palette changes so its colours follow).
 
 from __future__ import annotations
 
+from graphkit_core.mwidget import design
 from qt_graphkit._qt import Qt, QtCore, QtWidgets
 from qt_graphkit.widgets.look import wear
 
@@ -49,10 +50,8 @@ def apply_theme(theme: str, app: QtWidgets.QApplication | None = None) -> None:
 
 
 # The status bar along the window's bottom (the owner, 2026-12-22): larger, higher contrast, and
-# clear of the screen's edge so reaching for it does not bring up the taskbar. Its passing
-# messages (bottom left) at twice the text size, until they move into message bubbles.
-STATUS_SCALE = 1.3  # the bar's own controls, against the panels' text size
-MESSAGE_SCALE = 2.0  # its messages, likewise
+# clear of the screen's edge so reaching for it does not bring up the taskbar. Its messages have
+# the size of its controls (D84).
 MESSAGE_LEAST = 14  # letters of a message that have room before the talk panel's words shorten
 CORNER_MARGINS = (8, 2, 8, 2)  # px: around what stands at the right end of the menu bar
 STATUS_MARGINS = (8, 4, 8, 14)  # px: left, top, right, bottom (the bottom kept off the edge)
@@ -61,7 +60,7 @@ STATUS_MARGINS = (8, 4, 8, 14)  # px: left, top, right, bottom (the bottom kept 
 def status_line_height(base_px: int) -> int:
     """The height of a message line at its size: Qt sizes the bar by what sits in it, not by
     its message font, so a strut of this height holds it open."""
-    return round(base_px * MESSAGE_SCALE * 1.5)
+    return round(design.px(base_px, "bar") * 1.5)
 
 
 class StatusStrut(QtWidgets.QWidget):
@@ -119,10 +118,10 @@ def status_bar_qss(colours: dict[str, str], base_px: int) -> str:
     text on the window colour, a faint line above. Its messages are drawn in its own font;
     what sits in it (``QStatusBar > QWidget``) gets the bar's size, which reaches inside them."""
     c = colours
-    bar, message = round(base_px * STATUS_SCALE), round(base_px * MESSAGE_SCALE)
+    bar = design.px(base_px, "bar")
     return f"""
 QStatusBar {{ background: {c["window"]}; color: {c["title"]}; border-top: 1px solid
-  {c["border"]}; font-size: {message}px; font-weight: 600; }}
+  {c["border"]}; font-size: {bar}px; font-weight: 600; }}
 QStatusBar::item {{ border: none; }}
 QStatusBar > QWidget {{ font-size: {bar}px; font-weight: normal; color: {c["title"]}; }}
 """

@@ -36,8 +36,8 @@ edge, or over a docked panel, an outline shows where it docks when you let go. �
 it and ⇲ docks it where it was docked last, × hides it, ⋯ has its text size, its own options and its attention;
 right-click the bar to dock it at a side, or put it beside or below in another panel. Drag the gap
 between areas, or between two panels in one area, to resize them. **Layout** in the bottom bar has the standard layout, Make room, a list of every panel and the
-desk's looks (density, motion, scheme, tone). The desk zooms and pans: Ctrl+wheel on the empty desk or
-Ctrl+Shift+wheel anywhere (Ctrl+wheel on the graph is still the graph's own zoom), − 100% + Fit
+desk's looks (text size, density, motion, scheme, tone). The desk zooms and pans: Ctrl+wheel on the empty desk or
+Ctrl+Shift+wheel anywhere, − 100% + Fit
 all in the bottom bar, Ctrl+Shift+− / + / 0 / 9; zoom out to arrange panels beyond the window,
 then back in. The layout is kept between runs. Work items and materials are kept in the editor
 now (qt-graphkit-vscode), so the **Work items** and **Chat** panels are hidden at start:
@@ -583,7 +583,9 @@ settings = { model = "small" }           # sent along; a change here makes new r
   anew: your voices stay, comments in the file do not. A key this version does not
   know changes nothing. Versions from before this one refuse a file with voices in it.
 
-**Settings > Panel text** sets the text size of every panel (140 % of the desktop's at first). A
+**Text − 100% + in the Layout card** sets the size of all text around the graph, apart from the zoom.
+Ctrl+wheel over a panel, or Ctrl and + or − while working in it, changes that panel's text alone; over
+the graph they zoom it. A drop-down, a number or a slider turns with the wheel only once clicked on. A
 floating panel keeps the size you drag it to, as a share of the graph view.
 
 The **local chat** is offered only the read-only tools (graph, work items, parts, materials: 12),

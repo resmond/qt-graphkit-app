@@ -155,7 +155,7 @@ def test_the_layout_card_shows_and_changes_what_the_desk_has(window, qtbot):
     """What was the Layout menu (qt-graphkit D75), the desk's own values, whoever changes them."""
     window.layout_card.click()
     body = window.mwidgets.bodies["layout-card"]
-    keys = ["standard", "panels", "make-room", "density", "motion", "scheme", "tone"]
+    keys = ["standard", "panels", "make-room", "text", "density", "motion", "scheme", "tone"]
     assert body.isVisible() and list(body.shown) == [f"layout-card/{k}" for k in keys]
 
     def picks(key):
@@ -168,7 +168,7 @@ def test_the_layout_card_shows_and_changes_what_the_desk_has(window, qtbot):
         return [t for t, b in picks(key).items() if b.isChecked()]
 
     look, theme = window.desk.look, window.desk.theme
-    for key in keys[3:]:
+    for key in keys[4:]:
         assert chosen(key) == [(look | theme)[key]]
     picks("density")["compact"].click()
     assert window.desk.look["density"] == "compact"
@@ -332,3 +332,23 @@ def test_a_layout_from_the_earlier_look_keeps_its_scheme(qtbot):
     again = MainWindow(settings=Settings(theme="light"))
     qtbot.addWidget(again)
     assert again.desk.theme["scheme"] == "dark"
+
+
+def test_all_text_follows_one_size_and_it_is_kept(window, qtbot):
+    """− 100% + in the Layout card (qt-graphkit D84): panels, bars and cards together."""
+    from graphkit_core.mwidget import design
+    from qt_graphkit.widgets.look import set_text
+
+    window.layout_card.click()
+    body = window.mwidgets.bodies["layout-card"]
+    before = body.sizeHint().height()
+    window.desk_view.op({"op": "text", "scale": 1.5})
+    try:
+        qtbot.waitUntil(lambda: body.sizeHint().height() > before * 1.2)
+        px = window.desk_view.base_px
+        assert px == 27
+        assert f"font-size: {design.px(px, 'bar')}px" in window.menuBar().styleSheet()
+        assert f"font-size: {design.px(px, 'bar')}px" in window.statusBar().styleSheet()
+        assert window.desk.to_json()["text"] == 1.5
+    finally:
+        set_text(1.0)

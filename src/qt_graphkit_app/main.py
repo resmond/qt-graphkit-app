@@ -29,9 +29,11 @@ from qt_graphkit.widgets import (
     CaptureBar,
     MPanels,
     UnfoldingBody,
+    TextControls,
     ZoomControls,
 )
 from qt_graphkit.widgets.capture import add_targets as add_capture_targets
+from qt_graphkit.widgets.look import set_text
 from qt_graphkit.widgets.mwidget import GROUP
 from qt_graphkit.widgets.overlays import box_sheet
 from qt_graphkit.widgets.receding import switches_sheet
@@ -140,7 +142,12 @@ from qt_graphkit_app.graph_tools import SYSTEM_PROMPT, source_tools
 from graphkit_core.local_llm import LocalLLMBackend, LocalLLMConfig
 from graphkit_core.settings import keys
 from qt_graphkit_app.settings.dialog import SettingsDialog
-from graphkit_core.settings.store import Settings, SettingsError, load_settings
+from graphkit_core.settings.store import (
+    PANEL_TEXT_USUAL,
+    Settings,
+    SettingsError,
+    load_settings,
+)
 from qt_graphkit_app.sources import SourceEntry, load_llms, registry
 from qt_graphkit_app.stages import Stages
 import yaml
@@ -180,7 +187,7 @@ PREVIEW_SOURCES = (
     ("draft", "Job draft (YAML)"),
     ("part", "Selected part"),
 )
-BASE_PX = 13  # the desk's text size at 100% panel text (Settings: panel text, in percent)
+BASE_PX = 13 * PANEL_TEXT_USUAL / 100  # the body text at the usual size (the desk's ``text``: 1)
 UNSEEN = " \u2022"  # on the Console button: output arrived while the console was not shown
 MIN_PROPERTIES_WIDTH = 200  # the property panel's Value column stays readable
 
@@ -252,11 +259,12 @@ class MainWindow(QtWidgets.QMainWindow):
         # centre, the work items on the left, Lenses, Review and the Revelation-renderer on the
         # right, the Cypher viewer, the chat, the job builder and the console along the bottom.
         # Each docks in its area or floats over the graph; the desk zooms and pans.
-        self.desk = Desk()
+        self._text = 0.0  # the text size worn now
+        self.desk = Desk(text=settings.panel_text / PANEL_TEXT_USUAL)
         self.desk_view = MPanels(
             self.desk,
             {},
-            base_px=max(6, round(BASE_PX * settings.panel_text / 100)),  # styled once, not twice
+            base_px=BASE_PX,
             extras={},
             context_text=lambda name: name,
         )
@@ -269,6 +277,7 @@ class MainWindow(QtWidgets.QMainWindow):
             plain=True,
             fixed=True,
         )
+        self.desk_view.steps["graph"] = self.graph_widget.sync.zoom_step
         self.setCentralWidget(self.desk_view)
         self.desk_view.look_changed.connect(self._desk_look)
         self.gk = Graphkit(widget=self.graph_widget)
@@ -558,7 +567,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # a journey's guesses, offered in the Explorer (experimental, D29)
         self.journeys = JourneyHost(self)
         self.explorer_foot = ExplorerFoot(self, self.explorer)  # its sections (D81, D82)
-        self.apply_panel_text(self.settings.panel_text)  # every panel is made by now
+        self.apply_text()  # every panel is made by now
         last = app_state.load().get("last_journey")
         if isinstance(last, str) and Path(last).is_file():
             self.open_journey(last, remember=False)
@@ -580,8 +589,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self._status_strut = StatusStrut()  # holds the bar open to its message font
         self.statusBar().addPermanentWidget(self._status_strut)
         self._restore_desk()
-        self._desk_look()
         self._build_menus()
+        self._desk_look()  # with what stands in the menu bar and the status bar by now
         self.bindings = _qt.check_bindings()
         versions = ", ".join(f"{k}={v}" for k, v in self.bindings.items())
         self.say(REPORT, f"Qt bindings: {versions}")
@@ -1078,18 +1087,16 @@ class MainWindow(QtWidgets.QMainWindow):
         self.graph_widget.status.set_size(settings.message_size)
         self.graph_widget.properties_card.set_opacity(settings.properties_opacity)
 
-    def apply_panel_text(self, percent: int) -> None:
-        """The text size of every panel, docked or floating, and of the guide's callouts."""
+    def apply_text(self) -> None:
+        """The desk's text size for what is not on the desk: the cards, the guide's callouts, the
+        windows. The panels follow it themselves, by style sheet."""
+        self._text = self.desk.text
+        percent = PANEL_TEXT_USUAL * self._text
+        set_text(self._text)
         font = QtGui.QFont(QtWidgets.QApplication.font())
         font.setPointSizeF(max(font.pointSizeF() * percent / 100, 6.0))
         for panel in self.graph_widget.cards:
             panel.setFont(font)
-        # the desk's panels: text size by style sheet (an app style sheet would undo setFont)
-        px = max(6, round(BASE_PX * percent / 100))
-        if px != self.desk_view.base_px:
-            self.desk_view.base_px = px
-            self.desk_view.refresh()
-            self._desk_look()  # the menus and the status bar follow the text size
         self.graph_widget.properties.setFont(font)  # in its card or its side panel
         card = self.graph_widget.properties_card
         if not card.moved:
@@ -1268,7 +1275,9 @@ class MainWindow(QtWidgets.QMainWindow):
             apply_theme(settings.theme)
             self.desk_view.op({"op": "scheme", "value": scheme_of_theme(settings.theme)})
         self.apply_overlay_settings(settings)
-        self.apply_panel_text(settings.panel_text)
+        if settings.panel_text != previous.panel_text:
+            scale = settings.panel_text / PANEL_TEXT_USUAL
+            self.desk_view.op({"op": "text", "scale": scale}, animate=False)
         self.room.apply(settings.make_room, settings.make_room_movement)
         self.changes.set_colours(settings.change_colours)
         self.explorer.restyle()
@@ -1592,6 +1601,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.panels_button = QtWidgets.QPushButton("Show panels")
         self.panels_button.setMenu(self._panels_menu(self.panels_button))
         mw.offer("layout-card/panels", self.panels_button)
+        mw.offer("layout-card/text", TextControls(dv))
         for key in ("density", "motion", "scheme", "tone"):
             mw.offer_choice(
                 f"layout-card/{key}",
@@ -1626,6 +1636,8 @@ class MainWindow(QtWidgets.QMainWindow):
     def _desk_look(self) -> None:
         """The menu bar's menus in the theme's scheme and the look's density (the panels style
         themselves; a style sheet on the whole window would restyle every widget in it)."""
+        if self.desk.text != self._text and self._text:
+            self.apply_text()
         look = self.desk.look
         wear_scheme(design.scheme_of(self.desk.theme["scheme"]))  # one scheme for all of it (D79)
         sheet = design.app_qss(self.desk.theme["scheme"], look["density"], self.desk_view.base_px)
