@@ -316,3 +316,19 @@ def test_a_guide_script_may_make_a_panel_or_an_area_smaller_and_larger(window, q
     display.press(f"desk.{sid}.smaller")
     assert d.surface(sid).placement != "docked" and d.rect(sid).w < w0
     assert display.target(f"desk.{sid}.larger").safe
+
+
+def test_a_layout_from_the_earlier_look_keeps_its_scheme(qtbot):
+    """The owner's settings said light and the layout dark: the new look came up light."""
+    from graphkit_core.settings.store import Settings
+
+    from qt_graphkit_app import state as app_state
+
+    w = MainWindow(settings=Settings(theme="light"))
+    qtbot.addWidget(w)
+    w.desk_view.op({"op": "scheme", "value": "dark"})
+    kept = {k: v for k, v in w.desk.to_json().items() if k != "style"}
+    app_state.remember(desk=kept)
+    again = MainWindow(settings=Settings(theme="light"))
+    qtbot.addWidget(again)
+    assert again.desk.theme["scheme"] == "dark"

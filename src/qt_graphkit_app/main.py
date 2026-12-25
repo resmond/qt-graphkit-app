@@ -45,7 +45,7 @@ from qt_graphkit.widgets import ApprovalCard, WaitingItem
 from graphkit_core import tool_profiles
 from graphkit_core.agent_writes import AgentWrites
 from graphkit_core.agent_writes import line as agent_write_line
-from graphkit_core.mwidget.desk import STYLE, Desk
+from graphkit_core.mwidget.desk import Desk
 from graphkit_core.mwidget.tools import GROUP as LAYOUT_GROUP
 from graphkit_core.mwidget.tools import layout_tools
 from graphkit_core.mwidget.unfolding import nodes_fact
@@ -1616,7 +1616,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 for x in kept.get("surfaces") or []
             ]
             restored = self.desk_view.restore(kept)
-            if not restored or kept.get("style") != STYLE:  # kept under an earlier look
+            if not restored:  # else the scheme is the layout's, also one kept under an earlier look
                 scheme = scheme_of_theme(self.settings.theme)
                 self.desk_view.op({"op": "scheme", "value": scheme})
         else:
