@@ -112,7 +112,7 @@ def test_chat_drives_the_graph_through_the_echo_backend(qtbot, window):
     assert '-> select(node_ids=["PartDesign::Pad"])' in window.chat.transcript_text()
 
 
-def test_chat_menu_defaults_to_claude_and_switches(window):
+def test_the_chat_starts_with_claude_and_switches(window):
     assert window.chat_backend_name == "claude"
     assert window.chat.session.backend.title == "Claude (claude-opus-5-5)"
     assert window.chat_actions["claude"].isChecked()

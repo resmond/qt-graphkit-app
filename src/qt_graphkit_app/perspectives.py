@@ -1,11 +1,11 @@
-"""Perspectives in the View card (qt-graphkit D77): which one is in use, keeping the view as one,
+"""Perspectives in the window (qt-graphkit D77, D81): which one is in use, keeping the view as one,
 going back a step, and the viewpoints and turns of an arranged view.
 
 App glue only: the format and its files are graphkit-core's (``perspective``), and what a kept
 view holds (its look and its nodes) is worked out by the session's ``save(nodes=True)``
-(qt-graphkit). Here: a drop-down with Plain look, the saved perspectives (read when it opens) and
-Open file...; a dialog that asks for the name and the tags together, its button saying Replace
-when the name is taken; and the commands, whose keys work with no menu to hold them.
+(qt-graphkit). The saved ones are listed in the Explorer (``explorer_foot``). Here: a dialog that
+asks for the name and the tags together, its button saying Replace when the name is taken; the
+viewpoint choice of the View card; and the commands, whose keys work with no menu to hold them.
 """
 
 from __future__ import annotations
@@ -14,23 +14,12 @@ from graphkit_core.messages import PROBLEM, REPORT
 from graphkit_core.perspective import VIEWPOINTS, PerspectiveError
 from qt_graphkit._qt import Qt, QtCore, QtWidgets, Signal
 
-PLAIN, SAVED, NOW, OPEN = "plain", "saved", "now", "open"
 TURNS = (
     ("turn-left", "Turn left", "Ctrl+Shift+Left", -30.0, 0.0),
     ("turn-right", "Turn right", "Ctrl+Shift+Right", 30.0, 0.0),
     ("tilt-up", "Tilt up", "Ctrl+Shift+Up", 0.0, 15.0),
     ("tilt-down", "Tilt down", "Ctrl+Shift+Down", 0.0, -15.0),
 )
-
-
-class Choice(QtWidgets.QComboBox):
-    """A drop-down that is filled again as it opens."""
-
-    about_to_open = Signal()
-
-    def showPopup(self) -> None:  # noqa: N802 - Qt override
-        self.about_to_open.emit()
-        super().showPopup()
 
 
 class SaveDialog(QtWidgets.QDialog):
@@ -73,17 +62,14 @@ class SaveDialog(QtWidgets.QDialog):
 
 
 class Perspectives(QtCore.QObject):
-    """The View card's Perspective band, for one window."""
+    """Which perspective one window is in, for the Explorer's section and the View card."""
+
+    changed = Signal()  # another is in use, or another is saved
 
     def __init__(self, window: QtWidgets.QMainWindow) -> None:
         super().__init__(window)
         self.window, self.gk = window, window.gk
         self.dialog: SaveDialog | None = None
-        self.choice = Choice()
-        self.choice.setObjectName("perspective-choice")
-        self.choice.setToolTip("How the graph is shown: a saved perspective, or the plain look")
-        self.choice.about_to_open.connect(self.refresh)
-        self.choice.activated.connect(self._chosen)
         self.viewpoint = QtWidgets.QComboBox()
         self.viewpoint.setObjectName("viewpoint-choice")
         self.viewpoint.setPlaceholderText("(turned)")
@@ -107,30 +93,10 @@ class Perspectives(QtCore.QObject):
             self.refresh()
 
     def refresh(self) -> None:
-        """Plain look, the saved perspectives and Open file..., the one in use current."""
-        self._drawn = name, _ = self._now()
-        store, box = self.gk.perspectives, self.choice
-        hint = Qt.ItemDataRole.ToolTipRole
-        with QtCore.QSignalBlocker(box):
-            box.clear()
-            box.addItem("Plain look", (PLAIN, None))
-            for e in store.entries() if store is not None else []:
-                if "error" in e:
-                    box.addItem(f"{e['file']} (cannot be read)", (NOW, None))
-                    box.model().item(box.count() - 1).setEnabled(False)
-                    box.setItemData(box.count() - 1, e["error"], hint)
-                    continue
-                box.addItem(e["name"], (SAVED, e["file"]))
-                tip = e.get("description") or ", ".join(e.get("tags", []))
-                box.setItemData(box.count() - 1, tip, hint)
-                if e["name"] == name:
-                    box.setCurrentIndex(box.count() - 1)
-            if name is not None and box.currentIndex() == 0:  # from a file, a start or a model
-                box.addItem(f"{name} (not saved)", (NOW, None))
-                box.setCurrentIndex(box.count() - 1)
-            box.insertSeparator(box.count())
-            box.addItem("Open file...", (OPEN, None))
+        """What is in use, or what is saved, is another: whoever shows it draws again."""
+        self._drawn = self._now()
         self._refresh_viewpoint()
+        self.changed.emit()
 
     def _refresh_viewpoint(self) -> None:
         camera, box = self.gk.camera, self.viewpoint
@@ -140,14 +106,6 @@ class Perspectives(QtCore.QObject):
             at = camera.viewpoint if camera is not None else None
             names = list(VIEWPOINTS)
             box.setCurrentIndex(names.index(at) if at in names else 0 if camera is None else -1)
-
-    def _chosen(self, index: int) -> None:
-        what, file = self.choice.itemData(index) or (NOW, None)
-        if what == OPEN:
-            self.open_file()
-        elif what != NOW:
-            self.window.use_perspective(file if what == SAVED else None)
-        self.refresh()  # as it is now, whether or not that worked
 
     def _seen_from(self, index: int) -> None:
         if self.gk.camera is not None:

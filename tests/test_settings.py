@@ -151,7 +151,8 @@ def test_window_starts_with_the_chosen_chat_and_model(qtbot):
     assert list(w.chat_actions) == ["claude", "llm:flash", "echo"]
     assert w.chat_actions["llm:flash"].isChecked()
     assert w.chat_actions["claude"].text() == "Claude (claude-haiku-5-5)"
-    assert "&Settings..." in [a.text() for a in w.chat_menu.actions()]
+    offered = w.desk_view.build_options("chat").actions()  # the Chat panel's ⋯
+    assert {*w.chat_actions.values(), w.explore_action} <= set(offered)
     w.use_chat_backend("claude")
     assert w.chat.session.backend.model == "claude-haiku-5-5"
 

@@ -4,20 +4,19 @@ shape: card
 place: bottom-left
 summary: [inside]
 items:
-  - {key: perspective, label: Perspective, kind: part, section: Perspective, tip: "How the graph is shown: a saved perspective, or the plain look"}
-  - {key: save, label: Save..., kind: action, section: Perspective, tip: "Keep this view: its look and the nodes shown"}
-  - {key: step-back, label: Step back, kind: action, section: Perspective, tip: "To the earlier stage; on the first one, undo the last step in the graph (Alt+Left)"}
-  - {key: viewpoint, label: "Viewpoint:", kind: part, look: named, level: 3, section: Perspective, tip: "Where an arranged view is seen from"}
-  - {key: turn-left, label: Turn left, kind: action, level: 3, section: Perspective, tip: "Ctrl+Shift+Left"}
-  - {key: turn-right, label: Turn right, kind: action, level: 3, section: Perspective, tip: "Ctrl+Shift+Right"}
-  - {key: tilt-up, label: Tilt up, kind: action, level: 3, section: Perspective, tip: "Ctrl+Shift+Up"}
-  - {key: tilt-down, label: Tilt down, kind: action, level: 3, section: Perspective, tip: "Ctrl+Shift+Down"}
   - {key: show, label: "Show:", kind: part, look: named, section: Graph, tip: "Which rule set shows the graph: one per intent (D65)"}
   - {key: inside, label: Text inside nodes, kind: toggle, section: Graph, tip: "Show a node's text in the node itself"}
   - {key: follow, label: Follow changes, kind: toggle, section: Graph, tip: "When what is shown changes shape, close the gaps and fit the view again, until you zoom or pan by hand (D65)"}
+  - {key: viewpoint, label: "Viewpoint:", kind: part, look: named, level: 3, section: Graph, tip: "Where an arranged view is seen from"}
   - {key: fit, label: Fit graph, kind: action, section: Graph, tip: "All of the graph in view (Ctrl+0)"}
   - {key: layout, label: Arrange graph, kind: action, section: Graph, tip: "Lay the nodes out again (Ctrl+L)"}
   - {key: hide-text, label: Hide all text, kind: action, section: Graph, tip: "Put every node's text away (Ctrl+Shift+T)"}
+  - {key: step-back, label: Step back, kind: action, section: Graph, tip: "To the earlier stage; on the first one, undo the last step in the graph (Alt+Left)"}
+  - {key: turn-left, label: Turn left, kind: action, level: 3, section: Graph, tip: "Ctrl+Shift+Left"}
+  - {key: turn-right, label: Turn right, kind: action, level: 3, section: Graph, tip: "Ctrl+Shift+Right"}
+  - {key: tilt-up, label: Tilt up, kind: action, level: 3, section: Graph, tip: "Ctrl+Shift+Up"}
+  - {key: tilt-down, label: Tilt down, kind: action, level: 3, section: Graph, tip: "Ctrl+Shift+Down"}
   - {key: expand, label: Expand, kind: action, section: Selected nodes, tip: "Show what the selected nodes are connected to (Ctrl+E)"}
   - {key: hide, label: Hide, kind: action, section: Selected nodes, tip: "Take the selected nodes out of the view (Del)"}
   - {key: text, label: Show text, kind: action, section: Selected nodes, tip: "Show the text of the selected nodes (Ctrl+T)"}
+  - {key: open-in-editor, label: Open in editor, kind: action, section: Selected nodes, tip: "Your editor opens the selected node's file at its line (Ctrl+Shift+E)"}

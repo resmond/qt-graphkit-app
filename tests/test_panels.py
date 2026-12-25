@@ -17,7 +17,7 @@ def window(qtbot):
     return w
 
 
-def test_panels_start_hidden_and_show_from_buttons_over_the_graph(qtbot):
+def test_all_panels_but_the_explorer_start_hidden_and_show_from_buttons_over_the_graph(qtbot):
     from qt_graphkit_app import state as app_state
 
     w = MainWindow()
@@ -27,7 +27,8 @@ def test_panels_start_hidden_and_show_from_buttons_over_the_graph(qtbot):
     qtbot.waitExposed(w)
     column = w.graph_widget.panel_buttons
     assert list(column.buttons) == ["explorer", "cypher", "console", "lenses", "review", "chat"]
-    assert all(b.isEnabled() and not b.isChecked() for b in column.buttons.values())
+    assert all(b.isEnabled() for b in column.buttons.values())
+    assert [n for n, b in column.buttons.items() if b.isChecked()] == ["explorer"]
     assert not any(d.isVisible() for d in (w.viewer_dock, w.console_dock, w.lenses_dock))
     console = w.panel_switches["console"]
     column.buttons["console"].click()  # floating, over the graph

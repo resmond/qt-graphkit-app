@@ -65,6 +65,7 @@ from qt_graphkit_app.guide_targets import guide_display
 from qt_graphkit_app.room import Room
 from qt_graphkit_app.quick_notes import QuickNotes
 from qt_graphkit_app.evidence import CodeExhibits
+from qt_graphkit_app.explorer_foot import ExplorerFoot
 from qt_graphkit_app.explorer_host import ExplorerHost
 from qt_graphkit_app.changes import ProposedChanges
 from qt_graphkit_app.presenting import PresentersWindow
@@ -155,6 +156,7 @@ from qt_graphkit_app.work_items.widget import WorkItemsWidget
 
 # panels that open docked until the person floats them (a chat grows)
 DOCKED_FIRST = {"chat", "explorer"}
+EXPLORER_MOST = 0.4  # of the window, for the Explorer's title lines at the start
 CORE_CLIENT = "graphkit-core"  # the client name graphkit-core's presenter link says hello with
 WORK_ITEM_WRITES = {"create_work_item", "save_iteration", "revise_charter"}
 PART_WRITES = {"save_part"}
@@ -187,7 +189,7 @@ CONSOLE_HELP = (
 )
 
 CLAUDE_HINT = (
-    "Claude: no API key, or the API refused it. Enter your key in Chat > Settings... "
+    "Claude: no API key, or the API refused it. Enter your key in Windows > Settings... "
     "(or set ANTHROPIC_API_KEY), then send again."
 )
 
@@ -380,13 +382,13 @@ class MainWindow(QtWidgets.QMainWindow):
             self, lambda: self._link_caller is None, lambda: self.settings.change_colours
         )
 
-        # Chat dock: the shared chat widget; the Chat menu picks its backend (plan: "Queued:
+        # Chat dock: the shared chat widget; its ⋯ picks its backend (plan: "Queued:
         # chat windows in the app"): Claude, each local model server (sources.toml and
         # Settings), and the model-free echo backend; Settings chooses the one at start.
         self._make_chat_backends()
         start = self.settings.start_chat
         self.chat_backend_name = start if start in self.chat_backends else "claude"
-        self.chat_explore = False  # Chat > Explore only: no tool that writes or runs
+        self.chat_explore = False  # its ⋯ > Explore only: no tool that writes or runs
 
         def made_with() -> str:
             """Who drafted what a tool writes: the app's chat, or who called over the link."""
@@ -404,7 +406,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.views = Views(self.work_items_dir)
         # rule sets (D65): the View card's "Show:" choice, the exception hook, code proposals
         self.rule_sets = RuleSets(self)
-        self.perspectives = Perspectives(self)  # the card's Perspective band (D77)
+        self.perspectives = Perspectives(self)  # for the Explorer's section and the card
+        self.explorer_foot = ExplorerFoot(self, self.explorer)  # both sections (D81)
 
         # Windows > Arrangement (qt-graphkit D70): a layered graph flat, melded or as planes
         self.arrangements = Arrangements(
@@ -651,6 +654,8 @@ class MainWindow(QtWidgets.QMainWindow):
         add("Lenses", "Ctrl+Shift+L", switches["lenses"].toggle)
         add("Review a proposed change", "Ctrl+Shift+R", switches["review"].toggle)
         add("Chat", "Ctrl+Shift+C", switches["chat"].toggle)
+        add("Work items", "Ctrl+Shift+W", self.show_work_items)
+        add("Job builder", "Ctrl+Shift+J", self.show_job_builder)
         add("Open the talk panel", "Alt+T", self.open_talk_panel)
         self.view_actions: dict[str, QtGui.QAction] = {
             "listen": add("Listen", "Ctrl+Shift+Space", self.capture_bar.toggle),
@@ -660,7 +665,7 @@ class MainWindow(QtWidgets.QMainWindow):
             "hide": add("Hide selected", "Delete", self.hide_selected),
             "text": add("Show text of selected", "Ctrl+T", self.show_text_selected),
             "hide-text": add("Hide all text", "Ctrl+Shift+T", self.gk.hide_text),
-            "save": add("Save perspective...", "", self.perspectives.ask_save),
+            "open-in-editor": add("Open in editor", "Ctrl+Shift+E", self.open_selected_in_editor),
             "step-back": add("Step back", "Alt+Left", self.go_back),
         }
         add("Forward to the next stage", "Alt+Right", self.go_forward)  # the line of stages
@@ -668,6 +673,8 @@ class MainWindow(QtWidgets.QMainWindow):
             self.view_actions[key] = add(
                 text, shortcut, lambda y=yaw, p=pitch: self.perspectives.turn(y, p)
             )
+        self._make_chat_actions()
+        self.desk_view.extras["chat"] = self._fill_chat_menu
         windows = self._windows_menu()
         # the bottom bar: an MWidget the person rearranges in place (qt-graphkit D63)
         self.mwidgets = make_mwidgets(self)
@@ -744,41 +751,12 @@ class MainWindow(QtWidgets.QMainWindow):
         self.journey_menu = self.menuBar().addMenu("&Journey")
         self.journey_menu.aboutToShow.connect(self._build_journey_menu)
 
-        self.chat_menu = self.menuBar().addMenu("&Chat")
-        self._build_chat_menu()
-
-        items = self.menuBar().addMenu("&Work items")
-        act = items.addAction("&Show work items")
-        act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+W"))
-        act.triggered.connect(lambda _=False: self.show_work_items())
-        act = items.addAction("&New work item...")
-        act.triggered.connect(lambda _=False: self.work_items.ask_new_item())
-        act = items.addAction("&Job builder")
-        act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+J"))
-        act.triggered.connect(lambda _=False: self.show_job_builder())
-        act = items.addAction("&Agent writes...")
-        act.setToolTip("The writes Claude Code made (approved in its prompt), newest first")
-        act.triggered.connect(lambda _=False: self.agent_writes.open())
-        items.addSeparator()
-        self.link_action = items.addAction("&Editor link (VS Code, scripts)")
-        self.link_action.setCheckable(True)
-        self.link_action.setToolTip(
-            "Let an editor on this machine (your user only) use this window's tools"
-        )
-        self.link_action.toggled.connect(self.set_editor_link)
-        act = items.addAction("&Open selected node in editor")
-        act.setShortcut(QtGui.QKeySequence("Ctrl+Shift+E"))
-        act.setToolTip("VS Code opens the selected node's file at its line (through graphkit-core)")
-        act.triggered.connect(lambda _=False: self.open_selected_in_editor())
-
         # the menu bar: an MWidget too (qt-graphkit D63); each menu offered as its menu action
         menus = {
             "source": source_menu,
             "windows": windows,
             "query": self.query_menu,
             "journey": self.journey_menu,
-            "chat": self.chat_menu,
-            "work-items": items,
         }
         for key, menu in menus.items():
             self.mwidgets.offer(f"menu-bar/{key}", menu.menuAction())
@@ -811,7 +789,7 @@ class MainWindow(QtWidgets.QMainWindow):
             "hide-text": self.view_actions["hide-text"],
             "hide": self.view_actions["hide"],
             "text": self.view_actions["text"],
-            "save": self.view_actions["save"],
+            "open-in-editor": self.view_actions["open-in-editor"],
             "step-back": self.view_actions["step-back"],
             **{key: self.view_actions[key] for key, *_ in TURNS},
         }
@@ -829,7 +807,6 @@ class MainWindow(QtWidgets.QMainWindow):
         self._facts.timeout.connect(self.mwidgets.refresh_facts)
         self.graph_widget.selection_changed.connect(lambda _ids: self._facts.start(0))
         self.graph_widget.graph.subscribe(lambda _change: self._facts.start(0))
-        self.mwidgets.offer("view-card/perspective", self.perspectives.choice)
         self.mwidgets.offer("view-card/viewpoint", self.perspectives.viewpoint)
         self.view_card = self.mwidgets.make_card("view-card", self, UnfoldingBody)
         self.mwidgets.seat("view-card", "bottom-bar/view")
@@ -888,6 +865,21 @@ class MainWindow(QtWidgets.QMainWindow):
             act.triggered.connect(lambda _=False, do=do: do())
         self.arrangement_menu = menu.addMenu("A&rrangement")
         self.arrangements.fill_menu(self.arrangement_menu)
+        menu.addSeparator()
+        act = menu.addAction("A&gent writes...")
+        act.setToolTip("The writes Claude Code made (approved in its prompt), newest first")
+        act.triggered.connect(lambda _=False: self.agent_writes.open())
+        self.link_action = menu.addAction("&Editor link (VS Code, scripts)")
+        self.link_action.setCheckable(True)
+        self.link_action.setToolTip(
+            "Let an editor on this machine (your user only) use this window's tools"
+        )
+        self.link_action.toggled.connect(self.set_editor_link)
+        menu.addSeparator()
+        act = menu.addAction("&Settings...")
+        act.setShortcut(QtGui.QKeySequence("Ctrl+,"))
+        act.setMenuRole(QtGui.QAction.MenuRole.PreferencesRole)
+        act.triggered.connect(lambda _=False: self.open_settings())
         return menu
 
     def _note_pressed(self) -> None:
@@ -937,32 +929,31 @@ class MainWindow(QtWidgets.QMainWindow):
         )
         menu.exec(at)
 
-    def _build_chat_menu(self) -> None:
-        menu = self.chat_menu
-        menu.clear()
-        group = QtGui.QActionGroup(menu)
+    def _make_chat_actions(self) -> None:
+        """What the Chat panel's ⋯ offers: which model answers, and whether it may write."""
+        for act in getattr(self, "chat_actions", {}).values():
+            act.deleteLater()
+        self._chat_group = group = QtGui.QActionGroup(self)
         self.chat_actions = {}
         for name, (_, title) in self.chat_backends.items():
-            act = menu.addAction(title)
+            act = QtGui.QAction(title, group)
             act.setCheckable(True)
             act.setChecked(name == self.chat_backend_name)
-            group.addAction(act)
             act.triggered.connect(lambda _=False, n=name: self.use_chat_backend(n))
             self.chat_actions[name] = act
-        menu.addSeparator()
-        act = menu.addAction("&Explore only (no writes)")
-        act.setCheckable(True)
-        act.setChecked(self.chat_explore)
-        act.setToolTip("The chat may look and steer the view, and saves or runs nothing")
-        act.toggled.connect(self.set_chat_explore)
-        self.explore_action = act
-        menu.addSeparator()
-        act = menu.addAction("&Settings...")
-        act.setShortcut(QtGui.QKeySequence("Ctrl+,"))
-        act.setMenuRole(QtGui.QAction.MenuRole.PreferencesRole)
-        act.triggered.connect(lambda _=False: self.open_settings())
+        if not hasattr(self, "explore_action"):
+            self.explore_action = act = QtGui.QAction("&Explore only (no writes)", self)
+            act.setCheckable(True)
+            act.setChecked(self.chat_explore)
+            act.setToolTip("The chat may look and steer the view, and saves or runs nothing")
+            act.toggled.connect(self.set_chat_explore)
 
-    # ---- journeys (experimental, qt-graphkit D29) ------------------------------------------
+    def _fill_chat_menu(self, menu: QtWidgets.QMenu) -> None:
+        menu.setToolTipsVisible(True)
+        menu.addActions(list(self.chat_actions.values()))
+        menu.addSeparator()
+        menu.addAction(self.explore_action)
+
     def _build_journey_menu(self) -> None:
         """The example journeys (read when the menu opens), a file, and closing the one open;
         then the open journey's guesses. Below, the guide scripts."""
@@ -1058,7 +1049,18 @@ class MainWindow(QtWidgets.QMainWindow):
         super().showEvent(event)
         if self._first_show:
             self._first_show = False
-            QtCore.QTimer.singleShot(0, self.center_graph)  # once the panels have their sizes
+            QtCore.QTimer.singleShot(0, self._first_sizes)  # once the panels have their sizes
+
+    def _first_sizes(self) -> None:
+        """The left area at least as wide as the Explorer's title and its rows need."""
+        panel, wide = self.desk_view.panel("explorer"), self.desk_view.width()
+        need = self.explorer.panel.foot.least_width()
+        if panel.isVisible() and self.panel_switches["explorer"].placement == "docked":
+            if panel.width() < need and wide > 0:
+                share = self.desk.sizes["left"] * need / max(panel.width(), 1)
+                size = min(share, EXPLORER_MOST)
+                self.desk_view.op({"op": "area", "area": "left", "size": size}, animate=False)
+        self.center_graph()
 
     def resizeEvent(self, event) -> None:  # noqa: N802 - Qt override
         super().resizeEvent(event)
@@ -1346,7 +1348,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.chat_backend_name = current
             self.explorer.forget()
             self.chat.set_backend(self.chat_backends[current][0]())
-        self._build_chat_menu()
+        self._make_chat_actions()
         self._update_work_items_dir()
 
     # ---- work items --------------------------------------------------------------------
@@ -1867,6 +1869,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._use_palette(root)
         if root != self.work_items.store.root:
             self.work_items.set_store(WorkItemStore(root))
+        self.explorer_foot.draw()
         builder = getattr(self, "job_builder", None)
         if builder is not None:  # Settings may change the places too (shared parts)
             builder.reload_catalog()
@@ -1880,9 +1883,17 @@ class MainWindow(QtWidgets.QMainWindow):
         self.work_items_dock.show()
         self.work_items_dock.raise_()
 
-    def open_work_item(self, item_id: str) -> None:
-        """Select a work item in the work items widget and bring it into view."""
-        self.work_items.refresh(select=item_id)
+    def open_work_item(self, item_id: str, version: str | None = None, material: str = "") -> None:
+        """Select a work item in the work items widget and bring it into view: its text (of a
+        ``version``, else the latest), or a ``material`` of it."""
+        self.work_items.refresh(select=item_id, version=version)
+        if self.work_items.current_item_id() != item_id:  # its status is filtered out
+            self.work_items.show_all(item_id, version)
+        if material:
+            self.work_items.materials_pane.set_item(item_id, select=material)
+            self.work_items.tabs.setCurrentWidget(self.work_items.materials_pane)
+        else:
+            self.work_items.tabs.setCurrentWidget(self.work_items.view)
         self.show_work_items()
 
     def show_agent_write(self, entry: dict) -> None:

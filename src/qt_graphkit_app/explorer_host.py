@@ -148,7 +148,8 @@ class ExplorerHost(QtCore.QObject):
         self.look = LookInside(window)
         self.diff = DiffPanel()
         self.diff.editor = self.explorer.editor
-        self.desk.add(PANEL, "Explorer", self.panel, area="left", family="code", shown=False)
+        self.sections = None  # Perspectives and Work items under it (``explorer_foot``)
+        self.desk.add(PANEL, "Explorer", self.panel.with_foot(), area="left", family="code")
         self.desk.set_controls(PANEL, self.panel.controls)
         self.desk.add(DIFF, "Diff", self.diff, area="bottom", family="review", shown=False)
         self.panel.acted.connect(self.act)
@@ -236,11 +237,15 @@ class ExplorerHost(QtCore.QObject):
     def _shown(self) -> None:
         if self._dirty:
             self.draw()
+        if self.sections is not None:
+            self.sections.draw()
         self.explorer.activated(time.monotonic())
         self.pump()
 
     # ---- what the person does ----
     def act(self, what: str, args: tuple = ()) -> None:
+        if self.sections is not None and self.sections.act(what, args):
+            return
         self.carry_out(self.explorer.do(what, *args))
         self.draw()
         self.pump()

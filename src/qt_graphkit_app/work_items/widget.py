@@ -241,6 +241,12 @@ class WorkItemsWidget(QtWidgets.QWidget):
         self.items_box.blockSignals(False)
         self._fill_versions()
 
+    def show_all(self, select: str, version: str | None = None) -> None:
+        """No status is filtered out any more, and this one is selected."""
+        with QtCore.QSignalBlocker(self.status_filter):
+            self.status_filter.setCurrentText(ALL)
+        self.refresh(select, version)
+
     def current_item_id(self) -> str | None:
         return self.items_box.currentData()
 

@@ -82,9 +82,9 @@ def test_the_panel_buttons_stand_in_their_mwidget_column(w):
 def test_the_menu_bar_is_an_mwidget(w):
     titles = lambda: [a.text() for a in w.menuBar().actions()]  # noqa: E731
     assert titles()[:2] == ["&Source", "Wi&ndows"]
-    w.mwidgets.move("menu-bar", "work-items", -6)
+    w.mwidgets.move("menu-bar", "journey", -6)
     w.mwidgets.set_hidden("menu-bar", "query", True)
-    assert titles()[:3] == ["&Work items", "&Source", "Wi&ndows"]
+    assert titles()[:3] == ["&Journey", "&Source", "Wi&ndows"]
     assert "&Query" not in titles()
     assert w.menu_bar.shown["journey"].menu() is w.journey_menu
 
@@ -113,8 +113,8 @@ def test_the_view_card_is_built_from_its_spec(w):
     card, body = w.view_card, w.mwidgets.bodies["view-card"]
     assert card.state == "label" and card.chip.text() == "View"
     assert card.about == "View · text inside nodes off"
-    keys = ["perspective", "save", "step-back", "show", "inside", "follow", "fit", "layout"]
-    keys += ["hide-text", "expand", "hide", "text"]
+    keys = ["show", "inside", "follow", "fit", "layout", "hide-text", "step-back"]
+    keys += ["expand", "hide", "text", "open-in-editor"]
     assert list(body.shown) == [f"view-card/{k}" for k in keys]
     body.shown["view-card/inside"].findChild(QtWidgets.QCheckBox).click()
     assert w.text_inside_action.isChecked()

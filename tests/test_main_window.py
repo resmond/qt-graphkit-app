@@ -33,23 +33,25 @@ def test_menus(window):
         "Wi&ndows",
         "&Query",
         "&Journey",
-        "&Chat",
-        "&Work items",
     ]
     assert not window.menuBar().actions()[2].isEnabled()  # until a source is open
     windows = window.menuBar().actions()[1].menu()
-    keys = {a.text(): a.shortcut().toString() for a in windows.actions()}
+    keys = {a.text(): a.shortcut().toString() for a in windows.actions() if a.text()}
     assert keys == {  # what opens now and then (qt-graphkit D76)
         "&Author a query on the schema": "",
         "&Backstage window": "Ctrl+Shift+K",
         "Presenter's &window": "Ctrl+Shift+N",
         "&Preview": "Ctrl+Shift+P",
         "A&rrangement": "",
+        "A&gent writes...": "",
+        "&Editor link (VS Code, scripts)": "",
+        "&Settings...": "Ctrl+,",
     }
     kept = {a.shortcut().toString() for a in window.actions()}  # their keys, with no menu
     assert kept >= {
         *("Ctrl+`", "Ctrl+Shift+L", "Ctrl+Shift+R", "Ctrl+Shift+C", "Ctrl+Shift+Space", "Alt+T"),
         *("Ctrl+0", "Ctrl+L", "Ctrl+E", "Del", "Ctrl+T", "Ctrl+Shift+T", "Ctrl+Alt+N"),
+        *("Ctrl+Shift+W", "Ctrl+Shift+J", "Ctrl+Shift+E"),
     }
     assert not window.graph_widget.text_inside
     window.text_inside_action.trigger()
@@ -409,11 +411,22 @@ def pick(box, text):
     box.activated.emit(box.currentIndex())
 
 
-def entries(box):
-    return [box.itemText(i) for i in range(box.count()) if box.itemText(i)]
+def looks(w):
+    """The Explorer's Perspectives as they are now: the names, and the one in use."""
+    w.explorer_foot.sections.unfolded.add("perspectives")
+    rows = w.explorer_foot.sections.views()[0].rows
+    return [r.left[0].text for r in rows], next(
+        r.left[0].text for r in rows if r.icon == "branch:on"
+    )
 
 
-def test_the_perspective_band_of_the_view_card(qtbot, tmp_path):
+def show(w, name):
+    rows = w.explorer_foot.sections.views()[0].rows
+    act = next(r.click for r in rows if r.left[0].text == name)
+    w.explorer.act(act.what, act.args)
+
+
+def test_perspectives_from_the_explorer_and_turns_from_the_view_card(qtbot, tmp_path):
     from graphkit_core.perspective import parse
 
     w = kept_window(qtbot, tmp_path)
@@ -421,14 +434,12 @@ def test_the_perspective_band_of_the_view_card(qtbot, tmp_path):
     planes = parse({"name": "Planes", "arrangement": {"x": {"rank": "INHERITS"}}})
     w.gk.perspectives.save(planes)
     (tmp_path / "broken.toml").write_text("name = 3")
-    band.choice.about_to_open.emit()  # read as it opens
-    said = ["Plain look", "broken (cannot be read)", "Planes", "Open file..."]
-    assert entries(band.choice) == said and band.choice.currentText() == "Plain look"
+    assert looks(w) == (["Plain look", "broken", "Planes"], "Plain look")
     acts["turn-right"].trigger()  # nothing arranged: says so
     assert "nothing to turn" in w.statusBar().currentMessage()
     assert band.viewpoint.currentText() == "(nothing to turn)"
-    pick(band.choice, "Planes")
-    assert w.gk.perspective.name == "Planes" and band.choice.currentText() == "Planes"
+    show(w, "Planes")
+    assert w.gk.perspective.name == "Planes" and looks(w)[1] == "Planes"
     pick(band.viewpoint, "face-zy")
     assert w.gk.camera.viewpoint == "face-zy"
     yaw = w.gk.camera.yaw
@@ -436,10 +447,12 @@ def test_the_perspective_band_of_the_view_card(qtbot, tmp_path):
     assert w.gk.camera.yaw != yaw and band.viewpoint.currentIndex() == -1
     acts["step-back"].trigger()
     assert w.gk.camera.yaw == yaw and band.viewpoint.currentText() == "face-zy"
-    pick(band.choice, "Plain look")
+    show(w, "Plain look")
     assert w.gk.perspective is None
     w.gk.use({"name": "By a model"})
-    assert band.choice.currentText() == "By a model (not saved)"
+    assert looks(w)[1] == "By a model"
+    head = w.explorer_foot.sections.views()[0].head
+    assert [a.text for a in head.acts] == ["Save this view..."]
 
 
 def test_the_view_is_saved_with_its_nodes_and_opens_again(qtbot, tmp_path):
@@ -447,22 +460,22 @@ def test_the_view_is_saved_with_its_nodes_and_opens_again(qtbot, tmp_path):
     band = w.perspectives
     shown = list(w.gk.graph.nodes)[:2]
     w.gk.show(*shown)
-    w.view_actions["save"].trigger()  # with no perspective in use
+    w.explorer.act("save-view")  # with no perspective in use
     d = band.dialog
     assert "the 2 nodes shown" in d.kept.text() and not d.save.isEnabled()
     d.name.setText("Two of them")
     d.tags.setText("test, , demo")
     assert d.save.isEnabled() and d.save.text() == "Save it"
     d.accept()
-    assert band.choice.currentText() == "Two of them"
+    assert looks(w)[1] == "Two of them"
     kept = w.gk.perspectives.load("two-of-them")
     assert kept.selection.source == "demo" and kept.tags == ("test", "demo")
-    pick(band.choice, "Plain look")
+    show(w, "Plain look")
     w.open_source("demo")
     w.gk.perspectives = type(w.gk.perspectives)(tmp_path)  # the source has its own folder
     band.refresh()
     assert set(w.gk.graph.nodes) != set(shown)
-    pick(band.choice, "Two of them")
+    show(w, "Two of them")
     assert set(w.gk.graph.nodes) == set(shown)
     d = band.ask_save()
     assert d.name.text() == "Two of them" and d.save.text() == "Replace it"

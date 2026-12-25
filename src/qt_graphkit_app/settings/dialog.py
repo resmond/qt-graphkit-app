@@ -262,7 +262,7 @@ class SettingsDialog(QtWidgets.QDialog):
         self.f_name.setPlaceholderText("a short name: letters, digits, - and _")
         self.f_name.textEdited.connect(self._rename_item)
         self.f_title = QtWidgets.QLineEdit()
-        self.f_title.setPlaceholderText("shown in the Chat menu (optional)")
+        self.f_title.setPlaceholderText("shown in the Chat panel's ⋯ (optional)")
         self.f_url = QtWidgets.QLineEdit()
         self.f_url.setPlaceholderText("http://127.0.0.1:8080/v1")
         self.f_model = QtWidgets.QLineEdit()

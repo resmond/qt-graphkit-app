@@ -7,5 +7,3 @@ items:
   - {key: windows, label: Windows, kind: action}
   - {key: query, label: Query, kind: action}
   - {key: journey, label: Journey, kind: action}
-  - {key: chat, label: Chat, kind: action}
-  - {key: work-items, label: Work items, kind: action}

@@ -13,7 +13,7 @@ ADD_SCHEMA = {
 }
 
 
-def test_window_lists_local_llms_in_the_chat_menu(qtbot):
+def test_window_lists_local_llms_for_the_chat(qtbot):
     from qt_graphkit_app.main import MainWindow
 
     llms = {"local": LocalLLMConfig.from_mapping("local", {"url": "http://127.0.0.1:9/v1"})}

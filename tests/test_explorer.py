@@ -68,8 +68,7 @@ class App:
         self.w.show()
         for r in roots:
             self.host.add(str(r))
-        if shown:
-            self.w.panel_switches["explorer"].set_shown(True)
+        self.w.panel_switches["explorer"].set_shown(shown)
         self.quiet()
 
     def quiet(self):
@@ -523,3 +522,46 @@ def test_the_parts_come_and_go_from_the_keyboard(app, make):
     a.bot.keyClick(w, QtCore.Qt.Key.Key_Return)
     a.bot.waitUntil(lambda: a.host.diff.isVisible(), timeout=TIMEOUT)
     assert a.host.diff.ref.kind == NEW and a.panel.isAncestorOf(a.w.focusWidget())
+
+
+def test_work_items_open_from_their_section(qtbot, tmp_path):
+    from graphkit_core.settings.store import Settings
+    from graphkit_core.work_items import WorkItemStore
+
+    root = tmp_path / "FreeCAD" / ".work-items"
+    store = WorkItemStore(root)
+    pad = store.create("Pad crash", author="Ada").item_id
+    first = store.add_iteration(pad, "First look.\n", author="Ada")
+    store.add_iteration(pad, "Second look.\n", author="Ada")
+    w = MainWindow(settings=Settings(work_items_dir=str(root)))
+    qtbot.addWidget(w)
+    w.resize(1300, 800)
+    w.show()
+    qtbot.waitExposed(w)
+    panel = w.explorer.panel
+    qtbot.waitUntil(lambda: panel.row("work-items|head") is not None, timeout=TIMEOUT)
+    assert panel.isVisible()  # open at the start
+    head = panel.row("work-items|head")
+    assert [t.text for t in head.row.left] == ["Work items", "FreeCAD · 1"]
+    head.acted.emit(head.row.click)
+    item = panel.row(f"work-items|item:{pad}")
+    item.acted.emit(item.row.click)
+    assert w.work_items.isVisible() and "Second look." in w.work_items.view.toPlainText()
+    w.explorer.act("open-version", (pad, first.ref))
+    assert w.work_items.current_version().name == first.name
+    w.explorer.act("open-version", (pad, "gone"))
+    assert "Work items:" in w.graph_widget.status.said()
+    # an open section is open at the next start
+    again = MainWindow(settings=Settings(work_items_dir=str(root)))
+    qtbot.addWidget(again)
+    assert again.explorer_foot.sections.open_sections() == ["work-items"]
+
+
+def test_the_explorer_is_wide_enough_for_its_titles(qtbot):
+    w = MainWindow()
+    qtbot.addWidget(w)
+    w.resize(1300, 800)
+    w.show()
+    qtbot.waitExposed(w)
+    foot = w.explorer.panel.foot
+    qtbot.waitUntil(lambda: foot.width() >= foot.least_width() - 40, timeout=TIMEOUT)
