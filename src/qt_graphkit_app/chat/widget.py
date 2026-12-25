@@ -42,6 +42,7 @@ class PromptEdit(QtWidgets.QPlainTextEdit):
 
 class ChatWidget(QtWidgets.QWidget):
     cleared = Signal()  # the person cleared the conversation
+    sent = Signal(str)  # what the person said
 
     def __init__(
         self,
@@ -110,6 +111,7 @@ class ChatWidget(QtWidgets.QWidget):
             self.before_send()
         if not self.session.send(text):
             return False
+        self.sent.emit(text)
         self.prompt.clear()
         self._block("You", text, "#2a6")
         self._in_reply = False

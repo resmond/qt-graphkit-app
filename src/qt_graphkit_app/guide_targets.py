@@ -15,6 +15,9 @@ from contextlib import contextmanager
 
 from graphkit_core.perspective.trail import AGENT
 from qt_graphkit.widgets import GuideDisplay
+from qt_graphkit.widgets.guide import Found
+
+ROW_ACTS = ("unfold", "show-perspective")  # of the Explorer's rows: they change only the view
 
 
 def _steps(display: GuideDisplay, prefix: str, judging, verdicts) -> None:
@@ -136,6 +139,50 @@ def guide_display(window) -> GuideDisplay:
     _area_targets(display, dv, window)
     display.revealer = lambda name, widget: _reveal(dv, name, widget)
     return display
+
+
+def explorer_rows(display: GuideDisplay, panel) -> None:
+    """The Explorer's rows by their keys: ``explorer:perspectives|head`` is a section's own line.
+    An agent may fold and unfold, and show a saved perspective; the rest is the person's."""
+
+    def find(key: str) -> Found | None:
+        w = panel.row(key)
+        if w is None:
+            return None
+        act = getattr(w.row, "click", None)
+        safe = act is not None and act.on and act.what in ROW_ACTS
+        title = " ".join(t.text for t in w.row.left if t.text.strip()) or key
+        return Found(
+            title,
+            w,
+            (lambda: panel.acted.emit(act.what, act.args)) if safe else None,
+            w.row.arrow,
+            lambda: panel.bring(w),
+        )
+
+    display.add_found("explorer", find, panel.keys)
+
+
+def bar_items(display: GuideDisplay, bar) -> None:
+    """What stands in the bottom bar, by its key (``bar:note``): the person's to press."""
+    titles = {i.key: i.label for i in bar.mw.specs[bar.id].items}
+
+    def find(key: str) -> Found | None:
+        w = bar.shown.get(key)
+        return None if w is None else Found(titles.get(key, key), w)
+
+    display.add_found("bar", find, lambda: list(bar.shown))
+
+
+def question_targets(display: GuideDisplay, card) -> None:
+    """The question that waits for the person: to point at, and theirs alone to answer."""
+    display.add("question", "The question that waits for your answer", card, kind="question")
+    for name, title, button in (
+        ("yes", "Yes, in the question's own words", card.yes),
+        ("no", "No, in the question's own words", card.no),
+        ("rest", "Set the question aside: it waits in the bar", card.rest_button),
+    ):
+        display.add(f"question.{name}", title, button)
 
 
 SIZE_STEP = 0.7  # a "smaller" press: 70% of the panel's drawn size or of its area's share

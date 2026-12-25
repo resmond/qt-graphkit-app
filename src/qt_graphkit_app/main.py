@@ -63,8 +63,9 @@ from graphkit_core.lens import (
 from graphkit_core.lens.results import git_source_lines, same_revision
 from graphkit_core.lens.tools import lens_tools
 from qt_graphkit_app.lenses_widget import LensesPane
-from qt_graphkit_app.guide_targets import guide_display
+from qt_graphkit_app.guide_targets import bar_items, explorer_rows, guide_display, question_targets
 from qt_graphkit_app.room import Room
+from qt_graphkit_app.note_context import NoteContext
 from qt_graphkit_app.quick_notes import QuickNotes
 from qt_graphkit_app.evidence import CodeExhibits
 from qt_graphkit_app.explorer_foot import ExplorerFoot
@@ -567,6 +568,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # a journey's guesses, offered in the Explorer (experimental, D29)
         self.journeys = JourneyHost(self)
         self.explorer_foot = ExplorerFoot(self, self.explorer)  # its sections (D81, D82)
+        explorer_rows(self.guide_display, self.explorer.panel)
         self.apply_text()  # every panel is made by now
         last = app_state.load().get("last_journey")
         if isinstance(last, str) and Path(last).is_file():
@@ -723,6 +725,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.mwidgets.offer(f"bottom-bar/{key}", action)
         self.bottom_bar = self.mwidgets.bar("bottom-bar")
         self.statusBar().addPermanentWidget(self.bottom_bar, 1)  # all the room there is
+        bar_items(self.guide_display, self.bottom_bar)
         # the desk's zoom at a glance: − 100% + Fit all (D69)
         self.zoom_controls = ZoomControls(self.desk_view)
         self.mwidgets.offer("bottom-bar/zoom", self.zoom_controls)
@@ -823,6 +826,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._settings_card()
         self.bar_fit = BarFit(self.statusBar(), [self.bottom_bar], self.guide_display.receding)
         self.quick_notes.seen_values()  # every toggle is offered by now
+        self.note_context = NoteContext(self)  # and every command made
 
     def _command(
         self, text: str, shortcut: str, do: Callable, checkable: bool = False
@@ -875,7 +879,11 @@ class MainWindow(QtWidgets.QMainWindow):
         return {
             "nodes": selected,
             "where": f"{self.source_name or 'no source'} · {stage.kind}: {stage.title}",
-            "state": {"source": self.source_name, "shows": stage.kind},
+            "state": {
+                "source": self.source_name,
+                "shows": stage.kind,
+                **self.note_context.around(),
+            },
         }
 
     def open_authoring(self, schema=None, label: str | None = None, moves=()):
@@ -1984,6 +1992,7 @@ class MainWindow(QtWidgets.QMainWindow):
         """What a model asks stands in a card above the bottom bar, and in the bar."""
         self.question_card = ApprovalCard(self, self.approvals)
         self.question_card.stand_along(self.bottom)
+        question_targets(self.guide_display, self.question_card)
         self.mwidgets.offer("bottom-bar/question", WaitingItem(self.question_card))
         self.approvals.subscribe(self._question)
         self._news = False  # a reply finished while the chat was hidden

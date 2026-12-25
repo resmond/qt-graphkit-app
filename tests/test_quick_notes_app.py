@@ -5,10 +5,11 @@ queued once."""
 
 import pytest
 from graphkit_core.notes import SUPER, Folder, default_folder
-from qt_graphkit._qt import Qt, QtCore, QtWidgets
+from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets
 from qt_graphkit.widgets import NoteCard, OfferToast, UnfoldingBody
 
 from qt_graphkit_app.main import MainWindow
+from qt_graphkit_app.scripts import EXAMPLES
 
 
 @pytest.fixture
@@ -174,3 +175,55 @@ def test_in_a_low_window_the_part_behind_the_dots_scrolls(w, qtbot):
     assert card.fold.verticalScrollBar().maximum() > 0
     assert card.keep.isVisible()
     assert card.mapTo(w, QtCore.QPoint(0, card.height())).y() <= w.statusBar().y()
+
+
+def test_a_note_says_what_was_open_and_what_was_done_and_has_a_picture(w, qtbot):
+    folder = Folder(default_folder())
+    folder.set_mood("platform")
+    w.desk_view.op({"op": "show", "surface": "chat"}, animate=False)
+    w.chat.prompt.setFocus()
+    w.view_actions["fit"].trigger()
+    w.chat.prompt.setPlainText("which   class is this?")
+    w.chat.submit()
+    w.note_action.trigger()
+    card = w.quick_notes.card
+    for words in ("first", "second"):
+        card.text.setPlainText(words)
+        qtbot.keyClick(card.text, Qt.Key.Key_Return)
+    first, second = folder.queue.all()
+    assert first.state["mood"] == "platform" and first.state["panel"]
+    assert "opened the Chat panel" in first.doing
+    assert 'asked the chat: "which class is this?"' in first.doing
+    assert not any("Quick note" in d for d in first.doing)
+    size = [QtGui.QPixmap(n.picture).size() for n in (first, second)]
+    assert size[0] == size[1] and not size[0].isEmpty()
+    w.quick_notes._bubble("delete", first)
+    assert not (folder.pictures / f"{first.id}.png").exists()
+    w.mwidgets.set_value("quick-note", "picture", False)
+    card.text.setPlainText("third")
+    qtbot.keyClick(card.text, Qt.Key.Key_Return)
+    assert folder.queue.all()[-1].picture == ""
+
+
+def test_an_open_guide_and_its_step_go_with_a_note(w):
+    assert w.scripts.open(EXAMPLES / "proposed-change.toml")
+    title = w.scripts.run.script.title
+    assert w.note_context.around()["guide"] == f"{title} › not begun"
+    w.scripts.run.cursor.go(w.scripts.run.script.steps[0].name)
+    w.scripts._changed("step")
+    assert w.quick_notes.activity.last(1) == [f"guide: {w.scripts.run.script.steps[0].title}"]
+
+
+def test_the_guide_may_fold_the_explorer_and_not_save_or_answer(w):
+    display = w.guide_display
+    w.desk_view.op({"op": "show", "surface": "explorer"}, animate=False)
+    w.explorer_foot.draw()
+    head = display.target("explorer:perspectives|head")
+    assert head.safe and head.visible and head.checked is False
+    display.press("explorer:perspectives|head")
+    assert display.target("explorer:perspectives|head").checked is True
+    names = [t.name for t in display.targets("explorer:")]
+    assert "explorer:perspectives|head" in names
+    assert not display.target("question").visible
+    assert not any(display.target(f"question.{x}").safe for x in ("yes", "no", "rest"))
+    assert display.target("bar:note").visible and not display.target("bar:note").safe

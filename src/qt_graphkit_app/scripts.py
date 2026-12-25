@@ -172,6 +172,7 @@ class GuideScripts:
         if run is None:
             return
         self.window.explorer_foot.draw()
+        self.window.note_context.guide_step()
         if what == "advance":  # also when it was changed in a pause
             app_state.remember(advance=run.advance)
         if what == "end" and run.resumable:

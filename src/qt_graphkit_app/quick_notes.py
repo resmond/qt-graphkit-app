@@ -6,6 +6,8 @@ off by default).
 
 One entry point: **Quick note** (Ctrl+Alt+N), on the bottom bar; the note opens above it, and its
 options are behind its ⋯ (D73).
+With a note goes a picture of the window as it was when the note was opened, before the note stood
+in it (D85): a file beside the queue, on this computer.
 While the card is open and **Pick** is on, a click on a field of an MWidget card (one drawn the
 unfolding way) attaches that field instead of changing it, outlined while attached.
 """
@@ -31,7 +33,7 @@ from graphkit_core.notes import (
 from graphkit_core.talk.cleaning import CleanerConfig
 from graphkit_core.talk.dictation import speech_here
 from graphkit_core.talk.hearing import HearingConfig
-from qt_graphkit._qt import QtCore, QtWidgets, Signal
+from qt_graphkit._qt import QtCore, QtGui, QtWidgets, Signal
 from qt_graphkit.widgets import Bottom, Bubbles, NoteCard, OfferToast, UnfoldingBody
 from qt_graphkit.widgets.mwidget import MWidgets
 from qt_graphkit.widgets.unfolding import editor
@@ -68,6 +70,7 @@ class QuickNotes(QtCore.QObject):
         self.card: NoteCard | None = None
         self.bubbles: Bubbles | None = None
         self.toast: OfferToast | None = None
+        self._before: QtGui.QPixmap | None = None  # the window as a note was opened over it
         self.picked: dict[str, QtWidgets.QWidget] = {}
         self.values: dict[tuple[str, str], object] = {}
         self.source = f"qt-graphkit-app {revision(_here())}".strip()
@@ -105,6 +108,7 @@ class QuickNotes(QtCore.QObject):
         if self.card is not None:
             self.card.open(trigger, why, text)
             return self.card
+        self._before = self._picture()
         host = self.window.centralWidget() or self.window
         hearing = self.hearing()
         card = NoteCard(
@@ -176,7 +180,7 @@ class QuickNotes(QtCore.QObject):
             if w is not None:
                 w.hide()
                 w.deleteLater()
-        self.card = self.bubbles = None
+        self.card = self.bubbles = self._before = None
         self._unpick_all()
         self.shown.emit(False)
 
@@ -211,8 +215,25 @@ class QuickNotes(QtCore.QObject):
             self.bubbles.anchor(at, 0, min(card.width(), 420))
 
     # ---- notes out
+    def _picture(self) -> QtGui.QPixmap | None:
+        return self.window.grab() if self.mwidgets.value(SPEC, "picture") else None
+
+    def _keep_picture(self, note) -> None:
+        """The first note has the window before it was opened, a later one as it is now."""
+        picture, self._before = self._before or self._picture(), None
+        path = self.folder.pictures / f"{note.id}.png"
+        if picture is None or note.picture:
+            return
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            return  # the note counts, not its picture
+        if picture.save(str(path)):
+            note.picture = str(path)
+
     def _saved(self, note) -> None:
         queue = self.folder.queue
+        self._keep_picture(note)
         if note.edited and queue.has(note.id):
             queue.replace(note)
         else:
