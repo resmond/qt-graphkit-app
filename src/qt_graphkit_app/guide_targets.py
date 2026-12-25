@@ -164,6 +164,20 @@ def explorer_rows(display: GuideDisplay, panel) -> None:
     display.add_found("explorer", find, panel.keys)
 
 
+def view_facts(display: GuideDisplay, window) -> None:
+    """``view:saved``: there while the perspective in use is among the saved ones, for a script's
+    step that needs it."""
+
+    def find(key: str) -> Found | None:
+        now, store = window.gk.perspective, window.gk.perspectives
+        if key != "saved" or now is None or store is None or not store.path(now.name).is_file():
+            return None
+        graph = window.graph_widget.sync.node_graph.viewer()
+        return Found(f"The view {now.name}, saved", graph)
+
+    display.add_found("view", find, lambda: ["saved"] if find("saved") is not None else [])
+
+
 def bar_items(display: GuideDisplay, bar) -> None:
     """What stands in the bottom bar, by its key (``bar:note``): the person's to press."""
     titles = {i.key: i.label for i in bar.mw.specs[bar.id].items}

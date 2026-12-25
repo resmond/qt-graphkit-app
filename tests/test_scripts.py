@@ -75,10 +75,14 @@ def window(qtbot, changes, narrator, monkeypatch, tmp_path):  # noqa: F811
     w.scripts.close()
 
 
+def _journey(window):
+    return next(v for v in window.explorer_foot.sections.views() if v.name == "journey")
+
+
 def journey(window):
     """The Explorer's Journey section, unfolded: its lines by their name."""
     window.explorer_foot.sections.unfolded.add("journey")
-    return {r.left[0].text: r for r in window.explorer_foot.sections.views()[2].rows}
+    return {r.left[0].text: r for r in _journey(window).rows}
 
 
 def choose(window, line, words):
@@ -204,3 +208,40 @@ def test_what_is_wrong_is_said_in_the_main_window(window):
     assert "An agent is guiding now" in window.graph_widget.status.said()
     window.scripts.close()
     assert window.guide_display.guide.state == DRIVING  # closing it does not end the agent's
+
+
+def test_the_approach_leads_to_a_scripts_own_line(window, qtbot):
+    path = window.scripts.files()[0]
+    display, foot = window.guide_display, window.explorer.panel.foot
+    display.glide_ms = 0
+    been = []
+    move = display.move_to
+    display.move_to = lambda name, arrived: (been.append(name), move(name, arrived))
+    window.scripts.start(path, from_afar=True)
+    line = f"explorer:journey|script:{path}"
+    qtbot.waitUntil(lambda: display.callout_box.isVisible())
+    assert been == ["explorer:journey|head", "explorer:journey|scripts", line]
+    assert display.callout_box.isVisible() and display._beside == line
+    views = foot.views
+    assert views[0].name == "journey" and views[0].leads and foot.top.isVisible()
+    assert foot.sections["journey"].parentWidget() is foot.top
+    window.scripts.close()
+    window.explorer_foot.draw()
+    assert not foot.top.isVisible() and foot.sections["journey"].isVisible()
+
+
+def test_the_light_goes_behind_an_open_note(window, qtbot):
+    display, notes = window.guide_display, window.quick_notes
+    display.glide_ms = 0
+    window.desk_view.op({"op": "show", "surface": "chat"}, animate=False)
+    display.move_to("chat.message", lambda: None)
+    assert display.light.isVisible() and display.light.mask().isEmpty()
+    notes.open()
+    display._keep_up()
+    over = notes.where().intersected(display.light.geometry())
+    assert not over.isEmpty()
+    mask = display.light.mask().translated(display.light.pos())
+    assert not mask.isEmpty() and not mask.intersects(over)
+    notes.close()
+    display._keep_up()
+    assert display.light.mask().isEmpty()

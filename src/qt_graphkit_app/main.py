@@ -63,7 +63,13 @@ from graphkit_core.lens import (
 from graphkit_core.lens.results import git_source_lines, same_revision
 from graphkit_core.lens.tools import lens_tools
 from qt_graphkit_app.lenses_widget import LensesPane
-from qt_graphkit_app.guide_targets import bar_items, explorer_rows, guide_display, question_targets
+from qt_graphkit_app.guide_targets import (
+    bar_items,
+    explorer_rows,
+    guide_display,
+    question_targets,
+    view_facts,
+)
 from qt_graphkit_app.room import Room
 from qt_graphkit_app.note_context import NoteContext
 from qt_graphkit_app.quick_notes import QuickNotes
@@ -569,6 +575,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.journeys = JourneyHost(self)
         self.explorer_foot = ExplorerFoot(self, self.explorer)  # its sections (D81, D82)
         explorer_rows(self.guide_display, self.explorer.panel)
+        view_facts(self.guide_display, self)
         self.apply_text()  # every panel is made by now
         last = app_state.load().get("last_journey")
         if isinstance(last, str) and Path(last).is_file():
@@ -2298,6 +2305,9 @@ def system_player(after) -> FoundPlayer:
     return FoundPlayer(after)
 
 
+LEAD_MS = 2500
+
+
 def system_voice(after, rate: int) -> SpdSay:
     """The voice callouts are read with: this computer's own (tests put a silent one here)."""
     return SpdSay(after, rate)
@@ -2312,6 +2322,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--source", help="source to open at start (demo, or one in the config)")
     ap.add_argument("--config", type=Path, help="sources config (default: see sources.py)")
     ap.add_argument("--script", help="Python script to run once the window is up (names: gk ...)")
+    ap.add_argument("--guide", help="guide script to lead to at start (its name, or a file)")
     ap.add_argument(
         "--editor-link",
         action="store_true",
@@ -2350,6 +2361,8 @@ def main(argv: list[str] | None = None) -> int:
 
     sys.excepthook = offer_a_note
     window.showMaximized()
+    if args.guide:  # once the window has its size and the source its first picture
+        QtCore.QTimer.singleShot(LEAD_MS, window, lambda: window.scripts.lead_to(args.guide))
     return app.exec()
 
 

@@ -91,6 +91,22 @@ class ExplorerFoot(QtCore.QObject):
             *self.window.scripts.now(JOURNEY in self.sections.unfolded),
         )
 
+    def approach(self, path: Path, from_afar: bool) -> tuple[str, ...]:
+        """Brings a guide script's line into view, and gives the way to it as the guide's targets:
+        Journey, Guide scripts and the line; only the line when the person is there already."""
+        desk = self.window.desk_view
+        if not desk.desk.surface("explorer").shown:
+            desk.op({"op": "show", "surface": "explorer"}, animate=False)
+        self.sections.unfolded.add(JOURNEY)
+        self.draw()
+        for w in (self.panel.foot.top, self.panel.foot):  # the rows have their places only now
+            w.layout().activate()
+        line = f"{JOURNEY}|script:{path}"
+        way = (f"{JOURNEY}|head", f"{JOURNEY}|scripts", line) if from_afar else (line,)
+        if (row := self.panel.row(line)) is not None:
+            self.panel.bring(row)
+        return tuple(f"explorer:{key}" for key in way)
+
     def show_guesses(self) -> None:
         """A journey was opened: its guesses are what one goes on with."""
         path = self.window.journeys.journey.path

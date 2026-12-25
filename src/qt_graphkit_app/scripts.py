@@ -32,6 +32,7 @@ from qt_graphkit._qt import QtWidgets
 from qt_graphkit_app import state as app_state
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples" / "scripts"
+DRAWN = 0.3  # s: the Explorer opens and lays out its rows
 TOLD = 12000  # ms a message stays
 
 
@@ -113,10 +114,23 @@ class GuideScripts:
             )
             self._perspectives.append(name)
 
-    def start(self, path: Path) -> None:
-        """The person picked it in the menu: the first question is whether to start."""
+    def start(self, path: Path, from_afar: bool = False) -> None:
+        """The person picked it: the first question is whether to start, beside its own line in the
+        Explorer. ``from_afar``: they are led there first (the approach, D87)."""
         if self.open(path):
-            self.run.next()
+            foot, run = self.window.explorer_foot, self.run
+            run.approach = lambda: foot.approach(self.path, from_afar)
+            if not from_afar:
+                run.next()
+                return
+            foot.approach(self.path, from_afar)  # its rows are drawn before one is led along them
+            again = lambda: run.next() if run is self.run and not run.running else None  # noqa: E731
+            self.window.guide_display.after(DRAWN, again)
+
+    def lead_to(self, name: str) -> None:
+        """The approach to a script of the open source by its file's name, or to a file."""
+        found = next((p for p in self.files() if name in (p.name, p.stem)), Path(name).expanduser())
+        self.start(found, from_afar=True)
 
     @property
     def advance(self) -> str:
