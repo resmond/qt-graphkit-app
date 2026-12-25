@@ -22,10 +22,18 @@ def w(qtbot):
     return win
 
 
+def open_note(w):
+    """The button twice: about nothing in particular."""
+    w.note_action.trigger()
+    assert w.quick_notes.choosing and w.note_action.isChecked()
+    w.note_action.trigger()
+    w.quick_notes.card.close_on_save.setChecked(False)  # as most tests go on with it
+
+
 def test_one_entry_point_opens_a_card_and_a_note_is_queued(w, qtbot):
     assert w.mwidgets.actions["bottom-bar/note"] is w.note_action
     assert "quick-note" not in w.mwidgets.bodies  # no card of its own (D73)
-    w.note_action.trigger()
+    open_note(w)
     card = w.quick_notes.card
     assert isinstance(card, NoteCard) and card.isVisible()
     assert not card.speech.can  # no speech server in the test settings: typing still works
@@ -45,12 +53,12 @@ def test_cleaning_is_off_by_default_and_named(w):
     spec = w.mwidgets.specs["quick-note"]
     clean = spec.item("clean")
     assert clean.default is False and "S1-mini by Superwhisper" in clean.label
-    w.note_action.trigger()
+    open_note(w)
     assert w.quick_notes.card.cleaner is None
 
 
 def test_a_bubble_deleted_leaves_the_queue(w, qtbot):
-    w.note_action.trigger()
+    open_note(w)
     card = w.quick_notes.card
     for words in ("one", "two"):
         card.text.setPlainText(words)
@@ -70,7 +78,7 @@ def test_pick_attaches_a_cards_field_instead_of_changing_it(w, qtbot):
     assert isinstance(body, UnfoldingBody)
     body.pin.setChecked(True)  # the View card open
     qtbot.wait(20)
-    w.note_action.trigger()
+    open_note(w)
     card = w.quick_notes.card
     row = body.shown["view-card/follow"]
     box = row if isinstance(row, QtWidgets.QCheckBox) else row.findChild(QtWidgets.QCheckBox)
@@ -101,7 +109,7 @@ def test_an_error_offers_a_note(w):
 
 
 def test_a_super_notes_statement_is_queued_once(w, qtbot):
-    w.note_action.trigger()
+    open_note(w)
     card = w.quick_notes.card
     card.grow.setChecked(True)
     assert card.big and card.width() > 600
@@ -119,7 +127,12 @@ def test_the_quick_note_shortcut(w):
 
 def test_the_button_opens_the_note_above_it_and_closes_one_with_nothing_in_it(w, qtbot):
     button = w.bottom_bar.shown["note"]
+    said = button.text()
     qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
+    assert button.text() == "Select item" and "background" in button.styleSheet()
+    assert button.isChecked() and w.quick_notes.card is None
+    qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
+    assert button.text() == said and not button.styleSheet()
     qtbot.wait(30)
     card = w.quick_notes.card
     at = QtCore.QRect(card.mapTo(w, QtCore.QPoint(0, 0)), card.size())
@@ -132,13 +145,13 @@ def test_the_button_opens_the_note_above_it_and_closes_one_with_nothing_in_it(w,
     card.text.clear()
     qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
     assert w.quick_notes.card is None and not button.isChecked()
-    w.note_action.trigger()
+    open_note(w)
     w.quick_notes.card.cancel()  # Esc or its x
     assert not button.isChecked()
 
 
 def test_the_options_are_behind_the_notes_dots_and_kept(w, qtbot):
-    w.note_action.trigger()
+    open_note(w)
     card = w.quick_notes.card
     offers = card.findChild(QtWidgets.QCheckBox, "option:offers")
     assert offers.isChecked() and not offers.isVisible()
@@ -149,12 +162,12 @@ def test_the_options_are_behind_the_notes_dots_and_kept(w, qtbot):
     offers.click()
     assert w.mwidgets.value("quick-note", "offers") is False
     w.quick_notes.close()
-    w.note_action.trigger()
+    open_note(w)
     assert not w.quick_notes.card.findChild(QtWidgets.QCheckBox, "option:offers").isChecked()
 
 
 def test_a_note_dragged_elsewhere_stays_there(w, qtbot):
-    w.note_action.trigger()
+    open_note(w)
     qtbot.wait(30)
     card = w.quick_notes.card
     card.by_hand = True  # as after a drag by its empty parts
@@ -168,7 +181,7 @@ def test_a_note_dragged_elsewhere_stays_there(w, qtbot):
 def test_in_a_low_window_the_part_behind_the_dots_scrolls(w, qtbot):
     w.resize(1400, 700)
     qtbot.wait(30)
-    w.note_action.trigger()
+    open_note(w)
     card = w.quick_notes.card
     card.more.setChecked(True)
     qtbot.wait(30)
@@ -185,7 +198,7 @@ def test_a_note_says_what_was_open_and_what_was_done_and_has_a_picture(w, qtbot)
     w.view_actions["fit"].trigger()
     w.chat.prompt.setPlainText("which   class is this?")
     w.chat.submit()
-    w.note_action.trigger()
+    open_note(w)
     card = w.quick_notes.card
     for words in ("first", "second"):
         card.text.setPlainText(words)
@@ -227,3 +240,72 @@ def test_the_guide_may_fold_the_explorer_and_not_save_or_answer(w):
     assert not display.target("question").visible
     assert not any(display.target(f"question.{x}").safe for x in ("yes", "no", "rest"))
     assert display.target("bar:note").visible and not display.target("bar:note").safe
+
+
+def test_first_a_click_chooses_what_the_note_is_about(w, qtbot):
+    notes = w.quick_notes
+    w.desk_view.op({"op": "show", "surface": "explorer"}, animate=False)
+    w.explorer_foot.draw()
+    head = w.explorer.panel.row("perspectives|head")
+    was = head.row.arrow
+    w.note_action.trigger()
+    qtbot.mouseClick(head, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: notes.card is not None)
+    assert w.explorer.panel.row("perspectives|head").row.arrow == was  # chosen, not pressed
+    assert notes.card.targets[0].startswith("Explorer › Perspectives")
+    assert not notes.choosing and QtWidgets.QApplication.overrideCursor() is None
+    w.note_action.trigger()  # nothing written yet: closes
+    assert notes.card is None
+    zoom = w.bottom_bar.shown["zoom"]
+    w.note_action.trigger()
+    qtbot.mouseClick(zoom.findChildren(QtWidgets.QAbstractButton)[-1], Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: notes.card is not None)
+    assert notes.card.targets == ["Fit all"]
+
+
+def test_escape_ends_choosing_and_the_graph_still_selects(w, qtbot):
+    notes = w.quick_notes
+    w.note_action.trigger()
+    qtbot.keyClick(w, Qt.Key.Key_Escape)
+    assert not notes.choosing and notes.card is not None and notes.card.targets == []
+    notes.close()
+    w.note_action.trigger()
+    qtbot.mouseClick(notes.graph(), Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: notes.card is not None)
+    assert notes.card.targets  # nothing was selected there: the graph's own panel
+
+
+def test_a_saved_note_closes_unless_it_should_stay(w, qtbot):
+    w.note_action.trigger()
+    w.note_action.trigger()
+    card = w.quick_notes.card
+    assert card.close_on_save.isChecked() and card.width() > 1000
+    assert card.findChild(QtWidgets.QCheckBox, "option:close") is None  # once, at the foot
+    card.text.setPlainText("one")
+    qtbot.keyClick(card.text, Qt.Key.Key_Return)
+    assert w.quick_notes.card is None and not w.note_action.isChecked()
+    assert [n.text for n in Folder(default_folder()).queue.all()] == ["one"]
+    open_note(w)  # unticks it
+    assert w.mwidgets.value("quick-note", "close") is False
+
+
+def test_what_is_done_in_the_explorer_goes_with_a_note(w):
+    w.desk_view.op({"op": "show", "surface": "explorer"}, animate=False)
+    w.explorer.panel.acted.emit("unfold", ("journey",))
+    w.explorer.panel.acted.emit("start-script", ("/nowhere/at-all/first.toml",))
+    done = w.quick_notes.activity.last()
+    assert "Explorer: unfold journey" in done and "Explorer: start script first" in done
+
+
+def test_the_note_is_narrower_beside_another_open_card(w, qtbot):
+    w.resize(1900, 1000)
+    open_note(w)
+    card = w.quick_notes.card
+    assert card.width() > 1000
+    w.view_card.click()
+    w.guide_display.receding.click()
+    qtbot.waitUntil(lambda: card.width() < 1000)
+    a, b = w.view_card.panel, w.guide_display.receding.panel
+    mine = QtCore.QRect(card.mapTo(w, QtCore.QPoint(0, 0)), card.size())
+    for p in (a, b):
+        assert not mine.intersects(QtCore.QRect(p.mapTo(w, QtCore.QPoint(0, 0)), p.size()))

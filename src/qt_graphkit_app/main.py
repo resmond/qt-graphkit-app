@@ -134,7 +134,7 @@ from qt_graphkit_app.scripts import GuideScripts
 from qt_graphkit_app.bars import kept_before, make_bottom, make_mwidgets
 from qt_graphkit_app.frontiers import KEYS as FRONTIER_KEYS
 from qt_graphkit_app.frontiers import open_frontier
-from qt_graphkit_app.journeys import JourneyError, JourneyHost, journey_files
+from qt_graphkit_app.journeys import JourneyError, JourneyHost, journey_files, own_copy
 from qt_graphkit_app.preview import PreviewPane
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
 from graphkit_core.claude_chat import ClaudeBackend
@@ -572,7 +572,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.apply_text()  # every panel is made by now
         last = app_state.load().get("last_journey")
         if isinstance(last, str) and Path(last).is_file():
-            self.open_journey(last, remember=False)
+            self.open_journey(own_copy(Path(last)), remember=False)
 
         # the preview follows what it shows (a short delay: typing in the builder re-renders
         # once it pauses)
@@ -711,6 +711,8 @@ class MainWindow(QtWidgets.QMainWindow):
             lambda: self.settings.hearing,
             lambda: self.settings.extra.get("cleaner"),
             bottom=self.bottom,
+            name_of=lambda widget: self.note_context.name_of(widget),
+            graph=lambda: self.graph_widget.sync.node_graph.viewer().viewport(),
         )
         self.quick_notes.shown.connect(self.note_action.setChecked)
         self.guide_display.in_use += [self.quick_notes.where, self.question_card.where]
@@ -865,12 +867,16 @@ class MainWindow(QtWidgets.QMainWindow):
         self.menuBar().adjustSize()
 
     def _note_pressed(self) -> None:
-        """Its button or key: open a note; again: close it, unless something is written in it."""
-        if self.quick_notes.idle:
-            self.quick_notes.close()
-        else:
-            self.quick_note()
-        self.note_action.setChecked(self.quick_notes.card is not None)
+        """Its button or key: choose what a note is about; again: open it; and again: close it,
+        unless something is written in it."""
+        notes = self.quick_notes
+        if notes.choosing:
+            notes.chosen()
+        elif notes.card is None:
+            notes.choose()
+        elif notes.idle:
+            notes.close()
+        self.note_action.setChecked(notes.card is not None or notes.choosing)
 
     def quick_note(self, trigger: str = "by hand", why: str = "", text: str = ""):
         """Open a quick note (D68); the card stays for the next one until Esc."""

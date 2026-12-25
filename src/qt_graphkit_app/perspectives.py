@@ -14,6 +14,8 @@ from graphkit_core.messages import PROBLEM, REPORT
 from graphkit_core.perspective import VIEWPOINTS, PerspectiveError
 from qt_graphkit._qt import Qt, QtCore, QtWidgets, Signal
 
+from qt_graphkit_app.explorer_foot import owner_of
+
 TURNS = (
     ("turn-left", "Turn left", "Ctrl+Shift+Left", -30.0, 0.0),
     ("turn-right", "Turn right", "Ctrl+Shift+Right", 30.0, 0.0),
@@ -149,7 +151,7 @@ class Perspectives(QtCore.QObject):
             self.window,
             p.name if p is not None else "",
             ", ".join(p.tags) if p is not None else "",
-            kept,
+            f"{kept} It is saved with the work items of {owner_of(self.window.work_items_dir())}.",
             lambda name: store.path(name).exists(),
         )
         d.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)

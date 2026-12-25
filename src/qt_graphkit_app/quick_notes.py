@@ -4,8 +4,10 @@ queue, the rules that offer a note and the statement are graphkit-core's (``note
 the settings' ``[hearing]`` server, cleaning the optional ``[cleaner]`` (S1-mini by Superwhisper,
 off by default).
 
-One entry point: **Quick note** (Ctrl+Alt+N), on the bottom bar; the note opens above it, and its
-options are behind its ⋯ (D73).
+One entry point: **Quick note** (Ctrl+Alt+N), on the bottom bar. It first asks what the note is
+about (D86): the button says **Select item**, and a click on anything in the window is attached
+instead of doing what it does (in the graph it selects, as ever). That click, Esc or the button
+again opens the note above the button. Its options are behind its ⋯ (D73).
 With a note goes a picture of the window as it was when the note was opened, before the note stood
 in it (D85): a file beside the queue, on this computer.
 While the card is open and **Pick** is on, a click on a field of an MWidget card (one drawn the
@@ -19,6 +21,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from graphkit_core.messages import REPORT
+from graphkit_core.mwidget import design as D
 from graphkit_core.notes import (
     SUPER,
     Activity,
@@ -35,12 +38,14 @@ from graphkit_core.talk.dictation import speech_here
 from graphkit_core.talk.hearing import HearingConfig
 from qt_graphkit._qt import QtCore, QtGui, QtWidgets, Signal
 from qt_graphkit.widgets import Bottom, Bubbles, NoteCard, OfferToast, UnfoldingBody
+from qt_graphkit.widgets.look import scheme_at
 from qt_graphkit.widgets.mwidget import MWidgets
 from qt_graphkit.widgets.unfolding import editor
 
 SPEC = "quick-note"
 BUTTON = "bottom-bar/note"  # the bar's item it opens above
-WIDTH, BIG = 560, (1100, 700)
+WIDTH, LEAST, BIG = 1100, 560, (1100, 700)
+CHOOSE = "Select item"  # what the button says while it waits for a click
 
 
 class QuickNotes(QtCore.QObject):
@@ -61,10 +66,17 @@ class QuickNotes(QtCore.QObject):
         cleaner: Callable[[], dict | None] = lambda: None,
         folder: Folder | None = None,
         bottom: Bottom | None = None,
+        name_of: Callable[[QtWidgets.QWidget], str] = lambda _w: "",
+        graph: Callable[[], QtWidgets.QWidget | None] = lambda: None,
     ) -> None:
         super().__init__(window)
         self.window, self.mwidgets, self.bottom = window, mwidgets, bottom
         self.base_context, self.hearing, self.cleaner_settings = context, hearing, cleaner
+        self.name_of, self.graph = name_of, graph  # a name for anything; where nodes are drawn
+        self.choosing = False
+        self._began: list[str] = []  # what was chosen before the open note
+        self._button: QtWidgets.QToolButton | None = None  # lit while choosing
+        self._aim: str | None = None  # what is pressed while choosing
         self.folder = folder or Folder(default_folder())
         self.activity = Activity()
         self.rules = [Reversal(), Failure()]
@@ -76,6 +88,8 @@ class QuickNotes(QtCore.QObject):
         self.values: dict[tuple[str, str], object] = {}
         self.source = f"qt-graphkit-app {revision(_here())}".strip()
         self.seen_values()
+        if bottom is not None:
+            bottom.company.connect(self._place)
         mwidgets.value_changed.connect(self._value_changed)
 
     def seen_values(self) -> None:
@@ -104,8 +118,53 @@ class QuickNotes(QtCore.QObject):
     def did(self, what: str) -> None:
         self.activity.did(what)
 
+    # ---- first, what it is about (D86)
+    def choose(self) -> None:
+        """Wait for a click on what the note is about; ``chosen`` ends it and opens the note."""
+        if self.choosing or self.card is not None:
+            return
+        self.choosing, self._aim = True, None
+        self._light()
+        QtWidgets.QApplication.setOverrideCursor(QtCore.Qt.CursorShape.CrossCursor)
+        QtWidgets.QApplication.instance().installEventFilter(self)
+
+    def chosen(self, target: str = "") -> None:
+        """Choosing is over, with something or nothing: open the note."""
+        if self.choosing:
+            self.open(targets=[target] if target else [])
+
+    def _stop_choosing(self) -> None:
+        if not self.choosing:
+            return
+        self.choosing = False
+        QtWidgets.QApplication.instance().removeEventFilter(self)
+        QtWidgets.QApplication.restoreOverrideCursor()
+        self._light()
+
+    def _light(self) -> None:
+        """The button in the colour that asks for attention, saying what to do; or as it was."""
+        bar = self.mwidgets.bars.get("bottom-bar")
+        button = bar.shown.get("note") if bar is not None else None
+        if self.choosing and button is not None:
+            scheme = scheme_at(button)
+            self._button, self._said = button, button.text()
+            button.setText(CHOOSE)
+            button.setStyleSheet(
+                f"QToolButton {{ background: {D.colour(scheme, 'mark')};"
+                f" color: {D.colour(scheme, 'on-mark')}; border: none;"
+                f" border-radius: {D.radius('small')}px; }}"
+            )
+        elif not self.choosing and self._button is not None:
+            if self._button is button:  # not drawn again meanwhile
+                button.setText(self._said)
+                button.setStyleSheet("")
+            self._button = None
+
     # ---- the card
-    def open(self, trigger: str = "by hand", why: str = "", text: str = "") -> NoteCard:
+    def open(
+        self, trigger: str = "by hand", why: str = "", text: str = "", targets: list[str] = ()
+    ) -> NoteCard:
+        self._stop_choosing()
         if self.card is not None:
             self.card.open(trigger, why, text)
             return self.card
@@ -120,8 +179,11 @@ class QuickNotes(QtCore.QObject):
             listen_at_once=bool(self.mwidgets.value(SPEC, "listen")),
             cleaner=self._cleaner(),
             folder=self.folder,
+            close_on_save=bool(self.mwidgets.value(SPEC, "close")),
         )
         self.card = card
+        card.targets, self._began = list(targets), list(targets)
+        card.close_on_save_changed.connect(lambda on: self.mwidgets.set_value(SPEC, "close", on))
         self.bubbles = Bubbles(host)
         self.bubbles.chosen.connect(self._bubble)
         card.saved.connect(self._saved)
@@ -151,7 +213,11 @@ class QuickNotes(QtCore.QObject):
         """Whether a note is open with nothing in it that closing it would lose."""
         c = self.card
         return c is not None and not (
-            c.big or c.editing or c.targets or c.hearer.listening or c.text.toPlainText().strip()
+            c.big
+            or c.editing
+            or c.targets != self._began
+            or c.hearer.listening
+            or c.text.toPlainText().strip()
         )
 
     def _cleaner(self) -> CleanerConfig | None:
@@ -162,7 +228,7 @@ class QuickNotes(QtCore.QObject):
         """A control for each option of quick notes, in the person's order."""
         rows = []
         for p in self.mwidgets.arranged()[SPEC]:
-            if not p.hidden:
+            if not p.hidden and p.item.key != "close":  # that one is at the note's foot
                 key, value = p.item.key, self.mwidgets.value(SPEC, p.item.key)
                 w = editor(p.item, value, lambda v, k=key: self.mwidgets.set_value(SPEC, k, v))
                 w.setObjectName(f"option:{key}")
@@ -194,12 +260,16 @@ class QuickNotes(QtCore.QObject):
             card.setGeometry((host.width() - w) // 2, (host.height() - h) // 2, w, h)
         else:
             card.layout().activate()
+            listed = self.bottom is not None and self.bottom.lists(SPEC)
             w = min(WIDTH, host.width() - 28)
             h = card.needed(w)
+            while listed and w > LEAST and not self.bottom.fits(SPEC, QtCore.QSize(w, h), True):
+                w = max(LEAST, w - 60)  # beside another open card it is narrower
+                h = card.needed(w)
             card.resize(w, h)
             if card.by_hand:
                 pass  # where the person dragged it
-            elif self.bottom is not None and self.bottom.lists(SPEC):
+            elif listed:
                 at = self.bottom.where(SPEC, card.size(), True)
                 card.move(host.mapFrom(self.window, at))
             else:
@@ -251,7 +321,10 @@ class QuickNotes(QtCore.QObject):
             self.bubbles.put(note)
             self.bubbles.mark(None)
         self._unpick_all()
+        self._began = []
         self._place()
+        if self.card is not None and self.card.close_on_save.isChecked():
+            self.window.say(REPORT, "The note is saved")
 
     def _super_sent(self, markdown: str) -> None:
         c = self.context()
@@ -280,7 +353,41 @@ class QuickNotes(QtCore.QObject):
         self.card.edit(note, add=kind == "add")
 
     # ---- Pick: a click on a card's field attaches it
+    def _choice(self, obj, e) -> bool:
+        """An event while choosing: whether it goes no further."""
+        kind, T = e.type(), QtCore.QEvent.Type  # noqa: N806
+        if kind in (T.ShortcutOverride, T.KeyPress) and e.key() == QtCore.Qt.Key.Key_Escape:
+            if kind == T.KeyPress:
+                self.chosen()
+            else:
+                e.accept()  # no shortcut of the window's: the key itself comes next
+            return True
+        if (
+            kind not in (T.MouseButtonPress, T.MouseButtonRelease)
+            or not isinstance(obj, QtWidgets.QWidget)
+            or e.button() != QtCore.Qt.MouseButton.LeftButton
+            or obj is self._button
+            or obj.window().windowType() == QtCore.Qt.WindowType.Popup
+            or QtWidgets.QApplication.activeModalWidget() is not None
+        ):
+            return False
+        if obj is self.graph():  # it selects a node, as ever; the note takes what is selected
+            if kind == T.MouseButtonRelease:
+                QtCore.QTimer.singleShot(0, self, self._chosen_in_graph)
+            return False
+        if kind == T.MouseButtonPress:
+            field = self.field_at(obj)
+            self._aim = field[0] if field else self.name_of(obj)
+        elif self._aim is not None:  # the click ends first: no note in the middle of it
+            QtCore.QTimer.singleShot(0, self, lambda name=self._aim: self.chosen(name))
+        return True
+
+    def _chosen_in_graph(self) -> None:
+        self.chosen("" if self.base_context().get("nodes") else self.name_of(self.graph()))
+
     def eventFilter(self, obj, e) -> bool:  # noqa: N802 - Qt override
+        if self.choosing:
+            return self._choice(obj, e)
         card = self.card
         if card is not None and obj is card and e.type() == QtCore.QEvent.Type.Move:
             self._bubbles_along()

@@ -207,6 +207,7 @@ def test_what_opens_from_the_bar_covers_neither_the_bar_nor_each_other(w, qtbot)
     w.view_card.click()
     w.guide_display.receding.click()
     w.note_action.trigger()
+    w.note_action.trigger()  # about nothing in particular
     qtbot.wait(60)
     parts = [w.view_card.panel, w.guide_display.receding.panel, w.quick_notes.card]
     boxes = [QtCore.QRect(p.mapTo(w, QtCore.QPoint(0, 0)), p.size()) for p in parts]

@@ -6,9 +6,12 @@ App glue only: the names are ``graphkit_core.notes.AROUND``, the note and its qu
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from graphkit_core.approvals import WAITING
 from graphkit_core.perspective.trail import AGENT, CHAT
 from qt_graphkit._qt import QtCore, QtGui, QtWidgets
+from qt_graphkit.widgets.explorer_row import LineRow
 
 SAID = 60  # characters of a message to the chat
 BY = {CHAT: "the chat: ", AGENT: "an agent: "}
@@ -30,6 +33,7 @@ class NoteContext(QtCore.QObject):
         window.approvals.subscribe(self._asked)
         window.chat.sent.connect(lambda text: self.did(f'asked the chat: "{cut(text)}"'))
         window.desk_view.shown_changed.connect(self._panel_shown)
+        window.explorer.panel.acted.connect(self._in_explorer)
         QtWidgets.QApplication.instance().focusChanged.connect(self._focus)
         for action in window.findChildren(QtGui.QAction):
             if action.text() and not action.menu() and action is not window.note_action:
@@ -62,7 +66,35 @@ class NoteContext(QtCore.QObject):
         sid = dv.hovered or self._panel
         return dv.desk.surface(sid).title if sid else ""
 
+    def name_of(self, w: QtWidgets.QWidget) -> str:
+        """What a click on ``w`` points a note at, in words: a row of the Explorer, an item of the
+        bottom bar, a button, else the panel it is in."""
+        dv, bar = self.window.desk_view, self.window.bottom_bar
+        sid = dv.panel_of(w)
+        panel = dv.desk.surface(sid).title if sid else ""
+        what = ""
+        while w is not None and not what:
+            if isinstance(w, LineRow):
+                what = " ".join(t.text for t in w.row.left if t.text.strip())
+            elif w in bar.shown.values():
+                key = next(k for k, v in bar.shown.items() if v is w)
+                panel, what = "Bottom bar", self.window.quick_notes.titles().get(key, key)
+            elif isinstance(w, QtWidgets.QAbstractButton):
+                what = w.text().replace("&", "").strip()
+                if len(what) < 2:  # a sign: its tip says what it is
+                    what = w.toolTip().partition("\n")[0] or what
+            elif isinstance(w, QtWidgets.QMenuBar):
+                what = "Menu bar"
+            w = w.parentWidget()
+        return " › ".join(x for x in (panel, cut(what)) if x) or "The window"
+
     # ---- what was done
+    def _in_explorer(self, what: str, args: tuple) -> None:
+        about = str(args[0]) if args and isinstance(args[0], str) else ""
+        if "/" in about:  # a file: its name says enough
+            about = Path(about).stem
+        self.did(cut(f"Explorer: {what.replace('-', ' ')} {about}".strip()))
+
     def _focus(self, _old, now) -> None:
         if sid := self.window.desk_view.panel_of(now):
             self._panel = sid

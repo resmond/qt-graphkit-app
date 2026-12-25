@@ -43,6 +43,17 @@ def journey_files(folder: Path = EXAMPLES) -> list[Path]:
     return sorted(f for f in folder.glob("*.toml") if f.name != MUTATIONS.name)
 
 
+def own_copy(path: Path) -> Path:
+    """This app's own file for one of its examples opened from another copy of the app, so that it
+    is not listed twice; any other file as it is."""
+    own = EXAMPLES / path.name
+    try:
+        same = own.is_file() and own.read_bytes() == path.read_bytes()
+    except OSError:
+        same = False
+    return own if same else path
+
+
 class JourneyHost:
     def __init__(self, window: MainWindow) -> None:
         self.window = window
@@ -148,4 +159,4 @@ class JourneyHost:
         self.card.raise_()
 
 
-__all__ = ["EXAMPLES", "MUTATIONS", "JourneyError", "JourneyHost", "journey_files"]
+__all__ = ["EXAMPLES", "MUTATIONS", "JourneyError", "JourneyHost", "journey_files", "own_copy"]
