@@ -56,7 +56,7 @@ from graphkit_core.lens.results import SourceLines
 from graphkit_core.review.kinds import CLAIM, DOUBT, EVIDENCE, FINDING
 from graphkit_core.review.steps import INTRO, Walk
 from qt_graphkit._qt import Qt, QtCore, QtWidgets, Signal
-from qt_graphkit.widgets import Accordion
+from qt_graphkit.widgets import Accordion, dialog_buttons
 
 from qt_graphkit_app.judging import Judging
 
@@ -101,12 +101,7 @@ class CorrectDialog(QtWidgets.QDialog):
         form.addRow("Note:", self.note)
         self.problem = QtWidgets.QLabel()
         form.addRow(self.problem)
-        buttons = QtWidgets.QDialogButtonBox(
-            QtWidgets.QDialogButtonBox.StandardButton.Ok
-            | QtWidgets.QDialogButtonBox.StandardButton.Cancel
-        )
-        buttons.accepted.connect(self._check)
-        buttons.rejected.connect(self.reject)
+        buttons = dialog_buttons(self, "Save the correction", accept=self._check)
         form.addRow(buttons)
 
     def changed(self) -> dict[str, Any]:

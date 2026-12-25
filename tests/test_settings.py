@@ -172,7 +172,7 @@ def test_a_bad_settings_file_does_not_stop_the_app(qtbot):
     w = MainWindow(sources={}, llms={})
     qtbot.addWidget(w)
     assert w.settings == Settings()
-    assert "settings not read" in w.statusBar().currentMessage()
+    assert "settings not read" in w.graph_widget.status.said()
 
 
 def test_applying_settings_restarts_only_the_chat_they_change(qtbot):

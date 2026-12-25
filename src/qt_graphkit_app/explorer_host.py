@@ -26,6 +26,7 @@ from graphkit_core.explorer.read import FileRow, Reading, read_push, read_root, 
 from graphkit_core.explorer.roots import RootsFile
 from graphkit_core.explorer.tools import GROUP, Refused, explorer_tools
 from graphkit_core.explorer.words import ago, shown
+from graphkit_core.messages import PROBLEM, REPORT
 from graphkit_core.tools import Later, ToolSpec
 from qt_graphkit._qt import Qt, QtCore, QtWidgets, Signal
 from qt_graphkit.widgets import DiffPanel, ExplorerPanel, LookInside, evidence
@@ -199,7 +200,7 @@ class ExplorerHost(QtCore.QObject):
 
     def _arrived(self, root: str, reading: Reading | None, wrong: Exception | None) -> None:
         if wrong is not None and not isinstance(wrong, GitError):
-            self.say(f"Explorer: {shown(root)}: {type(wrong).__name__}: {wrong}")
+            self.say(f"Explorer: {shown(root)}: {type(wrong).__name__}: {wrong}", PROBLEM)
         if self.explorer.arrived(root, reading, time.monotonic()):
             self._read_at[root] = time.time()
             ref = self._diff_ref
@@ -267,8 +268,8 @@ class ExplorerHost(QtCore.QObject):
                     self.hide_look()
         self.show_subject()
 
-    def say(self, text: str) -> None:
-        self.window.statusBar().showMessage(text, NOTICE_MS)
+    def say(self, text: str, kind: str = REPORT) -> None:
+        self.window.say(kind, text, "explorer")
 
     def _save(self) -> None:
         if not self.file.save(self.explorer.roots):
@@ -320,7 +321,7 @@ class ExplorerHost(QtCore.QObject):
 
     def _wrote(self, root: str, what: str, done: Any, wrong: Exception | None) -> None:
         if wrong is not None and not isinstance(wrong, GitError):
-            self.say(f"Explorer: {type(wrong).__name__}: {wrong}")
+            self.say(f"Explorer: {type(wrong).__name__}: {wrong}", PROBLEM)
             done, wrong = Done(""), None
         self.carry_out(self.explorer.wrote(root, what, wrong or done, time.monotonic()))
         self.draw()
@@ -331,7 +332,7 @@ class ExplorerHost(QtCore.QObject):
 
         def then(plan, wrong) -> None:
             if wrong is not None and not isinstance(wrong, GitError):
-                self.say(f"Explorer: {type(wrong).__name__}: {wrong}")
+                self.say(f"Explorer: {type(wrong).__name__}: {wrong}", PROBLEM)
                 self.explorer.do("dismiss", root)
             else:
                 self.explorer.asked(root, wrong or plan)
@@ -365,7 +366,7 @@ class ExplorerHost(QtCore.QObject):
             if no != self._look_no or not self.panel.isVisible():
                 return
             if wrong is not None:
-                self.say(str(wrong))
+                self.say(str(wrong), PROBLEM)
                 return
             self.look.show_inside(inside, *self._sign(row.root), look, place)
 
@@ -388,7 +389,7 @@ class ExplorerHost(QtCore.QObject):
             if no != self._diff_no:
                 return
             if wrong is not None:
-                self.say(str(wrong))
+                self.say(str(wrong), PROBLEM)
                 return
             found, page = result
             same = (dark, colours) == (self.diff.dark, self.colours())
@@ -416,7 +417,7 @@ class ExplorerHost(QtCore.QObject):
             ended = wrong if isinstance(wrong, GitError) else Done("")
             self.explorer.wrote(root, what, ended, time.monotonic(), ours=False)
             if wrong is not None:  # who asked over the editor link may not be waiting any more
-                self.say(f"{name}: an agent's {what} was refused: {wrong}")
+                self.say(f"{name}: an agent's {what} was refused: {wrong}", PROBLEM)
             self.draw()
             self.pump()
             _answer(out, result, wrong)

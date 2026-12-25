@@ -92,5 +92,5 @@ def test_without_a_core_the_window_says_so(qtbot, tmp_path, monkeypatch):
     monkeypatch.setattr("graphkit_core.sidecar.ensure_running", cannot)
     v = w.work_items.new_item("Pad sweep", "Why.")
     assert not w.open_job_builder(v)
-    assert "did not start" in w.statusBar().currentMessage()
+    assert "did not start" in w.graph_widget.status.said()
     assert "not running" in w.job_builder.heading.text()

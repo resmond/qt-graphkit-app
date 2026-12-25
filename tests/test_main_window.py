@@ -452,7 +452,7 @@ def test_the_view_is_saved_with_its_nodes_and_opens_again(qtbot, tmp_path):
     assert "the 2 nodes shown" in d.kept.text() and not d.save.isEnabled()
     d.name.setText("Two of them")
     d.tags.setText("test, , demo")
-    assert d.save.isEnabled() and d.save.text() == "Save"
+    assert d.save.isEnabled() and d.save.text() == "Save it"
     d.accept()
     assert band.choice.currentText() == "Two of them"
     kept = w.gk.perspectives.load("two-of-them")
@@ -465,10 +465,10 @@ def test_the_view_is_saved_with_its_nodes_and_opens_again(qtbot, tmp_path):
     pick(band.choice, "Two of them")
     assert set(w.gk.graph.nodes) == set(shown)
     d = band.ask_save()
-    assert d.name.text() == "Two of them" and d.save.text() == "Replace"
+    assert d.name.text() == "Two of them" and d.save.text() == "Replace it"
     d.name.setText("Another")
-    assert d.save.text() == "Save"
+    assert d.save.text() == "Save it"
     d.reject()
     w.gk.use(None)
     w.gk.hide(*shown)
-    assert band.ask_save() is None and "nothing is shown" in w.statusBar().currentMessage()
+    assert band.ask_save() is None and "nothing is shown" in w.graph_widget.status.said()

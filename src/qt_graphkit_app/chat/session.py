@@ -49,10 +49,18 @@ class ChatSession(QtCore.QObject):
 
     def stop(self) -> None:
         self._cancel.set()
+        self._let_go()
+
+    def _let_go(self) -> None:
+        """A question to the person that the reply waits for goes with it (``ToolBox``)."""
+        withdraw = getattr(self.tools, "withdraw", None)
+        if withdraw is not None:
+            withdraw()
 
     def reset(self) -> None:
         """Stop any reply, drop its remaining events, and forget the conversation."""
         self._cancel.set()
+        self._let_go()
         self._generation += 1
         self._set_busy(False)
         # the backend's history is changed on the worker thread, after any running reply

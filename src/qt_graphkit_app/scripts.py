@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from graphkit_core.messages import PROBLEM, REPORT
 from graphkit_core.perspective import PerspectiveError
 from graphkit_core.perspective import load as load_perspective
 from graphkit_core.sequence.advance import ADVANCES, STEP_BY_STEP
@@ -168,17 +169,15 @@ class GuideScripts:
             app_state.remember(advance=run.advance)
         if what == "end" and run.resumable:
             at = run.script.step(run.cursor.at).title if run.cursor.at else "the start"
-            self.window.statusBar().showMessage(
-                f"The script was left at {at}. Journey > Go on with the script takes it up again",
-                TOLD,
-            )
+            again = "Journey > Go on with the script takes it up again"
+            self.window.say(REPORT, f"The script was left at {at}. {again}", ms=TOLD)
         elif run.problem and not run.running:
-            self.window.statusBar().showMessage(f"Script: {run.problem}", TOLD)
+            self.window.say(PROBLEM, f"Script: {run.problem}", "script")
 
     def tell(self, what: str) -> None:
         self.window.presenters.tell(what)
         if what:
-            self.window.statusBar().showMessage(what, TOLD)
+            self.window.say(REPORT, what, ms=TOLD)
 
     # ---- the voice -----------------------------------------------------------------------------
     def lines_of(self, script: Script) -> Ahead:

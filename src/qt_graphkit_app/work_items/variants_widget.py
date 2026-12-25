@@ -15,11 +15,12 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from graphkit_core.tools import DirectTools
+from graphkit_core.tools import DirectTools, counted
 from graphkit_core.variants.tools import variant_tools
 from graphkit_core.work_items.materials import Materials
 from graphkit_core.work_items.store import WorkItemStore
 from qt_graphkit._qt import Qt, QtCore, QtWidgets, Signal
+from qt_graphkit.widgets import ask, dialog_buttons
 
 POLL_MS = 2000  # how often the runs are read while one is running
 
@@ -41,12 +42,7 @@ class KeepDialog(QtWidgets.QDialog):
         form = QtWidgets.QFormLayout(self)
         form.addRow("Summary:", self.summary)
         form.addRow("Why keep it:", self.why)
-        buttons = QtWidgets.QDialogButtonBox(
-            QtWidgets.QDialogButtonBox.StandardButton.Ok
-            | QtWidgets.QDialogButtonBox.StandardButton.Cancel
-        )
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
+        buttons = dialog_buttons(self, "Keep it")
         form.addRow(buttons)
 
 
@@ -276,14 +272,15 @@ class VariantsPane(QtWidgets.QWidget):
             self._warn(str(exc))
             return
         notes = "".join(f"\n- {n}" for n in plan.get("notes", []))
-        question = (
-            f"Run {name}: {plan['runs']} runs of {len(plan['variants'])} variants.\n"
+        runs = counted(plan["runs"], "run")
+        if self.ask and not ask(
+            self,
+            "Run variants",
+            f"Run {name}: {runs} of {counted(len(plan['variants']), 'variant')}?",
+            f"Start {runs}",
+            "Not now",
             f"{_estimate(plan)}{notes}\n\nLong matrices are better prepared for later "
-            "(a night queue). Run it now?"
-        )
-        if self.ask and (
-            QtWidgets.QMessageBox.question(self, "Run variants", question)
-            != QtWidgets.QMessageBox.StandardButton.Yes
+            "(a night queue).",
         ):
             return
         self.run_now(name)

@@ -10,6 +10,7 @@ when the name is taken; and the commands, whose keys work with no menu to hold t
 
 from __future__ import annotations
 
+from graphkit_core.messages import PROBLEM, REPORT
 from graphkit_core.perspective import VIEWPOINTS, PerspectiveError
 from qt_graphkit._qt import Qt, QtCore, QtWidgets, Signal
 
@@ -49,7 +50,8 @@ class SaveDialog(QtWidgets.QDialog):
         self.kept.setWordWrap(True)
         form.addRow(self.kept)
         buttons = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.StandardButton.Cancel)
-        self.save = buttons.addButton("Save", QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
+        buttons.buttons()[0].setText("Don't")
+        self.save = buttons.addButton("Save it", QtWidgets.QDialogButtonBox.ButtonRole.AcceptRole)
         self.save.setDefault(True)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
@@ -63,7 +65,7 @@ class SaveDialog(QtWidgets.QDialog):
         except PerspectiveError:  # no letters or digits yet
             taken, ok = False, False
         self.save.setEnabled(ok)
-        self.save.setText("Replace" if taken else "Save")
+        self.save.setText("Replace it" if taken else "Save it")
 
     def answers(self) -> tuple[str, list[str]]:
         tags = [t.strip() for t in self.tags.text().split(",")]
@@ -183,7 +185,7 @@ class Perspectives(QtCore.QObject):
         try:
             kept = self.kept()
         except RuntimeError as exc:
-            self._say(str(exc))
+            self._say(str(exc), PROBLEM)
             return None
         self.dialog = d = SaveDialog(
             self.window,
@@ -203,7 +205,7 @@ class Perspectives(QtCore.QObject):
         try:
             path = self.gk.save(name, tags=tags, overwrite=True, nodes=True, source=source)
         except (PerspectiveError, RuntimeError, OSError) as exc:
-            self._say(str(exc))
+            self._say(str(exc), PROBLEM)
             return
         self.refresh()
         self._say(f"Saved {path.name}")
@@ -221,5 +223,5 @@ class Perspectives(QtCore.QObject):
         if not self.gk.pivot(yaw, pitch):
             self._say("The perspective arranges nothing to turn")
 
-    def _say(self, text: str) -> None:
-        self.window.statusBar().showMessage(f"Perspective: {text}", 8000)
+    def _say(self, text: str, kind: str = REPORT) -> None:
+        self.window.say(kind, f"Perspective: {text}", "perspective")

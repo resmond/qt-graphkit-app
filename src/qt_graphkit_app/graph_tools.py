@@ -12,6 +12,7 @@ from collections.abc import Callable
 from typing import Any
 
 from graphkit_core.graph_tools import PERSPECTIVE_PROMPT
+from graphkit_core.tools import Words, named
 from graphkit_core.walk_tools import WALK_PROMPT
 
 from qt_graphkit_app.chat import ToolSpec, grouped
@@ -105,6 +106,13 @@ def source_tools(
                 open_,
                 _obj({"name": {"type": "string", "enum": names()}}, ["name"]),
                 needs_approval=True,
+                words=lambda a: Words(
+                    f"Open the source {named(a['name'])}?",
+                    "Open it",
+                    details=("It takes the place of the one in the graph view now.",)
+                    if current()
+                    else (),
+                ),
             )
         ],
     )

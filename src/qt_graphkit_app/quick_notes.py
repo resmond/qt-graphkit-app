@@ -16,6 +16,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from graphkit_core.messages import REPORT
 from graphkit_core.notes import (
     SUPER,
     Activity,
@@ -235,9 +236,7 @@ class QuickNotes(QtCore.QObject):
             trigger="super-note",
         )
         self.folder.queue.add(note)
-        self.window.statusBar().showMessage(
-            "The statement is sent: in the notes queue and on the clipboard", 6000
-        )
+        self.window.say(REPORT, "The statement is sent: in the notes queue and on the clipboard")
 
     def _bubble(self, kind: str, note) -> None:
         if self.card is None or self.bubbles is None:

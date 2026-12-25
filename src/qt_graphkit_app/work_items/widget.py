@@ -28,6 +28,7 @@ from graphkit_core.work_items.store import (
     WorkItemStore,
 )
 from qt_graphkit._qt import QtCore, QtWidgets, Signal
+from qt_graphkit.widgets import dialog_buttons
 
 from qt_graphkit_app.work_items.materials_widget import MaterialsPane
 from qt_graphkit_app.work_items.variants_widget import VariantsPane
@@ -70,7 +71,7 @@ class NewItemDialog(QtWidgets.QDialog):
         form = QtWidgets.QFormLayout(self)
         form.addRow("Title:", self.title)
         form.addRow("Intent:", self.intent)
-        form.addRow(_ok_cancel(self))
+        form.addRow(dialog_buttons(self, "Save it"))
 
 
 class FileDialog(QtWidgets.QDialog):
@@ -101,7 +102,7 @@ class FileDialog(QtWidgets.QDialog):
         self.body = QtWidgets.QPlainTextEdit(body)
         form.addRow(QtWidgets.QLabel(based_on))
         form.addRow(self.body)
-        form.addRow(_ok_cancel(self))
+        form.addRow(dialog_buttons(self, "Save it"))
 
 
 def button_grid(buttons: list[QtWidgets.QPushButton], columns: int) -> QtWidgets.QGridLayout:
@@ -110,16 +111,6 @@ def button_grid(buttons: list[QtWidgets.QPushButton], columns: int) -> QtWidgets
     for i, b in enumerate(buttons):
         grid.addWidget(b, i // columns, i % columns)
     return grid
-
-
-def _ok_cancel(dialog: QtWidgets.QDialog) -> QtWidgets.QDialogButtonBox:
-    buttons = QtWidgets.QDialogButtonBox(
-        QtWidgets.QDialogButtonBox.StandardButton.Ok
-        | QtWidgets.QDialogButtonBox.StandardButton.Cancel
-    )
-    buttons.accepted.connect(dialog.accept)
-    buttons.rejected.connect(dialog.reject)
-    return buttons
 
 
 class WorkItemsWidget(QtWidgets.QWidget):

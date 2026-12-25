@@ -347,13 +347,14 @@ def test_a_write_from_the_chat_needs_a_yes(app, make, monkeypatch):
     root = make("one")
     write(root, **{"a.txt": "two\n"})
     a = app(root)
-    said = QtWidgets.QMessageBox.StandardButton
-    asked = []
+    asked, answer = [], [False]
 
-    def question(answer):
-        monkeypatch.setattr(
-            QtWidgets.QMessageBox, "question", lambda *x: asked.append(x[2]) or answer
-        )
+    def reply(q):
+        if q.state == "waiting":
+            asked.append(" ".join((q.words.question, *q.words.details)))
+            QtCore.QTimer.singleShot(0, lambda: a.w.approvals.reply(q, answer[0]))
+
+    a.w.approvals.subscribe(reply)
 
     calls = [
         ("repo_stage", {"files": ["a.txt"]}),
@@ -362,12 +363,11 @@ def test_a_write_from_the_chat_needs_a_yes(app, make, monkeypatch):
         ("repo_commit", {"message": "by the chat", "files": ["a.txt"]}),
         ("repo_switch", {"branch": "topic", "create": True}),
     ]
-    question(said.No)
     before = run(root, "status", "--porcelain=v2", "--branch")
     for name, args in calls:
         assert a.call(name, repo="one", **args).is_error
     assert run(root, "status", "--porcelain=v2", "--branch") == before
-    question(said.Yes)
+    answer[0] = True
     for name, args in calls:
         outcome = a.call(name, repo="one", **args)
         assert not outcome.is_error, outcome.content
@@ -407,7 +407,7 @@ def test_over_the_editor_link(app, make, monkeypatch):
     a.quiet()
     assert json.loads(a.call("repo_status").content)["repository"] == "two"  # the chat's own
     transcript = a.chat.transcript_text()
-    monkeypatch.setattr(QtWidgets.QMessageBox, "question", lambda *x: pytest.fail("asked"))
+    a.w.approvals.subscribe(lambda q: pytest.fail("asked"))
     a.w.set_editor_link(True)
     [link] = [i for i in discovery.instances() if i.socket == a.w.link.socket_name]
     out = {}
@@ -428,7 +428,7 @@ def test_over_the_editor_link(app, make, monkeypatch):
     assert not out["repo_stage"]["is_error"] and out["repo_commit"]["is_error"]
     assert run(one, "diff", "--cached", "--name-only") == "a.txt"
     assert run(one, "log", "--format=%s") == "first"
-    assert "an agent's commit was refused" in a.w.statusBar().currentMessage()
+    assert "an agent's commit was refused" in a.w.graph_widget.status.said()
     assert a.chat.transcript_text() == transcript
     a.w.set_editor_link(False)
 

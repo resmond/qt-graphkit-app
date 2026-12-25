@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
+from graphkit_core.tools import named
 from graphkit_core.work_items.materials import (
     FORMATS,
     TYPES,
@@ -21,6 +22,7 @@ from graphkit_core.work_items.materials import (
 )
 from graphkit_core.work_items.native import NATIVE
 from qt_graphkit._qt import Qt, QtWidgets, Signal
+from qt_graphkit.widgets import ask, dialog_buttons
 
 SPELLED = {"fcstd": "FCStd", "fcbak": "FCBak", "fcmacro": "FCMacro", "fcmat": "FCMat"}
 
@@ -96,7 +98,7 @@ class PasteDialog(QtWidgets.QDialog):
         form.addRow("Rights:", self.rights)
         form.addRow(self.text)
         form.addRow(self.shared)
-        form.addRow(_ok_cancel(self))
+        form.addRow(dialog_buttons(self, "Save the notes"))
 
 
 class NotesDialog(QtWidgets.QDialog):
@@ -125,7 +127,7 @@ class NotesDialog(QtWidgets.QDialog):
             ("Tags:", self.tags),
         ):
             form.addRow(label, w)
-        form.addRow(_ok_cancel(self))
+        form.addRow(dialog_buttons(self, "Save the notes"))
 
     def changes(self, m: Material) -> dict[str, object]:
         new = {
@@ -137,16 +139,6 @@ class NotesDialog(QtWidgets.QDialog):
             "tags": [t.strip() for t in self.tags.text().split(",") if t.strip()],
         }
         return {k: v for k, v in new.items() if v != (m.meta.get(k) or ([] if k == "tags" else ""))}
-
-
-def _ok_cancel(dialog: QtWidgets.QDialog) -> QtWidgets.QDialogButtonBox:
-    buttons = QtWidgets.QDialogButtonBox(
-        QtWidgets.QDialogButtonBox.StandardButton.Ok
-        | QtWidgets.QDialogButtonBox.StandardButton.Cancel
-    )
-    buttons.accepted.connect(dialog.accept)
-    buttons.rejected.connect(dialog.reject)
-    return buttons
 
 
 class MaterialsPane(QtWidgets.QWidget):
@@ -331,13 +323,15 @@ class MaterialsPane(QtWidgets.QWidget):
         m = self.current()
         if m is None or m.shared:
             return False
-        answer = QtWidgets.QMessageBox.question(
+        if not ask(
             self,
             "Share material",
-            f"Share {m.title!r}? It moves out of private/, so git sees it from now on. Check it "
-            "holds no secrets, personal paths or text you may not publish.",
-        )
-        if answer != QtWidgets.QMessageBox.StandardButton.Yes:
+            f"Share {named(m.title)}?",
+            "Share it",
+            "Keep it private",
+            "It moves out of private/, so git sees it from now on. Check it holds no secrets, "
+            "personal paths or text you may not publish.",
+        ):
             return False
         self._try(lambda: self.materials().share(m.item_id, m.id, self.author()))
         self.refresh(m.id)

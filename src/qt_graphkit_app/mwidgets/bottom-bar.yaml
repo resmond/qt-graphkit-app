@@ -12,6 +12,7 @@ place: bottom
 items:
   - {key: talk, label: Talk, kind: part, tip: "Speaking, Listening and Selecting: a click on a word turns it on or off"}
   - {key: note, label: Quick note, kind: action, tip: "A quick note while the moment is fresh (Ctrl+Alt+N); its options are behind its ⋯"}
+  - {key: question, label: Question, kind: part, tip: "A question from the assistant waits for your answer"}
   - {key: message, label: Messages, kind: part, tip: "What the app has to say, for a while"}
   - {key: view, label: View, kind: part, group: window, tip: "How the graph is shown: its rule set, text, fit and arrangement"}
   - {key: layout-card, label: Layout, kind: part, group: window, tip: "How the panels stand and look"}

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from graphkit_core.messages import PROBLEM, REPORT
 from graphkit_core.perspective import Outcome
 from graphkit_core.perspective.exception_hook import ExceptionHook
 from graphkit_core.perspective.propose import Proposal, ProposalError
@@ -100,7 +101,7 @@ class RuleSets(QtCore.QObject):
         try:
             self.choose(name)
         except (RuntimeError, KeyError, ValueError) as exc:
-            self.window.statusBar().showMessage(f"Rule set: {exc}", 10000)
+            self.window.say(PROBLEM, f"Rule set: {exc}", "rules")
 
     # ---- after a set was chosen -----------------------------------------------------------
     def _shown(self, outcome: Outcome) -> None:
@@ -111,14 +112,14 @@ class RuleSets(QtCore.QObject):
             said.append(f"{len(outcome.near)} near miss(es), {new} new (near_misses lists them)")
         if outcome.stopped:
             said.append(outcome.stopped)
-        self.window.statusBar().showMessage("; ".join(said), 10000)
+        self.window.say(REPORT, "; ".join(said), "rules")
         self.proposal = None
         change = None
         chosen = p.chosen_set if p is not None else None
         try:
             change = change_for(chosen, outcome, _read)
         except (OSError, ProposalError) as exc:
-            self.window.statusBar().showMessage(f"No code proposal: {exc}", 10000)
+            self.window.say(PROBLEM, f"No code proposal: {exc}", "rules")
         self.proposal = change.record if change is not None else None
         self._show_proposal(change, chosen)
         self.refresh()
@@ -136,7 +137,7 @@ class RuleSets(QtCore.QObject):
         try:
             self.pane.show_change(change, chosen.propose["function"], title)
         except (SpanError, SyntaxError) as exc:
-            self.window.statusBar().showMessage(f"The code is not readable: {exc}", 10000)
+            self.window.say(PROBLEM, f"The code is not readable: {exc}", "rules")
         self.dock.show()
 
 

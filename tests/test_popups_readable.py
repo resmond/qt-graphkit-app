@@ -72,6 +72,7 @@ def _shown(qtbot, popup: QtWidgets.QWidget) -> QtWidgets.QWidget:
 
 def test_a_text_boxs_menu_in_a_panel(window, qtbot):
     box = window.chat.prompt
+    box.setPlainText("a question")  # so the menu has something to offer: the rest stays faint
     menu = box.createStandardContextMenu()
     menu.setParent(box, menu.windowFlags())  # as Qt opens it: the text box's child
     assert ink(_shown(qtbot, menu)) >= INK

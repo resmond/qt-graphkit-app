@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from graphkit_core.messages import REPORT
 from graphkit_core.rpc.protocol import INVALID_PARAMS, RpcError
 from qt_graphkit._qt import QtCore, QtWidgets
 
@@ -92,7 +93,7 @@ class PresenterHost(QtCore.QObject):
         self._report(name, bool(started), "" if started else "another load is running")
         purpose = str(params.get("purpose") or "")
         if purpose:
-            self.w.statusBar().showMessage(f"{purpose}: {name}", 8000)
+            self.w.say(REPORT, f"{purpose}: {name}")
         return {"started": bool(started)}
 
     def select(self, params: dict[str, Any]) -> dict[str, Any]:
@@ -113,7 +114,7 @@ class PresenterHost(QtCore.QObject):
         except (ValueError, KeyError) as exc:  # PerspectiveError is a ValueError
             raise RpcError(INVALID_PARAMS, str(exc)) from None
         name = p.get("name", "") if p else ""
-        self.w.statusBar().showMessage(f"Perspective: {name}" if name else "Plain look", 8000)
+        self.w.say(REPORT, f"Perspective: {name}" if name else "Plain look", "perspective")
         return {"shown": name}
 
     def camera(self, params: dict[str, Any]) -> dict[str, Any]:

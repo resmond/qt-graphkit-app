@@ -3,8 +3,10 @@
 A backend calls tools from its worker thread, but tool handlers drive the graph widget and
 must run on the GUI thread. ``ToolBox.call`` posts the call to the GUI thread (a queued
 signal) and waits for its outcome; called on the GUI thread itself, it runs the call at once.
-A tool with ``needs_approval`` runs only if ``approver(spec, args)`` returns True (the chat
-widget asks the user); without an approver it is refused.
+A tool with ``needs_approval`` runs only if ``approver(spec, args)`` says yes: True, or a ``Later``
+that is resolved with the person's answer (``graphkit_core.approvals``), while the GUI thread goes
+on. Without an approver it is refused. ``withdraw`` lets go of what still waits for an answer (the
+reply was stopped): that action never runs, whatever is clicked afterwards.
 
 A handler may give a ``Later`` (git runs, say). A worker's call waits for it, while the GUI thread
 goes on; a call made on the GUI thread itself cannot wait and gets what the ``Later`` says now.
@@ -20,10 +22,20 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import CancelledError, Future, InvalidStateError
 from typing import Any
 
-from graphkit_core.tools import Later, ToolOutcome, ToolSpec, start_handler
+from graphkit_core.rpc.protocol import CANNOT_WAIT
+from graphkit_core.tools import (
+    REFUSED,
+    Later,
+    ToolOutcome,
+    ToolSpec,
+    check_args,
+    start_handler,
+    when_approved,
+)
 from qt_graphkit._qt import Qt, QtCore, Signal
 
-Approver = Callable[[ToolSpec, Mapping[str, Any]], bool]
+Approver = Callable[[ToolSpec, Mapping[str, Any]], "bool | Later"]
+STOPPED = "the reply was stopped"
 CLOSED = ToolOutcome("the chat window was closed", is_error=True)
 
 
@@ -49,6 +61,8 @@ class ToolBox(QtCore.QObject):
         self._pending: set[Future] = set()
         self._lock = threading.Lock()
         self._closed = False
+        self._asked: list[Later] = []  # the questions that wait for the person
+        self._turn = 0  # one more with each withdrawal: a call made before it is not asked
         self._requested.connect(self._run_request, Qt.ConnectionType.QueuedConnection)
 
     @property
@@ -76,7 +90,7 @@ class ToolBox(QtCore.QObject):
             if self._closed:
                 return CLOSED
             self._pending.add(future)
-        self._requested.emit((name, args, future))
+        self._requested.emit((name, args, future, self._turn))
         try:
             return future.result()
         except CancelledError:
@@ -90,15 +104,22 @@ class ToolBox(QtCore.QObject):
         with self._lock:
             self._closed = True
             pending = list(self._pending)
+        self.withdraw(CLOSED.content)
         for future in pending:
             if not future.cancel():  # its call is running: a result that comes later is ignored
                 _settle(future, CLOSED)
 
+    def withdraw(self, why: str = STOPPED) -> None:
+        """Nobody waits for the answers any more: the questions go, their actions never run."""
+        self._turn += 1
+        for answer in list(self._asked):
+            answer.resolve(why, error=True)
+
     def _run_request(self, request) -> None:
-        name, args, future = request
+        name, args, future, turn = request
         if not future.set_running_or_notify_cancel():
             return
-        out = self._start(name, args)
+        out = self._start(name, args, turn)
         if isinstance(out, Later):
             out.then(lambda outcome, _error: self._ended(name, args, future, outcome))
         else:
@@ -112,24 +133,41 @@ class ToolBox(QtCore.QObject):
         self.called.emit(name, args, outcome)
 
     def _run(self, name: str, args: dict[str, Any]) -> ToolOutcome:
-        out = self._start(name, args)
+        out = self._start(name, args, None)
         outcome = ToolOutcome(out.now) if isinstance(out, Later) else out
         self.called.emit(name, args, outcome)
         return outcome
 
-    def _start(self, name: str, args: dict[str, Any]) -> ToolOutcome | Later:
+    def _start(self, name: str, args: dict[str, Any], turn: int | None) -> ToolOutcome | Later:
+        """``turn``: when a worker made the call; None on the GUI thread, which cannot wait."""
         spec, closed = self._specs.get(name), self._closed
         if spec is None:
             return ToolOutcome(f"unknown tool {name!r}", is_error=True)
         if not self._offered(spec):
             return ToolOutcome(f"{name} is not offered to this chat now", is_error=True)
-        if spec.needs_approval and not (self.approver and self.approver(spec, args)):
-            return ToolOutcome("the user did not approve this call", is_error=True)
-        if self._closed and not closed:  # while the question stood there
-            return CLOSED
-        if self.calling is not None:
-            self.calling(name)
-        return start_handler(spec, args)
+
+        def run() -> ToolOutcome | Later:
+            if self._closed and not closed:  # while the question stood there
+                return CLOSED
+            if self.calling is not None:
+                self.calling(name)
+            return start_handler(spec, args)
+
+        # a call that is wrong is not asked about: its handler never starts
+        if not spec.needs_approval or check_args(spec.current_schema(), args):
+            return run()
+        if self.approver is None:
+            return ToolOutcome(REFUSED, is_error=True)
+        if turn is not None and turn != self._turn:
+            return ToolOutcome(STOPPED, is_error=True)
+        answer = self.approver(spec, args)
+        if isinstance(answer, Later) and not answer.done:
+            if turn is None:
+                answer.resolve(CANNOT_WAIT, error=True)
+            else:
+                self._asked.append(answer)
+                answer.then(lambda _yes, _gone: self._asked.remove(answer))
+        return when_approved(answer, run)
 
 
 def _settle(future: Future, outcome: ToolOutcome) -> None:

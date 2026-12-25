@@ -193,12 +193,12 @@ def test_what_is_wrong_is_said_in_the_main_window(window):
     bad = window.scripts.folder() / "bad.toml"
     bad.write_text("kind = 3")
     choose(window, "bad")
-    assert "bad.toml" in window.statusBar().currentMessage() and window.scripts.run is None
+    assert "bad.toml" in window.graph_widget.status.said() and window.scripts.run is None
     window.guide_display.guide.start("An agent's")
     window.guide_display.callout_box.buttons["Start"].click()
     if window.guide_display.guide.state != DRIVING:  # the button is deaf at first
         window.guide_display.guide._answered("choice", "Start")
     choose(window, "more-words")
-    assert "An agent is guiding now" in window.statusBar().currentMessage()
+    assert "An agent is guiding now" in window.graph_widget.status.said()
     window.scripts.close()
     assert window.guide_display.guide.state == DRIVING  # closing it does not end the agent's

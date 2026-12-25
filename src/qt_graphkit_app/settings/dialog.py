@@ -33,6 +33,7 @@ from graphkit_core.settings.store import (
 )
 from graphkit_core.talk import Recordings
 from qt_graphkit._qt import QtCore, QtWidgets, Signal
+from qt_graphkit.widgets import ask, dialog_buttons
 
 NAME_CHARS = set("abcdefghijklmnopqrstuvwxyz0123456789-_")
 
@@ -101,12 +102,7 @@ class SettingsDialog(QtWidgets.QDialog):
             tabs.addTab(self._voices_tab(now, recordings), "Voices")
         self.tabs = tabs
         tabs.currentChanged.connect(self._tab_changed)
-        buttons = QtWidgets.QDialogButtonBox(
-            QtWidgets.QDialogButtonBox.StandardButton.Ok
-            | QtWidgets.QDialogButtonBox.StandardButton.Cancel
-        )
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
+        buttons = dialog_buttons(self, "Save the settings")
         layout = QtWidgets.QVBoxLayout(self)
         layout.addWidget(tabs)
         layout.addWidget(buttons)
@@ -561,13 +557,15 @@ class SettingsDialog(QtWidgets.QDialog):
         self.delete_free.setEnabled(any(not r.paid for r in kept))
 
     def _delete_free(self) -> None:
-        ask = QtWidgets.QMessageBox.question(
+        if ask(
             self,
             "Recordings",
-            "Delete every recording of the voices that cost nothing? They are made again when "
-            "they are needed. Those of paid voices stay.",
-        )
-        if ask == QtWidgets.QMessageBox.StandardButton.Yes:
+            "Delete every recording of the voices that cost nothing?",
+            "Delete them",
+            "Keep them",
+            "They are made again when they are needed. Those of paid voices stay.",
+            keep=True,
+        ):
             self.recordings.delete_free()
             self._show_recordings()
 

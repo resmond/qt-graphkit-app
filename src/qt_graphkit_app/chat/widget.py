@@ -17,8 +17,9 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from graphkit_core.chat.backend import ChatBackend, Failed, Finished, Notice, TextDelta
-from graphkit_core.tools import ToolOutcome, ToolSpec
+from graphkit_core.tools import ToolOutcome, ToolSpec, words_for
 from qt_graphkit._qt import Qt, QtGui, QtWidgets, Signal
+from qt_graphkit.widgets import ask
 
 from qt_graphkit_app.chat.bridge import ToolBox
 from qt_graphkit_app.chat.session import ChatSession
@@ -152,12 +153,14 @@ class ChatWidget(QtWidgets.QWidget):
         self._in_reply = False
 
     def ask_approval(self, spec: ToolSpec, args: Mapping[str, Any]) -> bool:
-        answer = QtWidgets.QMessageBox.question(
-            self,
-            "Allow this action?",
-            f"The assistant wants to run {spec.name}({_args_text(args)}).\n\n{spec.description}",
-        )
-        return answer == QtWidgets.QMessageBox.StandardButton.Yes
+        """In a window with no place for questions that wait: a dialog, now."""
+        w = words_for(spec, args)
+        return ask(self, "The assistant asks", w.question, w.yes, w.no, "\n".join(w.details), True)
+
+    def note(self, text: str) -> None:
+        """A quiet line in the transcript, from the host."""
+        self._block("", text, "#888")
+        self._in_reply = False
 
     def shutdown(self) -> None:
         """Stop the reply and release the worker thread. A host whose window closes calls

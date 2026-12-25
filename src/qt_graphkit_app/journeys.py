@@ -24,6 +24,7 @@ from graphkit_core.journey import (
     load_journey,
     load_mutations,
 )
+from graphkit_core.messages import PROBLEM, REPORT
 from graphkit_core.perspective import PerspectiveError
 from qt_graphkit._qt import QtWidgets
 
@@ -66,7 +67,7 @@ class JourneyHost:
             self.mutations = load_mutations(path) if path.is_file() else None
         except (MutationError, OSError) as exc:
             self.mutations = None
-            self.window.statusBar().showMessage(f"Mutations: {exc}", 10000)
+            self.window.say(PROBLEM, f"Mutations: {exc}", "mutations")
         self.window.graph_widget.set_action_provider(self.offers if self.mutations else None)
 
     def offers(self, node_id: str) -> list[tuple[str, str, str, bool]]:
@@ -88,13 +89,13 @@ class JourneyHost:
         try:
             gk.use(mutation.perspective, **bind(mutation, node))
         except (PerspectiveError, OSError, RuntimeError, ValueError, KeyError) as exc:
-            window.statusBar().showMessage(f"{mutation.label}: {exc}", 10000)
+            window.say(PROBLEM, f"{mutation.label}: {exc}", "mutation")
             return
         window.graph_widget.choices.check(None)  # the view is no longer the guess's
         self.card.hide()
         if node_id in gk.graph:
             gk.select(node_id)
-        window.statusBar().showMessage(f"{node.label}: {mutation.label}", 6000)
+        window.say(REPORT, f"{node.label}: {mutation.label}", "mutation")
 
     def open(self, path: str | Path) -> Journey:
         """Open ``path``; its guesses are offered in the Journey menu. Raises JourneyError for a
@@ -123,7 +124,7 @@ class JourneyHost:
             if guess.perspective is not None:
                 gk.use(guess.perspective, **dict(guess.params))
         except (PerspectiveError, OSError, RuntimeError, ValueError, KeyError) as exc:
-            window.statusBar().showMessage(f"Guess {guess.label}: {exc}", 10000)
+            window.say(PROBLEM, f"Guess {guess.label}: {exc}", "guess")
             return
         for panel in guess.hide_panels:
             switch = window.panel_switches.get(panel)

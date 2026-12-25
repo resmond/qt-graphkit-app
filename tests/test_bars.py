@@ -27,6 +27,7 @@ def test_the_bottom_bar_shows_its_items_from_the_spec(w):
     assert list(w.bottom_bar.shown) == [
         "talk",
         "note",
+        "question",
         "message",
         "view",
         "layout-card",
@@ -45,8 +46,8 @@ def test_the_bottom_bar_shows_its_items_from_the_spec(w):
 
 def test_the_persons_changes_are_kept_with_the_apps_state(w):
     w.mwidgets.set_hidden("bottom-bar", "fit", False)
-    w.mwidgets.move("bottom-bar", "fit", -7)
-    rest = ["talk", "note", "message", "view", "layout-card", "zoom"]
+    w.mwidgets.move("bottom-bar", "fit", -8)
+    rest = ["talk", "note", "question", "message", "view", "layout-card", "zoom"]
     assert list(w.bottom_bar.shown) == ["fit", *rest]
     again = Store(bars.store_path()).state("bottom-bar").layout
     assert again.order[0] == "fit" and "fit" not in again.hidden
@@ -153,7 +154,7 @@ def test_the_status_bar_is_tall_and_holds_the_switches_first(w, qtbot):
     assert message.isVisible() and message.said() == ""
     message.setText("a: name written")
     assert message.said() == "a: name written"
-    row = list(w.bottom_bar.shown.values())
+    row = [p for k, p in w.bottom_bar.shown.items() if k != "question"]  # there while one waits
     assert row[0] is w.guide_display.receding.chip and row[2] is message
     boxes = [QtCore.QRect(p.mapTo(w, QtCore.QPoint(0, 0)), p.size()) for p in row]
     assert all(bar.geometry().contains(b) for b in boxes) and boxes[0].left() < 40
@@ -169,7 +170,9 @@ def test_a_narrow_window_shortens_the_switches_and_drops_nothing(w, qtbot):
         qtbot.wait(60)
         assert talk.chip.short is short, width
         assert w.width() == width
-        for p in w.bottom_bar.shown.values():
+        for key, p in w.bottom_bar.shown.items():
+            if key == "question":
+                continue  # there while one waits
             at = QtCore.QRect(p.mapTo(w, QtCore.QPoint(0, 0)), p.size())
             assert p.isVisible() and w.rect().contains(at)
         words = [b for b in talk.chip.words.values() if not b.isHidden()] + [talk.chip.opener]
@@ -180,7 +183,7 @@ def test_a_narrow_window_shortens_the_switches_and_drops_nothing(w, qtbot):
 def test_what_opens_from_the_bar_covers_neither_the_bar_nor_each_other(w, qtbot):
     order = w.bottom.order
     names = {*order.left, *order.centre, *order.right}
-    assert names <= {*w.mwidgets.cards, "quick-note"}
+    assert names <= {*w.mwidgets.cards, "quick-note", "question"}
     w.resize(1900, 1000)
     w.view_card.click()
     w.guide_display.receding.click()
@@ -216,6 +219,8 @@ def test_the_bars_words_stand_out_on_a_dark_desktop(qtbot, qapp):
         words += [w.view_card.chip, w.layout_card.chip]
         assert {"Quick note", "View", "Layout", "100%"} <= {b.text() for b in words}
         for b in words:
+            if b.objectName() == "question-item":
+                continue  # on a ground of its own, in the table's own test
             text = b.palette().windowText().color()  # raised buttons: graphkit-core's own test
             assert contrast(text, ground) >= 4.5, (scheme, b.text())
 

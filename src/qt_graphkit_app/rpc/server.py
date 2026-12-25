@@ -54,7 +54,8 @@ class LinkServer(QtCore.QObject):
         return self.socket_name
 
     def stop(self) -> None:
-        for sock in list(self._clients):
+        for sock, (session, _) in list(self._clients.items()):
+            self.dispatcher.left(session)
             sock.disconnectFromServer()
         self._clients.clear()
         if self.server.isListening():
@@ -87,7 +88,9 @@ class LinkServer(QtCore.QObject):
             sock.disconnected.connect(lambda s=sock: self._drop(s))
 
     def _drop(self, sock: QtNetwork.QLocalSocket) -> None:
-        if self._clients.pop(sock, None) is not None:  # else stopped: it goes with the server
+        client = self._clients.pop(sock, None)
+        if client is not None:  # else stopped: it goes with the server
+            self.dispatcher.left(client[0])  # what it asked the person goes with it
             sock.deleteLater()
             self.left(sock)
 

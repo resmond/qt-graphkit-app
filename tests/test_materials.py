@@ -29,9 +29,7 @@ def test_materials_tab(qtbot, tmp_path, monkeypatch):
     assert pane.view.toPlainText().endswith(LOG) and "[log; private]" in pane.view.toPlainText()
     assert pane.share_button.isEnabled() and not pane.show_button.isEnabled()
 
-    monkeypatch.setattr(
-        QtWidgets.QMessageBox, "question", lambda *a: QtWidgets.QMessageBox.StandardButton.Yes
-    )
+    monkeypatch.setattr("qt_graphkit_app.work_items.materials_widget.ask", lambda *a, **k: True)
     assert pane.share_current() and pane.current().shared and not pane.share_button.isEnabled()
 
     with qtbot.waitSignal(pane.open_in_chat) as sig:

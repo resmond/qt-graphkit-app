@@ -38,6 +38,10 @@ from qt_graphkit.widgets.receding import switches_sheet
 
 from pyqtgraph.console import ConsoleWidget
 
+from graphkit_core.approvals import LINK_SECONDS, WAITING, WITHDRAWN, Approvals
+from graphkit_core.messages import BUSY, PROBLEM, REPORT
+from graphkit_core.tools import counted
+from qt_graphkit.widgets import ApprovalCard, WaitingItem
 from graphkit_core import tool_profiles
 from graphkit_core.agent_writes import AgentWrites
 from graphkit_core.agent_writes import line as agent_write_line
@@ -406,7 +410,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.arrangements = Arrangements(
             self,
             lambda: self.settings.arrangements_space,
-            lambda text: self.statusBar().showMessage(text, 8000),
+            lambda text: self.say(REPORT, text),
         )
         tools = (
             graph_tools(self.gk)
@@ -456,6 +460,11 @@ class MainWindow(QtWidgets.QMainWindow):
         toolbox.calling = self._tool_calling
         toolbox.called.connect(self._tool_called)
         self.toolbox = toolbox
+        # what a model may do only after a yes waits in one queue, seen in one card (D80)
+        self.approvals = Approvals()
+        toolbox.approver = lambda spec, args: (
+            self.approvals.ask(spec, args, f"{self._chat_name()}, in the chat", CHAT).answer
+        )
         self.link = None  # the editor link (rpc.server.LinkServer), when turned on
         self.editor_focus = EditorFocus()  # what the editor has selected (rpc.focus)
         self.chat = ChatWidget(self.chat_backends[self.chat_backend_name][0](), toolbox)
@@ -567,12 +576,24 @@ class MainWindow(QtWidgets.QMainWindow):
         self._desk_look()
         self._build_menus()
         self.bindings = _qt.check_bindings()
-        self.statusBar().showMessage(
-            "Qt bindings: "
-            + ", ".join(f"{k}={v}" for k, v in self.bindings.items())
-            + (f"; {settings_problem}" if settings_problem else ""),
-            0 if settings_problem else 10000,  # good news goes away
-        )
+        versions = ", ".join(f"{k}={v}" for k, v in self.bindings.items())
+        self.say(REPORT, f"Qt bindings: {versions}")
+        if settings_problem:
+            self.say(PROBLEM, settings_problem, "settings")
+
+    def say(self, kind: str, text: str, about: str = "", ms: int = NOTICE_MS) -> None:
+        """What the app has to say, by its kind (``graphkit_core.messages``), in the one place for
+        messages: a report leaves by itself, a problem stays until it is dismissed or ``about``,
+        the same action, succeeds."""
+        if kind == PROBLEM:
+            self.graph_widget.status.say(kind, text, about)
+            return
+        self.graph_widget.status.solved(about)
+        self.statusBar().showMessage(text, 0 if kind == BUSY else ms)
+
+    def _chat_name(self) -> str:
+        """Who asks, as the person knows them: "Claude"."""
+        return self.chat.session.backend.title.split(" (")[0]
 
     @property
     def llms(self) -> dict[str, LocalLLMConfig]:
@@ -655,6 +676,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.mwidgets.stand_along(self.bottom)
         messages = self.graph_widget.seat_status(self.statusBar())
         self.mwidgets.offer("bottom-bar/message", messages)  # every message, in one place (D73)
+        self._make_question_card()
         # quick notes (D68): one entry point, on the bottom bar and the Quick notes card
         self.note_action = add("Quick note", "Ctrl+Alt+N", self._note_pressed)
         self.note_action.setToolTip("A note while the moment is fresh, typed or spoken (D68)")
@@ -972,13 +994,12 @@ class MainWindow(QtWidgets.QMainWindow):
         try:
             journey = self.journeys.open(path)
         except (JourneyError, OSError) as exc:
-            self.statusBar().showMessage(f"Journey: {exc}", 10000)
+            self.say(PROBLEM, f"Journey: {exc}", "journey")
             return
         if remember:
             app_state.remember(last_journey=str(journey.path))
-        self.statusBar().showMessage(
-            f"Journey {journey.name}: {len(journey.guesses)} guesses in the Journey menu", 8000
-        )
+        guesses = f"{len(journey.guesses)} guesses in the Journey menu"
+        self.say(REPORT, f"Journey {journey.name}: {guesses}", "journey")
 
     def open_journey_file(self) -> None:
         path, _ = QtWidgets.QFileDialog.getOpenFileName(
@@ -998,7 +1019,7 @@ class MainWindow(QtWidgets.QMainWindow):
         try:
             self.gk.use(perspective)
         except (PerspectiveError, OSError, RuntimeError) as exc:
-            self.statusBar().showMessage(f"Perspective: {exc}", 10000)
+            self.say(PROBLEM, f"Perspective: {exc}", "perspective")
 
     def go_back(self) -> None:
         """Alt+Left: to the earlier stage (D47); on the first one, the last step in the graph."""
@@ -1007,7 +1028,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def go_forward(self) -> None:
         if not self.stages.step(1):
-            self.statusBar().showMessage("There is no later stage", 5000)
+            self.say(REPORT, "There is no later stage")
 
     def _build_query_menu(self) -> None:
         """One action per named query of the open source; parameters asked for in a dialog."""
@@ -1204,6 +1225,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.core.close()
         self.explorer.close()
         self.chat.shutdown()
+        self.approvals.withdraw_all(why="the chat window was closed")
         super().closeEvent(event)
 
     # ---- actions -----------------------------------------------------------------------
@@ -1481,7 +1503,7 @@ class MainWindow(QtWidgets.QMainWindow):
         if self.explore_action.isChecked() != on:
             self.explore_action.setChecked(on)
         what = "explore only: it saves and runs nothing" if on else "every tool it is allowed"
-        self.statusBar().showMessage(f"Chat: {what}", 8000)
+        self.say(REPORT, f"Chat: {what}")
 
     def _tool_offered(self, spec) -> bool:
         """The tool profile of the chat in use (tool_profiles)."""
@@ -1506,7 +1528,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 action="open-in-builder",
             )
         except CoreError as exc:
-            self.statusBar().showMessage(f"Job builder: {exc}", 10000)
+            self.say(PROBLEM, f"Job builder: {exc}", "job")
             return False
         self.core.refresh_state()  # describes the job here (changed), before its notification
         self.show_job_builder()
@@ -1549,6 +1571,7 @@ class MainWindow(QtWidgets.QMainWindow):
             )
             self.panel_switches[name] = switch
         self.panel_switches["console"].shown_changed.connect(self._console_shown_changed)
+        self.panel_switches["chat"].shown_changed.connect(lambda _on: self._mark_chat())
 
     def dock_panels(self, *names: str) -> None:
         """Show these panels (default: the Cypher viewer and the console) docked in their
@@ -1864,7 +1887,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def show_agent_write(self, entry: dict) -> None:
         """A write Claude Code made: a notice that stays a while and takes no focus."""
-        self.statusBar().showMessage(agent_write_line(entry), NOTICE_MS)
+        self.say(REPORT, agent_write_line(entry))
         if self.agent_writes.isVisible():
             self.agent_writes.refresh()
 
@@ -1911,7 +1934,7 @@ class MainWindow(QtWidgets.QMainWindow):
         try:
             vm = self.view_material()
         except ValueError as exc:
-            self.statusBar().showMessage(str(exc), 8000)
+            self.say(PROBLEM, str(exc), "keep")
             return
         if summary is None:
             summary, ok = QtWidgets.QInputDialog.getText(
@@ -1934,7 +1957,7 @@ class MainWindow(QtWidgets.QMainWindow):
             tags=["graph-view"],
         )
         self.work_items.materials_pane.refresh(m.id)
-        self.statusBar().showMessage(f"Kept the view as material {m.id}", 8000)
+        self.say(REPORT, f"Kept the view as material {m.id}", "keep")
 
     def show_anchors(self, node_ids: list) -> None:
         """Show, select and frame the nodes a material is anchored to, where the source has
@@ -1946,7 +1969,7 @@ class MainWindow(QtWidgets.QMainWindow):
                 self.gk.show(node_id, replace=False)
                 shown.append(node_id)
             except (KeyError, ValueError) as exc:
-                self.statusBar().showMessage(f"Not in this source: {node_id} ({exc})", 8000)
+                self.say(PROBLEM, f"Not in this source: {node_id} ({exc})", "anchors")
         if shown:
             self.gk.select(*shown)
             self.gk.frame(*shown)
@@ -1986,6 +2009,39 @@ class MainWindow(QtWidgets.QMainWindow):
         self.chat.prompt.setPlainText(text)
         self.chat.prompt.setFocus()
 
+    # ---- questions (D80) ---------------------------------------------------------------
+    def _make_question_card(self) -> None:
+        """What a model asks stands in a card above the bottom bar, and in the bar."""
+        self.question_card = ApprovalCard(self, self.approvals)
+        self.question_card.stand_along(self.bottom)
+        self.mwidgets.offer("bottom-bar/question", WaitingItem(self.question_card))
+        self.approvals.subscribe(self._question)
+        self._news = False  # a reply finished while the chat was hidden
+        self.chat.session.busy_changed.connect(self._reply_ended)
+
+    def _question(self, q) -> None:
+        if q.state == WAITING and not self.isActiveWindow():
+            QtWidgets.QApplication.alert(self)  # marked in the taskbar; the window stays put
+        if q.owner == CHAT:
+            self.chat.note(q.outcome())
+        elif q.state == WITHDRAWN:
+            self.say(REPORT, q.outcome())
+        self._mark_chat()
+
+    def _reply_ended(self, busy: bool) -> None:
+        self._news = not busy
+        self._mark_chat()
+
+    def _mark_chat(self) -> None:
+        """The Chat button says what waits behind it: a question, or a reply not seen yet."""
+        if self.chat_dock_widget.isVisible():
+            self._news = False
+        n = len(self.approvals.waiting)
+        level, why = ("waiting", f"{counted(n, 'question')} waiting") if n else ("", "")
+        if not n and self._news:
+            level, why = "news", "A reply is ready"
+        self.graph_widget.panel_buttons.set_news("chat", level, why)
+
     # ---- the editor link (D18) ---------------------------------------------------------
     def set_editor_link(self, on: bool) -> None:
         """Open or close the editor link: a local socket (this user only) where an editor,
@@ -2018,8 +2074,10 @@ class MainWindow(QtWidgets.QMainWindow):
                     ),
                 ],
                 self._link_offered,
-                approver=lambda spec, args: bool(
-                    self.toolbox.approver and self.toolbox.approver(spec, args)
+                approver=lambda spec, args: (
+                    self.approvals.ask(
+                        spec, args, "A model, over the editor link", limit=LINK_SECONDS
+                    ).answer
                 ),
                 info=self._link_info,
                 called=self._link_called,
@@ -2037,11 +2095,11 @@ class MainWindow(QtWidgets.QMainWindow):
             try:
                 name = link.start()
             except OSError as exc:
-                self.statusBar().showMessage(str(exc), 10000)
+                self.say(PROBLEM, str(exc), "link")
                 on = False
             else:
                 self.link = link
-                self.statusBar().showMessage(f"Editor link open: {name}", 8000)
+                self.say(REPORT, f"Editor link open: {name}", "link")
         if self.link_action.isChecked() != on:
             self.link_action.blockSignals(True)
             self.link_action.setChecked(on)
@@ -2094,7 +2152,7 @@ class MainWindow(QtWidgets.QMainWindow):
         try:
             writes.record(entry)
         except OSError as exc:  # the write itself stands; say why it is not kept
-            self.statusBar().showMessage(f"Agent write not kept: {exc}", NOTICE_MS)
+            self.say(PROBLEM, f"Agent write not kept: {exc}", "agent-writes")
             return
         self.show_agent_write(entry)
 
@@ -2123,18 +2181,19 @@ class MainWindow(QtWidgets.QMainWindow):
         """Ask graphkit-core to open a node's place in the editors (``events.open``): where
         the node's text is, is the core's to find (``graphkit_core.locate``)."""
         self.notify_link("events.open", {"id": node_id, "source": self.source_name or ""})
-        self.statusBar().showMessage(f"Opening {node_id} in the editor...", NOTICE_MS)
+        self.say(REPORT, f"Opening {node_id} in the editor...", "editor")
 
     def open_selected_in_editor(self) -> None:
         selected = list(self.gk.selected)
         if not self.core_presenting():
-            self.statusBar().showMessage(
+            self.say(
+                PROBLEM,
                 "Open in editor needs graphkit-core on the editor link (open the link; VS Code "
                 "starts the core)",
-                NOTICE_MS,
+                "editor",
             )
         elif len(selected) != 1:
-            self.statusBar().showMessage("Select one node to open it in the editor", NOTICE_MS)
+            self.say(REPORT, "Select one node to open it in the editor")
         else:
             self.open_in_editor(selected[0])
 
