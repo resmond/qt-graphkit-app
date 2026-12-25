@@ -161,6 +161,18 @@ class BarFit(QtCore.QObject):
         self.talk.shorten(need + least > self.bar.contentsRect().width())
 
 
+def bar_palette(colours: dict[str, str]) -> QtGui.QPalette:
+    """What sits in the status bar, in the bar's own colours (``design.COLOURS[scheme]``). The
+    desktop's palette may be dark while the bar is light: its text would be white on white."""
+    c, role = {k: QtGui.QColor(v) for k, v in colours.items()}, QtGui.QPalette.ColorRole
+    p = QtGui.QPalette(c["surface-raised"], c["window"])  # the shades of the edges from these
+    for r in (role.WindowText, role.ButtonText, role.Text):
+        p.setColor(r, c["title"])
+        p.setColor(QtGui.QPalette.ColorGroup.Disabled, r, c["text-dim"])
+    p.setColor(role.Base, c["surface"])
+    return p
+
+
 def status_bar_qss(colours: dict[str, str], base_px: int) -> str:
     """The status bar's sheet, in the desk's colours (``design.COLOURS[scheme]``): the brightest
     text on the window colour, a strong line above. Its messages are drawn in its own font;

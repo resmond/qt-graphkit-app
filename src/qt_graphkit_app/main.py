@@ -111,6 +111,7 @@ from qt_graphkit_app.appearance import (
     BarFit,
     StatusStrut,
     apply_theme,
+    bar_palette,
     scheme_of_theme,
     status_line_height,
     status_bar_qss,
@@ -662,6 +663,8 @@ class MainWindow(QtWidgets.QMainWindow):
         for key, action in bottom.items():
             self.mwidgets.offer(f"bottom-bar/{key}", action)
         self.bottom_bar = self.mwidgets.bar("bottom-bar")
+        scheme = design.scheme_of(self.desk.theme["scheme"])
+        self.bottom_bar.set_colours(bar_palette(design.COLOURS[scheme]))
         self.statusBar().addPermanentWidget(self.bottom_bar, 1)  # all the room there is
         # the desk's zoom at a glance: − 100% + Fit all (D69)
         self.zoom_controls = ZoomControls(self.desk_view)
@@ -1654,6 +1657,8 @@ class MainWindow(QtWidgets.QMainWindow):
             + switches_sheet(colours)
             + box_sheet(GROUP, colours)
         )
+        if hasattr(self, "bottom_bar"):  # the first look comes before there is a bar
+            self.bottom_bar.set_colours(bar_palette(colours))
         bar.setContentsMargins(*STATUS_MARGINS)
         self._status_strut.set_height(status_line_height(self.desk_view.base_px))
 

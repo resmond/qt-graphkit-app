@@ -26,6 +26,20 @@ def no_user_config(tmp_path, monkeypatch):
     monkeypatch.delenv("GRAPHKIT_NOTES", raising=False)  # quick notes go under XDG_DATA_HOME
 
 
+@pytest.fixture(scope="session", autouse=True)
+def light_desktop(qapp):
+    """The desktop's colours are light in every test: Qt takes them from the developer's own
+    desktop, which may turn dark in the evening. A test of a dark one says so itself."""
+    from qt_graphkit._qt import QtGui
+
+    colour, role = QtGui.QColor, QtGui.QPalette.ColorRole
+    light = QtGui.QPalette(colour("#efefef"))  # Fusion's own, and text and shades to go with it
+    light.setColor(role.Base, colour("#ffffff"))
+    light.setColor(role.Highlight, colour("#308cc6"))
+    light.setColor(role.HighlightedText, colour("#ffffff"))
+    qapp.setPalette(light)
+
+
 @pytest.fixture(autouse=True)
 def panels_at_once(monkeypatch):
     """The desk's panels go to their places at once (no animation to wait for, D69)."""

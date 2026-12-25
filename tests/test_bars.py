@@ -192,3 +192,48 @@ def test_what_opens_from_the_bar_covers_neither_the_bar_nor_each_other(w, qtbot)
     for i, a in enumerate(boxes):
         assert a.bottom() < w.statusBar().y()
         assert not any(a.intersects(b) for b in boxes[i + 1 :])
+
+
+def test_the_bars_words_stand_out_on_a_dark_desktop(qtbot, qapp, monkeypatch):
+    """The desktop may be dark (or turn dark in the evening) while the app is set to light."""
+    from graphkit_core.mwidget import design
+    from qt_graphkit._qt import QtGui
+
+    from qt_graphkit_app import appearance
+
+    def light(c):
+        parts = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+
+    def contrast(a, b):
+        a, b = (light(QtGui.QColor(x).getRgbF()[:3]) + 0.05 for x in (a, b))
+        return max(a, b) / min(a, b)
+
+    def check(w, scheme):
+        ground = design.COLOURS[scheme]["window"]
+        words = w.statusBar().findChildren(QtWidgets.QAbstractButton)
+        words += [w.view_card.chip, w.layout_card.chip]
+        assert {"Quick note", "View", "Layout", "100%"} <= {b.text() for b in words}
+        for b in words:
+            text, own = b.palette().windowText().color(), b.palette().button().color()
+            assert contrast(text, ground) >= 4.5, (scheme, b.text())
+            if isinstance(b, QtWidgets.QPushButton):  # it has a ground of its own
+                assert contrast(b.palette().buttonText().color(), own) >= 4.5, (scheme, b.text())
+
+    appearance.apply_theme("light", qapp)  # what the app started with is known from now on
+    style, before = appearance._original
+    monkeypatch.setattr(appearance, "_original", (style, appearance.dark_palette()))
+    try:
+        w = MainWindow()  # set to light, on a dark desktop
+        qtbot.addWidget(w)
+        w.show()
+        qtbot.waitExposed(w)
+        check(w, w.desk.theme["scheme"])
+        w.mwidgets.move("bottom-bar", "note", 1)  # drawn again
+        check(w, w.desk.theme["scheme"])
+        for scheme in ("dark", "medium", "light"):  # light last: the desk's look is kept
+            w.desk_view.op({"op": "scheme", "value": scheme})
+            qtbot.wait(20)
+            check(w, scheme)
+    finally:
+        qapp.setPalette(before)
