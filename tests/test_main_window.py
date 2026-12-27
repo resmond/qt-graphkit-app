@@ -178,6 +178,34 @@ def test_graph_stays_centred_when_the_window_is_resized(classic, qtbot):
         assert abs(work.width() - window.desk.sizes["left"] * window.desk_view.width()) <= 8
 
 
+def test_the_graph_is_centred_against_whatever_stands_docked_on_the_left(qtbot, tmp_path):
+    """Changed on purpose (the owner, 2026-12-27; D90): not Work items by name. The Explorer
+    stands there at the start, and the property panel takes its width."""
+    from graphkit_core.settings.store import Settings
+
+    w = MainWindow(
+        settings=Settings(
+            work_items_dir=str(tmp_path / ".work-items"),
+            properties_floating=False,
+            panel_text=100,
+        )
+    )
+    qtbot.addWidget(w)
+    w.resize(2100, 1000)
+    w.open_source("demo")
+    w.show()
+    qtbot.waitExposed(w)
+    assert w.desk.surface("explorer").shown and not w.desk.surface("work-items").shown
+    qtbot.waitUntil(lambda: abs(_sides(w)[0] - _sides(w)[1]) <= 2)
+    explorer = w.desk_view.panel("explorer")
+    assert abs(w.graph_widget.properties_box.width() - explorer.width()) <= 16
+    w.desk_view.op({"op": "area", "area": "left", "size": 0.3})
+    qtbot.waitUntil(lambda: abs(explorer.width() - 0.3 * w.desk_view.width()) <= 10)
+    qtbot.waitUntil(lambda: abs(_sides(w)[0] - _sides(w)[1]) <= 2)
+    w.show_panel("explorer", False)  # nothing on the left: a fifth of the window
+    qtbot.waitUntil(lambda: abs(w.graph_widget.properties_box.width() - w.width() // 5) <= 6)
+
+
 def test_properties_float_or_dock_and_the_choice_is_remembered(window, qtbot):
     from graphkit_core.settings.store import Settings
 
@@ -469,3 +497,37 @@ def test_the_view_is_saved_with_its_nodes_and_opens_again(qtbot, tmp_path):
     w.gk.use(None)
     w.gk.hide(*shown)
     assert band.ask_save() is None and "nothing is shown" in w.graph_widget.status.said()
+
+
+def test_a_guide_at_start_waits_for_the_window_and_the_first_picture(qtbot, tmp_path):
+    """Changed on purpose (the owner, 2026-12-27; D90): it waits for the events, with a longest
+    wait, not a fixed 2.5 s."""
+    from graphkit_core.components.waiting import HAPPENED, TIME_UP
+    from graphkit_core.settings.store import Settings
+
+    from qt_graphkit_app.main import THE_PICTURE, THE_WINDOW
+
+    w = MainWindow(settings=Settings(work_items_dir=str(tmp_path / ".work-items")))
+    qtbot.addWidget(w)
+    led = []
+    w.scripts.lead_to = led.append
+    w.source_name = "slow"  # a source is open, and its picture has not come yet
+    w.lead_when_ready("tour")
+    assert led == [] and w._lead.left == {THE_WINDOW, THE_PICTURE}
+    w.show()
+    qtbot.waitUntil(lambda: THE_WINDOW in w._ready)
+    assert led == []  # the window alone is not enough
+    w.open_source("demo")
+    qtbot.waitUntil(lambda: led == ["tour"])
+    assert w._lead.went == HAPPENED
+    w._lead.time_is_up()  # the longest wait, later: it went on already
+    assert led == ["tour"]
+
+    w.source_name = "slow"
+    w._ready.discard(THE_PICTURE)
+    w.lead_when_ready("again", longest_ms=20)  # a picture that never comes
+    qtbot.waitUntil(lambda: led == ["tour", "again"])
+    assert w._lead.went == TIME_UP
+    w.source_name = None
+    w.lead_when_ready("no source")  # nothing to wait for: at once
+    assert led[-1] == "no source"

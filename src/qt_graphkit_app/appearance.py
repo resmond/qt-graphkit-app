@@ -11,6 +11,7 @@ the application once, and again when the palette changes so its colours follow).
 from __future__ import annotations
 
 from graphkit_core.mwidget import design
+from graphkit_core.mwidget.sharing import shortens
 from qt_graphkit._qt import Qt, QtCore, QtWidgets
 from qt_graphkit.widgets.look import wear
 
@@ -110,7 +111,7 @@ class BarFit(QtCore.QObject):
         need = sum(w.minimumSizeHint().width() for w in self.items)
         need += chip.saved() if chip.short else 0
         least = MESSAGE_LEAST * self.items[0].fontMetrics().averageCharWidth()
-        self.talk.shorten(need + least > self.bar.contentsRect().width())
+        self.talk.shorten(shortens(need, least, self.bar.contentsRect().width()))
 
 
 def status_bar_qss(colours: dict[str, str], base_px: int) -> str:

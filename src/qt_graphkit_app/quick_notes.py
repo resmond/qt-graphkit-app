@@ -22,6 +22,7 @@ from pathlib import Path
 
 from graphkit_core.messages import REPORT
 from graphkit_core.mwidget import design as D
+from graphkit_core.mwidget.sharing import centred, narrowed
 from graphkit_core.notes import (
     SUPER,
     Activity,
@@ -40,11 +41,11 @@ from qt_graphkit._qt import QtCore, QtGui, QtWidgets, Signal
 from qt_graphkit.widgets import Bottom, Bubbles, NoteCard, OfferToast, UnfoldingBody
 from qt_graphkit.widgets.look import scheme_at
 from qt_graphkit.widgets.mwidget import MWidgets
-from qt_graphkit.widgets.unfolding import editor
+from qt_graphkit.widgets.unfolding import CELL, editor
 
 SPEC = "quick-note"
 BUTTON = "bottom-bar/note"  # the bar's item it opens above
-WIDTH, LEAST, BIG = 1100, 560, (1100, 700)
+MARGIN, BIG_MARGIN, STEP = 14, 20, 60  # px: beside the card, round it when big, a narrowing
 CHOOSE = "Select item"  # what the button says while it waits for a click
 
 
@@ -251,21 +252,30 @@ class QuickNotes(QtCore.QObject):
         self._unpick_all()
         self.shown.emit(False)
 
+    def sizes(self) -> tuple[int, int, tuple[int, int]]:
+        """The note's wished and least width and its size with super-notes open, in pixels: its
+        spec says them in characters and lines (``mwidgets/quick-note.yaml``, ``register``)."""
+        say = self.mwidgets.specs[SPEC].register
+        wished, least = (round(say[k][0] * CELL[0]) for k in ("wished", "least"))
+        return wished, least, (say["big"][0] * CELL[0], say["big"][1] * CELL[1])
+
     def _place(self) -> None:
         card, host = self.card, self.card.parentWidget() if self.card else None
         if card is None or host is None:
             return
+        wished, least, big = self.sizes()
+        room = (host.width(), host.height())
         if card.big:
-            w, h = min(BIG[0], host.width() - 40), min(BIG[1], host.height() - 40)
-            card.setGeometry((host.width() - w) // 2, (host.height() - h) // 2, w, h)
+            card.setGeometry(*centred(room, big, BIG_MARGIN))
         else:
             card.layout().activate()
             listed = self.bottom is not None and self.bottom.lists(SPEC)
-            w = min(WIDTH, host.width() - 28)
-            h = card.needed(w)
-            while listed and w > LEAST and not self.bottom.fits(SPEC, QtCore.QSize(w, h), True):
-                w = max(LEAST, w - 60)  # beside another open card it is narrower
-                h = card.needed(w)
+
+            def fits(size: tuple[int, int]) -> bool:  # beside another open card it is narrower
+                return not listed or self.bottom.fits(SPEC, QtCore.QSize(*size), True)
+
+            wide = min(wished, room[0] - 2 * MARGIN)
+            w, h = narrowed(wide, least, STEP, card.needed, fits)
             card.resize(w, h)
             if card.by_hand:
                 pass  # where the person dragged it
@@ -273,7 +283,7 @@ class QuickNotes(QtCore.QObject):
                 at = self.bottom.where(SPEC, card.size(), True)
                 card.move(host.mapFrom(self.window, at))
             else:
-                card.move(14, host.height() - h - 14)
+                card.move(MARGIN, room[1] - h - MARGIN)
         card.raise_()
         self._bubbles_along()
         self.placed.emit()

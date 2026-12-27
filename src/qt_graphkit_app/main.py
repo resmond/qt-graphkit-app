@@ -21,7 +21,7 @@ from typing import Any
 
 import qt_graphkit
 from qt_graphkit import _qt, api
-from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets
+from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets, Signal
 from qt_graphkit.api import Graphkit
 from qt_graphkit.widgets import (
     GraphWidget,
@@ -114,6 +114,8 @@ from graphkit_core.walk_tools import walk_tools
 from graphkit_core.arrangement.tools import arrangement_tools
 from qt_graphkit_app.arrangements import Arrangements
 from graphkit_core.components import ON_A_DESK
+from graphkit_core.components.waiting import Waits
+from graphkit_core.mwidget.sharing import balanced, evened, first_share
 from graphkit_core.components import words as W
 from graphkit_core.perspective.trail import CHAT, PERSON, asks_as, by_initiator
 from graphkit_core.rpc.focus import EditorFocus
@@ -196,6 +198,7 @@ PREVIEW_SOURCES = (
     ("part", "Selected part"),
 )
 BASE_PX = 13 * PANEL_TEXT_USUAL / 100  # the body text at the usual size (the desk's ``text``: 1)
+THE_WINDOW, THE_PICTURE = "the window", "the picture"  # what a guide at start waits for
 UNSEEN = " \u2022"  # on the Console button: output arrived while the console was not shown
 
 CONSOLE_HELP = (
@@ -224,6 +227,10 @@ def _keyring_key(entry: str) -> str | None:
 
 
 class MainWindow(QtWidgets.QMainWindow):
+    # what a start waits for has happened: ``THE_WINDOW`` (shown, at its first sizes) or
+    # ``THE_PICTURE`` (the open source's first nodes are there, or its query failed)
+    ready = Signal(str)
+
     def __init__(
         self,
         sources: dict[str, SourceEntry] | None = None,
@@ -262,6 +269,9 @@ class MainWindow(QtWidgets.QMainWindow):
         split = self.graph_widget.splitter
         split.setStretchFactor(split.indexOf(self.graph_widget.properties_box), 0)
         self._first_show = True  # the property panel's width is set when the window is shown
+        self._ready: set[str] = set()  # of THE_WINDOW and THE_PICTURE: what has happened
+        self.graph_widget.loaded.connect(lambda _sub: self._is_ready(THE_PICTURE))
+        self.graph_widget.query_failed.connect(lambda _why: self._is_ready(THE_PICTURE))
         # Every panel is a surface of one desk (qt-graphkit D69, MPanels): the graph in the
         # centre, the work items on the left, Lenses, Review and the Revelation-renderer on the
         # right, the Cypher viewer, the chat, the job builder and the console along the bottom.
@@ -317,13 +327,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self.work_items_dock = self.add_panel(
             "work-items", self.work_items, shown=self.settings.classic_panels
         )
-        # dragging the edge between the work items and the graph: the property panel follows,
-        # so the graph stays centred (re-centred once the drag pauses)
+        # when what stands docked on the left changes (shown, hidden, its edge dragged) the
+        # graph's panel changes its size: the property panel follows, so the graph stays
+        # centred (re-centred once the change pauses)
         self._center_timer = QtCore.QTimer(self)
         self._center_timer.setSingleShot(True)
         self._center_timer.setInterval(30)
         self._center_timer.timeout.connect(self.center_graph)
-        self.desk_view.panel("work-items").installEventFilter(self)
+        self.desk_view.panel("graph").installEventFilter(self)
 
         # Lenses (D26): named selections over a model job's results, reviewed node by node;
         # on the right, hidden until asked for
@@ -363,7 +374,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.changes = ProposedChanges(self)
         self.review = self.changes.pane
         self.review_dock = self.add_panel("review", self.review)
-        self.work_items_dock.visibilityChanged.connect(lambda _: self._center_timer.start())
+        self.desk_view.changed.connect(self._center_timer.start)
 
         # Explorer: the person's repositories and folders, and what the chat is about; and Diff
         self._link_caller: str | None = None  # the initiator of the link call running now
@@ -954,10 +965,9 @@ class MainWindow(QtWidgets.QMainWindow):
         if win is not None and obj is win and event.type() == QtCore.QEvent.Type.Close:
             self.remember_backstage_place()
         if (
-            obj is self.desk_view.panel("work-items")
+            obj is self.desk_view.panel("graph")
             and event.type() == QtCore.QEvent.Type.Resize
             and not self._first_show
-            and not self.work_items_dock.isFloating()
         ):
             self._center_timer.start()
         return super().eventFilter(obj, event)
@@ -974,13 +984,32 @@ class MainWindow(QtWidgets.QMainWindow):
         need = self.explorer.panel.foot.least_width()
         side = self.desk.surface("explorer").area
         docked = self.panel_switches["explorer"].placement == "docked"
-        if panel.isVisible() and docked and side != "bottom":
-            if panel.width() < need and wide > 0:
-                share = self.desk.sizes[side] * need / max(panel.width(), 1)
-                most = float(self.panel_specs["explorer"].register["most_share"])
-                size = min(share, most)
-                self.desk_view.op({"op": "area", "area": side, "size": size}, animate=False)
+        if panel.isVisible() and docked and side != "bottom" and wide > 0:
+            most = float(self.panel_specs["explorer"].register["most_share"])
+            now = self.desk.sizes[side]
+            size = first_share(now, panel.width(), need, most)
+            if size != now:
+                op = {"op": "area", "area": side, "size": size, "by": W.RULE}
+                self.desk_view.op(op, animate=False)
         self.center_graph()
+        self._is_ready(THE_WINDOW)
+
+    def _is_ready(self, what: str) -> None:
+        if what not in self._ready:
+            self._ready.add(what)
+            self.ready.emit(what)
+
+    def lead_when_ready(self, name: str, longest_ms: int | None = None) -> None:
+        """Lead to a guide script once the window is shown at its first sizes and the open
+        source's first picture has arrived, however long that takes, up to a longest wait
+        (``components.waiting``). Changed on purpose (the owner, 2026-12-27; D90): it was a
+        fixed 2.5 s, too short for a slow source and a needless pause for a fast one."""
+        wanted = {THE_WINDOW} | ({THE_PICTURE} if self.source_name else set())
+        self._lead = Waits(wanted - self._ready, lambda _why: self.scripts.lead_to(name))
+        self.ready.connect(self._lead.happened)
+        longest = LEAD_LONGEST_MS if longest_ms is None else longest_ms
+        QtCore.QTimer.singleShot(longest, self, self._lead.time_is_up)
+        self._lead.start()
 
     def resizeEvent(self, event) -> None:  # noqa: N802 - Qt override
         super().resizeEvent(event)
@@ -1089,15 +1118,15 @@ class MainWindow(QtWidgets.QMainWindow):
         return least, wished
 
     def center_graph(self) -> None:
-        """Give the property panel (right) the work items dock's width (left), so the graph sits
-        in the middle: the space left of the graph equals the space right of it. With the panel
+        """Give the property panel (docked on the right of the graph) the width of what stands
+        docked on the left of the desk, whatever panel that is, so the graph sits in the middle:
+        the space left of it equals the space right of it (``sharing.balanced``). With the panel
         floating over the graph, the graph has the whole width and there is nothing to do."""
         if self.graph_widget.properties_mode != "docked":
             return
         split = self.graph_widget.splitter
         props = split.indexOf(self.graph_widget.properties_box)
         total = sum(split.sizes())
-
         least = self._properties_px()[0]
 
         def set_width(width: int) -> int:
@@ -1107,16 +1136,21 @@ class MainWindow(QtWidgets.QMainWindow):
             split.setSizes(sizes)
             return width
 
-        work = self.desk_view.panel("work-items")
-        if not work.isVisibleTo(self) or self.work_items_dock.isFloating():
-            set_width(max(self.width() // 5, least))  # nothing on the left
-            return
-        width = set_width(work.width() - PAD)
+        beside = self._docked_width("left")
+        width = set_width(balanced(beside - PAD if beside else 0, least, self.width()))
+        if not beside:
+            return  # nothing on the left
         scene = self.graph_widget.sync.node_graph.widget
         left = scene.mapTo(self, scene.rect().topLeft()).x()
         right = self.width() - (left + scene.width())
         if left != right:  # splitter handle and dock separator widths: correct once
-            set_width(width + left - right)
+            set_width(evened(width, left, right))
+
+    def _docked_width(self, side: str) -> int:
+        """How wide what stands docked on a side of the desk is now, in pixels (0: nothing)."""
+        dv = self.desk_view
+        docked = [sid for sid in self.desk.docked() if self.desk.surface(sid).area == side]
+        return max((dv.panel(sid).width() for sid in docked if sid not in dv.held), default=0)
 
     def show_backstage(self) -> BackstageWindow:
         """Open (or raise) the backstage window (qt-graphkit D32), where it was last put: it is
@@ -2268,7 +2302,7 @@ def system_player(after) -> FoundPlayer:
     return FoundPlayer(after)
 
 
-LEAD_MS = 2500
+LEAD_LONGEST_MS = 20000  # a guide at start never hangs on a picture that does not come
 
 
 def system_voice(after, rate: int) -> SpdSay:
@@ -2325,7 +2359,7 @@ def main(argv: list[str] | None = None) -> int:
     sys.excepthook = offer_a_note
     window.showMaximized()
     if args.guide:  # once the window has its size and the source its first picture
-        QtCore.QTimer.singleShot(LEAD_MS, window, lambda: window.scripts.lead_to(args.guide))
+        window.lead_when_ready(args.guide)
     return app.exec()
 
 

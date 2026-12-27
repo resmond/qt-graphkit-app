@@ -12,3 +12,7 @@ items:
   - {key: picture, label: Keep a picture of the window, kind: toggle, default: true, tip: "The window as it was when the note was opened, kept with the notes on this computer"}
   - {key: close, label: Close on save, kind: toggle, default: true, tip: "Off: the note stays open, ready for the next one"}
   - {key: clean, label: "Clean spoken words (S1-mini by Superwhisper)", kind: toggle, default: false, tip: "Off until its licence terms are reviewed; needs [cleaner] url in the settings. The words as heard are always kept"}
+register:  # the note's sizes, in characters and lines (10 by 20 px): they were constants of the code
+  wished: [110, 0]  # as wide as this where there is room
+  least: [56, 0]    # beside another open card it narrows, down to this
+  big: [110, 35]    # with super-notes open
