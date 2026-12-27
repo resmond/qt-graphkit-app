@@ -1,0 +1,14 @@
+id: chat
+title: "Chat"
+describes:
+  role: region
+  holds_work: true
+  shows: [hidden, small, open]
+  starts: hidden          # open with the setting classic_panels: the host says so at registering
+  stands: [docked, floating]  # docked the first time (was DOCKED_FIRST): a chat grows
+  at: bottom
+  opens_on: [key, press, script]  # Ctrl+Shift+C
+  takes: [show, place, stand, size, send, set focus]  # send: a prompt prepared, not sent
+  tells: [opened, closed]
+register:  # Desk.register's options with no word in a description (not read yet)
+  family: talk

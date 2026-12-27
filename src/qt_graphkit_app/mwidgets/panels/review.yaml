@@ -1,0 +1,17 @@
+id: review
+title: "Review"
+describes:
+  role: region
+  holds_work: true
+  shows: [hidden, strip, small, open]  # strip: folded by Make room, in the Lenses' place
+  starts: hidden
+  stands: [floating, docked]  # floating the first time
+  at: right               # its home side; floating it shares a spot with Lenses (see register)
+  size: {least: [46, 22]}  # the room maker gives it the Lenses' need (room.LENSES)
+  lets_go: when the work moves on  # Lenses asked for takes its place
+  opens_on: [key, press, script]  # Ctrl+Shift+R
+  takes: [show, place, stand, size]
+  tells: [opened, closed, picked]  # picked: a change, a step, an order
+register:  # Desk.register's options with no word in a description (not read yet)
+  family: review
+  float_at: [top-left, 0.36, 0.94]

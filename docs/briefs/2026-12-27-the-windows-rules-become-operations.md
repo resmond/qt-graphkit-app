@@ -2,7 +2,7 @@
 id: brief-2026-12-27-the-windows-rules-become-operations
 kind: brief
 track: T2
-status: open
+status: in-progress
 read_first:
   - CLAUDE.md
   - ../graphkit-core/docs/briefs/2026-12-27-component-descriptions-and-arranging-engine.md
@@ -58,6 +58,23 @@ Until its brief says `status: done`:
   the panels' spec files with their description (task 1), written but not yet wired in.
 - **Do not lean on a test run** that imports from the other two repositories.
 - **Then stop and say so.** Tasks 2 to 8 wait.
+
+## Started 2026-12-27, before qt-graphkit's brief was done
+graphkit-core's brief was done (D88, `ce4714e`); qt-graphkit's was in progress (D89, its patterns 1 to 3 done). So only
+what the section above allows was done, and nothing was changed or committed in the other two repositories.
+- **The list for point 2, with a first reading of each rule:**
+  `docs/briefs/2026-12-27-the-windows-rules-become-operations/rules.md`. All 73 are kept. 6 are given by an operation there
+  is, 2 by the order of who set what, 7 by a declaration; 9 need a new operation (six operations, and two more in later
+  cuts); 5 wait for qt-graphkit's later cuts, 6 are one component's own, and 38 are not arranging and stay wiring.
+- **The panels' spec files (task 1), written and not wired in:** `src/qt_graphkit_app/mwidgets/panels/`, thirteen files; all
+  are read by `load_spec`. Nothing reads the folder.
+- **What a description cannot say yet:** ten points, at the end of `rules.md`, for graphkit-core and qt-graphkit. The first
+  matters most: a panel cannot say that it stays open (it inherits a card's "goes back after 1.5 s").
+- **Asked of the owner:** A0010 and A0063 (the two rules with a reason to change), "safe to press", and whether "later cut",
+  "its own" and "wiring" may stand as outcomes. The answers are recorded below when given.
+- **No test run was leant on:** only `ruff` and `lint-imports`, and reading the spec files with `load_spec`.
+
+Tasks 2 to 8 wait for qt-graphkit's brief.
 
 ## The task
 1. **Each panel of the app has a spec file with its description,** beside the cards' and bars' in `mwidgets/`. The constants for

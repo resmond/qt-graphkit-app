@@ -1,0 +1,16 @@
+id: explorer-diff
+title: "Diff"
+describes:
+  role: region
+  holds_work: false       # read only
+  shows: [hidden, small, open]
+  starts: hidden
+  stands: [docked, floating]
+  at: bottom
+  details: [explorer]     # the file clicked there (first reading: today it opens on a
+                          # changed file, not on every pick)
+  opens_on: [press, script]
+  takes: [show, place, stand, size]
+  tells: [opened, closed]
+register:  # Desk.register's options with no word in a description (not read yet)
+  family: review

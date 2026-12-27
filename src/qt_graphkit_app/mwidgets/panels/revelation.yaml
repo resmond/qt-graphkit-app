@@ -1,0 +1,15 @@
+id: revelation
+title: "Revelation-renderer: the proposed change"
+describes:
+  role: region
+  holds_work: false       # first reading: read beside the graph; a click on a line selects there
+  shows: [hidden, small, open]
+  starts: hidden          # until a change is shown
+  stands: [docked, floating]
+  at: right
+  details: [graph]        # the code of the graph's selection is emphasised
+  opens_on: [script]      # no button and no key of its own: a change opens it
+  takes: [show, place, stand, size]
+  tells: [opened, closed]
+register:  # Desk.register's options with no word in a description (not read yet)
+  family: code

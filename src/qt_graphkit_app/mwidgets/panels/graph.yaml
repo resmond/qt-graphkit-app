@@ -1,0 +1,17 @@
+id: graph
+title: "Graph"
+describes:
+  role: figure
+  holds_work: true
+  wants_room: true        # the centre takes the room the sides leave
+  shows: [away, open]     # away: set aside while code has the stage (D47); it cannot be hidden
+  starts: open
+  stands: [docked]        # fixed: it neither floats nor shrinks
+  at: centre
+  opens_on: []            # it is always there
+  takes: [zoom]
+  tells: [picked]         # gk.on_selection
+register:  # Desk.register's options with no word in a description (not read yet)
+  family: graph
+  plain: true
+  fixed: true

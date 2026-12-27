@@ -1,0 +1,12 @@
+# A code or change window is qt-graphkit's (a later cut there). Only its sizes are here:
+# they were constants of the window (room.py), for the room maker.
+id: code
+title: "Code"
+describes:
+  role: region
+  holds_work: true
+  wants_room: true
+  shows: [away, small, open]  # away: resting with its stage; small: the room maker's part
+  stands: [floating]
+  size: {least: [60, 12], wished: [120, 60]}  # was room.PART and room.WISH; room.FULL, 100 by
+                          # 25, is a middle size, and a description has one least and one wished

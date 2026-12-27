@@ -1,0 +1,18 @@
+id: explorer
+title: "Explorer"
+describes:
+  role: tree
+  holds_work: true
+  shows: [hidden, small, open]
+  starts: open
+  stands: [docked, floating]  # docked the first time (was DOCKED_FIRST)
+  at: left
+  # size: its least width is measured from its titles and rows (foot.least_width), and at the
+  # first show its side grows to that, to at most 0.4 of the window (was EXPLORER_MOST):
+  # a share has no word in a description yet
+  opens_on: [press, script]
+  takes: [show, place, stand, size]
+  tells: [opened, closed, moved, resized, picked]  # picked: another card opened
+register:  # Desk.register's options with no word in a description (not read yet)
+  family: code
+  most_share: 0.4  # of the window, for its side at the first show

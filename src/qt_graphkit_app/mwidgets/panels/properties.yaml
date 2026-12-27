@@ -1,0 +1,17 @@
+# The property panel stands in the graph widget (qt-graphkit), not on the desk: it is here
+# because its widths were constants of the window.
+id: properties
+title: "Properties"
+describes:
+  role: region
+  holds_work: false
+  shows: [away, open]     # away: held back while code is on the screen (hold_properties)
+  starts: open
+  stands: [floating, docked]  # floating unless Settings or the person's last choice says docked
+  at: right
+  size: {least: [20, 0], wished: [32, 0]}  # was MIN_PROPERTIES_WIDTH 200 px and the card's
+                          # 320 px, at 10 px a character
+  details: [graph]        # the selected node
+  opens_on: []
+  takes: [show, stand, size]
+  tells: [moved]          # properties_mode_changed: floated or docked by the person
