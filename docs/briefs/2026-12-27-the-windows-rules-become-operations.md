@@ -39,13 +39,25 @@ graphkit-core's brief gives the description, the engine and the order; qt-graphk
 moves what the window decides between panels into operations, and leaves the window to build and wire.
 
 ## Before writing
-1. **Read what the two earlier briefs settled:** their decisions in `../qt-graphkit/docs/decisions.md`, the final words of the
-   description block, and the one door panels and cards now take verbs through. If either is not done, stop and say so.
-2. **Go through the window's rules with the owner.** The gathered list has them by id (A0001 to A0073 for the main window). For
-   each: still wanted as it is, wanted differently, or no longer wanted. All 25 recurring rules of the first harvest are the
-   acceptance list, so the default is "still wanted".
+1. **Read what the two earlier briefs settled:** D88 (graphkit-core's) and D89 (qt-graphkit's) in
+   `../qt-graphkit/docs/decisions.md`: the words of the description block, and the one door panels and cards now take verbs
+   through. If graphkit-core's is not done, stop and say so. If qt-graphkit's is not done, see the next section.
+2. **The window's rules: all are still wanted unless you find a reason** (the owner, 2026-12-27). The gathered list has them by id
+   (A0001 to A0073 for the main window), and all 25 recurring rules of the first harvest are the acceptance list. Do not go
+   through the 73 one by one with the owner. Read them yourself, and bring only those you think should change or go, each with
+   its id and one sentence of why, in one question.
 3. **"Safe to press"** has no word on the term sheet. Ask the owner whether it becomes something a component declares, or
    stays a list of the app's.
+
+## If this is started before qt-graphkit's brief is done
+That chat is then still writing in qt-graphkit and in graphkit-core, so their tests may fail for reasons that are not yours.
+Until its brief says `status: done`:
+- **Change nothing in graphkit-core or qt-graphkit,** and commit nothing there.
+- **Do only what stays inside this repository and rests on D88 alone:** the list for point 2 above; for each rule, a first
+  reading of whether an existing operation and what the panels declare already give it, or a new operation is needed; and
+  the panels' spec files with their description (task 1), written but not yet wired in.
+- **Do not lean on a test run** that imports from the other two repositories.
+- **Then stop and say so.** Tasks 2 to 8 wait.
 
 ## The task
 1. **Each panel of the app has a spec file with its description,** beside the cards' and bars' in `mwidgets/`. The constants for
