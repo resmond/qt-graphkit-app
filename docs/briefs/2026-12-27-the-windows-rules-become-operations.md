@@ -70,8 +70,16 @@ what the section above allows was done, and nothing was changed or committed in 
   are read by `load_spec`. Nothing reads the folder.
 - **What a description cannot say yet:** ten points, at the end of `rules.md`, for graphkit-core and qt-graphkit. The first
   matters most: a panel cannot say that it stays open (it inherits a card's "goes back after 1.5 s").
-- **Asked of the owner:** A0010 and A0063 (the two rules with a reason to change), "safe to press", and whether "later cut",
-  "its own" and "wiring" may stand as outcomes. The answers are recorded below when given.
+- **The owner's answers, 2026-12-27:**
+  - **A0010, Graph stays centred: changed on purpose.** The docked panel on the right takes the width of whatever stands
+    docked on the left, the Explorer included; no panel is named.
+  - **A0063, Guide at start: changed on purpose.** The script starts when the window is shown and the first picture has
+    arrived, with a longest wait so that it never hangs; not after a fixed 2.5 s.
+  - **"Safe to press" is declared by the component.** Each control it offers says its effect in the words the tools use
+    (read, view, write, run); a script or an agent may press those whose effect is "view". The app's list shrinks to
+    what cannot be declared (task 6).
+  - **"Later cut", "its own" and "wiring" stand as outcomes** on the list of "Done when", beside an operation, a
+    declaration, changed on purpose and dropped, each with its id and a line of why.
 - **No test run was leant on:** only `ruff` and `lint-imports`, and reading the spec files with `load_spec`.
 
 Tasks 2 to 8 wait for qt-graphkit's brief.
@@ -96,7 +104,7 @@ Tasks 2 to 8 wait for qt-graphkit's brief.
 
 ## Done when
 - **Every rule from point 2 of "Before writing" has an outcome on a list:** an operation, a declaration, changed on purpose, or
-  dropped, each with its id.
+  dropped, each with its id; or, by the owner's answer of 2026-12-27, a later cut, its own, or wiring, each with a line of why.
 - **The window no longer guards against the order things are built in** for a rule between panels.
 - **A test shows a panel by each former route** and gets the same result, with who it was by.
 - **The existing tests pass,** with `lint-imports`, `ruff check` and `ruff format --check`.

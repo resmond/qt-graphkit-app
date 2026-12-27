@@ -5,8 +5,8 @@ qt-graphkit's brief was still in progress, so it rests on D88 alone, and **nothi
 to A0073 of the gathered list (`~/src/drafts/requirements-shaping-tools/next-step/gathered/qt-graphkit-app.md`, the section on
 `main.py`), read against the code at `972774c`.
 
-**All 73 are kept** (the owner, 2026-12-27: all are still wanted unless a reason is found). Two are brought to the owner
-with a reason to change; they are under "Asked of the owner".
+**All 73 are kept** (the owner, 2026-12-27: all are still wanted unless a reason is found). Two were brought to the owner
+with a reason to change, and both are changed on purpose; the answers are under "Asked of the owner, and answered".
 
 ## What each reading means
 | Reading | Count | Means |
@@ -21,7 +21,7 @@ with a reason to change; they are under "Asked of the owner".
 | | **73** | |
 
 The brief's "Done when" names four outcomes: an operation, a declaration, changed on purpose, dropped. *Later cut*, *its own*
-and *wiring* are none of these: whether they may stand as outcomes is asked of the owner.
+and *wiring* stand as outcomes too (the owner, 2026-12-27).
 
 ## The rules
 | Id | Rule | Reading | How |
@@ -35,7 +35,7 @@ and *wiring* are none of these: whether they may stand as outcomes is asked of t
 | A0007 | Palette of the folder | wiring | A file's colour names. |
 | A0008 | Query menu per source | wiring | A menu's content. |
 | A0009 | Source warnings land in the console | wiring | Routing text; the mark on the hidden console's button is A0022. |
-| A0010 | Graph stays centred | new operation | **shares the room** (rule 11): when what stands docked on one side is shown, hidden or resized, the panel on the other side takes its width. Needs `resized`, `opened`, `closed` told and `size` through the door. Today it reads Work items by name: see the question. |
+| A0010 | Graph stays centred | new operation | **shares the room** (rule 11): when what stands docked on one side is shown, hidden or resized, the panel on the other side takes its width. Needs `resized`, `opened`, `closed` told and `size` through the door. **Changed on purpose** (the owner, 2026-12-27): it balances against whatever stands docked on the left, the Explorer included; today it reads Work items by name. |
 | A0011 | Property panel keeps its width | declared | The graph `wants_room`, so a change of the window goes to it; the side panels keep their size. With A0010's operation. |
 | A0012 | Property panel mode remembered | declared | `stands` on its spec; kept with the other placements (task 7). Docking it starts A0010's operation by `moved`. |
 | A0013 | Property card width follows text size | declared | Sizes are in characters, so they follow the text (D88, 3); moved by hand it is a value set by hand until asked again (D88, 6). |
@@ -88,7 +88,7 @@ and *wiring* are none of these: whether they may stand as outcomes is asked of t
 | A0060 | Link closing ends what hangs on it | wiring | Lifetime. |
 | A0061 | Editor link at start | wiring | A setting. |
 | A0062 | Error offers a note | wiring | Core's `notes.Failure` already. |
-| A0063 | Guide at start waits for the picture | new operation | **waits for** (rule 21). Today a fixed 2.5 s: see the question. |
+| A0063 | Guide at start waits for the picture | new operation | **waits for** (rule 21). **Changed on purpose** (the owner, 2026-12-27): it waits for the window shown and the first picture arrived, with a longest wait; today a fixed 2.5 s. |
 | A0064 | Backstage window's place remembered | wiring | Remembering; a window of its own. |
 | A0065 | Counts on the View card | wiring | A card filling itself from the graph. |
 | A0066 | Layout card in step with the desk | wiring | A card reading the desk. |
@@ -114,15 +114,19 @@ None is written. Each would name no component, as the first six do.
 | goes with what it is about | 6 | A0047, its second half (the code windows' cut) |
 | stands clear | 13 | A0053, A0067 (the cut of what lies over the window) |
 
-## Asked of the owner
-1. **A0010, Graph stays centred.** The rule gives the property panel the width of **Work items**, by name. Since the Explorer came,
-   the left side usually holds the Explorer, and Work items comes only on demand; the property panel floats unless set to dock.
-   So the rule seldom acts, and when it does it ignores the Explorer. An operation names no component, so it would balance
-   against whatever stands docked on the left.
-2. **A0063, Guide at start waits for the picture.** It waits a fixed 2.5 s. A slow source makes that too short and a fast one makes
-   it a needless pause. An operation would wait for the event: the window shown and the first picture drawn.
-3. **"Safe to press"** (the brief's own question): a word a component declares, or a list of the app's.
-4. **Whether *later cut*, *its own* and *wiring* may stand as outcomes** on the list the brief's "Done when" asks for.
+## Asked of the owner, and answered (2026-12-27)
+1. **A0010, Graph stays centred: changed on purpose.** The rule gave the property panel the width of **Work items**, by name.
+   Since the Explorer came, the left side usually holds the Explorer, and Work items comes only on demand, so the rule seldom
+   acted and ignored the Explorer. **Answer:** the docked panel on the right takes the width of whatever stands docked on the
+   left, the Explorer included.
+2. **A0063, Guide at start waits for the picture: changed on purpose.** It waited a fixed 2.5 s: too short for a slow source, a
+   needless pause for a fast one. **Answer:** it waits for the event (the window shown and the first picture arrived), with a
+   longest wait so that it never hangs.
+3. **"Safe to press" is declared by the component.** Each control it offers says its effect in the words the tools already use
+   (read, view, write, run); a script or an agent may press those whose effect is "view". The app's hand-written list shrinks to
+   what cannot be declared. The word is not on the term sheet or in a description yet (gap 11 below).
+4. ***Later cut*, *its own* and *wiring* stand as outcomes** on the list the brief's "Done when" asks for, each with its id and
+   a line of why.
 
 **Not asked, but different by what is already agreed:** A0031 (an agent's page does not open over a place the person holds; it
 says that it waits) and A0036 (a script's press is a script's, by the brief's task 3).
@@ -150,6 +154,9 @@ changed there.
 9. **A panel's family** (its accent), and that its controls stand in its title row: `Desk.register` and the desk view take them;
    they are under `register:` too.
 10. **Two faces in one panel** (Console and Preview): a mode is not a level.
+11. **What pressing a control does** (read, view, write, run), so that a component can say which of its controls a script or
+    an agent may press (the owner's answer on "safe to press"). A spec's items have no such field, and `takes` lists verbs,
+    not their effect.
 
 ## Constants that leave the code in task 1, and where they go
 | Constant | Today | Goes to |
