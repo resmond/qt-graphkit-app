@@ -49,9 +49,11 @@ class Room:
         self.make.refresh(glide=False)  # the text may have another size
 
     def _folded(self, on: bool) -> None:
+        """The room maker folded the panel into a strip (or opened it again): it is still shown
+        in the desk's model, which is told to keep it out of sight."""
         for switch in self.switches:
             if self.make.card("lenses") is switch.card:
-                switch.set_folded(on)
+                self.window.desk_view.hold(switch.name, on)
 
     def _panel(self, switch, shown: bool) -> None:
         here = self.make.card("lenses")
@@ -60,6 +62,7 @@ class Room:
                 self.make.opened("lenses", switch.card, switch.card.title.text())
         elif here is switch.card:
             self.make.closed("lenses")
+            self.window.desk_view.hold(switch.name, False)  # out of the plan: no strip keeps it
 
     def _code(self, windows) -> None:
         w = windows.current()

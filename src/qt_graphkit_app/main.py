@@ -112,7 +112,8 @@ from graphkit_core.schema import SchemaStore
 from graphkit_core.walk_tools import walk_tools
 from graphkit_core.arrangement.tools import arrangement_tools
 from qt_graphkit_app.arrangements import Arrangements
-from graphkit_core.perspective.trail import CHAT, PERSON, by_initiator
+from graphkit_core.components import words as W
+from graphkit_core.perspective.trail import CHAT, PERSON, asks_as, by_initiator
 from graphkit_core.rpc.focus import EditorFocus
 from graphkit_core.viewer.model import Views
 from graphkit_core.viewer.tools import view_tools
@@ -136,7 +137,7 @@ from qt_graphkit_app.appearance import (
 )
 from graphkit_core.mwidget import design
 from qt_graphkit_app.console_panel import ConsolePanel
-from qt_graphkit_app.panels import PanelSwitch, TypeIntoInput
+from qt_graphkit_app.panels import PanelSwitch, TypeIntoInput, show_panel
 from qt_graphkit_app.scripts import GuideScripts
 from qt_graphkit_app.bars import kept_before, make_bottom, make_mwidgets, panel_specs
 from qt_graphkit_app.frontiers import KEYS as FRONTIER_KEYS
@@ -364,6 +365,9 @@ class MainWindow(QtWidgets.QMainWindow):
 
         # Explorer: the person's repositories and folders, and what the chat is about; and Diff
         self._link_caller: str | None = None  # the initiator of the link call running now
+        # who a tool's outcome is by when it asks for a panel: the chat's model, unless the
+        # link says who called
+        self._outcome_by = W.AGENT
         self.explorer = ExplorerHost(
             self, lambda: self._link_caller is None, lambda: self.settings.change_colours
         )
@@ -1470,8 +1474,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def show_job_builder(self) -> None:
         """Show the builder in the bottom row (the desk shares the row evenly)."""
-        self.job_builder_dock.show()
-        self.job_builder_dock.raise_()
+        self.show_panel("job-builder")
 
     # ---- the panels, each from its spec file -------------------------------------------------
     def add_panel(
@@ -1599,18 +1602,15 @@ class MainWindow(QtWidgets.QMainWindow):
                 continue
             a = panels.addAction(s.title)
             a.setCheckable(True)
-            a.triggered.connect(lambda on, sid=s.id: self._show_surface(sid, on))
+            a.triggered.connect(lambda on, sid=s.id: self.show_panel(sid, on))
             panels.aboutToShow.connect(
                 lambda a=a, sid=s.id: a.setChecked(self.desk.surface(sid).shown)
             )
         return panels
 
-    def _show_surface(self, sid: str, on: bool) -> None:
-        switch = self.panel_switches.get(sid)
-        if switch is not None:
-            switch.set_shown(on)
-        else:
-            self.desk_view.op({"op": "show" if on else "hide", "surface": sid})
+    def show_panel(self, name: str, on: bool = True, by: str = W.HAND) -> bool:
+        """Show or hide a panel: the one way (``panels.show_panel``), saying who it is by."""
+        return show_panel(self.desk_view, name, on, by)
 
     def _desk_look(self) -> None:
         """The menu bar's menus in the theme's scheme and the look's density (the panels style
@@ -1632,7 +1632,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._status_strut.set_height(status_line_height(self.desk_view.base_px))
 
     def set_console_shown(self, shown: bool) -> None:
-        self.panel_switches["console"].set_shown(shown)
+        self.show_panel("console", shown)
 
     # ---- console and preview -----------------------------------------------------------
     def _console_panel(self) -> QtWidgets.QWidget:
@@ -1818,8 +1818,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.changes.refresh()
 
     def show_work_items(self) -> None:
-        self.work_items_dock.show()
-        self.work_items_dock.raise_()
+        self.show_panel("work-items")
 
     def open_work_item(self, item_id: str, version: str | None = None, material: str = "") -> None:
         """Select a work item in the work items widget and bring it into view: its text (of a
@@ -1953,8 +1952,7 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def ask_in_chat(self, text: str) -> None:
         """Put a prompt in the chat's box for the user to edit and send (never sent here)."""
-        self.chat_dock_widget.show()
-        self.chat_dock_widget.raise_()
+        self.show_panel("chat")
         self.chat.prompt.setPlainText(text)
         self.chat.prompt.setFocus()
 
@@ -2084,7 +2082,11 @@ class MainWindow(QtWidgets.QMainWindow):
         if self.explorer.is_tool(name):
             return  # its result is not there yet, and it is about the caller's work, not the chat's
         if not name.startswith((f"{GUIDE_GROUP}_", f"{EXHIBIT_GROUP}_", f"{LAYOUT_GROUP}_")):
-            self.toolbox.called.emit(name, args, outcome)  # as if the chat had called it
+            self._outcome_by = asks_as(by_initiator(initiator))  # the person, in their editor?
+            try:
+                self.toolbox.called.emit(name, args, outcome)  # as if the chat had called it
+            finally:
+                self._outcome_by = W.AGENT
 
     def _agent_wrote(self, name: str, args, outcome) -> None:
         """A write Claude Code made through this window's link: kept in the core's log and
@@ -2160,7 +2162,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.gk.driver = PERSON  # the call is over: what happens next is the person's
         if name == "publish_view" and not outcome.is_error:
             self.viewer.refresh()
-            self.panel_switches["cypher"].set_shown(True)
+            # by whoever published: where the person closed it, a line offers to allow it (D89)
+            self.show_panel("cypher", by=self._outcome_by)
         if name in WORK_ITEM_WRITES and not outcome.is_error:
             self.work_items.refresh(select=_written_item(outcome.content))  # open what it wrote
         if name in DRIVING_WRITES and not outcome.is_error:

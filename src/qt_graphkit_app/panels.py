@@ -1,19 +1,32 @@
-"""Panels (app glue): the switches that show a panel from its button over the graph, and a
-console that takes typing. The panels themselves are surfaces of the window's MPanels desk
-(qt-graphkit D69): their bars, buttons and edges are drawn there.
+"""Panels (app glue): the one way a panel is shown or hidden (``show_panel``), the switches
+that show one from its button over the graph, and a console that takes typing. The panels
+themselves are surfaces of the window's MPanels desk (qt-graphkit D69): their bars, buttons and
+edges are drawn there.
 """
 
 from __future__ import annotations
 
+from graphkit_core.components import words as W
 from qt_graphkit._qt import QtCore, QtGui, QtWidgets, Signal
 from qt_graphkit.widgets.mpanels import MPanels
+
+
+def show_panel(desk_view: MPanels, name: str, on: bool = True, by: str = W.HAND) -> bool:
+    """The one way a panel of the window is shown or hidden (qt-graphkit D90): an op through the
+    desk's door, saying who it is ``by``. One that shows already comes to the front. The desk
+    tells that it was asked for, so one folded to a strip gets its room back whoever asks, and
+    refuses a script or an agent what the person set (False: nothing was done)."""
+    if on != desk_view.desk.surface(name).shown:
+        return desk_view.op({"op": "show" if on else "hide", "surface": name, "by": by})
+    return not on or desk_view.op({"op": "raise", "surface": name, "by": by}, quiet=True)
 
 
 class PanelSwitch(QtCore.QObject):
     """A panel shown and hidden by its button over the graph (D28), now a surface of the
     window's MPanels desk (D69): floating over the graph or docked in its area, as its spec says
     until the person changes it. The panel's ⇱ / ⇲ button floats or docks it; every change is an
-    op on the desk, which keeps where it stands (the one place that is remembered: D90)."""
+    op on the desk, which keeps where it stands (the one place that is remembered: D90). The
+    switch is a view of the desk: it keeps nothing of its own."""
 
     shown_changed = Signal(bool)
     placement_changed = Signal(str)  # "floating" or "docked"
@@ -24,9 +37,8 @@ class PanelSwitch(QtCore.QObject):
         self.dock = desk_view.handle(name)  # its title and the dock-like calls
         self.card = desk_view.panel(name)  # the panel itself: MakeRoom places it as a card
         self.content = self.dock.widget()
-        self.folded = False  # open, but a strip now (qt_graphkit_app.room)
         self.placement = self._placement()  # as its spec says, then as the desk keeps it
-        button.clicked.connect(self.set_shown)
+        button.clicked.connect(lambda on: self.set_shown(on))
         desk_view.shown_changed.connect(self._shown)
         desk_view.changed.connect(self._changed)
         self._sync()
@@ -38,22 +50,16 @@ class PanelSwitch(QtCore.QObject):
     def shown(self) -> bool:
         return self.desk_view.desk.surface(self.name).shown
 
+    @property
+    def folded(self) -> bool:
+        """Open, but a strip now: the room maker keeps it out of sight (``room``)."""
+        return self.name in self.desk_view.held
+
     def toggle(self) -> None:
         self.set_shown(not self.shown())
 
-    def set_folded(self, folded: bool) -> None:
-        """MakeRoom folded it into a strip (or opened it again): still shown in the model."""
-        self.folded = folded
-        self.desk_view.hold(self.name, folded)
-
-    def set_shown(self, shown: bool) -> None:
-        if self.folded:
-            self.set_folded(False)
-        dv = self.desk_view
-        if shown != self.shown():
-            dv.op({"op": "show" if shown else "hide", "surface": self.name})
-        elif shown:
-            dv.op({"op": "raise", "surface": self.name}, quiet=True)
+    def set_shown(self, shown: bool, by: str = W.HAND) -> None:
+        show_panel(self.desk_view, self.name, shown, by)
         self._sync()
 
     def set_placement(self, placement: str) -> None:
@@ -65,10 +71,8 @@ class PanelSwitch(QtCore.QObject):
             self.desk_view.op({"op": op, "surface": self.name})
         self.set_shown(True)
 
-    def _shown(self, sid: str, on: bool) -> None:
+    def _shown(self, sid: str, _on: bool) -> None:
         if sid == self.name:
-            if not on and self.folded:
-                self.set_folded(False)
             self._sync()
 
     def _changed(self) -> None:

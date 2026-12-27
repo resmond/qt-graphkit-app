@@ -353,6 +353,31 @@ def test_make_room_for_the_code(window, size):
     assert lenses.card.isVisible() and lenses.card.granted is None and not graph.aside
 
 
+@pytest.mark.parametrize("route", ["switch", "handle", "op", "window", "agent"])
+def test_a_folded_panel_gets_its_room_back_by_every_route(window, route):
+    """A fold is known on every route (D90): asked for, the strip opens, whoever asks."""
+    window.resize(1920, 1000)
+    window.apply_settings(replace(window.settings, make_room=True, make_room_movement=False))
+    settle()
+    lenses, make = window.panel_switches["lenses"], window.room.make
+    open_code(window)
+    assert make.forms["lenses"] == "strip" and lenses.folded and not lenses.card.isVisible()
+    assert lenses.shown()  # in the desk's model it shows: only kept out of sight
+    {
+        "switch": lambda: lenses.set_shown(True),
+        "handle": window.lenses_dock.show,
+        "op": lambda: window.desk_view.op({"op": "show", "surface": "lenses"}),
+        "window": lambda: window.show_panel("lenses"),
+        "agent": lambda: window.show_panel("lenses", by="agent"),
+    }[route]()
+    settle()
+    # (the code had the room by a rule, so an agent may take it too: only what the person set holds)
+    assert make.attention.focus == "lenses" and lenses.card.isVisible() and not lenses.folded
+    lenses.set_shown(False)  # hidden: nothing keeps it out of sight any more
+    settle()
+    assert not lenses.shown() and not lenses.folded
+
+
 def test_a_pinned_code_window_and_a_docked_panel_are_left_alone(window):
     window.resize(1920, 1000)
     window.apply_settings(replace(window.settings, make_room=True, make_room_movement=False))

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 
-from graphkit_core.perspective.trail import AGENT
+from graphkit_core.perspective.trail import step_by
 from qt_graphkit.widgets import GuideDisplay
 from qt_graphkit.widgets.guide import Found
 
@@ -69,14 +69,14 @@ def guide_display(window) -> GuideDisplay:
     display = GuideDisplay(window)
 
     @contextmanager
-    def as_agent():  # the steps a press makes are the agent's in the trail (D35)
-        before, window.gk.driver = window.gk.driver, AGENT
+    def acting(by: str):  # the steps a press makes are whoever pressed's in the trail (D35, D90)
+        before, window.gk.driver = window.gk.driver, step_by(by)
         try:
             yield
         finally:
             window.gk.driver = before
 
-    display.pressing = as_agent
+    display.pressing = acting
 
     for name, switch in window.panel_switches.items():
         title = f"{switch.dock.windowTitle()}: show or hide its panel"
