@@ -1,5 +1,6 @@
 """The window's MWidget bars (qt-graphkit D63): glue only. The specs are this package's
-``mwidgets/*.yaml`` (the code layer); the presentation rules are ``mwidgets/rules.json`` beside
+``mwidgets/*.yaml`` (the code layer), the panels' ``mwidgets/panels/*.yaml`` (qt-graphkit D90);
+the presentation rules are ``mwidgets/rules.json`` beside
 them (written by publishing); the person's own layer is kept with the app's state; publishing
 authority comes from ``~/.config/qt-graphkit-app/roles.toml``. Which controls stand
 along the bottom of the window, and in what order, is ``bottom.yaml`` (D72)."""
@@ -12,6 +13,7 @@ from pathlib import Path
 
 from graphkit_core.mwidget import Defaults, Store, allows, load_roles, load_specs, roles_path
 from graphkit_core.mwidget.bottom import load_order
+from graphkit_core.mwidget.spec import Spec
 from qt_graphkit.widgets import Bottom, MWidgets
 
 from qt_graphkit_app import state as app_state
@@ -37,6 +39,12 @@ def allowed() -> tuple[bool, str]:
 def make_mwidgets(parent=None) -> MWidgets:
     specs = load_specs(sorted(HERE.glob("*.yaml")))
     return MWidgets(specs, Store(store_path()), Defaults(rules_path()), allowed, parent)
+
+
+def panel_specs() -> dict[str, Spec]:
+    """The window's panels, each as its spec file describes it (``mwidgets/panels``), and the
+    two that stand elsewhere but have their sizes there (``code``, ``properties``)."""
+    return load_specs(sorted((HERE / "panels").glob("*.yaml")))
 
 
 def make_bottom(window) -> Bottom:

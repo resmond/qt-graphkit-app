@@ -149,9 +149,8 @@ class ExplorerHost(QtCore.QObject):
         self.diff = DiffPanel()
         self.diff.editor = self.explorer.editor
         self.sections = None  # Perspectives and Work items under it (``explorer_foot``)
-        self.desk.add(PANEL, "Explorer", self.panel.with_foot(), area="left", family="code")
-        self.desk.set_controls(PANEL, self.panel.controls)
-        self.desk.add(DIFF, "Diff", self.diff, area="bottom", family="review", shown=False)
+        window.add_panel(PANEL, self.panel.with_foot(), controls=self.panel.controls)
+        window.add_panel(DIFF, self.diff)
         self.panel.acted.connect(self.act)
         self.panel.look_wanted.connect(self._look_inside)
         self.panel.opened.connect(lambda _root: self.hide_look())

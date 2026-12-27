@@ -1,6 +1,7 @@
 id: work-items
 title: "Work items"
 describes:
+  as: panel
   role: region
   holds_work: true
   shows: [hidden, small, open]
@@ -8,7 +9,6 @@ describes:
   stands: [docked, floating]
   at: left
   opens_on: [key, press, script]  # Ctrl+Shift+W
-  takes: [show, place, stand, size]
   tells: [opened, closed, resized, picked]  # picked: the version shown, the material
-register:  # Desk.register's options with no word in a description (not read yet)
+register:  # what a description has no word for (Desk.register's options, and the window's)
   family: work

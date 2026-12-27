@@ -3,10 +3,12 @@
 id: code
 title: "Code"
 describes:
+  as: panel
   role: region
   holds_work: true
   wants_room: true
   shows: [away, small, open]  # away: resting with its stage; small: the room maker's part
   stands: [floating]
-  size: {least: [60, 12], wished: [120, 60]}  # was room.PART and room.WISH; room.FULL, 100 by
-                          # 25, is a middle size, and a description has one least and one wished
+  size: {least: [60, 12], wished: [120, 60]}  # characters and lines of code
+register:  # what a description has no word for
+  middle: [100, 25]       # the size between: a description has one least and one wished

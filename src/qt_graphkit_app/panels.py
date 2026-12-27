@@ -11,35 +11,24 @@ from qt_graphkit.widgets.mpanels import MPanels
 
 class PanelSwitch(QtCore.QObject):
     """A panel shown and hidden by its button over the graph (D28), now a surface of the
-    window's MPanels desk (D69): floating over the graph (the default) or docked in its area.
-    The panel's ⇱ / ⇲ button floats or docks it; every change is an op on the desk."""
+    window's MPanels desk (D69): floating over the graph or docked in its area, as its spec says
+    until the person changes it. The panel's ⇱ / ⇲ button floats or docks it; every change is an
+    op on the desk, which keeps where it stands (the one place that is remembered: D90)."""
 
     shown_changed = Signal(bool)
     placement_changed = Signal(str)  # "floating" or "docked"
 
-    def __init__(
-        self,
-        name: str,
-        desk_view: MPanels,
-        button: QtWidgets.QToolButton,
-        placement: str = "floating",
-    ) -> None:
+    def __init__(self, name: str, desk_view: MPanels, button: QtWidgets.QToolButton) -> None:
         super().__init__(desk_view)
         self.name, self.desk_view, self.button = name, desk_view, button
         self.dock = desk_view.handle(name)  # its title and the dock-like calls
         self.card = desk_view.panel(name)  # the panel itself: MakeRoom places it as a card
         self.content = self.dock.widget()
         self.folded = False  # open, but a strip now (qt_graphkit_app.room)
-        self.placement = self._placement()
+        self.placement = self._placement()  # as its spec says, then as the desk keeps it
         button.clicked.connect(self.set_shown)
         desk_view.shown_changed.connect(self._shown)
         desk_view.changed.connect(self._changed)
-        if placement != self.placement:  # where it was last; shown or hidden as it was made
-            shown = self.shown()
-            op = "float" if placement == "floating" else "dock"
-            desk_view.op({"op": op, "surface": name}, animate=False)
-            if not shown:
-                desk_view.op({"op": "hide", "surface": name}, animate=False)
         self._sync()
 
     def _placement(self) -> str:

@@ -1,6 +1,7 @@
 id: cypher
 title: "Cypher viewer"
 describes:
+  as: panel
   role: region
   holds_work: true        # the Cypher text can be edited
   shows: [hidden, small, open]
@@ -8,9 +9,8 @@ describes:
   stands: [floating, docked]  # floating the first time
   at: bottom
   opens_on: [press, script]
-  takes: [show, place, stand, size]
   tells: [opened, closed]
-register:  # Desk.register's options with no word in a description (not read yet)
+register:  # what a description has no word for (Desk.register's options, and the window's)
   family: code
   float_at: [bottom-left, 0.45, 0.4]
   controls_in_title: true  # its controls name it

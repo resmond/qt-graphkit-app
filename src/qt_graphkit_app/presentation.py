@@ -60,15 +60,7 @@ class RuleSets(QtCore.QObject):
         self.pane = RevelationPane(self.gk)
         self.page = self.pane.record  # the record: the diff, apart from the reveal
         # a surface of the window's desk (D69), docked on the right, hidden until a change
-        window.desk_view.add(
-            "revelation",
-            "Revelation-renderer: the proposed change",
-            self.pane,
-            area="right",
-            family="code",
-            shown=False,
-        )
-        self.dock = window.desk_view.handle("revelation")
+        self.dock = window.add_panel("revelation", self.pane)
         self.gk.on_rule_set(self._shown)
         self.gk.trail.subscribe(lambda _step: self.refresh())
         self.refresh()

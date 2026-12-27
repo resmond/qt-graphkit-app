@@ -42,9 +42,11 @@ def test_all_panels_but_the_explorer_start_hidden_and_show_from_buttons_over_the
     assert not console.card.isVisible() and not w.console_action.isChecked()
     w.console_action.trigger()  # the menu and Ctrl+` too
     assert console.card.isVisible()
-    console.card.dock_b.click()  # into the bottom row, remembered
+    console.card.dock_b.click()  # into the bottom row, remembered: once, in the desk's layout
     assert w.desk.surface("console").placement == "docked" and console.placement == "docked"
-    assert app_state.panel_placement("console") == "docked"
+    w._desk_timer.timeout.emit()  # what the timer would keep a moment later
+    kept = {x["id"]: x["placement"] for x in app_state.load()["desk"]["surfaces"]}
+    assert kept["console"] == "docked" and "panel_placement" not in app_state.load()
     assert w.bottom_docks() == [w.console_dock]
     console.card.dock_b.click()  # and over the graph again
     assert console.placement == "floating" and not w.bottom_docks()
@@ -189,9 +191,10 @@ def test_the_layout_card_shows_and_changes_what_the_desk_has(window, qtbot):
     was = window.make_room_action.isChecked()
     body.shown["layout-card/make-room"].findChild(QtWidgets.QCheckBox).click()
     assert window.make_room_action.isChecked() is not was
-    window.desk_view.op({"op": "float", "surface": "console"})
+    assert window.desk.surface("console").placement == "docked"  # the fixture docked it
     body.shown["layout-card/standard"].click()
-    assert window.desk.surface("console").placement == "docked"
+    assert window.desk.surface("console").placement == "floating"  # as its spec says it starts
+    assert window.desk.surface("explorer").placement == "docked"
 
 
 def test_the_zoom_controls_and_keys(window, qtbot):

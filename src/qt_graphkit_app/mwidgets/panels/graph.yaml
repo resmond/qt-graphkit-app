@@ -1,6 +1,7 @@
 id: graph
 title: "Graph"
 describes:
+  as: panel
   role: figure
   holds_work: true
   wants_room: true        # the centre takes the room the sides leave
@@ -11,7 +12,7 @@ describes:
   opens_on: []            # it is always there
   takes: [zoom]
   tells: [picked]         # gk.on_selection
-register:  # Desk.register's options with no word in a description (not read yet)
+register:  # what a description has no word for (Desk.register's options, and the window's)
   family: graph
   plain: true
   fixed: true

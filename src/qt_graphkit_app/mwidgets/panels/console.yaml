@@ -1,6 +1,7 @@
 id: console
 title: "Console"
 describes:
+  as: panel
   role: region
   holds_work: true
   shows: [hidden, small, open]
@@ -11,9 +12,8 @@ describes:
   # its Preview face says more about the version, material, job or part picked elsewhere, but
   # only while it shows: `details` would also open it on every pick, so that is not declared
   opens_on: [key, press, script]  # Ctrl+`
-  takes: [show, place, stand, size]
   tells: [opened, closed]
-register:  # Desk.register's options with no word in a description (not read yet)
+register:  # what a description has no word for (Desk.register's options, and the window's)
   family: tools
   float_at: [bottom-right, 0.42, 0.4]
   controls_in_title: true

@@ -1,6 +1,7 @@
 """Room for what is in focus, in this window (D43; app glue): the Lenses panel and the code window
 over the graph. The rules and the plan are ``graphkit_core.space``, the doing is qt-graphkit's
-``MakeRoom``; here the two panels say when they open and how large they need to be.
+``MakeRoom``; here the two panels say when they open, and their spec files how large they need
+to be (``mwidgets/panels``: ``lenses``, ``code``).
 
 Off unless the setting *Make room for what is in focus* is on.
 """
@@ -14,9 +15,6 @@ from qt_graphkit._qt import QtGui
 from qt_graphkit.widgets import MakeRoom
 from qt_graphkit.widgets.room import MOVE_MS
 
-PART, FULL, WISH = (60, 12), (100, 25), (120, 60)  # characters and lines of code
-LENSES = (46, 22)  # characters and lines the Lenses panel needs
-
 
 class Room:
     def __init__(self, window) -> None:
@@ -24,6 +22,14 @@ class Room:
         # a review's panel and its code: Lenses with the code window, or Review with the change's
         # (D45). One of each kind is open at a time, so they share a place in the plan.
         self.switches = [window.panel_switches[n] for n in ("lenses", "review")]
+        # their sizes, in characters and lines, are their specs' (mwidgets/panels)
+        code, lenses = window.panel_specs["code"], window.panel_specs["lenses"]
+        self.code_sizes = {
+            "part": code.description.least,
+            "full": tuple(code.register["middle"]),
+            "wish": code.description.wished,
+        }
+        self.lenses_least = lenses.description.least
         self.make = make = MakeRoom(window.graph_widget, window.guide_display, self.plan)
         make.add("lenses", "Lenses", folded=self._folded)
         make.add("code", "Code", held=lambda w: w.has_draft or w.pin.isChecked())
@@ -76,14 +82,14 @@ class Room:
         code = {}
         if "code" in names:
             w = self.make.card("code")
-            for form, size in (("part", PART), ("full", FULL), ("wish", WISH)):
+            for form, size in self.code_sizes.items():
                 needs = w.size_for(*size)
                 code[form] = needs.width(), needs.height()
         card = self.make.card("lenses") or self.switches[0].card
         text, least = QtGui.QFontMetrics(card.font()), card.minimumSizeHint()
         lenses = (
-            max(LENSES[0] * text.averageCharWidth(), least.width()),
-            max(LENSES[1] * text.lineSpacing(), least.height()),
+            max(self.lenses_least[0] * text.averageCharWidth(), least.width()),
+            max(self.lenses_least[1] * text.lineSpacing(), least.height()),
         )
         graph = not self.window.graph_widget.aside
         return review_plan({n: self.make.strip_size(n) for n in names}, code, lenses, graph)

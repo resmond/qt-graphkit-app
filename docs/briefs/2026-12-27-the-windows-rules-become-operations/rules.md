@@ -135,16 +135,16 @@ says that it waits) and A0036 (a script's press is a script's, by the brief's ta
 Found while writing the panels' specs (`src/qt_graphkit_app/mwidgets/panels/`). For graphkit-core and qt-graphkit; nothing was
 changed there.
 
-1. **A panel cannot say that it stays open.** A spec's shape is "card", so every panel inherits "goes back after 1.5 s" and a
-   card's ways of opening, and a block cannot clear `goes_back_after` (it must be a number). D88 left this open ("a spec for a
-   panel still has the shape card"); D89's kinds have no kind for a panel yet.
+1. ~~A panel cannot say that it stays open.~~ **Settled** (graphkit-core `2d5d2b5`): there is a kind `panel`, and each of
+   these specs says `as: panel`. It stays until closed, stands docked or floating and takes the desk's ops.
 2. **One place per component.** Lenses and Review share a spot only while they float (top-left of the graph); docked, they stand
    one above the other on the right. `at` is one word, so `one_at_a_time` cannot tell the two cases apart.
 3. **Where a panel floats:** a corner and its shares of the desk (`float_at`). The files carry it under `register:`, which
    nothing reads.
 4. **A share of the window** as a size or a most (the Explorer's 0.4). Sizes are characters by lines only. And a least size that
    is **measured from what the panel holds** (the Explorer's titles and rows), not declared.
-5. **Which way of standing comes first.** The files put it first in `stands`; D88 does not say that this is what it means.
+5. ~~Which way of standing comes first.~~ **Settled** (graphkit-core `2d5d2b5`): the way named first in `stands` is how
+   it starts, and what "Standard layout" goes back to.
 6. **Which control shows which panel** (the buttons over the graph). The term sheet has *controls*; a description has `details`
    and `owns` only.
 7. **"Says more about, while it shows".** `details` also opens the component when one thing is picked. The console's Preview
@@ -158,14 +158,24 @@ changed there.
     an agent may press (the owner's answer on "safe to press"). A spec's items have no such field, and `takes` lists verbs,
     not their effect.
 
-## Constants that leave the code in task 1, and where they go
-| Constant | Today | Goes to |
+## Constants that left the code in task 1, and where they went
+Done 2026-12-27 (D90, part 1): the window registers its panels from `mwidgets/panels/*.yaml`.
+
+| Constant | Was in | Is now |
 |---|---|---|
 | `room.LENSES` (46 by 22) | `room.py` | `lenses.yaml`, `review.yaml`: `size.least` |
-| `room.PART`, `FULL`, `WISH` | `room.py` | `code.yaml`: least and wished; the middle has no place (gap 8) |
-| `EXPLORER_MOST` (0.4) | `main.py` | `explorer.yaml`, under `register:` (gap 4) |
+| `room.PART`, `FULL`, `WISH` | `room.py` | `code.yaml`: least and wished; the middle under `register: middle` (gap 8) |
+| `EXPLORER_MOST` (0.4) | `main.py` | `explorer.yaml`, `register: most_share` (gap 4) |
 | `MIN_PROPERTIES_WIDTH` (200 px), the card's 320 px | `main.py` | `properties.yaml`: `size`, at 10 px a character |
-| `DOCKED_FIRST` | `main.py` | the order of `stands` on each spec (gap 5) |
+| `DOCKED_FIRST` | `main.py` | the order of `stands` on each spec: the first way named is how it starts (gap 5, settled in graphkit-core) |
 | the four `float_at` | `main.py` | each spec, under `register:` (gap 3) |
-| each panel's area, family and whether it starts shown | `main.py`, `explorer_host.py`, `presentation.py` | `at`, `starts`; family under `register:` |
-| the quick note's widths (1100, 560, 1100 by 700 px) | `quick_notes.py` | `mwidgets/quick-note.yaml`, **not yet written**: that spec is wired in, and since D89 a card's least width is read from its block, so adding it now would change the card |
+| each panel's area, family and whether it starts shown | `main.py`, `explorer_host.py`, `presentation.py` | `at`, `starts`; family under `register:`. The setting `classic_panels` still says whether Chat and Work items show at the start |
+| `state.panel_placement` | `state.py` | gone: the desk's kept layout is the one place (task 7) |
+| the quick note's widths (1100, 560, 1100 by 700 px) | `quick_notes.py` | **still there**: it goes with the note's placing (task 5) |
+
+**Found on the way.** Lenses and Review take their first floating place by the sides as they are when the window is built
+(`Desk.first_places`), as before. When the Explorer's side grows at the first show, that place lies partly over the
+Explorer. Kept as it is: the code window's room beside Lenses is measured against it.
+
+**Changed on purpose.** "Standard layout" puts each panel back as its spec says it starts: the Cypher viewer, the console,
+Lenses and Review float. Before, it docked every panel, which no first start ever showed.

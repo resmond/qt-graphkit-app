@@ -1,6 +1,7 @@
 id: job-builder
 title: "Job builder"
 describes:
+  as: panel
   role: region
   holds_work: false       # first reading: read only (B5); the job is changed in the editor
   shows: [hidden, small, open]
@@ -8,7 +9,6 @@ describes:
   stands: [docked, floating]
   at: bottom
   opens_on: [key, press, script]  # Ctrl+Shift+J
-  takes: [show, place, stand, size]
   tells: [opened, closed, picked]  # picked: a node of the job, a part
-register:  # Desk.register's options with no word in a description (not read yet)
+register:  # what a description has no word for (Desk.register's options, and the window's)
   family: work
