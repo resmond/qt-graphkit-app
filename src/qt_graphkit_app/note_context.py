@@ -27,14 +27,12 @@ class NoteContext(QtCore.QObject):
         super().__init__(window)
         self.window = window
         self.did = window.quick_notes.did
-        self._panel = ""  # the last panel that had the keyboard
         self._step = ""
         window.gk.trail.subscribe(self._stepped)
         window.approvals.subscribe(self._asked)
         window.chat.sent.connect(lambda text: self.did(f'asked the chat: "{cut(text)}"'))
         window.desk_view.shown_changed.connect(self._panel_shown)
         window.explorer.panel.acted.connect(self._in_explorer)
-        QtWidgets.QApplication.instance().focusChanged.connect(self._focus)
         for action in window.findChildren(QtGui.QAction):
             if action.text() and not action.menu() and action is not window.note_action:
                 action.triggered.connect(lambda _=False, a=action: self._command(a))
@@ -61,9 +59,10 @@ class NoteContext(QtCore.QObject):
         return f"{run.script.title} › {at}"
 
     def panel(self) -> str:
-        """The panel in use: the one under the pointer, else the last that had the keyboard."""
+        """The panel in use: the one under the pointer, else the one the person works in (the
+        engine's situation: ``Arranging.work``)."""
         dv = self.window.desk_view
-        sid = dv.hovered or self._panel
+        sid = dv.hovered or self.window.arranging.work
         return dv.desk.surface(sid).title if sid else ""
 
     def name_of(self, w: QtWidgets.QWidget) -> str:
@@ -94,10 +93,6 @@ class NoteContext(QtCore.QObject):
         if "/" in about:  # a file: its name says enough
             about = Path(about).stem
         self.did(cut(f"Explorer: {what.replace('-', ' ')} {about}".strip()))
-
-    def _focus(self, _old, now) -> None:
-        if sid := self.window.desk_view.panel_of(now):
-            self._panel = sid
 
     def _command(self, action: QtGui.QAction) -> None:
         state = (" on" if action.isChecked() else " off") if action.isCheckable() else ""

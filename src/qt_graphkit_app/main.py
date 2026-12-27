@@ -32,6 +32,7 @@ from qt_graphkit.widgets import (
     TextControls,
     ZoomControls,
 )
+from qt_graphkit.widgets.arranging import Arranging
 from qt_graphkit.widgets.capture import add_targets as add_capture_targets
 from qt_graphkit.widgets.look import set_text
 from qt_graphkit.widgets.mwidget import GROUP
@@ -112,6 +113,7 @@ from graphkit_core.schema import SchemaStore
 from graphkit_core.walk_tools import walk_tools
 from graphkit_core.arrangement.tools import arrangement_tools
 from qt_graphkit_app.arrangements import Arrangements
+from graphkit_core.components import ON_A_DESK
 from graphkit_core.components import words as W
 from graphkit_core.perspective.trail import CHAT, PERSON, asks_as, by_initiator
 from graphkit_core.rpc.focus import EditorFocus
@@ -536,6 +538,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self._status_strut = StatusStrut()  # holds the bar open to its message font
         self.statusBar().addPermanentWidget(self._status_strut)
         self._restore_desk()
+        # the rules between panels are graphkit-core's operations, over what each panel
+        # declares (D90): one at a time at a place for one, and where the person works
+        self.arranging = Arranging(self.desk_view, ON_A_DESK, start_in="graph")
         self._build_menus()
         self._desk_look()  # with what stands in the menu bar and the status bar by now
         self.bindings = _qt.check_bindings()
@@ -1308,8 +1313,8 @@ class MainWindow(QtWidgets.QMainWindow):
             windows.gone.connect(lambda _n: self._code_in_view())
             windows.rested.connect(lambda _on: self._code_in_view())
         one, other = self.panel_switches["review"], self.panel_switches["lenses"]
-        one.shown_changed.connect(lambda on: self._one_review(one, other, on))
-        other.shown_changed.connect(lambda on: self._one_review(other, one, on))
+        one.shown_changed.connect(lambda on: self._one_review(one, on))
+        other.shown_changed.connect(lambda on: self._one_review(other, on))
         self._show_play_pen()
 
     def _judged_now(self) -> dict[str, Any] | None:
@@ -1317,15 +1322,15 @@ class MainWindow(QtWidgets.QMainWindow):
         lenses = self.panel_switches["lenses"].shown()
         return self.changes.where() or (self.lenses.where() if lenses else None)
 
-    def _one_review(self, one: PanelSwitch, other: PanelSwitch, shown: bool) -> None:
-        """Review and Lenses float at the same place: the one opened takes it."""
+    def _one_review(self, one: PanelSwitch, shown: bool) -> None:
+        """What goes with a review panel that opened or closed: the change windows rest with
+        Review, and the guide hears that the review moved. That the one opened takes the place
+        they share while both float is the engine's (``one_at_a_time``; D90)."""
         if not shown:
             if one is self.panel_switches["review"]:
                 self.changes.windows.rest(True)
             self.guide_display.guide.review_moved()
             return
-        if one.placement == other.placement == "floating" and other.shown():
-            other.set_shown(False)
         if one is self.panel_switches["review"]:
             self.changes.refresh()
             self.changes.windows.rest(False)

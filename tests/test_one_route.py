@@ -115,3 +115,38 @@ def test_a_scripts_press_is_the_scripts_in_the_trail_and_an_agents_the_agents(wi
             gk.fit_all()
         assert gk.trail.steps[-1].by == step_by
         assert gk.driver == PERSON  # as it was, once the press is over
+
+
+# ---- the rules between panels are the engine's operations (D90)
+def test_one_review_at_a_time_is_the_engines_and_holds_on_every_route(window):
+    w = window
+    w.show_panel("lenses")
+    assert w.arranging.work == "lenses"
+    w.desk_view.handle("review").show()  # not by its switch: any route
+    assert w.desk.surface("review").shown and not w.desk.surface("lenses").shown
+    assert w.desk.set_by("lenses", W.SHOWING) == W.RULE and w.arranging.work == "review"
+    assert not w.panel_switches["lenses"].button.isChecked()
+    w.panel_switches["lenses"].button.click()
+    assert w.desk.surface("lenses").shown and not w.desk.surface("review").shown
+    w.panel_switches["review"].set_placement("docked")  # they stand apart: both stay
+    assert w.desk.surface("lenses").shown and w.desk.surface("review").shown
+    w.show_panel("lenses")
+    assert w.desk.surface("review").shown
+    w.show_panel("chat")  # docked panels share their side: nothing at the bottom gives way
+    w.show_panel("console")
+    w.panel_switches["console"].set_placement("docked")
+    assert w.desk.surface("chat").shown and w.desk.surface("console").shown
+
+
+def test_where_the_person_works_is_the_engines_situation(window):
+    from PySide6.QtTest import QTest
+    from qt_graphkit._qt import Qt
+
+    w = window
+    assert w.arranging.work == "graph"
+    w.show_panel("chat")
+    assert w.arranging.work == "chat" and w.note_context.panel() == "Chat"
+    QTest.mouseClick(w.graph_widget.sync.node_graph.viewer().viewport(), Qt.MouseButton.LeftButton)
+    assert w.arranging.work == "graph" and w.note_context.panel() == "Graph"
+    w.show_panel("chat", by=W.AGENT)  # an agent's ask moves no work
+    assert w.arranging.work == "graph"
