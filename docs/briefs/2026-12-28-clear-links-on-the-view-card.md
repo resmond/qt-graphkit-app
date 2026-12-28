@@ -40,15 +40,15 @@ shown, puts them one click away.
 - **`gk.tune("view.layout.clear_links", ...)` is not the right call for a switch.** It adds a step to the trail and counts as a tuning
   "not saved". `gk.back` takes the step away but puts back only the perspective, the camera and the selection, not a view setting. So
   after a tick made that way, **Step back** on the same card would seem to do nothing. The backstage window's own tick has this fault
-  today, as every view setting has; it is not this brief's to mend.
+  today, as every view setting has, and "Follow changes" too (`gk.follow_changes` records a step). Neither is this brief's to mend.
 - **The setting can change elsewhere:** the backstage window, the console, a model in tandem. Each goes through `gk.tune`, which
   `gk.trail.subscribe` reports.
 - **It acts in the layered layout only.** In a perspective that arranges the nodes, or with a host's own places, it changes nothing
   that is seen.
 
 ## The task
-1. **qt-graphkit, a change and commit of its own:** `gk.clear_links(on=None)`, in the manner of `gk.follow_changes`: it sets the view
-   setting and returns whether it is on. No step of the trail and no tuning. An open backstage window shows the new value
+1. **qt-graphkit, a change and commit of its own:** `gk.clear_links(on=None)`, called like `gk.follow_changes`: it sets the view
+   setting and returns whether it is on. Unlike that one it records no step of the trail, and no tuning. An open backstage window shows the new value
    (`on_backstage` listeners are told). A test for each.
 2. **The switch here:** a checkable action offered as `view-card/clear-links`, its line in `view-card.yaml`. No shortcut.
 3. **It always tells the truth.** Changed elsewhere, the tick follows, and following does not lay the graph out a second time.
