@@ -730,6 +730,15 @@ class MainWindow(QtWidgets.QMainWindow):
             "(until you zoom or pan by hand)"
         )
         self.follow_action.toggled.connect(lambda on: self.gk.follow_changes(on))
+        # D92: off at each start; the tick follows whoever changes the setting (the backstage
+        # window, the console, a model in tandem)
+        self.clear_links_action = QtGui.QAction("Clear links", self)
+        self.clear_links_action.setCheckable(True)
+        self.clear_links_action.toggled.connect(lambda on: self.gk.clear_links(on))
+        self.gk.trail.subscribe(lambda _step: self._clear_links_now())
+        self.gk.on_backstage(self._clear_links_now)
+        self.graph_widget.layered_changed.connect(lambda _on: self._clear_links_now())
+        self._clear_links_now()
 
         self.desk_shortcuts = self.desk_view.bind_keys(self)
         self.query_menu = self.menuBar().addMenu("&Query")
@@ -765,6 +774,7 @@ class MainWindow(QtWidgets.QMainWindow):
         view_card = {
             "inside": self.text_inside_action,
             "follow": self.follow_action,
+            "clear-links": self.clear_links_action,
             "fit": self.view_actions["fit"],
             "layout": self.view_actions["arrange"],
             "expand": self.view_actions["expand"],
@@ -797,6 +807,17 @@ class MainWindow(QtWidgets.QMainWindow):
         self.bar_fit = BarFit(self.statusBar(), [self.bottom_bar], self.guide_display.receding)
         self.quick_notes.seen_values()  # every toggle is offered by now
         self.note_context = NoteContext(self)  # and every command made
+
+    def _clear_links_now(self) -> None:
+        """The switch shows the setting, and is greyed where it would change nothing."""
+        act, layered = self.clear_links_action, self.gk.layered
+        act.setToolTip(
+            "Lines run between the nodes, not behind them"
+            if layered
+            else "This view places the nodes itself"
+        )
+        act.setEnabled(layered)
+        act.setChecked(self.gk.clear_links())
 
     def _command(
         self, text: str, shortcut: str, do: Callable, checkable: bool = False

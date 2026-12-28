@@ -2,7 +2,7 @@
 id: brief-2026-12-28-clear-links-on-the-view-card
 kind: brief
 track: T2
-status: open
+status: in-progress
 read_first:
   - CLAUDE.md
   - ../qt-graphkit/docs/decisions.md
@@ -27,6 +27,9 @@ shown, puts them one click away.
 - Clear links are on request, off by default.
 - A view setting came first; the switch was put off until clear links had been seen in the app. They have been, and this brief was
   asked for.
+
+- **Not remembered between starts,** and the words are **Clear links**, "Lines run between the nodes, not behind them" (both questions
+  below, as suggested).
 
 ## Settle with the owner before writing
 1. **Is it remembered between starts?** Suggested: no. It starts off each time, as "off by default" says; "Follow changes" beside it is

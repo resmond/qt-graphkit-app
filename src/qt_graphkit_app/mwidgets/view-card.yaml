@@ -7,6 +7,7 @@ items:
   - {key: show, label: "Show:", kind: part, look: named, section: Graph, tip: "Which rule set shows the graph: one per intent (D65)"}
   - {key: inside, label: Text inside nodes, kind: toggle, section: Graph, tip: "Show a node's text in the node itself"}
   - {key: follow, label: Follow changes, kind: toggle, section: Graph, tip: "When what is shown changes shape, close the gaps and fit the view again, until you zoom or pan by hand (D65)"}
+  - {key: clear-links, label: Clear links, kind: toggle, section: Graph, tip: "Lines run between the nodes, not behind them"}
   - {key: viewpoint, label: "Viewpoint:", kind: part, look: named, level: 3, section: Graph, tip: "Where an arranged view is seen from"}
   - {key: fit, label: Fit graph, kind: action, section: Graph, tip: "All of the graph in view (Ctrl+0)"}
   - {key: layout, label: Arrange graph, kind: action, section: Graph, tip: "Lay the nodes out again (Ctrl+L)"}

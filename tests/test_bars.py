@@ -132,7 +132,7 @@ def test_the_view_card_is_built_from_its_spec(w):
     card, body = w.view_card, w.mwidgets.bodies["view-card"]
     assert card.state == "label" and card.chip.text() == "View"
     assert card.about == "View · text inside nodes off"
-    keys = ["show", "inside", "follow", "fit", "layout", "hide-text", "step-back"]
+    keys = ["show", "inside", "follow", "clear-links", "fit", "layout", "hide-text", "step-back"]
     keys += ["expand", "hide", "text", "open-in-editor"]
     assert list(body.shown) == [f"view-card/{k}" for k in keys]
     body.shown["view-card/inside"].findChild(QtWidgets.QCheckBox).click()
