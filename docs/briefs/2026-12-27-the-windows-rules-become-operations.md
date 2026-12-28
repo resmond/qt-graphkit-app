@@ -2,7 +2,8 @@
 id: brief-2026-12-27-the-windows-rules-become-operations
 kind: brief
 track: T2
-status: in-progress
+status: done
+closed_by: qt-graphkit-app@7842013
 read_first:
   - CLAUDE.md
   - ../graphkit-core/docs/briefs/2026-12-27-component-descriptions-and-arranging-engine.md
@@ -117,6 +118,18 @@ against the order it is built in, in two places.
   the engine.
 - The other panels' guide targets (task 6), the two places where the window guards its build order, and the graph view's
   trail (task 3) go with qt-graphkit's later cuts.
+
+## Closed 2026-12-27, with what waits
+Closed by the owner's word after the chat that worked on it stopped, having done what it could inside this brief
+(`qt-graphkit-app@7842013`, `qt-graphkit@de44458`, `graphkit-core@da174d6`; D90). Checked from outside on still checkouts: the tests,
+lint and import contracts of all three repositories pass, and so do the sketch pad's hidden checks. Not yet looked at by eye in the
+running app.
+
+**What waits, each for a brief of its own** (D90, "Not done, and why"):
+- joining the engine with the room maker, so that the other three operations can run on the app's panels;
+- three operations that need a word each on the term sheet (stays fresh; the person takes the lead by working; acts only where it shows);
+- the graph view's trail learning who made a step, with the graph view's cut;
+- the two places where the window still depends on the order it is built in.
 
 ## The task
 1. **Each panel of the app has a spec file with its description,** beside the cards' and bars' in `mwidgets/`. The constants for
