@@ -1,7 +1,11 @@
 """What an agent may point at in this window, by name (app glue for guided display).
 
-``safe`` marks what only changes the view: an agent may press it. Everything else is the
-person's to press, above all what saves (the verdicts, New lens...) and what opens a dialog. Lines
+``safe`` marks what only changes the view: a script or an agent may press it. Everything else is
+the person's to press, above all what saves (the verdicts, New lens...) and what opens a dialog.
+**What a panel offers is declared in its spec** (``mwidgets/panels``: its ``items``, each with the
+effect of pressing it, in the tools' words; D90): this file gives each its widget. What is listed
+here by hand is what cannot be declared: targets made from what is shown (a review's orders,
+steps and verdicts, rows, nodes, lines of code) and the panels themselves. Lines
 and words in the code window are targets by their place (``code:lines=12``: ``evidence.py``),
 those of a proposed change by file and side (``change:src/a.h;new=12``: ``changes.py``). The talk
 panel's buttons (Speaking, Listening, Selecting: D40) are targets too, named by
@@ -20,12 +24,24 @@ from qt_graphkit.widgets.guide import Found
 ROW_ACTS = ("unfold", "show-perspective")  # of the Explorer's rows: they change only the view
 
 
-def _steps(display: GuideDisplay, prefix: str, judging, verdicts) -> None:
+def _declared(display: GuideDisplay, spec, widgets: dict, lists: tuple[str, ...] = ()) -> None:
+    """A panel's targets as its spec declares them (``mwidgets/panels``; D90): an item's label is
+    the target's title, and its effect says whether a script or an agent may press it.
+    ``widgets``: the widget of each item named here, in the order they are listed to an agent;
+    ``lists``: the items that are lists, whose rows are targets too."""
+    for key, widget in widgets.items():
+        item = spec.item(key)
+        add = display.add_list if key in lists else display.add
+        add(f"{spec.id}.{key}", item.label, widget, safe=item.others_may_press)
+
+
+def _steps(display: GuideDisplay, spec, judging, verdicts) -> None:
     """The steps of a review (D45, D50), the same for a proposed change and a finding: an agent may
-    walk through them, never judge."""
-    j = judging
+    walk through them, never judge. What is the same in every review is declared in the panel's
+    spec; the orders, the steps and the verdicts come from the review's kind."""
+    j, prefix = judging, spec.id
+    _declared(display, spec, {"intro": j.intro})
     for name, title, widget, safe in [
-        (f"{prefix}.intro", "The introduction: what is judged, and how", j.intro, False),
         *(
             (
                 f"{prefix}.order.{order.partition(' ')[0]}",
@@ -39,29 +55,31 @@ def _steps(display: GuideDisplay, prefix: str, judging, verdicts) -> None:
             (f"{prefix}.step:{step}", f"The step {step}", button, True)
             for step, button in j.steps.items()
         ),
-        (f"{prefix}.first", "First: to the first step", j.first, True),
-        (f"{prefix}.previous", "Previous: one step back", j.previous, True),
-        (f"{prefix}.next", "Next: one step on", j.next, True),
-        (f"{prefix}.final", "Final: straight to the verdict", j.final, True),
-        (f"{prefix}.page", "The page of the step", j.page, False),
-        (f"{prefix}.note", "A note saved with the verdict", j.note, False),
-        *(
-            (f"{prefix}.{name}", f"{b.text()}: saves the person's verdict", b, False)
-            for name, b in zip(verdicts, j.buttons.values(), strict=True)
-        ),
     ]:
         display.add(name, title, widget, safe=safe)
+    _declared(
+        display,
+        spec,
+        {
+            "first": j.first,
+            "previous": j.previous,
+            "next": j.next,
+            "final": j.final,
+            "page": j.page,
+            "note": j.note,
+        },
+    )
+    for name, b in zip(verdicts, j.buttons.values(), strict=True):
+        display.add(f"{prefix}.{name}", f"{b.text()}: saves the person's verdict", b, safe=False)
     for page in (j.page, j.intro):
         display.add_text(page)
 
 
-def _review_targets(display: GuideDisplay, pane) -> None:
+def _review_targets(display: GuideDisplay, spec, pane) -> None:
     """A proposed change's review (D45)."""
-    display.add_list("review.list", "The proposed changes to judge", pane.list, safe=True)
-    title = "The list's title: opens it or folds it"
-    display.add("review.title", title, pane.folds.line("change"), safe=True)
-    display.add("review.message", "What was saved, or what went wrong", pane.message)
-    _steps(display, "review", pane.judging, ("approve", "request", "comment"))
+    widgets = {"list": pane.list, "title": pane.folds.line("change"), "message": pane.message}
+    _declared(display, spec, widgets, lists=("list",))
+    _steps(display, spec, pane.judging, ("approve", "request", "comment"))
 
 
 def guide_display(window) -> GuideDisplay:
@@ -86,35 +104,33 @@ def guide_display(window) -> GuideDisplay:
     lens_line, member_line = pane.folds.line("lens"), pane.folds.line("member")
     display.add_folds(pane.folds)
     display.add_folds(window.review.folds)
-    display.add_list("lenses.list", "The saved lenses", pane.lenses, safe=True)
-    display.add_list("lenses.members", "The picked lens's members", pane.members, safe=True)
+    _declared(
+        display,
+        window.panel_specs["lenses"],
+        {
+            "list": pane.lenses,
+            "members": pane.members,
+            "title": lens_line,
+            "member_title": member_line,
+            "member_previous": pane.previous_button,
+            "member_next": pane.next_button,
+            "combine": pane.combine,
+            "state": pane.state,
+            "highlight": pane.highlight,
+            "detail": pane.detail,
+            "summary": pane.summary,
+            "show": pane.show_button,
+            "refresh": pane.refresh_button,
+            "new": pane.new_button,
+            "sort": pane.order,
+            "code": pane.code_button,
+            "opinions": pane.opinions_button,
+            "claim": pane.claim,
+        },
+        lists=("list", "members"),
+    )
+    # the panels themselves, and what stands in none: these have no item to declare them
     for name, title, widget, safe in [
-        ("lenses.title", "The lens list's title: opens the list or folds it", lens_line, True),
-        ("lenses.member_title", "The member list's title, the same", member_line, True),
-        ("lenses.member_previous", "The previous member", pane.previous_button, True),
-        ("lenses.member_next", "The next member", pane.next_button, True),
-        ("lenses.combine", "How several picked lenses combine", pane.combine, False),
-        ("lenses.state", "Which members are listed, by review state", pane.state, False),
-        ("lenses.highlight", "Highlight the members in the view", pane.highlight, True),
-        ("lenses.detail", "The page about the picked lens", pane.detail, False),
-        ("lenses.summary", "What went wrong, or what to do first", pane.summary, False),
-        ("lenses.show", "Show in view", pane.show_button, True),
-        ("lenses.refresh", "Refresh the lenses", pane.refresh_button, True),
-        ("lenses.new", "New lens...", pane.new_button, False),
-        ("lenses.sort", "The order of the members", pane.order, False),
-        (
-            "lenses.code",
-            "Show code, of a member without an answer",
-            pane.code_button,
-            True,
-        ),
-        (
-            "lenses.opinions",
-            "Other opinions: who the claim is compared with",
-            pane.opinions_button,
-            False,
-        ),
-        ("lenses.claim", "The claim a verdict is about, in one line", pane.claim, False),
         ("work-items", "Work items", window.work_items, False),
         ("chat", "The app's chat", window.chat, False),
         ("chat.message", "Where a message to the chat is written", window.chat.prompt, False),
@@ -124,9 +140,9 @@ def guide_display(window) -> GuideDisplay:
         ("message", "The graph's last message", window.graph_widget.status, False),
     ]:
         display.add(name, title, widget, safe=safe)
-    _review_targets(display, window.review)
+    _review_targets(display, window.panel_specs["review"], window.review)
     display.stand_clear(pane, pane.judging.box)
-    _steps(display, "lenses", pane.judging, ("accept", "reject", "correct"))
+    _steps(display, window.panel_specs["lenses"], pane.judging, ("accept", "reject", "correct"))
     display.add_text(pane.detail)
     display.add_nodes(window.graph_widget)
     # every panel of the desk (D69) and its options: what a guide points at while it focuses,

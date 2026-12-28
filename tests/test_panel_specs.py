@@ -38,3 +38,25 @@ def test_the_sizes_that_were_constants_are_the_specs(qtbot):
     assert w.room.lenses_least == (46, 22)
     assert w._properties_px() == (200, 320)
     assert w.panel_specs["explorer"].register["most_share"] == 0.4
+
+
+def test_what_a_script_or_an_agent_may_press_in_a_panel_is_what_its_spec_declares(qtbot):
+    """Safe to press is declared by the component (the owner, 2026-12-27; D90): each control says
+    its effect in the tools' words, and only "view" may be pressed by others."""
+    w = MainWindow()
+    qtbot.addWidget(w)
+    display = w.guide_display
+    for id in ("lenses", "review"):
+        spec = w.panel_specs[id]
+        assert len(spec.items) >= 10
+        for item in spec.items:
+            target = display.target(f"{id}.{item.key}")
+            assert target is not None, f"{id}.{item.key} is declared and has no widget"
+            assert target.title == item.label
+            assert item.others_may_press == (item.effect == "view")
+            if target.kind != "list":  # of a list the rows are pressed, not the list
+                assert target.safe == item.others_may_press
+    new, show = (w.panel_specs["lenses"].item(k) for k in ("new", "show"))
+    assert (new.effect, show.effect) == ("write", "view")
+    assert not display.target("lenses.new").safe and display.target("lenses.show").safe
+    assert not display.target("lenses.combine").safe  # not said what it does: the person's

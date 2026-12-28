@@ -12,6 +12,22 @@ describes:
   lets_go: when the work moves on  # Lenses asked for takes its place
   opens_on: [key, press, script]  # Ctrl+Shift+R
   tells: [opened, closed, picked]  # picked: a change, a step, an order
+# What a guide may point at in it, by name (<id>.<key>). effect: what pressing it does, in the
+# tools' words; a script or an agent may press what says "view" (it only changes what is shown).
+# Not said: it is the person's alone to press.
+items:
+  - {key: list, label: "The proposed changes to judge", kind: part, effect: view}
+  - {key: title, label: "The list's title: opens it or folds it", kind: action, effect: view}
+  - {key: message, label: "What was saved, or what went wrong", kind: part}
+  # the steps of a review: the same in Lenses and in Review (the orders, the steps themselves
+  # and the verdicts are made from the review's kind, so they cannot be declared here)
+  - {key: intro, label: "The introduction: what is judged, and how", kind: part}
+  - {key: first, label: "First: to the first step", kind: action, effect: view}
+  - {key: previous, label: "Previous: one step back", kind: action, effect: view}
+  - {key: next, label: "Next: one step on", kind: action, effect: view}
+  - {key: final, label: "Final: straight to the verdict", kind: action, effect: view}
+  - {key: page, label: "The page of the step", kind: part}
+  - {key: note, label: "A note saved with the verdict", kind: part, effect: write}
 register:  # what a description has no word for (Desk.register's options, and the window's)
   family: review
   float_at: [top-left, 0.36, 0.94]

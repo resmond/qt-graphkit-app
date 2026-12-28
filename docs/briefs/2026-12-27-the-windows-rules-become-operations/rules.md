@@ -1,9 +1,10 @@
 # The window's 73 rules: a first reading
 
-For `docs/briefs/2026-12-27-the-windows-rules-become-operations.md`, "Before writing", point 2. Written 2026-12-27 while
-qt-graphkit's brief was still in progress, so it rests on D88 alone, and **nothing here is built**. The rules are the rows A0001
-to A0073 of the gathered list (`~/src/drafts/requirements-shaping-tools/next-step/gathered/qt-graphkit-app.md`, the section on
-`main.py`), read against the code at `972774c`.
+For `docs/briefs/2026-12-27-the-windows-rules-become-operations.md`, "Before writing", point 2. The first reading was written
+2026-12-27 while qt-graphkit's brief was still in progress, on D88 alone. The rules are the rows A0001 to A0073 of the gathered
+list (`~/src/drafts/requirements-shaping-tools/next-step/gathered/qt-graphkit-app.md`, the section on `main.py`), read against
+the code at `972774c`. **What has been built since is under "Where each rule stands after D90"**; the table of the first
+reading is left as it was written.
 
 **All 73 are kept** (the owner, 2026-12-27: all are still wanted unless a reason is found). Two were brought to the owner
 with a reason to change, and both are changed on purpose; the answers are under "Asked of the owner, and answered".
@@ -100,8 +101,43 @@ and *wiring* stand as outcomes too (the owner, 2026-12-27).
 | A0072 | Closing ends what the window started | wiring | Lifetime. |
 | A0073 | Window opens maximised | wiring | One line at the start; a declaration once the window itself has a spec. |
 
+## Where each rule stands after D90 (2026-12-27)
+The 38 rules read as *wiring* stay what the window wires, and the 6 read as *its own* stay with their component. Of the other
+29:
+
+| Id | Rule | Outcome | Where |
+|---|---|---|---|
+| A0010 | Graph stays centred | **changed on purpose, built** | logic: graphkit-core `sharing.balanced`; the property panel takes the width of whatever is docked on the left |
+| A0011 | Property panel keeps its width | wiring, as before | one line on the graph's splitter; with A0010's logic |
+| A0012 | Property panel mode remembered | its own, as before | the property panel stands in the graph widget, not on the desk |
+| A0013 | Property card width follows text size | **declared, built** | `properties.yaml`: `size.wished`, in characters |
+| A0014 | Explorer wide enough at first show | **built** | logic: `sharing.first_share`; the most share is `explorer.yaml`'s; set by the rule |
+| A0019 | Panel placement remembered | **declared, built** | the desk's kept layout, once; `state.panel_placement` is gone |
+| A0020 | Chat and Explorer dock first | **declared, built** | the order of `stands` |
+| A0021 | Classic panels at start | **declared, built** | `starts`, and the setting's word at registering |
+| A0022 | Console button says output waits | waits | *says what waits* needs a word (see D90, "Not done") |
+| A0024 | Preview follows what it shows | waits | *stays fresh* needs a word |
+| A0026 | Chat button says what waits | waits | as A0022 |
+| A0027 | Taskbar alert for a question | waits | as A0022 |
+| A0029 | Questions wait in a card and in the bar | as before | the question card is qt-graphkit's; not through the engine yet |
+| A0031 | Viewer opens on publish | **built, differs by the agreed order** | one route, asked as an agent: where the person closed the viewer, a line offers to allow it |
+| A0036 | Who made each step | **built, changed on purpose** | every ask at the desk's door says who it is by; a script's press is a script's in the trail. The graph view's trail still learns it from a value set round each call |
+| A0041 | Prompt prepared, not sent | **built in part** | the chat is asked for by the one route, so the work moves there; filling the box is wiring |
+| A0042 | Opening a work item clears what hides it | as before | the panel is asked for by the one route; the tabs are not declared as held |
+| A0043, A0044, A0045 | Inside the graph view | later cut | qt-graphkit's graph view |
+| A0047 | One review at a time | **operation, built** | `one_at_a_time`, by where the two stand now; on every route. Its second half (the change windows rest) is wiring until the code windows' cut |
+| A0048 | Property panel leaves room for code | as before | `gives_way` does not run on the app's panels yet |
+| A0053, A0067 | Stands clear | later cut | what lies over the window |
+| A0054 | Clicks that do not pause a guide | waits | *the person takes the lead by working* |
+| A0058 | The guide follows the review | as before | it waits for the panels to tell `picked` through the channel |
+| A0059 | Hands off when paused | as before | the engine's order knows it; the host does not tell it of scripts yet |
+| A0063 | Guide at start waits for the picture | **changed on purpose, built** | `components.waiting.Waits`; a longest wait of 20 s |
+| A0070 | Delete hides nothing unseen | waits | *acts only where it shows*: the graph set aside is no level the desk knows |
+
 ## New operations this would ask of graphkit-core
-None is written. Each would name no component, as the first six do.
+As read at the start. Since then: *shares the room* is logic in `mwidget.sharing` (numbers, not an operation: the engine's
+events carry none) and *waits for* is `components.waiting`; the other four wait for a word each. Each would name no component,
+as the first six do.
 
 | Operation | Recurring rule | For |
 |---|---|---|
@@ -137,8 +173,9 @@ changed there.
 
 1. ~~A panel cannot say that it stays open.~~ **Settled** (graphkit-core `2d5d2b5`): there is a kind `panel`, and each of
    these specs says `as: panel`. It stays until closed, stands docked or floating and takes the desk's ops.
-2. **One place per component.** Lenses and Review share a spot only while they float (top-left of the graph); docked, they stand
-   one above the other on the right. `at` is one word, so `one_at_a_time` cannot tell the two cases apart.
+2. ~~One place per component.~~ **Settled in the engine** (graphkit-core `f2610e6`): it goes by where a component stands now,
+   which the host says; what is docked shares its side, and a place for one is where something floats. The description still
+   has one `at`, its home side; the corner it floats at is under `register:`.
 3. **Where a panel floats:** a corner and its shares of the desk (`float_at`). The files carry it under `register:`, which
    nothing reads.
 4. **A share of the window** as a size or a most (the Explorer's 0.4). Sizes are characters by lines only. And a least size that
@@ -146,7 +183,7 @@ changed there.
 5. ~~Which way of standing comes first.~~ **Settled** (graphkit-core `2d5d2b5`): the way named first in `stands` is how
    it starts, and what "Standard layout" goes back to.
 6. **Which control shows which panel** (the buttons over the graph). The term sheet has *controls*; a description has `details`
-   and `owns` only.
+   and `owns` only. Still open: *says what waits* needs it.
 7. **"Says more about, while it shows".** `details` also opens the component when one thing is picked. The console's Preview
    follows what is picked elsewhere only while it is showing.
 8. **A middle size.** A code window has three (60 by 12, 100 by 25, 120 by 60); a description has a least and a wished. D88 left
@@ -154,9 +191,8 @@ changed there.
 9. **A panel's family** (its accent), and that its controls stand in its title row: `Desk.register` and the desk view take them;
    they are under `register:` too.
 10. **Two faces in one panel** (Console and Preview): a mode is not a level.
-11. **What pressing a control does** (read, view, write, run), so that a component can say which of its controls a script or
-    an agent may press (the owner's answer on "safe to press"). A spec's items have no such field, and `takes` lists verbs,
-    not their effect.
+11. ~~What pressing a control does.~~ **Settled** (graphkit-core `Item.effect`): an item of a spec says its effect in the
+    tools' words, and a script or an agent may press what says "view". Lenses and Review declare their controls so.
 
 ## Constants that left the code in task 1, and where they went
 Done 2026-12-27 (D90, part 1): the window registers its panels from `mwidgets/panels/*.yaml`.
@@ -171,7 +207,7 @@ Done 2026-12-27 (D90, part 1): the window registers its panels from `mwidgets/pa
 | the four `float_at` | `main.py` | each spec, under `register:` (gap 3) |
 | each panel's area, family and whether it starts shown | `main.py`, `explorer_host.py`, `presentation.py` | `at`, `starts`; family under `register:`. The setting `classic_panels` still says whether Chat and Work items show at the start |
 | `state.panel_placement` | `state.py` | gone: the desk's kept layout is the one place (task 7) |
-| the quick note's widths (1100, 560, 1100 by 700 px) | `quick_notes.py` | **still there**: it goes with the note's placing (task 5) |
+| the quick note's widths (1100, 560, 1100 by 700 px) | `quick_notes.py` | `mwidgets/quick-note.yaml`, under `register:`, in characters and lines; its placing is `sharing.narrowed` and `centred` |
 
 **Found on the way.** Lenses and Review take their first floating place by the sides as they are when the window is built
 (`Desk.first_places`), as before. When the Explorer's side grows at the first show, that place lies partly over the

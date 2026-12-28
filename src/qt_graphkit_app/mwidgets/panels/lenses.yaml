@@ -12,6 +12,37 @@ describes:
   lets_go: when the work moves on  # Review asked for takes its place
   opens_on: [key, press, script]  # Ctrl+Shift+L
   tells: [opened, closed, picked]  # picked: a lens, a member, a step
+# What a guide may point at in it, by name (<id>.<key>). effect: what pressing it does, in the
+# tools' words; a script or an agent may press what says "view" (it only changes what is shown).
+# Not said: it is the person's alone to press.
+items:
+  - {key: list, label: "The saved lenses", kind: part, effect: view}
+  - {key: members, label: "The picked lens's members", kind: part, effect: view}
+  - {key: title, label: "The lens list's title: opens the list or folds it", kind: action, effect: view}
+  - {key: member_title, label: "The member list's title, the same", kind: action, effect: view}
+  - {key: member_previous, label: "The previous member", kind: action, effect: view}
+  - {key: member_next, label: "The next member", kind: action, effect: view}
+  - {key: combine, label: "How several picked lenses combine", kind: part}
+  - {key: state, label: "Which members are listed, by review state", kind: part}
+  - {key: highlight, label: "Highlight the members in the view", kind: toggle, effect: view}
+  - {key: detail, label: "The page about the picked lens", kind: part}
+  - {key: summary, label: "What went wrong, or what to do first", kind: part}
+  - {key: show, label: "Show in view", kind: action, effect: view}
+  - {key: refresh, label: "Refresh the lenses", kind: action, effect: view}
+  - {key: new, label: "New lens...", kind: action, effect: write}
+  - {key: sort, label: "The order of the members", kind: part}
+  - {key: code, label: "Show code, of a member without an answer", kind: action, effect: view}
+  - {key: opinions, label: "Other opinions: who the claim is compared with", kind: action}
+  - {key: claim, label: "The claim a verdict is about, in one line", kind: part}
+  # the steps of a review: the same in Lenses and in Review (the orders, the steps themselves
+  # and the verdicts are made from the review's kind, so they cannot be declared here)
+  - {key: intro, label: "The introduction: what is judged, and how", kind: part}
+  - {key: first, label: "First: to the first step", kind: action, effect: view}
+  - {key: previous, label: "Previous: one step back", kind: action, effect: view}
+  - {key: next, label: "Next: one step on", kind: action, effect: view}
+  - {key: final, label: "Final: straight to the verdict", kind: action, effect: view}
+  - {key: page, label: "The page of the step", kind: part}
+  - {key: note, label: "A note saved with the verdict", kind: part, effect: write}
 register:  # what a description has no word for (Desk.register's options, and the window's)
   family: review
   float_at: [top-left, 0.4, 0.88]

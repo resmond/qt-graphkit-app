@@ -82,7 +82,35 @@ what the section above allows was done, and nothing was changed or committed in 
     declaration, changed on purpose and dropped, each with its id and a line of why.
 - **No test run was leant on:** only `ruff` and `lint-imports`, and reading the spec files with `load_spec`.
 
-Tasks 2 to 8 wait for qt-graphkit's brief.
+Tasks 2 to 8 waited for qt-graphkit's brief.
+
+## Continued 2026-12-27, after qt-graphkit's brief was done (D89, `qt-graphkit@1dbe5b9`)
+Recorded as **D90** in `../qt-graphkit/docs/decisions.md`, which says what is done, what changed on purpose and what waits.
+Where each rule stands is in `rules.md` beside this brief, under "Where each rule stands after D90".
+
+| Task | State |
+|---|---|
+| 1. Each panel has a spec file; the constants leave the code | **done** (the quick note's widths too) |
+| 2. One route to show a panel; a fold known on every route | **done**, with the test by each former route |
+| 3. Who drives is said with each change | **done at the door and for a guide's press;** the graph view's trail still learns it from a value set round each call (the graph view's cut) |
+| 4. Where the person works comes from the situation | **done** for the notes, the only part that asked; spoken words (`heard`) do not ask yet |
+| 5. The rules between panels become operations | **in part:** the engine runs; one review at a time, the sizing arithmetic, the Explorer's first share and the guide's wait are logic in graphkit-core. Four operations wait for a word each, and three of the engine's own do not run on these panels yet |
+| 6. Guide targets come from what components declare | **in part:** Lenses and Review declare their controls and the effect of each; the other panels' targets are still listed by hand |
+| 7. A panel's placement is remembered once | **done** |
+| 8. The script check asks through the door | **done** for answering and pressing; the pointer's glide time and the run's hurry are still set as values |
+| 9. Record it as the next decision | **done:** D90 |
+
+**Of "Done when":** the rules have an outcome on the list; a test shows a panel by each former route; the tests of the three
+repositories pass with their lint; the sketch pad's own hidden start check passes. **Not met yet:** the window still guards
+against the order it is built in, in two places.
+
+**Open, for the owner** (each is said in D90 under "Not done"):
+1. The words four operations need: a component that does not open for what arrives in it (*says what waits*), and "says
+   more about, while it shows" (*stays fresh*).
+2. Whether a guide script's press may change what the person set (it ranks as an agent by the agreed order, and would then
+   be refused with the line that offers to allow it), or counts as the person's, who runs the script. Today: the person's.
+3. Whether the engine's *gives way*, *keeps a way back* and *details follow* are to run on these panels before the room
+   maker's cut: as they are, they would change what the window does on every click in the graph.
 
 ## The task
 1. **Each panel of the app has a spec file with its description,** beside the cards' and bars' in `mwidgets/`. The constants for

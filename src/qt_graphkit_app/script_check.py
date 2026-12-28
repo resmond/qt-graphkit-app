@@ -126,26 +126,27 @@ class Silence:
 
 
 class StandIn:
-    """The person in a test: it works the main window's own buttons, in a play-pen only."""
+    """The person in a test: it answers the guide and presses its targets as the person does,
+    through the display's own door (``choose``, ``press``; D90), in a play-pen only. It reaches
+    into no widget."""
 
     def __init__(self, window) -> None:
         if not window.settings.play_pen:
             raise ValueError("a script is tested in a play-pen only")
         self.display = window.guide_display
-        self.display.callout_box.deaf_ms = 0  # it is never the second half of a double click
 
     def start(self) -> None:
-        self.display.callout_box.buttons["Start"].click()
+        self.display.choose("Start")
 
     def act(self, step) -> None:
         if step.wait == "press":
-            self.display.press(step.target)
+            self.display.press(step.target)  # by the hand: it stands in for the person
         elif step.wait == "verdict":
             if not step.test_press:
                 raise ValueError("a verdict is awaited, and test_press does not say which")
             self.display.press(step.test_press)
         else:
-            self.display.callout_box.buttons["Next"].click()
+            self.display.choose("Next")
 
 
 def play_pen(
