@@ -113,7 +113,7 @@ from graphkit_core.schema import SchemaStore
 from graphkit_core.walk_tools import walk_tools
 from graphkit_core.arrangement.tools import arrangement_tools
 from qt_graphkit_app.arrangements import Arrangements
-from graphkit_core.components import ON_A_DESK
+from graphkit_core.components import ON_A_DESK, Event
 from graphkit_core.components.waiting import Waits
 from graphkit_core.mwidget.sharing import balanced, evened, first_share
 from graphkit_core.components import words as W
@@ -552,6 +552,10 @@ class MainWindow(QtWidgets.QMainWindow):
         # the rules between panels are graphkit-core's operations, over what each panel
         # declares (D90): one at a time at a place for one, and where the person works
         self.arranging = Arranging(self.desk_view, ON_A_DESK, start_in="graph")
+        # what arrives in a panel that does not open for it waits there: its button says so
+        self._news = False  # a reply finished while the chat was not open
+        self.arranging.waits.connect(self._waits)
+        self.console.output.textChanged.connect(self._console_output)
         self._build_menus()
         self._desk_look()  # with what stands in the menu bar and the status bar by now
         self.bindings = _qt.check_bindings()
@@ -1697,7 +1701,6 @@ class MainWindow(QtWidgets.QMainWindow):
             "Materials are shown as text by default: rendering could hide what the source says"
         )
         self.render_materials.toggled.connect(lambda _: self.refresh_preview())
-        self.console.output.textChanged.connect(self._console_output)
         # input on top, output below (a splitter); history and exceptions open under them
         self.console_panel = ConsolePanel(self.console)
         # its smaller forms slide as the desk's look says (reduced motion: at once)
@@ -1764,10 +1767,21 @@ class MainWindow(QtWidgets.QMainWindow):
         self.preview.show_text(title, text, fmt, render)
 
     def _console_output(self) -> None:
-        console = self.panel_switches["console"]
-        hidden = not console.shown() or self.console_stack.currentIndex() != 0
-        if hidden:
+        """Output arrived in the console. Where it does not show, that is said on its button:
+        by the engine while the panel is not open (``says_what_waits``), and by the panel's own
+        two faces while Preview stands in front of it."""
+        self.arranging.tell(Event(W.ARRIVED, "console", W.RULE))
+        if self.panel_switches["console"].shown() and self.console_stack.currentIndex() != 0:
             self._mark_console_output(True)
+
+    def _waits(self, name: str, waiting: bool) -> None:
+        """Something waits in a panel that does not open for what arrives in it, or no longer
+        does (it was opened): the control that shows the panel says so."""
+        if name == "console":
+            self._mark_console_output(waiting)
+        elif name == "chat":
+            self._news = waiting
+            self._mark_chat()
 
     def _mark_console_output(self, unseen: bool) -> None:
         """Mark the Console button and the console toggle while output waits unseen."""
@@ -2003,7 +2017,6 @@ class MainWindow(QtWidgets.QMainWindow):
         question_targets(self.guide_display, self.question_card)
         self.mwidgets.offer("bottom-bar/question", WaitingItem(self.question_card))
         self.approvals.subscribe(self._question)
-        self._news = False  # a reply finished while the chat was hidden
         self.chat.session.busy_changed.connect(self._reply_ended)
 
     def _question(self, q) -> None:
@@ -2016,13 +2029,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self._mark_chat()
 
     def _reply_ended(self, busy: bool) -> None:
-        self._news = not busy
-        self._mark_chat()
+        if busy:  # a new reply is on its way: the last one is no news any more
+            self._waits("chat", False)
+        else:  # it arrived: where the chat is not open, the engine says that it waits
+            self.arranging.tell(Event(W.ARRIVED, "chat", W.AGENT))
 
     def _mark_chat(self) -> None:
-        """The Chat button says what waits behind it: a question, or a reply not seen yet."""
-        if self.chat_dock_widget.isVisible():
-            self._news = False
+        """The Chat button says what waits behind it: a question, or a reply not seen yet (the
+        engine says when one waits and when it no longer does: ``_waits``)."""
         n = len(self.approvals.waiting)
         level, why = ("waiting", f"{counted(n, 'question')} waiting") if n else ("", "")
         if not n and self._news:

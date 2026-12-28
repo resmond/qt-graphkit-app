@@ -12,6 +12,7 @@ describes:
   # its Preview face says more about the version, material, job or part picked elsewhere, but
   # only while it shows: `details` would also open it on every pick, so that is not declared
   opens_on: [key, press, script]  # Ctrl+`
+  # (no arrival: output that arrives does not open it: its button says that it waits)
   tells: [opened, closed]
 register:  # what a description has no word for (Desk.register's options, and the window's)
   family: tools

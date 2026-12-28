@@ -115,10 +115,10 @@ The 38 rules read as *wiring* stay what the window wires, and the 6 read as *its
 | A0019 | Panel placement remembered | **declared, built** | the desk's kept layout, once; `state.panel_placement` is gone |
 | A0020 | Chat and Explorer dock first | **declared, built** | the order of `stands` |
 | A0021 | Classic panels at start | **declared, built** | `starts`, and the setting's word at registering |
-| A0022 | Console button says output waits | waits | *says what waits* needs a word (see D90, "Not done") |
+| A0022 | Console button says output waits | **operation, built** | `says_what_waits`: the console does not name `arrival` in what it opens on. The sign also goes when the console is opened. That Preview stands in front of the output is the panel's own |
 | A0024 | Preview follows what it shows | waits | *stays fresh* needs a word |
-| A0026 | Chat button says what waits | waits | as A0022 |
-| A0027 | Taskbar alert for a question | waits | as A0022 |
+| A0026 | Chat button says what waits | **operation, built** | as A0022, for a reply; the count of questions is content |
+| A0027 | Taskbar alert for a question | wiring, as before | whether the window is the active one is not in the situation |
 | A0029 | Questions wait in a card and in the bar | as before | the question card is qt-graphkit's; not through the engine yet |
 | A0031 | Viewer opens on publish | **built, differs by the agreed order** | one route, asked as an agent: where the person closed the viewer, a line offers to allow it |
 | A0036 | Who made each step | **built, changed on purpose** | every ask at the desk's door says who it is by; a script's press is a script's in the trail. The graph view's trail still learns it from a value set round each call |
@@ -136,8 +136,9 @@ The 38 rules read as *wiring* stay what the window wires, and the 6 read as *its
 
 ## New operations this would ask of graphkit-core
 As read at the start. Since then: *shares the room* is logic in `mwidget.sharing` (numbers, not an operation: the engine's
-events carry none) and *waits for* is `components.waiting`; the other four wait for a word each. Each would name no component,
-as the first six do.
+events carry none), *waits for* is `components.waiting`, and *says what waits* is written (`operations.says_what_waits`,
+with `arrival` as a word of what a component opens on: the owner, 2026-12-27). The other three wait. Each names no
+component, as the first six do.
 
 | Operation | Recurring rule | For |
 |---|---|---|
@@ -183,7 +184,7 @@ changed there.
 5. ~~Which way of standing comes first.~~ **Settled** (graphkit-core `2d5d2b5`): the way named first in `stands` is how
    it starts, and what "Standard layout" goes back to.
 6. **Which control shows which panel** (the buttons over the graph). The term sheet has *controls*; a description has `details`
-   and `owns` only. Still open: *says what waits* needs it.
+   and `owns` only. Still open: the window says by name which button carries a panel's sign.
 7. **"Says more about, while it shows".** `details` also opens the component when one thing is picked. The console's Preview
    follows what is picked elsewhere only while it is showing.
 8. **A middle size.** A code window has three (60 by 12, 100 by 25, 120 by 60); a description has a least and a wished. D88 left

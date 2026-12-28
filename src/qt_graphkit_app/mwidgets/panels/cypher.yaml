@@ -8,7 +8,7 @@ describes:
   starts: hidden
   stands: [floating, docked]  # floating the first time
   at: bottom
-  opens_on: [press, script]
+  opens_on: [press, script, arrival]  # arrival: a page an agent publishes opens it
   tells: [opened, closed]
 register:  # what a description has no word for (Desk.register's options, and the window's)
   family: code

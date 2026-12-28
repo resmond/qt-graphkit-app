@@ -94,7 +94,7 @@ Where each rule stands is in `rules.md` beside this brief, under "Where each rul
 | 2. One route to show a panel; a fold known on every route | **done**, with the test by each former route |
 | 3. Who drives is said with each change | **done at the door and for a guide's press;** the graph view's trail still learns it from a value set round each call (the graph view's cut) |
 | 4. Where the person works comes from the situation | **done** for the notes, the only part that asked; spoken words (`heard`) do not ask yet |
-| 5. The rules between panels become operations | **in part:** the engine runs; one review at a time, the sizing arithmetic, the Explorer's first share and the guide's wait are logic in graphkit-core. Four operations wait for a word each, and three of the engine's own do not run on these panels yet |
+| 5. The rules between panels become operations | **in part:** the engine runs; one review at a time, what waits behind the Console's and the Chat's button, the sizing arithmetic, the Explorer's first share and the guide's wait are logic in graphkit-core. Three operations still wait, and three of the engine's own run on these panels only after the room maker's cut (the owner, below) |
 | 6. Guide targets come from what components declare | **in part:** Lenses and Review declare their controls and the effect of each; the other panels' targets are still listed by hand |
 | 7. A panel's placement is remembered once | **done** |
 | 8. The script check asks through the door | **done** for answering and pressing; the pointer's glide time and the run's hurry are still set as values |
@@ -104,13 +104,19 @@ Where each rule stands is in `rules.md` beside this brief, under "Where each rul
 repositories pass with their lint; the sketch pad's own hidden start check passes. **Not met yet:** the window still guards
 against the order it is built in, in two places.
 
-**Open, for the owner** (each is said in D90 under "Not done"):
-1. The words four operations need: a component that does not open for what arrives in it (*says what waits*), and "says
-   more about, while it shows" (*stays fresh*).
-2. Whether a guide script's press may change what the person set (it ranks as an agent by the agreed order, and would then
-   be refused with the line that offers to allow it), or counts as the person's, who runs the script. Today: the person's.
-3. Whether the engine's *gives way*, *keeps a way back* and *details follow* are to run on these panels before the room
-   maker's cut: as they are, they would change what the window does on every click in the graph.
+**Asked of the owner on the way, and answered (2026-12-27):**
+1. **A guide script's press counts as the person's,** who runs the script: it may change what they set, and a walkthrough
+   does not stall. The trail records it as the script's. (As it is today.)
+2. **The engine's *gives way*, *keeps a way back* and *details follow* run on these panels after the room maker's cut,**
+   in a brief of qt-graphkit's, not now.
+3. **Whether what arrives opens a panel is said in what it opens on:** `arrival`. Built: *says what waits*.
+
+**What is left of this brief,** each waiting on something outside it:
+- *stays fresh* (A0024) needs a word for "says more about, while it shows"; *the person takes the lead by working* (A0054)
+  and *acts only where it shows* (A0070) need the capture bar, the presenter's window and the graph set aside to be told to
+  the engine.
+- The other panels' guide targets (task 6), the two places where the window guards its build order, and the graph view's
+  trail (task 3) go with qt-graphkit's later cuts.
 
 ## The task
 1. **Each panel of the app has a spec file with its description,** beside the cards' and bars' in `mwidgets/`. The constants for

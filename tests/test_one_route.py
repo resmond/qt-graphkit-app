@@ -150,3 +150,25 @@ def test_where_the_person_works_is_the_engines_situation(window):
     assert w.arranging.work == "graph" and w.note_context.panel() == "Graph"
     w.show_panel("chat", by=W.AGENT)  # an agent's ask moves no work
     assert w.arranging.work == "graph"
+
+
+def test_what_arrives_in_a_closed_panel_is_said_on_its_button_until_it_is_opened(window):
+    """Says what waits (D90; A0022, A0026): neither panel names arrival in what it opens on."""
+    w = window
+    assert not w.desk.surface("console").shown
+    w.console.repl.write(">>> run('script.py')\n", style="command")  # output follows a command
+    w.console.repl.write("hello from a script\n")
+    assert w.console_unseen and w.console_action.text().endswith("•")
+    assert not w.desk.surface("console").shown  # it does not open for it
+    w.show_panel("console")
+    assert not w.console_unseen and w.console_action.text() == "&Console"  # opened: seen
+    w.console.repl.write("seen at once\n")
+    assert not w.console_unseen
+    chat = w.panel_switches["chat"].button
+    w._reply_ended(False)  # a reply arrived, and the chat is closed
+    assert chat.level == "news" and not w.desk.surface("chat").shown
+    w.desk_view.handle("chat").show()  # by any route
+    assert chat.level == ""
+    w._reply_ended(False)  # open: it is read where it arrives
+    assert chat.level == ""
+    assert "arrival" in w.panel_specs["cypher"].description.opens_on  # that one opens instead

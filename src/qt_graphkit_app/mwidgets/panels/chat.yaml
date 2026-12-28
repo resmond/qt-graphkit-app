@@ -9,6 +9,7 @@ describes:
   stands: [docked, floating]  # docked the first time: a chat grows
   at: bottom
   opens_on: [key, press, script]  # Ctrl+Shift+C
+  # (no arrival: a reply that arrives does not open it: its button says that it waits)
   # beside the verbs every panel takes; send: a prompt prepared, not sent
   takes: [show, attend, raise, place, stand, size, send, set focus]
   tells: [opened, closed]
