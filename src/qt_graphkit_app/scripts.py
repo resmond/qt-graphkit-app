@@ -177,11 +177,12 @@ class GuideScripts:
         return self.answers.last(step) if self.answers is not None else ""
 
     def answer(self, step: str, text: str) -> None:
-        """Keep the person's answer to ``step``'s question."""
+        """Keep the person's answer to ``step``'s question; an empty one takes back the last."""
         if self.answers is None or self.run is None:
             return
         try:
-            self.answers.add(self.run.script.step(step), text)
+            keep = self.answers.add if text.strip() else lambda at, _: self.answers.withdraw(at)
+            keep(self.run.script.step(step), text)
         except (ValueError, OSError, StopIteration) as exc:
             self.tell(f"The answer was not kept: {exc}")
 

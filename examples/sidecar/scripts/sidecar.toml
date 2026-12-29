@@ -1,16 +1,16 @@
 # The live review of the presenter's window: one thing amber at a time (qt-graphkit D96), the
 # scriptpath-control at its top (D97), its two lanes and colours, and the words that glide with the
-# voice (D99). Rehearsed and presented as
+# voice (D99), with the button that saves first (D100). Rehearsed and presented as
 # docs/live-reviews.md says, over examples/clear-links/graph.toml.
 kind = "guide script"
 title = "The presenter's window"
-about = """In the **presenter's window** the words now glide along with the voice, and the card at its \
-top has two lanes and colours to choose from. Three questions. About two minutes."""
-spoken = "In the presenter's window, the words now glide along with my voice. The card at its top has two lanes, and colours to choose from. I ask you three questions there. It takes about two minutes."
+about = """In the **presenter's window** a longer trail of words follows the voice, the button lets you \
+finish typing, and the card's bar is wider. Three questions. About two minutes."""
+spoken = "In the presenter's window, a longer trail of words now follows my voice. The button lets you finish typing, and the card has a wider bar. I ask you three questions there. It takes about two minutes."
 
 [[step]]
 name = "words"
-title = "The amber words"
+title = "Amber words"
 target = "graph"
 text = "The presenter's window shows the words of the voice, and they light up as you hear them."
 spoken = "In the presenter's window you see my own words, and they light up as I say them. When I stop, the Continue button is amber. Press the space bar there to go on."
@@ -18,7 +18,7 @@ question = "Press the space bar in the presenter's window."
 
 [[step]]
 name = "click"
-title = "A click over here"
+title = "A click here"
 key = true
 target = "bar:view"
 text = "Now the Continue button is grey and says what it waits for."
@@ -31,28 +31,28 @@ changes = ["card:view-card"]
 sees = "The View card opens at the right edge of the main window."
 
 [[step]]
-name = "lanes"
-title = "Two lanes"
+name = "trail"
+title = "Longer trail"
 key = true
 target = "graph"
-text = "The path has two lanes: the voice's, and yours. A step stands in yours when it waits for your click."
-spoken = "Look at the card at the top. The path has two lanes again. The upper one is mine, and the lower one is yours. A step stands in your lane when it waits for your click, as the last one did. My questions stand in my lane. What do the two lanes tell you, and should a question stand in yours?"
-question = "What do the two lanes tell you that one line would not? And should a step with a question stand in your lane too?"
+text = "Follow the voice in the presenter's window. Three words now trail behind the one you hear."
+spoken = "Follow my words once more. The one you hear is a little softer than before, and three words now trail behind it, each a quarter weaker than the last. Some are short, as in: it is on, or it is off. And now and then, I pause. Is the trail right, or is it too long, too short, or too strong?"
+question = "Is the trail behind the heard word right? If not, say whether it is too long, too short or too strong."
 
 [[step]]
-name = "glide"
-title = "The gliding words"
+name = "comment"
+title = "Save and clear"
 key = true
 target = "graph"
-text = "Follow the voice in the presenter's window. The next word rises, and the last two sink."
-spoken = "Now follow my words as they glide by. The next one rises, the one you hear is full, and the last two sink away. Some are short, as in: it is on, or it is off. Others take longer, such as neighbourhood or connection. And now and then, I pause. Is it calm to follow, or is something too fast, too slow, or too strong?"
-question = "Is the gliding calm to follow? If not, say what is too fast, too slow or too strong, and it will change."
+text = "Type a few words and stop. The button offers to save them, and Clear comment takes them away."
+spoken = "This step stands in your lane, because it asks you something. Type a few words, and stop. The button offers to save them, but leaves you in peace for twenty seconds, before it slowly begins to glow. Try Clear comment too. Does the button leave you the time to think?"
+question = "Does the button leave you the time to think? Say what you would change about the wait, the glow or the two buttons."
 
 [[step]]
-name = "colours"
-title = "Your colours"
+name = "bar"
+title = "Wider bar"
 key = true
 target = "graph"
-text = "Under the card in the presenter's window are three buttons: Restrained, Middle and Rich. Try each of them."
-spoken = "Last, the colours. Under the card are three buttons: Restrained, Middle, and Rich. Try each of them, and take your time. Leave the one you like best switched on. Then say what you would still change."
-question = "Leave the one you like best switched on. What would you still change about its colours?"
+text = "The control bar in the card is lower and wider, and the names of the steps are a third larger."
+spoken = "Last, look at the card at the top. The control bar is lower and wider, and the names of the steps are a third larger. Are the sizes right now?"
+question = "Are the sizes of the control bar and of the step names right now? If not, say which one, and larger or smaller."

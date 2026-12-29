@@ -186,13 +186,13 @@ def test_the_presenters_window_leads_through_its_own_review(w, tmp_path):
         if what == "asked":
             step = w.scripts.run.cursor.at
             saw[step] = (win.attention, win.go_on.text(), win.go_on.isEnabled())
-            if step == "colours":
+            if step == "bar":
                 wrong.extend(script_check.looks_that_fail(win))
 
     run = run_test(w, script, saw=look, folder=path.parent)
     assert run.ended == "Finished" and not script.silent()
     assert saw["words"] == (GO_ON, GOES_ON, True)
     assert saw["click"] == (DO, "Click View", False)
-    assert saw["lanes"][0] == saw["glide"][0] == ANSWER
-    assert saw["colours"][:2] == (ANSWER, "Finish (space bar)")
+    assert saw["trail"][0] == saw["comment"][0] == ANSWER
+    assert saw["bar"][:2] == (ANSWER, "Finish (space bar)")
     assert not wrong

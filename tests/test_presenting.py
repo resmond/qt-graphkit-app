@@ -270,3 +270,22 @@ def test_an_answer_without_enter_is_kept_when_the_script_is_left(qtbot, window, 
     qtbot.keyClicks(win.answer, "yes")
     scripts.close()
     assert [a.answer for a in scripts.answers.read()] == ["yes"]
+
+
+def test_a_cleared_answer_no_longer_counts(qtbot, window, tmp_path):
+    path = tmp_path / "ask.toml"
+    path.write_text(
+        'kind = "guide script"\ntitle = "T"\n[[step]]\nname = "a"\ntitle = "A"\n'
+        'text = "Look."\nquestion = "Is it clear?"\n'
+    )
+    scripts = window.scripts
+    scripts.answers_to = tmp_path / "answers"
+    win = window.presenters.open()
+    assert scripts.open(path)
+    scripts.run.cursor.at = "a"
+    win.follow()
+    qtbot.keyClicks(win.answer, "yes")
+    click(qtbot, win.go_on)  # it saves, and stays at the step
+    assert scripts.answers.last("a") == "yes" and scripts.run.cursor.at == "a"
+    click(qtbot, win.clear)
+    assert scripts.answers.last("a") == "" and len(scripts.answers.read()) == 2
