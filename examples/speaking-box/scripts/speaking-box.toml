@@ -1,11 +1,12 @@
-# The live review of the voice's words in the main window (qt-graphkit D101): the first step towards a
-# speaking avatar. Rehearsed and presented as docs/live-reviews.md says, over
-# examples/clear-links/graph.toml, with a voice: without one there is nothing to see.
+# The live review of the voice's words in the main window (qt-graphkit D101), under its name and
+# a mark that moves with it (D102): the first steps towards a speaking avatar. Rehearsed and
+# presented as docs/live-reviews.md says, over examples/clear-links/graph.toml, with a voice:
+# without one there is nothing to see.
 kind = "guide script"
 title = "The speaking box"
 about = """The box in the **main window** now shows the words of the voice, and they glide along with it. \
-Look at the main window. Three questions. About two minutes."""
-spoken = "Look at the main window this time. The box there now shows my own words, and they glide along as I speak. I ask you three questions on the way. It takes about two minutes."
+Its name and a moving mark stand above them. Look at the main window. Four questions. About two minutes."""
+spoken = "Look at the main window this time. The box there now shows my own words, and they glide along as I speak. Above them you see who is speaking. I ask you four questions on the way. It takes about two minutes."
 
 [[step]]
 name = "point"
@@ -20,6 +21,15 @@ wait = "press"
 shown = ["card:view-card/clear-links"]
 changes = ["card:view-card"]
 sees = "The View card opens at the right edge of the main window."
+
+[[step]]
+name = "mark"
+title = "Name and mark"
+key = true
+target = "graph"
+text = "The box has the name of the voice, and a mark that moves with how loud it is."
+spoken = "Above my words you now see my name, and a small mark. It moves with my voice: wider when I am loud, and still, when I pause. Like this. Does it help you to feel that somebody speaks, or does it draw your eye away from the words?"
+question = "Does the moving mark help, or does it draw your eye away from the words? Say if it should be larger, smaller or calmer."
 
 [[step]]
 name = "eye"

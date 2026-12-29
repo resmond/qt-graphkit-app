@@ -556,19 +556,23 @@ def words_in_the_box(window, step, picture=lambda what: None) -> list[str]:
     box = display.callout_box
     if not step.spoken or not box.isVisible():
         return wrong
-    box.speak(step.spoken, True)
+    box.speak(step.spoken, True, display.guide.talk.speaker.who() or "Guide")
     display._place_callout()
     found = [m.span() for m in re.finditer(r"\S+", step.spoken)][2:7]
     levels = (*reversed(TRAIL), FULL, NEXT)
     box.words.spoken.light([(*at, much) for at, much in zip(found, levels, strict=False)])
+    box.mark.follow(0.8)
     picture("voice")
     target = display._rect(step.target) if step.target not in ("", "graph") else None
     if target is not None and box.geometry().intersects(target):
         wrong.append(f"{step.name}: with the voice's words the callout covers {step.target}")
     if not window.rect().contains(box.geometry()):
         wrong.append(f"{step.name}: with the voice's words the callout is cut off")
+    if not box.voice.rect().contains(box.mark.geometry()):
+        wrong.append(f"{step.name}: the voice's mark is cut off")
     if box.words.document().size().height() > box.words.height() + 1:
         wrong.append(f"{step.name}: the voice's words are more than the callout can show")
+    box.mark.follow(0.0)
     box.speak("", False)
     display._place_callout()
     return wrong
