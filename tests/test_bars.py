@@ -29,9 +29,9 @@ def test_the_bottom_bar_shows_its_items_from_the_spec(w):
         "note",
         "question",
         "message",
+        "zoom",
         "view",
         "layout-card",
-        "zoom",
     ]  # the others are hidden until shown
     assert w.bottom_bar.parent() is not None and w.bottom_bar.isVisible()
     box = w.bottom_bar.shown["view"].parentWidget()
@@ -47,7 +47,7 @@ def test_the_bottom_bar_shows_its_items_from_the_spec(w):
 def test_the_persons_changes_are_kept_with_the_apps_state(w):
     w.mwidgets.set_hidden("bottom-bar", "fit", False)
     w.mwidgets.move("bottom-bar", "fit", -8)
-    rest = ["talk", "note", "question", "message", "view", "layout-card", "zoom"]
+    rest = ["talk", "note", "question", "message", "zoom", "view", "layout-card"]
     assert list(w.bottom_bar.shown) == ["fit", *rest]
     again = Store(bars.store_path()).state("bottom-bar").layout
     assert again.order[0] == "fit" and "fit" not in again.hidden
@@ -262,3 +262,27 @@ def test_the_bars_words_stand_out_on_a_dark_desktop(qtbot, qapp):
     finally:
         qapp.setPalette(before)
         qapp.setProperty("worn", None)
+
+
+def test_view_and_layout_stand_last_and_their_cards_open_at_the_right_edge(w, qtbot):
+    """D95: they cover as little of the graph as can be, and not the panels' buttons."""
+    qtbot.wait(50)
+
+    def box(x):
+        return QtCore.QRect(x.mapTo(w, QtCore.QPoint(0, 0)), x.size())
+
+    view, layout = (box(w.bottom_bar.shown[k]) for k in ("view", "layout-card"))
+    assert box(w.zoom_controls).right() < view.x() < layout.x()
+    assert w.width() - layout.right() < 50  # the corner that sizes the window is beside it
+    buttons = w.graph_widget.panel_buttons
+    for size in ((1900, 1400), (1400, 900)):
+        w.resize(*size)
+        for card in (w.view_card, w.layout_card):
+            card.click()
+            qtbot.wait(400)
+            at = box(card.panel)
+            assert not at.intersects(box(buttons))
+            free = w.width() if at.top() > box(buttons).bottom() else box(buttons).x()
+            assert 0 < free - at.right() < 30, (size, at)
+            card.click()
+            qtbot.wait(50)

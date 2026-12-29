@@ -298,7 +298,7 @@ def test_what_is_done_in_the_explorer_goes_with_a_note(w):
 
 
 def test_the_note_is_narrower_beside_another_open_card(w, qtbot):
-    w.resize(1900, 1000)
+    w.resize(1600, 1000)  # wider, both have room (D95)
     open_note(w)
     card = w.quick_notes.card
     assert card.width() > 1000

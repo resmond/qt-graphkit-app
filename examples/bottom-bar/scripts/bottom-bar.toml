@@ -1,0 +1,77 @@
+# The live review of View and Layout at the right end of the bottom bar, and their cards at the
+# window's right edge (qt-graphkit D95). Rehearsed and presented as docs/live-reviews.md says, over
+# examples/clear-links/graph.toml.
+kind = "guide script"
+title = "View and Layout at the right"
+about = """The buttons **View** and **Layout** moved, and their cards open somewhere else. You open both, and answer \
+three questions in the **presenter's window**. About two minutes."""
+spoken = "The View and Layout buttons have moved, and their cards open further to the right. You open both, and answer three questions. It takes about two minutes."
+
+[[step]]
+name = "bar"
+title = "The end of the bar"
+target = "bar:layout-card"
+text = "**View** and **Layout** are now the last two in the bar. The zoom buttons stand to the left of them."
+spoken = "View and Layout are now the last two buttons in the bar. The zoom buttons stand to the left of them."
+question = "Press Next to go on."
+
+[[step]]
+name = "view"
+title = "Open the View card"
+key = true
+target = "bar:view"
+text = "Watch where the card comes up."
+spoken = "Click View, and watch where its card comes up."
+question = "Click View."
+wait = "press"
+[step.expect]
+shown = ["card:view-card/clear-links"]
+changes = ["card:view-card"]
+sees = "The View card opens at the right edge of the window."
+
+[[step]]
+name = "edge"
+title = "At the right edge"
+target = "card:view-card"
+text = "The card stands at the right edge, below the column of buttons."
+spoken = "The card stands at the right edge now, below the column of buttons."
+question = "Press Next to go on."
+
+[[step]]
+name = "room"
+title = "Room for the graph"
+key = true
+target = "graph"
+text = "The View card stays open while you look."
+spoken = "Now look at the graph beside it. Is enough of it free?"
+question = "Is enough of the graph free? What is still in the way? Type it in the presenter's window, then press Next."
+
+[[step]]
+name = "layout"
+title = "Open the Layout card"
+key = true
+target = "bar:layout-card"
+text = "It opens at the same edge, and the View card moves aside."
+spoken = "Now click Layout. Its card opens at the same edge, and the View card moves aside."
+question = "Click Layout."
+wait = "press"
+[step.expect]
+changes = ["card:layout-card"]
+sees = "The Layout card opens at the right edge of the window."
+
+[[step]]
+name = "place"
+title = "The place of both"
+key = true
+target = "card:layout-card"
+text = "Both cards now open here, whichever button you click."
+spoken = "Both cards now open here, whichever button you click. Is this the right place for them?"
+question = "Is this the right place for both cards? Type it in the presenter's window, then press Next."
+
+[[step]]
+name = "pace"
+title = "The pace of the voice"
+target = "talk"
+text = "If a voice read this to you: it speaks a quarter faster than in the review before."
+spoken = "And one more thing. I speak a quarter faster than last time. Is this pace right?"
+question = "Is the pace right now? Type it in the presenter's window, then press Next."

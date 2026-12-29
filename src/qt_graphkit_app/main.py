@@ -720,6 +720,7 @@ class MainWindow(QtWidgets.QMainWindow):
             self.mwidgets.offer(f"panel-strip/{name}", switch.button)
         self.panel_strip = self.mwidgets.bar("panel-strip")
         self.graph_widget.set_panel_bar(self.panel_strip)
+        self.bottom.keep_clear(self.graph_widget.panel_buttons)
         self.text_inside_action = QtGui.QAction("Text inside nodes", self)
         self.text_inside_action.setCheckable(True)
         self.text_inside_action.setToolTip(

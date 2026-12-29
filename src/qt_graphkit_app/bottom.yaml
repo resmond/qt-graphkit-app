@@ -1,8 +1,8 @@
 # What opens above the bottom bar (qt-graphkit D72, D73), each zone read left to right.
 # "question" is what a model asks (D80); it stands aside for an open View or Layout card.
 # Left: the person and the assistant; centre: the work; right: the view and the panels. A name is an MWidget
-# card's id (mwidgets/*.yaml), or "quick-note", the note itself. Each opens above its own item in
-# the bar; a control not named here still places itself. The items' order in the bar is the bar's
+# card's id (mwidgets/*.yaml), or "quick-note", the note itself. Those at the left open above
+# their own item in the bar, those at the right at the window's right edge (D95); a control not named here still places itself. The items' order in the bar is the bar's
 # own (mwidgets/bottom-bar.yaml).
 left: [talk-panel, quick-note]
 centre: []
