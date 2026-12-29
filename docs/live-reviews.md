@@ -24,10 +24,13 @@ Put the script in a folder `scripts`, and beside it the graph to show. Views tha
   says it once, offers a button where one press puts it right, and then goes on with the same step.
 
 - **What is said, if a voice reads it:** `spoken`, for the script, each step and each detour. Write it for the ear: one or two short
-  sentences that are enough by themselves, with what to do in them, because the `question` is not read aloud. `spoken_more` is the
+  sentences that are enough by themselves. `spoken_question` is the question for the ear, asked after them; without it the
+  `question` is not read aloud. `spoken_more` is the
   rest, for who asks for it. Without `spoken`, the text on the screen is read. While the voice reads, the presenter's window shows
   `spoken` glides along with it, in the callout in the main window and smaller in the presenter's window. `text` is what the
-  callout shows without a voice.
+  callout shows without a voice. The question stands only in the presenter's window, while that is open.
+- **What belongs to it:** `scope = ["card:view-card"]` names targets that the callout must not cover. The panel that holds the
+  step's own target is always kept clear. Where the callout stands follows from that and from the free room.
 
 ### A question that can be answered
 
@@ -54,6 +57,7 @@ stand-in does what the person would do, detours included. It needs KWin (`kwin_w
 - a step changes nothing that can be seen, or presses something without saying what should change;
 - a detour is not noticed, or a row the person must press can be lost without a way back;
 - what a step points at, or an item of the bottom bar, is cut off;
+- with a voice: the callout covers what is in scope, or stands too near or too far, in its full form or shrunk;
 - an expectation is not met, or the app raises an error.
 
 ### With a voice
@@ -77,7 +81,7 @@ settings file, in milliseconds.
 
 Look at every one of them. The rehearsal knows that something changed, but not whether it is what you meant, whether it can be read, or
 whether the callout covers what it is about. Each step has `asked` (what the person sees when the question is there) and `after`; each
-detour has its own. With `--voices` there is also `voice`: the callout with the voice's words in it, as the person will see it. Those that end in `presenter` show the presenter's window at the same moment. The stand-in hears no voice and types
+detour has its own. With `--voices` there is also `voice`: the callout with the voice's words in it, as the person will see it, `small`, its small form, and `zones`, the free room it looks for. Those that end in `presenter` show the presenter's window at the same moment. The stand-in hears no voice and types
 nothing, so its words are never amber there. Change the script and rehearse again until they are right.
 
 ## 4. Present it

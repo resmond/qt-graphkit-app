@@ -1,0 +1,83 @@
+# The live review of the speaking box that moves, points and shrinks (qt-graphkit D103): a target at
+# the edge, one in a card, one in the middle of the graph, and the whole graph. Rehearsed and
+# presented as docs/live-reviews.md says, over examples/clear-links/graph.toml, with a voice.
+kind = "guide script"
+title = "The box that moves"
+about = """The box in the **main window** now goes along with what it explains, and points at it itself. \
+The questions stand in the **presenter's window**. Six questions, about three minutes."""
+spoken = "This time my box moves. It goes along with what I explain, and points at it. The questions stand in the presenter's window, and I ask them aloud. There are six. It takes about three minutes."
+
+[[step]]
+name = "edge"
+title = "At the edge"
+key = true
+target = "bar:view"
+text = "The View button is at the bottom right. So the box stands up and to the left of it, and a line leads there."
+spoken = "This is the View button, down in the corner. My box stands up and to the left of it, about an inch away, and a line leads you there."
+question = "Click View."
+spoken_question = "Now click View."
+wait = "press"
+[step.expect]
+shown = ["card:view-card/clear-links"]
+changes = ["card:view-card"]
+sees = "The View card opens at the right edge of the main window."
+
+[[step]]
+name = "glide"
+title = "To a row"
+key = true
+target = "card:view-card/clear-links"
+text = "The box moved while nothing was said. It stands next to the card and covers none of it."
+spoken = "I moved while I was silent, and I only speak once I am there. Now I point at the row called Clear links. My box stands next to the card, and covers none of it."
+question = "Could you follow the box as it moved? Say if it should be slower or faster."
+spoken_question = "Could you follow me on the way here, or should I move slower, or faster?"
+
+[[step]]
+name = "middle"
+title = "In the middle"
+key = true
+target = "node:view.lines"
+text = "Here there are boxes and lines all around. The box looks for free room near its target."
+spoken = "This one is in the middle of the graph, with other boxes and lines all around. So I look for free room nearby, and if there is none, my line gets longer."
+question = "Is it clear at once which box is meant, and does the speaking box cover anything you want to see?"
+spoken_question = "Is it clear at once which one I mean? And do I cover anything that you want to see?"
+
+[[step]]
+name = "whole"
+title = "The whole graph"
+key = true
+target = "graph"
+text = "The whole graph is too large for an arrow. It has a frame, and the box stands in a quiet place."
+spoken = "Now I mean the whole graph. That is too large for an arrow, so it has a frame, and I stand in a quiet place. In my box you only read what I explain. The question is in the other window."
+question = "Is it better that the question stands only here, and not in the main window?"
+spoken_question = "Does that work for you, with the question only over there?"
+
+[[step]]
+name = "small"
+title = "Made small"
+key = true
+target = "node:view.sync"
+text = "The small button at the top right of the box shrinks it. The plus sign brings the words back."
+spoken = "At the top right of my box there is a small button with a dash. Click it. My box shrinks to a few bars that move with my voice, and my words are large in the presenter's window. It still points. The plus sign brings the words back. Try both, while I go on talking a little, so that you can see the bars move."
+question = "Would you use the small form? Say when, and what is missing in it."
+spoken_question = "Would you use the small one? And when?"
+
+[[step]]
+name = "zones"
+title = "Quiet zones"
+key = true
+target = "graph"
+text = "At the bottom of the presenter's window, tick “Show the quiet zones”."
+spoken = "At the bottom of the presenter's window you can tick, Show the quiet zones. Then you see how I see the window. Green is free room, violet is what I avoid. Untick it when you have seen enough."
+question = "Do the green zones match where you would put the box yourself? If not, say where."
+spoken_question = "Do the green zones match the places that you would choose yourself?"
+
+[[step]]
+name = "look"
+title = "Three looks"
+key = true
+target = "node:view.items"
+text = "In the presenter's window, below the card, are three looks: Calmer, Rich and Stronger."
+spoken = "Last, the look. In the presenter's window, below the card, there are three to choose from. Rich is the one you picked last time. The others are one small step calmer, and one small step stronger. They change the card there, and my box, my line and my arrow here."
+question = "Which look do you want as the middle of the next round: Calmer, Rich or Stronger? Leave it picked."
+spoken_question = "Which one should be the middle of the next round?"

@@ -93,7 +93,9 @@ class PresentersWindow:
         w = self.window
         talk = w.guide_display.guide.talk
         win = self.shown = PresenterWindow(self.find, talk.aloud)
-        win.words_in_main = True  # the guide's callout lets them glide too
+        display = w.guide_display
+        win.words_in_main = not display.callout_box.shrunk  # there the words glide too
+        display.shrinks.append(self._shrunk)
         if self._font is not None:
             win.set_font(self._font)
         self.presses = Presses(w, win.note_press)
@@ -102,12 +104,23 @@ class PresentersWindow:
         win.answered.connect(w.scripts.answer)
         win.closed.connect(self._closed)
         win.looks.show_look(app_state.presenter_window().get("look", ""))
-        win.looks.chosen.connect(lambda look: app_state.remember_presenter_window(look=look))
+        display.avatar.set_look(win.path.look)  # the speaking box has the same
+        win.looks.chosen.connect(self._look_chosen)
+        win.zoned.connect(display.avatar.show_zones)
         win.menu.aboutToShow.connect(self._fill_menu)
         w.review.changed.connect(self.follow)
         w.review.given.connect(lambda _record: self.follow())
         w.panel_switches["review"].shown_changed.connect(lambda _on: self.follow())
         talk.watch(self.follow)
+
+    def _shrunk(self, on: bool) -> None:
+        """The person shrank the box in the main window: the words are large here now."""
+        self.shown.words_in_main = not on
+        self.follow()
+
+    def _look_chosen(self, look: str) -> None:
+        app_state.remember_presenter_window(look=look)
+        self.window.guide_display.avatar.set_look(look)
 
     def _place(self, win: PresenterWindow) -> None:
         """On another screen than the main window's, when there is one, as an ordinary window the

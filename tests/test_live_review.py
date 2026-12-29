@@ -198,6 +198,25 @@ def test_the_presenters_window_leads_through_its_own_review(w, tmp_path):
     assert not wrong
 
 
+def test_the_box_that_moves_stands_clear_in_both_forms(w):
+    path = EXAMPLES / "speaking-box" / "scripts" / "moving-box.toml"
+    script, wrong, seen, asked = load_script(path), [], [], []
+    w.resize(2560, 1380)
+
+    def look(what):
+        if what == "asked":
+            step = script.step(w.scripts.run.cursor.at)
+            asked.append(w.guide_display.callout_box.question.isVisible())
+            wrong.extend(script_check.words_in_the_box(w, step))
+            told = script_check.box_that_strays(w, step, lambda how: seen.append((step.name, how)))
+            wrong.extend(told)
+
+    run = run_test(w, script, saw=look, folder=path.parent)
+    assert run.ended == "Finished" and not wrong and not script.silent()
+    assert seen == [(s.name, how) for s in script.steps for how in ("small", "zones")]
+    assert not any(asked)  # the questions stand in the presenter's window
+
+
 def test_the_speaking_box_leads_and_stands_clear_of_what_it_is_about(w):
     path = EXAMPLES / "speaking-box" / "scripts" / "speaking-box.toml"
     script, wrong, seen = load_script(path), [], []
