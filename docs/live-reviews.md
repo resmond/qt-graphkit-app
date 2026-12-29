@@ -32,8 +32,14 @@ Put the script in a folder `scripts`, and beside it the graph to show. Views tha
 - **What belongs to it:** `scope = ["card:view-card"]` names targets that the callout must not cover. The panel that holds the
   step's own target is always kept clear. Where the callout stands follows from that and from the free room.
 - **What else is pointed at:** `also = [{ target = "node:x", says = "uses it" }]`, at most three. Each has a label at the callout that
-  the person may tick when they have got it; nothing waits for that. All the nodes of the graph together are the target `graph.nodes`.
+  the person may tick when they have got it; nothing waits for that. `kind` says how it belongs to the step: `together` (left out:
+  with the main target), `instead` (several equal ones; the step then has no `target`), or `standing` (not about this step: it stays
+  from here on until it is ticked). Give equal ones in the order they have on the screen, so that their lines do not cross. All the nodes of the graph together are the target `graph.nodes`.
 - **How much the rest is dimmed:** `dim`, from 0 to 0.6; left out it is 0.3. A step that refers to nothing in the window dims nothing.
+
+- **What the person can pick:** `options = ["pace", "way"]` folds options out of the callout: `pace` and `way` for how it moves,
+  `through` and `blur` for the scriptpath in the main window. The picks are kept, and a review presented with `--open` prints them at the end.
+- **The scriptpath in the main window:** press `scriptpath.show`; the target `scriptpath` is the control itself.
 
 ### A question that can be answered
 
@@ -62,6 +68,8 @@ stand-in does what the person would do, detours included. It needs KWin (`kwin_w
 - what a step points at, or an item of the bottom bar, is cut off;
 - with a voice: the callout covers what is in scope, or stands too near or too far, in its full form or shrunk;
 - a label has no place of its own, a tick does not take it away, or the rest is not dimmed as the step says;
+- the options have no place of their own, one cannot be picked, or the callout does not come back from "Show me";
+- the scriptpath in the main window does not show what it covers, or does not come back under a mouse that rests on it;
 - an expectation is not met, or the app raises an error.
 
 ### With a voice

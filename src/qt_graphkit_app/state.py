@@ -149,12 +149,18 @@ def remember_code_window(kept: dict[str, Any], name: str = "code_window") -> Non
 
 def presenter_window() -> dict[str, Any]:
     """The presenter's window as it was left (D49): ``geometry``, ``screen`` (its name) and
-    ``full`` (it filled the screen); ``strip``, the colours chosen for its moves."""
+    ``full`` (it filled the screen)."""
     kept = load().get("presenter_window", {})
     kept = kept if isinstance(kept, dict) else {}
-    out = {k: kept[k] for k in ("geometry", "screen", "strip") if isinstance(kept.get(k), str)}
+    out = {k: kept[k] for k in ("geometry", "screen") if isinstance(kept.get(k), str)}
     return out | {"full": kept.get("full") is True}
 
 
 def remember_presenter_window(**values: Any) -> None:
     remember(presenter_window=presenter_window() | values)
+
+
+def picked() -> dict[str, Any]:
+    """What the person picked in the speaking box's options (qt-graphkit D105), by spread."""
+    kept = load().get("picked", {})
+    return dict(kept) if isinstance(kept, dict) else {}

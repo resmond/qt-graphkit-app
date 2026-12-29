@@ -13,6 +13,7 @@ from qt_graphkit._qt import QtCore
 
 import qt_graphkit_app.main as app_main
 from qt_graphkit_app import script_check
+from qt_graphkit_app import state as app_state
 from qt_graphkit_app.script_check import EXAMPLES, Silence, make_example, play_pen, run_test
 
 FOLDER = EXAMPLES / "clear-links"
@@ -20,11 +21,15 @@ SCRIPT = FOLDER / "scripts" / "clear-links.toml"
 ROW, BACK, VIEW = "card:view-card/clear-links", "card:view-card/step-back", "bar:view"
 
 
+GRAPHS = {"how-it-moves": EXAMPLES / "speaking-box" / "graph.toml"}  # the others: clear links
+
+
 @pytest.fixture
-def w(qtbot, tmp_path, monkeypatch):
+def w(qtbot, tmp_path, monkeypatch, request):
     monkeypatch.setattr(app_main, "system_player", Silence)
     folder, checkouts = make_example(tmp_path / "x")
-    w = play_pen(folder, checkouts, graph=FOLDER / "graph.toml")
+    name = getattr(request.node, "callspec", None) and request.node.callspec.params.get("name")
+    w = play_pen(folder, checkouts, graph=GRAPHS.get(name, FOLDER / "graph.toml"))
     qtbot.addWidget(w)
     w.show()
     w.open_source("demo")
@@ -178,7 +183,7 @@ def test_a_screen_is_a_size_and_without_a_compositor_nothing_passes(monkeypatch,
 def test_the_presenters_window_leads_through_its_own_review(w, tmp_path):
     """One thing is amber at each step, and the button waits where a click is awaited (D96)."""
     path = EXAMPLES / "sidecar" / "scripts" / "sidecar.toml"
-    script, saw, wrong = load_script(path), {}, []
+    script, saw = load_script(path), {}
     w.scripts.answers = AnswerLog(tmp_path / "answers.jsonl", script, path.name)
 
     def look(what):
@@ -186,8 +191,6 @@ def test_the_presenters_window_leads_through_its_own_review(w, tmp_path):
         if what == "asked":
             step = w.scripts.run.cursor.at
             saw[step] = (win.attention, win.go_on.text(), win.go_on.isEnabled())
-            if step == "bar":
-                wrong.extend(script_check.looks_that_fail(win))
 
     run = run_test(w, script, saw=look, folder=path.parent)
     assert run.ended == "Finished" and not script.silent()
@@ -195,10 +198,9 @@ def test_the_presenters_window_leads_through_its_own_review(w, tmp_path):
     assert saw["click"] == (DO, "Click View", False)
     assert saw["trail"][0] == saw["comment"][0] == ANSWER
     assert saw["bar"][:2] == (ANSWER, "Finish (space bar)")
-    assert not wrong
 
 
-@pytest.mark.parametrize("name", ["moving-box", "what-is-meant"])
+@pytest.mark.parametrize("name", ["moving-box", "what-is-meant", "how-it-moves"])
 def test_the_box_that_moves_stands_clear_in_both_forms(w, name):
     path = EXAMPLES / "speaking-box" / "scripts" / f"{name}.toml"
     script, wrong, seen, asked = load_script(path), [], [], []
@@ -211,6 +213,8 @@ def test_the_box_that_moves_stands_clear_in_both_forms(w, name):
             wrong.extend(script_check.words_in_the_box(w, step))
             told = script_check.box_that_strays(w, step, lambda how: seen.append((step.name, how)))
             wrong.extend(told)
+            wrong.extend(script_check.options_that_fail(w, step))
+            wrong.extend(script_check.path_that_fails(w, step))
             wrong.extend(script_check.labels_that_fail(w, step))
 
     run = run_test(w, script, saw=look, folder=path.parent)
@@ -233,3 +237,29 @@ def test_the_speaking_box_leads_and_stands_clear_of_what_it_is_about(w):
     assert run.ended == "Finished" and not wrong and not script.silent()
     assert seen == [s.name for s in script.steps]
     assert w.guide_display.callout_box.speaks == ""
+
+
+def test_the_scriptpath_shows_in_the_main_window_while_a_script_runs(w, qtbot, monkeypatch):
+    from qt_graphkit_app.frontiers import frontiers, open_frontier
+
+    panel, show = w.path_panel, w.guide_display.target("scriptpath.show")
+    assert "scriptpath" in [f.key for f in frontiers(w)] and show.safe and show.checked is False
+    said = []
+    monkeypatch.setattr(w, "say", lambda _kind, text, *_a, **_k: said.append(text))
+    open_frontier(w, "scriptpath")
+    assert not panel.isVisible() and "while a guide script runs" in said[0]
+    assert w.scripts.open(SCRIPT)
+    w.scripts.run.next()
+    w.guide_display.choose("Start")
+    qtbot.waitUntil(panel.isVisible)
+    assert w.guide_display.target("scriptpath.show").checked
+    w.scripts.close()
+    assert not panel.isVisible() and not panel.on
+
+
+def test_what_is_picked_in_the_box_is_there_in_the_next_session(w):
+    w.guide_display.options.pick("pace", "slowest")
+    assert app_state.picked()["pace"] == "slowest"
+    from qt_graphkit_app.presenting import path_panel
+
+    assert path_panel(w).display.options.now("pace") == "slowest"

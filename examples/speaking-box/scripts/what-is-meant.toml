@@ -1,11 +1,11 @@
 # The live review of what a step refers to (qt-graphkit D104): the rest dimmed, labels to tick, a
-# frame around all of a graph, the small form, and five schemes for the control strip. Rehearsed and
+# frame around all of a graph, and the small form. Rehearsed and
 # presented as docs/live-reviews.md says, over examples/clear-links/graph.toml, with a voice.
 kind = "guide script"
 title = "What is meant, and the rest"
 about = """What is not spoken of is now **dimmed**, and more than one thing can be pointed at. The box moves \
-slowly for now, so that you can watch it. Six questions, about four minutes."""
-spoken = "This time you see what I mean, and the rest steps back. I can also point at more than one thing. And I move slowly for now, so that you can watch me. There are six questions. It takes about four minutes."
+slowly for now, so that you can watch it. Five questions, about four minutes."""
+spoken = "This time you see what I mean, and the rest steps back. I can also point at more than one thing. And I move slowly for now, so that you can watch me. There are five questions. It takes about four minutes."
 
 [[step]]
 name = "pace"
@@ -78,12 +78,3 @@ text = "The dash at the top right shrinks the box. It is now a face, a few calm 
 spoken = "Shrink my box again, with the small dash at its top right. What is left is a face, a few calm bars, and a larger plus sign that brings the words back. Try it while I go on talking a little, so that you can see the bars move. The face is only a first one, to hold the place."
 question = "Is that little enough? What would you still take away, or change?"
 spoken_question = "Is that little enough? What would you still take away, or change?"
-
-[[step]]
-name = "strip-colours"
-title = "Five control strips"
-key = true
-text = "In the presenter's window, below the card, are five schemes for the strip with the buttons, and what it lies on: As now, Teal, Blue, Violet and Lines only."
-spoken = "Last, the control strip, in the presenter's window. Its buttons are wider, a little less tall, and have more room above and below. Under the card there are five schemes for the strip, and for what it lies on. As now. Teal. Blue. Violet. And lines only. The rest of the card stays as you picked it."
-question = "Which one do you want as the middle of the next round? Leave it picked. Are the buttons the right size?"
-spoken_question = "Which one should be the middle of the next round? Leave it picked. And are the buttons the right size now?"

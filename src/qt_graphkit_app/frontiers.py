@@ -9,12 +9,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from graphkit_core.messages import REPORT
 from graphkit_core.projection.app_sections import Choice, Frontier
 
 OPENS: dict[str, Callable] = {
     "author-query": lambda w: w.open_authoring(),
     "backstage": lambda w: w.show_backstage(),
     "presenter": lambda w: w.presenters.open(),
+    "scriptpath": lambda w: _scriptpath(w),
     "preview": lambda w: w.show_in_preview(w.preview_source.currentData()),
     "arrangement": lambda w: w.arrangements.show(),
 }
@@ -51,6 +53,12 @@ def frontiers(window) -> tuple[Frontier, ...]:
             key["presenter"],
         ),
         Frontier(
+            "scriptpath",
+            "Scriptpath",
+            "The steps of the running script, at the bottom right of this window.",
+            "guide scripts, in Journey",
+        ),
+        Frontier(
             "preview",
             "Preview",
             "A read-only look at text and Markdown, in the Console's panel.",
@@ -65,6 +73,12 @@ def frontiers(window) -> tuple[Frontier, ...]:
             choices=tuple(Choice(k, text, on) for k, text, on in window.arrangements.offered()),
         ),
     )
+
+
+def _scriptpath(window) -> None:
+    window.path_panel.toggle()
+    if window.path_panel.on and window.scripts.run is None:
+        window.say(REPORT, "The scriptpath shows while a guide script runs", ms=8000)
 
 
 def open_frontier(window, key: str) -> None:

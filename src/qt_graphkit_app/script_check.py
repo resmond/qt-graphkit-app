@@ -537,8 +537,9 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
             window.scripts.prepare(script)  # every line recorded ahead, in the background
         if args.continuous:
             window.scripts.set_advance(CONTINUOUS)
-        code = app.exec()  # the choice goes with the folder of this run: said here
-        print(f"Colours of the control strip at the end: {window.presenters.shown.path.strip_look}")
+        code = app.exec()  # the choices go with the folder of this run: said here
+        for name, key in window.guide_display.options.all().items():
+            print(f"Picked at the end: {name} = {key}")
         return code
     if args.screen:
         return _rehearsed(args, window, script, folder)
@@ -631,6 +632,7 @@ def box_that_strays(window, step, picture=lambda what: None) -> list[str]:
         avatar.settle()
         look("with the voice's words")
         box.shrink.click()
+        avatar.settle()
         if not box.small:
             wrong.append(f"{step.name}: the box does not shrink")
         for loud in (0.2, 0.7, 1.0, 0.5, 0.8, 0.3):  # a moment of a voice, for the picture
@@ -648,21 +650,24 @@ def box_that_strays(window, step, picture=lambda what: None) -> list[str]:
 
 
 def labels_that_fail(window, step) -> list[str]:
-    """The labels of a step's secondary targets, and the veil over the rest (D104). The first label
-    is ticked: it goes, and the others stay where they are."""
+    """The labels of a step's secondary targets, and the veil over the rest (D104). The first that
+    came with this step is ticked: it goes, and the others stay where they are. One that stands
+    from step to step is left, for it is not about this one."""
+    from graphkit_core.avatar import STANDING
     from qt_graphkit._qt import QtWidgets
 
     display, wrong = window.guide_display, []
     referred, box = display.avatar.referred, display.callout_box
     if not display.avatar.leads(display._at) or not box.isVisible():
         return wrong
+    also = [a for a in referred.around.also if a.target not in referred.known]
     level = display.avatar.referred.veil.level
     means = referred.names() and step.dim != 0
     if bool(level) != bool(means):
         wrong.append(f"{step.name}: the rest is dimmed by {level}")
     labels = list(referred.labels)
-    if len(labels) != len(step.also):
-        wrong.append(f"{step.name}: {len(labels)} labels for {len(step.also)} secondary targets")
+    if len(labels) != len(also):
+        wrong.append(f"{step.name}: {len(labels)} labels for {len(also)} secondary targets")
     for i, label in enumerate(labels):
         at, name = label.geometry(), label.also.target
         others = [box.geometry(), *(x.geometry() for x in labels[:i])]
@@ -673,36 +678,103 @@ def labels_that_fail(window, step) -> list[str]:
             wrong.append(f"{step.name}: the label for {name} has no place of its own")
         if short_of_room(label):
             wrong.append(f"{step.name}: the label for {name} is cut off")
-    if labels:
-        stood = [x.pos() for x in labels[1:]]
-        labels[0].tick.click()
+    own = {a.target for a in step.also}
+    if first := next((x for x in labels if x.also.target in own and x.also.kind != STANDING), None):
+        labels.remove(first)
+        stood = [x.pos() for x in labels]
+        first.tick.click()
         end = time.monotonic() + 2
-        while labels[0] in referred.labels and time.monotonic() < end:
+        while first in referred.labels and time.monotonic() < end:
             QtWidgets.QApplication.processEvents()
             time.sleep(0.01)
-        if referred.labels != labels[1:] or [x.pos() for x in referred.labels] != stood:
+        if referred.labels != labels or [x.pos() for x in referred.labels] != stood:
             wrong.append(f"{step.name}: a tick does not take the first label away, and only that")
         referred.veil.settle()
     return wrong
 
 
-def looks_that_fail(beside, picture=lambda what: None) -> list[str]:
-    """Press each of the presenter's radio buttons for the colours, then the first one again."""
+def options_that_fail(window, step, picture=lambda what: None) -> list[str]:
+    """The options that fold out of the box (D105): the bubble has a place of its own, each option
+    can be picked, and the box comes back to where it was when it shows how it goes. What was
+    picked before is picked again."""
     from qt_graphkit._qt import QtWidgets
 
-    looks, before, wrong = beside.looks, beside.path.strip_look, []
-    for name in [*looks.buttons, before]:
-        amber = beside.attention
-        looks.buttons[name].click()
-        for _ in range(4):
+    display, wrong = window.guide_display, []
+    avatar, box = display.avatar, display.callout_box
+    bubble, choices = avatar.referred.bubble, display.options
+    if not step.options or not avatar.leads(display._at) or not box.isVisible():
+        return wrong
+    avatar.settle()
+    if not bubble.isVisible():
+        return [f"{step.name}: the options do not fold out"]
+    at = bubble.geometry()
+    others = [box.geometry(), *(x.geometry() for x in avatar.referred.labels)]
+    if step.target not in WHOLE and (rect := display._rect(step.target)) is not None:
+        others.append(rect)
+    if not window.rect().contains(at) or any(at.intersects(r) for r in others):
+        wrong.append(f"{step.name}: the options have no place of their own")
+    if text := short_of_room(bubble.inside):
+        wrong.append(f"{step.name}: {text} in the options is cut off")
+    if at.width() < bubble.inside.width() or at.height() < bubble.inside.height():
+        wrong.append(f"{step.name}: the options are cut off")
+    picture("options")
+    for name, row in bubble.buttons.items():
+        before = choices.now(name)
+        for key in [*row, before]:
+            row[key].click()
+            if choices.now(name) != key or not row[key].isChecked():
+                wrong.append(f"{step.name}: {name}, the option {key} cannot be picked")
+    if any(n in bubble.buttons for n in ("pace", "way")):
+        home = box.geometry()
+        bubble.show_me.click()
+        end = time.monotonic() + 5
+        while avatar.moving and time.monotonic() < end:
             QtWidgets.QApplication.processEvents()
-        picture(f"colours-{name}")
-        if beside.path.strip_look != name or not looks.buttons[name].isChecked():
-            wrong.append(f"the colours {name} do not come when they are picked")
-        if beside.attention != amber:
-            wrong.append(f"picking the colours {name} moved what is amber")
-        if text := short_of_room(looks):
-            wrong.append(f"{text} in the presenter's window is cut off")
+            time.sleep(0.005)
+        avatar.settle()
+        if avatar.moving or box.geometry() != home or not bubble.isVisible():
+            wrong.append(f"{step.name}: the box does not come back when it shows how it goes")
+    return wrong
+
+
+def path_that_fails(window, step, picture=lambda what: None) -> list[str]:
+    """The scriptpath in the main window (D105), where it is shown: it stands clear, shows what it
+    covers, and comes back under a mouse that rests on it."""
+    from graphkit_core.see_through import RESTS
+    from qt_graphkit._qt import QtCore
+
+    panel, wrong = window.path_panel, []
+    if not panel.isVisible():
+        return wrong
+    mouse, panel.mouse = panel.mouse, lambda: QtCore.QPoint(-9999, -9999)
+    panel._timer.stop()  # only the looks below count
+    try:
+        panel.settle()
+        at, display = panel.geometry(), window.guide_display
+        if not window.rect().contains(at) or at.intersects(window.bottom_bar.geometry()):
+            wrong.append(f"{step.name}: the scriptpath has no place of its own")
+        if panel.inside.sizeHint().height() > panel.height() + 1:
+            wrong.append(f"{step.name}: the scriptpath is cut off")
+        for part in (display.callout_box, *display.avatar.referred.parts):
+            if part.isVisible() and part.geometry().intersects(at):
+                wrong.append(f"{step.name}: {part.objectName()} stands on the scriptpath")
+        if step.target == "scriptpath" and panel.through:
+            wrong.append(f"{step.name}: the scriptpath is spoken of, and cannot be read")
+        if panel.through:
+            picture("see-through")
+            panel.mouse = lambda: panel.mapToGlobal(panel.rect().center())
+            panel.settle()
+            if not panel.through:
+                wrong.append(f"{step.name}: a mouse that passes by brings the scriptpath back")
+            clock, panel.clock = panel.clock, lambda: time.monotonic() + RESTS + 0.1
+            panel.settle()
+            panel.clock = clock
+            if panel.through:
+                wrong.append(f"{step.name}: the mouse does not bring the scriptpath back")
+            picture("brought-back")
+    finally:
+        panel.mouse = mouse
+        panel._timer.start()
     return wrong
 
 
@@ -760,11 +832,12 @@ def _rehearsed(args: argparse.Namespace, window, script, folder: Path) -> int:
             said.extend(words_in_the_box(window, at, lambda how: picture(f"{last}-{how}")))
             said.extend(box_that_strays(window, at, lambda how: picture(f"{last}-{how}")))
         if what == "asked":
-            said.extend(labels_that_fail(window, script.step(last)))
-            if script.step(last).also:
+            at, more = script.step(last), lambda how: picture(f"{last}-{how}")
+            said.extend(options_that_fail(window, at, more))
+            said.extend(path_that_fails(window, at, more))
+            said.extend(labels_that_fail(window, at))
+            if at.also:
                 picture(f"{last}-got-one")
-        if what == "asked" and last == script.steps[-1].name:
-            said.extend(looks_that_fail(window.presenters.shown, picture))
 
     def entered(step: str) -> None:
         nonlocal last

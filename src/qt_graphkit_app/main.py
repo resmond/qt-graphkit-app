@@ -81,7 +81,7 @@ from qt_graphkit_app.evidence import CodeExhibits
 from qt_graphkit_app.explorer_foot import ExplorerFoot
 from qt_graphkit_app.explorer_host import ExplorerHost
 from qt_graphkit_app.changes import ProposedChanges
-from qt_graphkit_app.presenting import PresentersWindow
+from qt_graphkit_app.presenting import PresentersWindow, offer_path, path_panel
 from graphkit_core.exhibit.tools import GROUP as EXHIBIT_GROUP
 from graphkit_core.guide import GROUP as GUIDE_GROUP
 from graphkit_core.guide import guide_tools
@@ -524,6 +524,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._talk_panel()
         self.scripts = GuideScripts(self)
         self.presenters = PresentersWindow(self)  # for the second screen, once it is opened (D49)
+        self.path_panel = path_panel(self)  # for this one, while a script runs (D105)
         # a journey's guesses, offered in the Explorer (experimental, D29)
         self.journeys = JourneyHost(self)
         self.explorer_foot = ExplorerFoot(self, self.explorer)  # its sections (D81, D82)
@@ -707,6 +708,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.zoom_controls = ZoomControls(self.desk_view)
         self.mwidgets.offer("bottom-bar/zoom", self.zoom_controls)
         self.guide_display.add("desk.zoom", "The desk's zoom: − 100% + Fit all", self.zoom_controls)
+        offer_path(self)
         z = self.zoom_controls  # each a guide script may press: they change only the view
         for name, title, button in (
             ("desk.zoom-out", "Zoom the desk out", z.out_b),
@@ -1142,6 +1144,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.changes.windows.set_font(font)
         self.stages.set_font(font)
         self.presenters.set_font(font)
+        self.path_panel.set_font(font)
 
     def _properties_mode_changed(self, mode: str) -> None:
         app_state.remember(properties_mode=mode)

@@ -9,11 +9,14 @@ closed. A script goes on without it.
 
 from __future__ import annotations
 
+from graphkit_core.moving import PACE, WAY
+from graphkit_core.options import Choices
 from graphkit_core.review.track import ReviewTrack
+from graphkit_core.see_through import BLUR, SEEN
 from graphkit_core.sequence import Track, screen_for
 from graphkit_core.sequence.run import ScriptRun
 from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets
-from qt_graphkit.widgets import PresenterWindow
+from qt_graphkit.widgets import PathPanel, PresenterWindow
 
 from qt_graphkit_app import state as app_state
 
@@ -103,8 +106,6 @@ class PresentersWindow:
         win.asks, win.answer_for = w.scripts.asks, w.scripts.answer_for
         win.answered.connect(w.scripts.answer)
         win.closed.connect(self._closed)
-        win.looks.show_look(app_state.presenter_window().get("strip", ""))
-        win.looks.chosen.connect(self._look_chosen)
         win.zoned.connect(display.avatar.show_zones)
         win.menu.aboutToShow.connect(self._fill_menu)
         w.review.changed.connect(self.follow)
@@ -116,9 +117,6 @@ class PresentersWindow:
         """The person shrank the box in the main window: the words are large here now."""
         self.shown.words_in_main = not on
         self.follow()
-
-    def _look_chosen(self, strip: str) -> None:
-        app_state.remember_presenter_window(strip=strip)
 
     def _place(self, win: PresenterWindow) -> None:
         """On another screen than the main window's, when there is one, as an ordinary window the
@@ -183,4 +181,30 @@ class PresentersWindow:
             self.shown.tell(what)
 
 
-__all__ = ["PresentersWindow"]
+def path_panel(window) -> PathPanel:
+    """The scriptpath in the main window (qt-graphkit D105), and what the speaking box offers to
+    choose. It shows while the open script runs, once the person or the script turned it on."""
+    display = window.guide_display
+    choices = display.options = Choices((PACE, WAY, SEEN, BLUR), app_state.picked())
+    choices.watch(lambda _name: app_state.remember(picked=choices.all()))
+    panel = PathPanel(display)
+    panel.find = lambda: window.scripts.run
+    display.add("scriptpath", "The scriptpath in this window", panel)
+    return panel
+
+
+def offer_path(window) -> None:
+    """What a script presses to show it, at the bar above which it opens."""
+    panel = window.path_panel
+    window.guide_display.add(
+        "scriptpath.show",
+        "Show or hide the scriptpath in this window",
+        window.bottom_bar,
+        safe=True,
+        press=panel.toggle,
+        kind="switch",
+        checked=lambda: panel.on,
+    )
+
+
+__all__ = ["PresentersWindow", "offer_path", "path_panel"]
