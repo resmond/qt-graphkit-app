@@ -23,6 +23,10 @@ Put the script in a folder `scripts`, and beside it the graph to show. Views tha
   (the card's editor is open), `closed` (the card is closed) or `greyed`. `say` is the sentence, and `at` is where to point. The script
   says it once, offers a button where one press puts it right, and then goes on with the same step.
 
+- **What is said, if a voice reads it:** `spoken`, for the script, each step and each detour. Write it for the ear: one or two short
+  sentences that are enough by themselves, with what to do in them, because the `question` is not read aloud. `spoken_more` is the
+  rest, for who asks for it. Without `spoken`, the text on the screen is read.
+
 Targets you will need: `graph`; `bar:view` for an item of the bottom bar; `card:view-card/clear-links` for a row of a card. Press
 `graph.clear` where the person works on a card and has to see the graph: it keeps the graph clear of the open cards.
 
@@ -41,6 +45,21 @@ stand-in does what the person would do, detours included. It needs KWin (`kwin_w
 - what a step points at, or an item of the bottom bar, is cut off;
 - an expectation is not met, or the app raises an error.
 
+### With a voice
+
+Where a voice fails, the next one speaks, and at the last this computer's own. Nobody would notice that in a rehearsal, which is
+silent. So have the voice rehearsed too:
+
+```sh
+uv run python -m qt_graphkit_app.script_check examples/clear-links/scripts/clear-links.toml \
+    --graph examples/clear-links/graph.toml --screen 2560x1440 \
+    --voices ~/.config/qt-graphkit-app/settings.toml --recordings ~/recordings --hearing speech-server
+```
+
+The first voice of the settings file records every line, and the rehearsal fails if it did not say one. `--hearing` names a speech
+server (Wyoming protocol, such as Whisper) that writes down each recording; it fails where less than nine words in ten are right, and
+prints every difference. Listen for yourself whether it is pleasant, and whether the loudspeaker cuts off the first word.
+
 ## 3. Look at the pictures
 
 Look at every one of them. The rehearsal knows that something changed, but not whether it is what you meant, whether it can be read, or
@@ -55,7 +74,8 @@ uv run python -m qt_graphkit_app.script_check examples/clear-links/scripts/clear
 ```
 
 Two windows open: the app, and the presenter's window, where the person types their answers. Nothing of theirs is changed: the app
-runs in a play-pen, which is deleted at the end.
+runs in a play-pen, which is deleted at the end. With a voice, add the same `--voices` and `--recordings`: the person hears the
+recordings that were checked.
 
 ## 5. Read the answers
 

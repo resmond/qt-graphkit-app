@@ -28,6 +28,12 @@ also fails where something is pressed and the script does not say what should be
 (``Script.silent``), where a person can lose the row they are to press and the script has no way
 back (``uncaught``), and where what a step points at, or an item of the bottom bar, is cut off.
 ``--pictures`` keeps the window at each step, at each detour, and after the step.
+
+With ``--voices`` a rehearsal also has the first voice record every line, without a sound, and fails
+if it did not say one: presented, another voice would speak in its place and nobody would know why.
+``--hearing HOST`` has a speech server write down each recording, and compares the words
+(``graphkit_core.talk.proof``). ``--recordings`` keeps them in a folder; given again with
+``--open``, the person hears the very recordings that were checked.
 """
 
 # ruff: noqa: E402  (the environment is set before Qt and the app are loaded)
@@ -347,6 +353,31 @@ def read_voices(path: Path, order: str = "") -> dict[str, Any]:
     }
 
 
+def use_recordings(window, folder: Path) -> None:
+    """The window's voices keep their recordings in ``folder``, and find there what is made."""
+    from graphkit_core.talk import Recordings
+
+    window.recordings = Recordings(folder.expanduser(), window.recordings.max_bytes)
+    speaker = window.guide_display.guide.talk.speaker
+    speaker.connect(speaker.after, window.recordings, speaker.player)
+
+
+def said_by_the_voice(window, script, folder: Path, hearing: str = "") -> tuple[bool, list[str]]:
+    """Whether the first voice of the window's settings said every line of ``script``, and the
+    report. The recordings are kept in ``folder``. Nothing sounds."""
+    from graphkit_core.talk import Recordings, Speaker
+    from graphkit_core.talk.proof import NoSound, prove, report, server
+
+    speaker = Speaker()
+    speaker.connect(None, Recordings(folder.expanduser()), NoSound())
+    settings = window.settings
+    speaker.set_voices(settings.voices, settings.voices_in_order())
+    lines = window.scripts.lines_of(script).lines
+    proofs = prove(speaker, lines, server(hearing) if hearing else None)
+    good = bool(proofs) and not any(p.why for p in proofs)
+    return good, report(proofs, speaker.title(speaker.first), bool(hearing))
+
+
 def parse(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(
         prog="script_check",
@@ -367,9 +398,13 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument(
         "--answers", type=Path, help="a folder for the answers (default: answers beside the script)"
     )
-    ap.add_argument("--voices", type=Path, help="a settings file to read the voices from (--open)")
+    ap.add_argument("--voices", type=Path, help="a settings file to read the voices from")
     ap.add_argument(
         "--voice-order", default="", help="the voices to use, first to last, by name (a,b)"
+    )
+    ap.add_argument("--recordings", type=Path, help="a folder that keeps what the voices record")
+    ap.add_argument(
+        "--hearing", metavar="HOST[:PORT]", help="a speech server to hear the voice back (--screen)"
     )
     ap.add_argument(
         "--screen", type=size, metavar="WxH", help="rehearse it in an invisible desktop this large"
@@ -383,6 +418,10 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
         ap.error("--screen rehearses it where nobody sees it, --open presents it: give one")
     if args.pictures and not args.screen:
         ap.error("--pictures goes with --screen")
+    if args.hearing and not (args.screen and args.voices):
+        ap.error("--hearing goes with --screen and --voices")
+    if args.recordings and not args.voices:
+        ap.error("--recordings goes with --voices")
     return args
 
 
@@ -474,7 +513,7 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
     if not args.open:
         app_main.system_voice = app_main.system_player = Silence
-    voices = read_voices(args.voices, args.voice_order) if args.open and args.voices else None
+    voices = read_voices(args.voices, args.voice_order) if args.voices else None
     window = play_pen(changes, checkouts, args.graph, voices)
     if args.open or args.screen:
         window.showMaximized()
@@ -485,13 +524,15 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
         window.scripts.answers_to = (args.answers or args.script.parent / "answers").expanduser()
         window.presenters.open()
         window.scripts.open(args.script)
+        if args.recordings is not None:
+            use_recordings(window, args.recordings)
         if voices:
             window.scripts.prepare(script)  # every line recorded ahead, in the background
         if args.continuous:
             window.scripts.set_advance(CONTINUOUS)
         return app.exec()
     if args.screen:
-        return _rehearsed(args, window, script)
+        return _rehearsed(args, window, script, folder)
     advance = CONTINUOUS if args.continuous else ""
     run = run_test(window, script, advance=advance, folder=args.script.parent)
     print("\n".join(run.report()))
@@ -503,7 +544,7 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
     return 1 if failed or run.ended != "Finished" else 0
 
 
-def _rehearsed(args: argparse.Namespace, window, script) -> int:
+def _rehearsed(args: argparse.Namespace, window, script, folder: Path) -> int:
     """In the invisible desktop: the test, with pictures, and what only shows there."""
     from qt_graphkit._qt import QtWidgets
 
@@ -558,6 +599,11 @@ def _rehearsed(args: argparse.Namespace, window, script) -> int:
     picture(f"{last}-after")
     wrong = bool(said) or any(r.state == "failed" for r in run.results.values())
     wrong = wrong or run.ended != "Finished"
+    if args.voices:
+        kept = args.recordings or folder / "recordings"
+        good, told = said_by_the_voice(window, script, kept, args.hearing or "")
+        wrong = wrong or not good
+        said += told
     said += [*run.report(), run.strip().says]
     window.close()
     result = args.inside / "result"  # whole, before it is there under its name

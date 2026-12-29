@@ -118,5 +118,9 @@ early: a first script with today's expectations shows whether the detours are th
 ## Not in this brief
 - Step back undoing view settings.
 - An easy way to the Node in the middle view for everyday use; the owner liked it, and it is a piece of work of its own.
-- The script control in the bottom bar (its three briefs), the pointer's palette, and a voice for this review.
+- The script control in the bottom bar (its three briefs), the pointer's palette, and a voice for this review (added after all, see below).
 - Moving older drafts' panels to scripts.
+
+## Added by the owner, 2026-12-28: the voice
+The review is presented with a recorded voice. The script has lines for the ear, the rehearsal checks that the voice said every one of
+them (qt-graphkit D94), and one more step asks what the person thinks of the voice.

@@ -2,11 +2,13 @@
 # to do, what should be seen to change, and the questions. Over the graph beside it:
 #   rehearsed:  python -m qt_graphkit_app.script_check examples/clear-links/scripts/clear-links.toml \
 #                   --graph examples/clear-links/graph.toml --screen 2560x1440 --pictures pictures
+#   with a voice:  and --voices SETTINGS --recordings FOLDER, with --hearing HOST to have it heard back
 #   presented:  the same with --open in place of --screen and --pictures
 kind = "guide script"
 title = "Clear links"
 about = """A new tick on the View card draws lines between the nodes instead of behind them. You try it, and answer \
-four questions in the **presenter's window**, the second window that is open. About three minutes."""
+five questions in the **presenter's window**, the second window that is open. About three minutes."""
+spoken = "There is a new tick, called Clear links. You try it, and answer five questions on the way. It takes about three minutes."
 
 [[step]]
 name = "today"
@@ -16,6 +18,8 @@ press = ["graph.clear"]
 target = "graph"
 text = """These are the modules of a program, and what they use from each other. Many lines run **behind** boxes \
 on their way."""
+spoken = "These are the parts of a program, and each line shows what uses what. Pick one long line, and try to follow it from end to end."
+spoken_more = "Many of the lines run behind boxes on their way. Say how it went in the presenter's window, and then press Next."
 question = "Pick one long line. Can you follow it from end to end? Type your answer in the presenter's window, then press Next."
 [step.expect]
 changes = ["graph"]
@@ -26,6 +30,7 @@ name = "open"
 title = "Open the View card"
 target = "bar:view"
 text = "How the graph is shown is set on the **View** card."
+spoken = "Click View, in the bar at the bottom. Its card opens above it."
 question = "Click View to open it."
 wait = "press"
 [step.expect]
@@ -40,6 +45,7 @@ key = true
 press = ["graph.clear"]
 target = "card:view-card/clear-links"
 text = "Watch the lines while you click."
+spoken = "Now tick Clear links, and watch the lines while you click."
 question = "Tick Clear links."
 wait = "press"
 [step.expect]
@@ -49,10 +55,12 @@ sees = "The lines move out from behind the boxes, into the gaps between them."
 [[step.detour]]
 when = "hidden"
 say = "You took the row **Clear links** off the card: that is what **⋯** does. The setting itself is as it was. The button below puts the row back."
+spoken = "That took the row off the card. The setting itself is as it was, and the button here puts the row back."
 at = "card:view-card"
 [[step.detour]]
 when = "editor"
 say = "The window **Arrange the View card** is open. It changes which rows the card has, not the settings. **Clear links** itself is on the View card."
+spoken = "This window changes which rows the card has, not the settings. Close it, and you are back at the tick."
 at = "card:view-card"
 [[step.detour]]
 when = "closed"
@@ -61,6 +69,7 @@ at = "bar:view"
 [[step.detour]]
 when = "greyed"
 say = "**Clear links** is greyed: the view in use places the boxes itself. Press **Step back** on the View card to leave that view."
+spoken = "The tick is grey, because the view in use places the boxes itself. Press Step back to leave that view."
 at = "card:view-card/step-back"
 test_press = "perspective:node-in-the-middle"
 
@@ -70,6 +79,8 @@ title = "Easier to follow?"
 key = true
 target = "graph"
 text = "The lines now run through the gaps, with the arrow where a line ends."
+spoken = "The lines now run through the gaps between the boxes. Are they easier to follow than before?"
+spoken_more = "The arrow stands where a line ends. If something is still hard to follow, write that down too."
 question = "Are the lines easier to follow than before? What is still hard? Type it in the presenter's window, then press Next."
 [step.expect]
 on = ["card:view-card/clear-links"]
@@ -80,6 +91,7 @@ title = "Take the tick away"
 press = ["graph.clear"]
 target = "card:view-card/clear-links"
 text = "To compare the two."
+spoken = "Take the tick away again, to compare the two."
 question = "Click Clear links again."
 wait = "press"
 [step.expect]
@@ -89,10 +101,12 @@ sees = "The lines go back behind the boxes, as they were."
 [[step.detour]]
 when = "hidden"
 say = "You took the row **Clear links** off the card: that is what **⋯** does. The setting itself is as it was. The button below puts the row back."
+spoken = "That took the row off the card. The setting itself is as it was, and the button here puts the row back."
 at = "card:view-card"
 [[step.detour]]
 when = "editor"
 say = "The window **Arrange the View card** is open. It changes which rows the card has, not the settings. **Clear links** itself is on the View card."
+spoken = "This window changes which rows the card has, not the settings. Close it, and you are back at the tick."
 at = "card:view-card"
 [[step.detour]]
 when = "closed"
@@ -105,6 +119,7 @@ title = "And back on"
 press = ["graph.clear"]
 target = "card:view-card/clear-links"
 text = "Once more, so that it is on for what comes next."
+spoken = "And tick it once more, so that it is on for what comes next."
 question = "Tick Clear links."
 wait = "press"
 [step.expect]
@@ -114,10 +129,12 @@ sees = "The lines run through the gaps again."
 [[step.detour]]
 when = "hidden"
 say = "You took the row **Clear links** off the card: that is what **⋯** does. The setting itself is as it was. The button below puts the row back."
+spoken = "That took the row off the card. The setting itself is as it was, and the button here puts the row back."
 at = "card:view-card"
 [[step.detour]]
 when = "editor"
 say = "The window **Arrange the View card** is open. It changes which rows the card has, not the settings. **Clear links** itself is on the View card."
+spoken = "This window changes which rows the card has, not the settings. Close it, and you are back at the tick."
 at = "card:view-card"
 [[step.detour]]
 when = "closed"
@@ -132,6 +149,7 @@ press = ["perspective:node-in-the-middle"]
 target = "card:view-card/clear-links"
 text = """The script went to the view **Node in the middle**: one box, and what it is linked to around it. The tick is \
 greyed here. Rest the pointer on it to read why."""
+spoken = "This view puts one box in the middle, with its neighbours around it. The tick is grey here. Rest the pointer on it to read why."
 question = "Is it clear why the tick is greyed? Type it in the presenter's window, then press Next."
 [step.expect]
 changes = ["graph"]
@@ -142,6 +160,7 @@ name = "back"
 title = "Step back"
 target = "card:view-card/step-back"
 text = "Step back undoes the last thing that changed the view. The line at the bottom says what that was."
+spoken = "Press Step back. The line at the bottom then says what was undone."
 question = "Press Step back."
 wait = "press"
 [step.expect]
@@ -150,10 +169,12 @@ sees = "The boxes stand in columns again, and the line at the bottom says what w
 [[step.detour]]
 when = "hidden"
 say = "You took the row **Step back** off the card: that is what **⋯** does. The setting itself is as it was. The button below puts the row back."
+spoken = "That took the row off the card. The button here puts it back."
 at = "card:view-card"
 [[step.detour]]
 when = "editor"
 say = "The window **Arrange the View card** is open. It changes which rows the card has, not the settings. **Step back** itself is on the View card."
+spoken = "This window changes which rows the card has. Close it, and you are back at the card."
 at = "card:view-card"
 [[step.detour]]
 when = "closed"
@@ -166,4 +187,14 @@ title = "The words and the place"
 key = true
 target = "card:view-card/clear-links"
 text = "The tick is called **Clear links**, and stands on the View card under Follow changes."
+spoken = "The tick is called Clear links, and it stands here on the View card. Are the name and the place right?"
 question = "Are the name and the place right? Is there anything else? Type it in the presenter's window, then press Next."
+
+[[step]]
+name = "voice"
+title = "The voice"
+key = true
+target = "talk"
+text = "If a voice read the steps to you: how it speaks is set here, on the **Talk panel**."
+spoken = "One last thing, about this voice. Did it help you, or was it in the way of looking?"
+question = "Did the voice help, or was it in the way? How were its sound and its pace? Type it in the presenter's window, then press Next."
