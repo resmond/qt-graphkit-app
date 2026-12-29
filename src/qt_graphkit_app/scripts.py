@@ -149,6 +149,7 @@ class GuideScripts:
         self.window.explorer_foot.draw()
 
     def close(self) -> None:
+        self.window.presenters.keep()  # while the script is there to take it
         run, self.run = self.run, None
         for name in self._perspectives:
             self.window.guide_display.remove(name)

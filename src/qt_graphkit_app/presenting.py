@@ -145,6 +145,11 @@ class PresentersWindow:
             full=win.isFullScreen(),
         )
 
+    def keep(self) -> None:
+        """An answer that was typed and not kept yet."""
+        if self.shown is not None:
+            self.shown.keep()
+
     def close(self) -> None:
         """The main window closes."""
         if self.shown is not None:
