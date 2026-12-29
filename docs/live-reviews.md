@@ -1,0 +1,63 @@
+# How a live review is made
+
+A live review is a person looking at something new in the running app and saying what they think of it. It is a guide script
+that leads them through the window, so they need no instructions beside it. You write it, rehearse it, look at the pictures, present
+it, and read the answers. `examples/clear-links/` is a whole one; the commands below use it.
+
+## 1. Write the script
+
+Put the script in a folder `scripts`, and beside it the graph to show. Views that the script goes to are files in
+`scripts/perspectives/`, and a step gets there with `press = ["perspective:<file name>"]`. For each step, write:
+
+- **What to do or to look at:** `target`, `text` and `question`. `wait = "press"` waits until the person has pressed the target.
+- **What should be seen to change:** `changes` names where, and `sees` says it in words, which the presenter's window shows.
+
+  ```toml
+  [step.expect]
+  on = ["card:view-card/clear-links"]
+  changes = ["graph"]
+  sees = "The lines move out from behind the boxes, into the gaps between them."
+  ```
+
+- **What can go wrong, and the way back:** a `[[step.detour]]` for each. `when` is `hidden` (they took the row off the card), `editor`
+  (the card's editor is open), `closed` (the card is closed) or `greyed`. `say` is the sentence, and `at` is where to point. The script
+  says it once, offers a button where one press puts it right, and then goes on with the same step.
+
+Targets you will need: `graph`; `bar:view` for an item of the bottom bar; `card:view-card/clear-links` for a row of a card. Press
+`graph.clear` where the person works on a card and has to see the graph: it keeps the graph clear of the open cards.
+
+## 2. Rehearse it
+
+```sh
+uv run python -m qt_graphkit_app.script_check examples/clear-links/scripts/clear-links.toml \
+    --graph examples/clear-links/graph.toml --screen 2560x1440 --pictures pictures
+```
+
+Give the size of the screen the person will use. The script runs from a clean start in an invisible desktop of that size, and a
+stand-in does what the person would do, detours included. It needs KWin (`kwin_wayland`). The rehearsal fails if
+
+- a step changes nothing that can be seen, or presses something without saying what should change;
+- a detour is not noticed, or a row the person must press can be lost without a way back;
+- what a step points at, or an item of the bottom bar, is cut off;
+- an expectation is not met, or the app raises an error.
+
+## 3. Look at the pictures
+
+Look at every one of them. The rehearsal knows that something changed, but not whether it is what you meant, whether it can be read, or
+whether the callout covers what it is about. Each step has `asked` (what the person sees when the question is there) and `after`; each
+detour has its own. Change the script and rehearse again until they are right.
+
+## 4. Present it
+
+```sh
+uv run python -m qt_graphkit_app.script_check examples/clear-links/scripts/clear-links.toml \
+    --graph examples/clear-links/graph.toml --open --answers ~/answers
+```
+
+Two windows open: the app, and the presenter's window, where the person types their answers. Nothing of theirs is changed: the app
+runs in a play-pen, which is deleted at the end.
+
+## 5. Read the answers
+
+They are in the folder given with `--answers`, in a file named after the script, one line of JSON for each answer. Without `--answers`
+they go into `answers` beside the script.

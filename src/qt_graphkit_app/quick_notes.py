@@ -74,6 +74,8 @@ class QuickNotes(QtCore.QObject):
         self.window, self.mwidgets, self.bottom = window, mwidgets, bottom
         self.base_context, self.hearing, self.cleaner_settings = context, hearing, cleaner
         self.name_of, self.graph = name_of, graph  # a name for anything; where nodes are drawn
+        # a guide script leads: a choice set back is what it asked for, and no reason to ask why
+        self.led: Callable[[], bool] = lambda: False
         self.choosing = False
         self._began: list[str] = []  # what was chosen before the open note
         self._button: QtWidgets.QToolButton | None = None  # lit while choosing
@@ -457,7 +459,7 @@ class QuickNotes(QtCore.QObject):
         self.did(f"{mwidget}: {key} = {value}")
         if mwidget == SPEC and self.card is not None:
             self.card.use(bool(self.mwidgets.value(SPEC, "listen")), self._cleaner())
-        if old is not None and old != value:
+        if old is not None and old != value and not self.led():
             title = f"{self.titles().get(mwidget, mwidget)} › {self.titles().get(key, key)}"
             self.seen(
                 "option", {"key": f"{mwidget}/{key}", "old": old, "new": value, "title": title}

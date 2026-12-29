@@ -66,7 +66,9 @@ from graphkit_core.lens.results import git_source_lines, same_revision
 from graphkit_core.lens.tools import lens_tools
 from qt_graphkit_app.lenses_widget import LensesPane
 from qt_graphkit_app.guide_targets import (
+    ClearOfCards,
     bar_items,
+    card_rows,
     explorer_rows,
     guide_display,
     question_targets,
@@ -679,6 +681,7 @@ class MainWindow(QtWidgets.QMainWindow):
             name_of=lambda widget: self.note_context.name_of(widget),
             graph=lambda: self.graph_widget.sync.node_graph.viewer().viewport(),
         )
+        self.quick_notes.led = lambda: self.guide_display.guide.scripted
         self.quick_notes.shown.connect(self.note_action.setChecked)
         self.guide_display.in_use += [self.quick_notes.where, self.question_card.where]
         self.quick_notes.placed.connect(self.guide_display.room_changed)
@@ -696,6 +699,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.bottom_bar = self.mwidgets.bar("bottom-bar")
         self.statusBar().addPermanentWidget(self.bottom_bar, 1)  # all the room there is
         bar_items(self.guide_display, self.bottom_bar)
+        card_rows(self.guide_display, self.mwidgets)
+        self.clear_of_cards = ClearOfCards(
+            self.guide_display, self.mwidgets, self.graph_widget, lambda: self.panel_strip
+        )
         # the desk's zoom at a glance: − 100% + Fit all (D69)
         self.zoom_controls = ZoomControls(self.desk_view)
         self.mwidgets.offer("bottom-bar/zoom", self.zoom_controls)
@@ -967,7 +974,10 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def go_back(self) -> None:
         """Alt+Left: to the earlier stage (D47); on the first one, the last step in the graph."""
-        if not self.stages.step(-1):
+        if self.stages.step(-1):
+            path = self.stages.path
+            self.say(REPORT, f"Back to {path.stages[path.at].says}")
+        else:
             self.perspectives.back()
 
     def go_forward(self) -> None:

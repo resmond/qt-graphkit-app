@@ -17,7 +17,9 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 
+from graphkit_core.guide import CLOSED, EDITOR, HIDDEN
 from graphkit_core.perspective.trail import step_by
+from qt_graphkit._qt import QtCore, QtWidgets
 from qt_graphkit.widgets import GuideDisplay
 from qt_graphkit.widgets.guide import Found
 
@@ -154,7 +156,9 @@ def guide_display(window) -> GuideDisplay:
         display.add(f"desk.{s.id}.options", f"{s.title}: its options (⋯)", p.more_b, safe=False)
         _placement_targets(display, dv, s.id, s.title, p)
     _area_targets(display, dv, window)
-    display.revealer = lambda name, widget: _reveal(dv, name, widget)
+    display.revealer = lambda name, widget: (
+        _open_card(window.mwidgets, name) or _reveal(dv, name, widget)
+    )
     return display
 
 
@@ -195,14 +199,166 @@ def view_facts(display: GuideDisplay, window) -> None:
 
 
 def bar_items(display: GuideDisplay, bar) -> None:
-    """What stands in the bottom bar, by its key (``bar:note``): the person's to press."""
+    """What stands in the bottom bar, by its key (``bar:note``): the person's to press. The label
+    of a card is pressed by a click on it, which opens the card."""
     titles = {i.key: i.label for i in bar.mw.specs[bar.id].items}
 
     def find(key: str) -> Found | None:
         w = bar.shown.get(key)
-        return None if w is None else Found(titles.get(key, key), w)
+        if w is None:
+            return None
+        card = next((c for c in bar.mw.cards.values() if c.chip is w), None)
+        hand = (card.click, card.showing_changed) if card is not None else None
+        return Found(titles.get(key, key), w, hand=hand)
 
     display.add_found("bar", find, lambda: list(bar.shown))
+
+
+CARD = "card"  # ``card:view-card``, and its rows: ``card:view-card/clear-links``
+
+
+def card_rows(display: GuideDisplay, mw) -> None:
+    """The cards that are built from their spec, and each row of them. Whether others than the
+    person may press a row is its item's ``effect``, as in the panels (D90). A row says what stands
+    in its way: the person hid it, its card is at rest, or its card's editor is open; and how to
+    put that right by one press."""
+
+    def shown(on, ref: str) -> None:
+        mw.set_hidden(on, ref, False)
+
+    def find(key: str) -> Found | None:
+        name, _, row = key.partition("/")
+        body, card = mw.bodies.get(name), mw.cards.get(name)
+        if body is None or card is None:
+            return None
+        title = mw.specs[name].title
+        stands, mend = "", None
+        if name in mw.editors:
+            stands, mend = EDITOR, ("Close that window", mw.editors[name].accept)
+        elif not card.presence.open:
+            stands, mend = CLOSED, (f"Open {title}", card.click)
+        if not row:
+            return Found(f"The {title} card", body, stands=stands, mend=mend)
+        placed = next((p for p in mw.arranged()[name] if p.item.key == row), None)
+        if placed is None:
+            return None
+        if placed.hidden:
+            back = ("Show it again", lambda: shown(name, placed.ref))
+            return Found(placed.label, body, stands=HIDDEN, mend=back)
+        w = body.shown.get(f"{name}/{row}")
+        if w is None:  # on a level of the card that is folded
+            return Found(placed.label, body, stands=stands or CLOSED, mend=mend)
+        if not isinstance(w, QtWidgets.QAbstractButton):
+            w = w.findChild(QtWidgets.QAbstractButton) or w
+        press = hand = None
+        if isinstance(w, QtWidgets.QAbstractButton):
+            press = w.click if placed.item.others_may_press else None
+            action = mw.actions.get(f"{name}/{row}")
+            if action is not None:  # heard at the action: the button is made anew now and then
+                hand = (w.click, action.triggered)
+        checked = w.isChecked() if placed.item.kind == "toggle" else None
+        return Found(
+            placed.label.rstrip(":"), w, press, checked, stands=stands, mend=mend, hand=hand
+        )
+
+    def names() -> list[str]:
+        rows = [f"{n}/{i.key}" for n in mw.bodies for i in mw.specs[n].items]
+        return [*mw.bodies, *rows]
+
+    display.add_found(CARD, find, names)
+
+    def at(target: str | None) -> None:
+        here = _card_of(mw, target)
+        if here is None and display.guide.scripted:
+            return  # a script's next step is on the card again: it stays until the script ends
+        for card in (mw.cards[n] for n in mw.bodies):
+            if card is not here:
+                card.present(False)
+            elif card.presence.open or not card.held():
+                card.present(True)
+
+    display.presents.append(at)
+    display.guide.watchers.append(lambda: display.guide.scripted or at(None))
+
+
+def _open_card(mw, name: str) -> bool:
+    """Open the card that holds a target, because a guide goes there: it stays open while the guide
+    is at it. Not if the person sent it to rest themselves: that is said to them, and theirs to
+    change."""
+    card = _card_of(mw, name)
+    if card is None or card.presence.open or card.held():
+        return False
+    card.present(True)
+    return True
+
+
+def _card_of(mw, name: str | None):
+    kind, _, key = (name or "").partition(":")
+    return mw.cards.get(key.partition("/")[0]) if kind == CARD else None
+
+
+class ClearOfCards:
+    """The target ``graph.clear``: the graph is fitted into the room that the open cards leave,
+    above them or beside them, whichever shows it larger, for as long as it is on. It keeps clear
+    of the panels' buttons too (``strip()``: their bar). For a script where the person works on a
+    card and has to see what that does to the graph."""
+
+    GAP = 24  # px between the graph and the cards
+
+    def __init__(self, display: GuideDisplay, mw, graph, strip) -> None:
+        self.mw, self.sync, self.strip, self.on = mw, graph.sync, strip, False
+        self._own = self.sync.fit_sides, self.sync.fit_bottom
+        title = "The graph clear of the open cards"
+        view = self.sync.node_graph.viewer()
+        display.add("graph.clear", title, view, safe=True, press=self.turn, checked=lambda: self.on)
+        self._again = QtCore.QTimer(
+            view, singleShot=True, interval=0
+        )  # once the card has its place
+        self._again.timeout.connect(lambda: self.on and self.sync.fit_all())
+        self._heard: set[str] = set()  # the cards whose opening and closing it hears
+
+    def turn(self) -> None:
+        self.on = not self.on
+        for name in set(self.mw.bodies) - self._heard:  # the cards are made after this object
+            self._heard.add(name)
+            self.mw.cards[name].showing_changed.connect(lambda _shown: self._again.start())
+        sides, bottom = self._own
+        if self.on:
+            sides, bottom = (lambda: self._takes()[:2]), (lambda: self._takes()[2])
+        self.sync.fit_sides, self.sync.fit_bottom = sides, bottom
+        self.sync.fit_all()  # not through the session: it is no step to go back over
+
+    def _takes(self) -> tuple[int, int, int]:
+        """What stays free at the left, the right and the bottom."""
+        (left, right), bottom = self._own[0](), self._own[1]()
+        port = self.sync.node_graph.viewer().viewport()
+        room = port.rect()
+
+        def covers(w: QtWidgets.QWidget) -> QtCore.QRect:
+            if not w.isVisible():
+                return QtCore.QRect()
+            at = port.mapFromGlobal(w.mapToGlobal(QtCore.QPoint(0, 0)))
+            return QtCore.QRect(at, w.size()).intersected(room)
+
+        if not (buttons := covers(self.strip())).isEmpty():  # the panels' buttons, at the right
+            right = max(right, room.right() - buttons.left() + self.GAP)
+        over = QtCore.QRect()
+        for name in self.mw.bodies:
+            over = over.united(covers(self.mw.cards[name].panel))
+        if over.isEmpty():
+            return left, right, bottom
+        ways = [
+            (left, right, max(bottom, room.bottom() - over.top() + self.GAP)),
+            (left, max(right, room.right() - over.left() + self.GAP), bottom),
+            (max(left, over.right() + self.GAP), right, bottom),
+        ]
+        shape = self.sync.fitting
+
+        def scale(way: tuple[int, int, int]) -> float:
+            wide, high = room.width() - way[0] - way[1], room.height() - way[2]
+            return min(wide / max(shape.width(), 1), high / max(shape.height(), 1))
+
+        return max(ways, key=scale)
 
 
 def question_targets(display: GuideDisplay, card) -> None:

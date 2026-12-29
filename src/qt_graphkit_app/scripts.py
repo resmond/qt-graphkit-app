@@ -84,11 +84,13 @@ class GuideScripts:
             self.answers = AnswerLog(self.answers_to / f"{Path(path).stem}.jsonl", script, name)
         self.run.set_advance(advance)
         self.run.watch(self._changed)
-        self._add_perspectives(Path(path).parent / "perspectives")
+        self.add_perspectives(Path(path).parent)
         self.window.presenters.follow()
         return True
 
-    def _add_perspectives(self, folder: Path) -> None:
+    def add_perspectives(self, beside: Path) -> None:
+        """Those that come with a script in the folder ``beside``."""
+        folder = beside / "perspectives"
         window = self.window
         graph = window.graph_widget.sync.node_graph.viewer()
         for file in sorted(folder.glob("*.toml")) if folder.is_dir() else []:
@@ -153,6 +155,8 @@ class GuideScripts:
         self._perspectives = []
         if run is not None:
             run.close()
+            if self.window.clear_of_cards.on:  # it was the script's
+                self.window.clear_of_cards.turn()
             self.window.presenters.follow()
             self.window.explorer_foot.draw()
 

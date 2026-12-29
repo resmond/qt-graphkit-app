@@ -3,20 +3,21 @@ title: View
 shape: card
 place: bottom-left
 summary: [inside]
+# effect: what pressing it does; view: a guide script or an agent may press it too (D90)
 items:
   - {key: show, label: "Show:", kind: part, look: named, section: Graph, tip: "Which rule set shows the graph: one per intent (D65)"}
-  - {key: inside, label: Text inside nodes, kind: toggle, section: Graph, tip: "Show a node's text in the node itself"}
-  - {key: follow, label: Follow changes, kind: toggle, section: Graph, tip: "When what is shown changes shape, close the gaps and fit the view again, until you zoom or pan by hand (D65)"}
-  - {key: clear-links, label: Clear links, kind: toggle, section: Graph, tip: "Lines run between the nodes, not behind them"}
+  - {key: inside, label: Text inside nodes, kind: toggle, effect: view, section: Graph, tip: "Show a node's text in the node itself"}
+  - {key: follow, label: Follow changes, kind: toggle, effect: view, section: Graph, tip: "When what is shown changes shape, close the gaps and fit the view again, until you zoom or pan by hand (D65)"}
+  - {key: clear-links, label: Clear links, kind: toggle, effect: view, section: Graph, tip: "Lines run between the nodes, not behind them"}
   - {key: viewpoint, label: "Viewpoint:", kind: part, look: named, level: 3, section: Graph, tip: "Where an arranged view is seen from"}
-  - {key: fit, label: Fit graph, kind: action, section: Graph, tip: "All of the graph in view (Ctrl+0)"}
-  - {key: layout, label: Arrange graph, kind: action, section: Graph, tip: "Lay the nodes out again (Ctrl+L)"}
-  - {key: hide-text, label: Hide all text, kind: action, section: Graph, tip: "Put every node's text away (Ctrl+Shift+T)"}
-  - {key: step-back, label: Step back, kind: action, section: Graph, tip: "To the earlier stage; on the first one, undo the last step in the graph (Alt+Left)"}
-  - {key: turn-left, label: Turn left, kind: action, level: 3, section: Graph, tip: "Ctrl+Shift+Left"}
-  - {key: turn-right, label: Turn right, kind: action, level: 3, section: Graph, tip: "Ctrl+Shift+Right"}
-  - {key: tilt-up, label: Tilt up, kind: action, level: 3, section: Graph, tip: "Ctrl+Shift+Up"}
-  - {key: tilt-down, label: Tilt down, kind: action, level: 3, section: Graph, tip: "Ctrl+Shift+Down"}
+  - {key: fit, label: Fit graph, kind: action, effect: view, section: Graph, tip: "All of the graph in view (Ctrl+0)"}
+  - {key: layout, label: Arrange graph, kind: action, effect: view, section: Graph, tip: "Lay the nodes out again (Ctrl+L)"}
+  - {key: hide-text, label: Hide all text, kind: action, effect: view, section: Graph, tip: "Put every node's text away (Ctrl+Shift+T)"}
+  - {key: step-back, label: Step back, kind: action, effect: view, section: Graph, tip: "To the earlier stage; on the first one, undo the last step in the graph (Alt+Left)"}
+  - {key: turn-left, label: Turn left, kind: action, effect: view, level: 3, section: Graph, tip: "Ctrl+Shift+Left"}
+  - {key: turn-right, label: Turn right, kind: action, effect: view, level: 3, section: Graph, tip: "Ctrl+Shift+Right"}
+  - {key: tilt-up, label: Tilt up, kind: action, effect: view, level: 3, section: Graph, tip: "Ctrl+Shift+Up"}
+  - {key: tilt-down, label: Tilt down, kind: action, effect: view, level: 3, section: Graph, tip: "Ctrl+Shift+Down"}
   - {key: expand, label: Expand, kind: action, section: Selected nodes, tip: "Show what the selected nodes are connected to (Ctrl+E)"}
   - {key: hide, label: Hide, kind: action, section: Selected nodes, tip: "Take the selected nodes out of the view (Del)"}
   - {key: text, label: Show text, kind: action, section: Selected nodes, tip: "Show the text of the selected nodes (Ctrl+T)"}

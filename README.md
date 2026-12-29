@@ -434,6 +434,9 @@ uv run python -m qt_graphkit_app.script_check examples/modules/scripts/part.toml
     --graph examples/modules/graph.toml --open
 ```
 
+**Asking somebody to look at something new** in the running app is done with a guide script too, rehearsed first in an
+invisible desktop as large as their screen: [How a live review is made](docs/live-reviews.md).
+
 ### One thing at a time, and the way back
 
 Also provisional (decision D47). When you open a review, or the code of a lens's member, the graph leaves

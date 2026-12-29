@@ -1,0 +1,173 @@
+"""What a live review needs of the app: the rows of cards as targets, the graph clear of them,
+Step back that says what it did, and the rehearsal's own checks. The rehearsal
+itself needs a compositor."""
+
+import argparse
+
+import pytest
+from graphkit_core.guide import CLOSED, EDITOR, HIDDEN
+from graphkit_core.sequence.script import load_script, read_script
+from qt_graphkit._qt import QtCore
+
+import qt_graphkit_app.main as app_main
+from qt_graphkit_app import script_check
+from qt_graphkit_app.script_check import EXAMPLES, Silence, make_example, play_pen, run_test
+
+FOLDER = EXAMPLES / "clear-links"
+SCRIPT = FOLDER / "scripts" / "clear-links.toml"
+ROW, BACK, VIEW = "card:view-card/clear-links", "card:view-card/step-back", "bar:view"
+
+
+@pytest.fixture
+def w(qtbot, tmp_path, monkeypatch):
+    monkeypatch.setattr(app_main, "system_player", Silence)
+    folder, checkouts = make_example(tmp_path / "x")
+    w = play_pen(folder, checkouts, graph=FOLDER / "graph.toml")
+    qtbot.addWidget(w)
+    w.show()
+    w.open_source("demo")
+    w.graph_widget.sync.animate_ms = 0
+    yield w
+    w.presenters.close()
+
+
+def target(w, name=ROW):
+    return w.guide_display.target(name)
+
+
+def shown_card(w):
+    w.guide_display.press(VIEW)
+    assert w.view_card.presence.open
+
+
+def test_a_row_of_a_card_says_what_stands_in_its_way_and_one_press_mends_it(w):
+    assert target(w).stands == CLOSED and target(w).mend == "Open View"
+    w.guide_display.mend(ROW)
+    assert target(w).stands_so == "" and target(w).checked is False and target(w).safe
+    w.mwidgets.set_hidden("view-card", "clear-links", True)
+    assert target(w).stands == HIDDEN
+    w.guide_display.mend(ROW)
+    assert target(w).stands == ""
+    w.mwidgets.edit("view-card", w)
+    assert target(w).stands == EDITOR
+    w.guide_display.mend(ROW)
+    assert target(w).stands == "" and not w.mwidgets.editors
+
+
+def test_the_card_stays_open_while_a_script_points_elsewhere_and_not_after_it(w, qtbot):
+    display, guide = w.guide_display, w.guide_display.guide
+    display.glide_ms = 0
+    run = w.scripts.run = script_check_run(w)
+    run.next()
+    display.choose("Start")
+    display.move_to(ROW, lambda: None)
+    assert w.view_card.presence.open
+    display.move_to("graph", lambda: None)
+    assert guide.scripted and w.view_card.presence.open
+    run.leave()
+    assert not guide.scripted
+    qtbot.waitUntil(lambda: not w.view_card.presence.open, timeout=5000)
+
+
+def script_check_run(w):
+    from graphkit_core.sequence.run import ScriptRun
+
+    w.scripts.add_perspectives(SCRIPT.parent)
+    return ScriptRun(load_script(SCRIPT), w.guide_display.guide)
+
+
+def overlap(w) -> bool:
+    """Whether the open card, or the panels' buttons, cover any of the nodes."""
+    sync = w.graph_widget.sync
+    view = sync.node_graph.viewer()
+    nodes = view.mapFromScene(sync._shown_rect()).boundingRect()
+    over = [w.mwidgets.cards[n].panel for n in w.mwidgets.bodies] + [w.panel_strip]
+    port = view.viewport()
+    boxes = [
+        QtCore.QRect(port.mapFromGlobal(b.mapToGlobal(QtCore.QPoint(0, 0))), b.size())
+        for b in over
+        if b.isVisible()
+    ]
+    return any(box.intersects(nodes) for box in boxes)
+
+
+def test_the_graph_stands_clear_of_the_cards_whatever_its_shape(w, qtbot):
+    w.scripts.add_perspectives(SCRIPT.parent)
+    press = w.guide_display.press
+    shown_card(w)
+    press("graph.clear")
+    assert target(w, "graph.clear").checked and not overlap(w)
+    press("perspective:node-in-the-middle")  # tall where the other is wide
+    qtbot.waitUntil(lambda: not overlap(w), timeout=3000)
+    w.go_back()
+    qtbot.waitUntil(lambda: not overlap(w), timeout=3000)
+    own = w.clear_of_cards._own
+    press("graph.clear")
+    assert (w.graph_widget.sync.fit_sides, w.graph_widget.sync.fit_bottom) == own
+
+
+def test_the_graph_makes_room_when_a_card_opens(w, qtbot):
+    w.guide_display.press("graph.clear")
+    shown_card(w)
+    qtbot.waitUntil(lambda: not overlap(w), timeout=3000)
+
+
+def test_step_back_says_what_it_undid(w, monkeypatch):
+    said = []
+    monkeypatch.setattr(w, "say", lambda kind, text, *a, **k: said.append(text))
+    w.scripts.add_perspectives(SCRIPT.parent)
+    w.guide_display.press("perspective:node-in-the-middle")
+    w.go_back()
+    assert said[-1] == "Undid “The view Node in the middle”."
+
+
+def test_the_review_of_clear_links_passes_on_every_detour(w):
+    run = run_test(w, load_script(SCRIPT), folder=SCRIPT.parent)
+    failed = {n: r.why for n, r in run.results.items() if r.state == "failed"}
+    assert run.ended == "Finished" and not failed, run.report()
+    w.scripts.close()
+    assert not w.clear_of_cards.on  # it was the script's
+
+
+def test_a_step_that_changes_nothing_fails(w):
+    script = read_script("""
+kind = "guide script"
+title = "Nothing"
+[[step]]
+name = "look"
+title = "Look"
+target = "graph"
+text = "Look at the graph."
+[step.expect]
+changes = ["graph"]
+sees = "The lines move."
+""")
+    run = run_test(w, script)
+    assert "nothing changed in graph" in run.results["look"].why
+
+
+def test_a_row_that_can_be_lost_needs_its_way_back():
+    text = SCRIPT.read_text()
+    assert script_check.uncaught(read_script(text)) == []
+    at = text.index('[[step.detour]]\nwhen = "hidden"')
+    without = text[:at] + text[text.index("[[step.detour]]", at + 5) :]
+    assert script_check.uncaught(read_script(without)) == [
+        f"tick: no way back if {ROW} is lost (hidden)"
+    ]
+
+
+def test_what_is_cut_off_is_named(w):
+    shown_card(w)
+    assert script_check.cut_off(w, BACK) == ""
+    talk = w.bottom_bar.shown["talk"]
+    w.bottom_bar.setFixedHeight(talk.minimumSizeHint().height() // 3)
+    assert "is cut off" in script_check.cut_off(w)
+
+
+def test_a_screen_is_a_size_and_without_a_compositor_nothing_passes(monkeypatch, capsys):
+    assert script_check.size("2560x1440") == (2560, 1440)
+    with pytest.raises(argparse.ArgumentTypeError):
+        script_check.size("large")
+    monkeypatch.setattr(script_check, "KWIN", "no-such-compositor")
+    assert script_check.main([str(SCRIPT), "--screen", "2560x1440"]) == 3
+    assert "no-such-compositor" in "".join(capsys.readouterr())

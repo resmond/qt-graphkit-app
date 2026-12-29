@@ -1,0 +1,30 @@
+# The modules of qt-graphkit and what they import from each other (2026-12-28). For the live review
+# scripts/clear-links.toml:
+#   python -m qt_graphkit_app.script_check examples/clear-links/scripts/clear-links.toml \
+#       --graph examples/clear-links/graph.toml
+title = "Modules of qt-graphkit"
+
+[types]  # with their colours
+Module = "#3f6fa8"
+
+[nodes]  # what it is, its name, its files
+"view._engine" = ["Module", "view._engine", 1]
+"view.authoring" = ["Module", "view.authoring", 1]
+"view.items" = ["Module", "view.items", 1]
+"view.lines" = ["Module", "view.lines", 1]
+"view.pan" = ["Module", "view.pan", 1]
+"view.pick" = ["Module", "view.pick", 1]
+"view.repeat" = ["Module", "view.repeat", 1]
+"view.shapes" = ["Module", "view.shapes", 1]
+"view.sync" = ["Module", "view.sync", 1]
+"view.text_viewer" = ["Module", "view.text_viewer", 1]
+
+[uses]  # what it imports from
+"view.authoring" = { "view.shapes" = 1 }
+"view.items" = { "view._engine" = 1, "view.repeat" = 1, "view.shapes" = 1 }
+"view.lines" = { "view._engine" = 1, "view.items" = 1, "view.shapes" = 1 }
+"view.pan" = { "view._engine" = 1 }
+"view.pick" = { "view._engine" = 1, "view.sync" = 1 }
+"view.repeat" = { "view.shapes" = 1 }
+"view.sync" = { "view._engine" = 1, "view.items" = 1, "view.lines" = 1, "view.pan" = 1, "view.pick" = 1, "view.text_viewer" = 1 }
+"view.text_viewer" = { "view._engine" = 1 }

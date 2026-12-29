@@ -1,0 +1,169 @@
+# The live review of the tick Clear links on the View card (qt-graphkit D92), as a guide script: what
+# to do, what should be seen to change, and the questions. Over the graph beside it:
+#   rehearsed:  python -m qt_graphkit_app.script_check examples/clear-links/scripts/clear-links.toml \
+#                   --graph examples/clear-links/graph.toml --screen 2560x1440 --pictures pictures
+#   presented:  the same with --open in place of --screen and --pictures
+kind = "guide script"
+title = "Clear links"
+about = """A new tick on the View card draws lines between the nodes instead of behind them. You try it, and answer \
+four questions in the **presenter's window**, the second window that is open. About three minutes."""
+
+[[step]]
+name = "today"
+title = "The lines today"
+key = true
+press = ["graph.clear"]
+target = "graph"
+text = """These are the modules of a program, and what they use from each other. Many lines run **behind** boxes \
+on their way."""
+question = "Pick one long line. Can you follow it from end to end? Type your answer in the presenter's window, then press Next."
+[step.expect]
+changes = ["graph"]
+sees = "The graph fills the view."
+
+[[step]]
+name = "open"
+title = "Open the View card"
+target = "bar:view"
+text = "How the graph is shown is set on the **View** card."
+question = "Click View to open it."
+wait = "press"
+[step.expect]
+shown = ["card:view-card/clear-links"]
+changes = ["card:view-card"]
+sees = "The View card opens above the bar."
+
+[[step]]
+name = "tick"
+title = "Tick Clear links"
+key = true
+press = ["graph.clear"]
+target = "card:view-card/clear-links"
+text = "Watch the lines while you click."
+question = "Tick Clear links."
+wait = "press"
+[step.expect]
+on = ["card:view-card/clear-links"]
+changes = ["graph"]
+sees = "The lines move out from behind the boxes, into the gaps between them."
+[[step.detour]]
+when = "hidden"
+say = "You took the row **Clear links** off the card: that is what **⋯** does. The setting itself is as it was. The button below puts the row back."
+at = "card:view-card"
+[[step.detour]]
+when = "editor"
+say = "The window **Arrange the View card** is open. It changes which rows the card has, not the settings. **Clear links** itself is on the View card."
+at = "card:view-card"
+[[step.detour]]
+when = "closed"
+say = "The View card is closed. **Clear links** is on it: open it here."
+at = "bar:view"
+[[step.detour]]
+when = "greyed"
+say = "**Clear links** is greyed: the view in use places the boxes itself. Press **Step back** on the View card to leave that view."
+at = "card:view-card/step-back"
+test_press = "perspective:node-in-the-middle"
+
+[[step]]
+name = "easier"
+title = "Easier to follow?"
+key = true
+target = "graph"
+text = "The lines now run through the gaps, with the arrow where a line ends."
+question = "Are the lines easier to follow than before? What is still hard? Type it in the presenter's window, then press Next."
+[step.expect]
+on = ["card:view-card/clear-links"]
+
+[[step]]
+name = "untick"
+title = "Take the tick away"
+press = ["graph.clear"]
+target = "card:view-card/clear-links"
+text = "To compare the two."
+question = "Click Clear links again."
+wait = "press"
+[step.expect]
+off = ["card:view-card/clear-links"]
+changes = ["graph"]
+sees = "The lines go back behind the boxes, as they were."
+[[step.detour]]
+when = "hidden"
+say = "You took the row **Clear links** off the card: that is what **⋯** does. The setting itself is as it was. The button below puts the row back."
+at = "card:view-card"
+[[step.detour]]
+when = "editor"
+say = "The window **Arrange the View card** is open. It changes which rows the card has, not the settings. **Clear links** itself is on the View card."
+at = "card:view-card"
+[[step.detour]]
+when = "closed"
+say = "The View card is closed. **Clear links** is on it: open it here."
+at = "bar:view"
+
+[[step]]
+name = "again"
+title = "And back on"
+press = ["graph.clear"]
+target = "card:view-card/clear-links"
+text = "Once more, so that it is on for what comes next."
+question = "Tick Clear links."
+wait = "press"
+[step.expect]
+on = ["card:view-card/clear-links"]
+changes = ["graph"]
+sees = "The lines run through the gaps again."
+[[step.detour]]
+when = "hidden"
+say = "You took the row **Clear links** off the card: that is what **⋯** does. The setting itself is as it was. The button below puts the row back."
+at = "card:view-card"
+[[step.detour]]
+when = "editor"
+say = "The window **Arrange the View card** is open. It changes which rows the card has, not the settings. **Clear links** itself is on the View card."
+at = "card:view-card"
+[[step.detour]]
+when = "closed"
+say = "The View card is closed. **Clear links** is on it: open it here."
+at = "bar:view"
+
+[[step]]
+name = "middle"
+title = "A view that places the boxes itself"
+key = true
+press = ["perspective:node-in-the-middle"]
+target = "card:view-card/clear-links"
+text = """The script went to the view **Node in the middle**: one box, and what it is linked to around it. The tick is \
+greyed here. Rest the pointer on it to read why."""
+question = "Is it clear why the tick is greyed? Type it in the presenter's window, then press Next."
+[step.expect]
+changes = ["graph"]
+sees = "One box stands in the middle with others around it, and the tick is greyed."
+
+[[step]]
+name = "back"
+title = "Step back"
+target = "card:view-card/step-back"
+text = "Step back undoes the last thing that changed the view. The line at the bottom says what that was."
+question = "Press Step back."
+wait = "press"
+[step.expect]
+changes = ["graph"]
+sees = "The boxes stand in columns again, and the line at the bottom says what was undone."
+[[step.detour]]
+when = "hidden"
+say = "You took the row **Step back** off the card: that is what **⋯** does. The setting itself is as it was. The button below puts the row back."
+at = "card:view-card"
+[[step.detour]]
+when = "editor"
+say = "The window **Arrange the View card** is open. It changes which rows the card has, not the settings. **Step back** itself is on the View card."
+at = "card:view-card"
+[[step.detour]]
+when = "closed"
+say = "The View card is closed. **Step back** is on it: open it here."
+at = "bar:view"
+
+[[step]]
+name = "words"
+title = "The words and the place"
+key = true
+target = "card:view-card/clear-links"
+text = "The tick is called **Clear links**, and stands on the View card under Follow changes."
+question = "Are the name and the place right? Is there anything else? Type it in the presenter's window, then press Next."

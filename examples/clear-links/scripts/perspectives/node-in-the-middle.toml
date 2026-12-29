@@ -1,0 +1,8 @@
+# One node in the middle and what it is linked to around it: this view places the nodes itself.
+name = "Node in the middle"
+description = "The view's sync module, with what it is linked to around it"
+
+[pose]
+focus = "view.sync"
+face = "top"
+gap = 200

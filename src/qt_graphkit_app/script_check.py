@@ -5,6 +5,7 @@
     python -m qt_graphkit_app.script_check my.toml --graph FILE      over a small graph from a file
     python -m qt_graphkit_app.script_check my.toml --changes DIR --checkout NAME=PATH
     python -m qt_graphkit_app.script_check my.toml --open --voices SETTINGS --voice-order NAME
+    python -m qt_graphkit_app.script_check my.toml --screen 2560x1440 --pictures DIR     rehearsed
 
 Both use a play-pen of their own: a new folder with copies of the proposed changes and with the
 app's settings, state and data, which is deleted at the end. Nothing of the person's is written.
@@ -19,6 +20,14 @@ always the last), and the lines are recorded ahead, so the voice does not wait.
 accepts the start, presses Next and what a step waits for, and gives the verdict the script names.
 It refuses a window that is not a play-pen, and the app itself has no way to it. It ends with 1 if a
 step failed.
+
+**Rehearsed** (``--screen``), the same test runs in an invisible desktop of that size, on the
+platform a person sees and not on the one for tests: what is squeezed or cut off there shows only
+there. It needs KWin (``kwin_wayland``); without it, it ends with an error and tests nothing. It
+also fails where something is pressed and the script does not say what should be seen to change
+(``Script.silent``), where a person can lose the row they are to press and the script has no way
+back (``uncaught``), and where what a step points at, or an item of the bottom bar, is cut off.
+``--pictures`` keeps the window at each step, at each detour, and after the step.
 """
 
 # ruff: noqa: E402  (the environment is set before Qt and the app are loaded)
@@ -26,20 +35,30 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
+import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
 import tomllib
+import traceback
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
+
+from graphkit_core.guide import CLOSED, EDITOR, HIDDEN
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
 SCRIPT = EXAMPLES / "scripts" / "proposed-change.toml"
 CHANGE = EXAMPLES / "proposed-change"
 LIMIT = 120.0  # seconds for a whole test
+KWIN = "kwin_wayland"
+PATIENCE = 40  # looks at what moves, before the person acts all the same
+CUT_OFF = 0.8  # of the height it needs: a control with less is cut off
+TITLE_BAR = 60  # px, at most, that the desktop takes of the height
+DONE = "done"  # the file a rehearsal leaves in its folder: how it ended, and its report
 
 
 def make_example(folder: Path) -> tuple[Path, dict[str, Path]]:
@@ -128,17 +147,65 @@ class Silence:
 class StandIn:
     """The person in a test: it answers the guide and presses its targets as the person does,
     through the display's own door (``choose``, ``press``; D90), in a play-pen only. It reaches
-    into no widget."""
+    into no widget. ``saw(what)`` is called when a step's callout, or a detour's, is there to be
+    looked at; ``strict``: what is cut off fails the step."""
 
-    def __init__(self, window) -> None:
+    def __init__(self, window, saw: Callable[[str], None] | None = None, strict=False) -> None:
         if not window.settings.play_pen:
             raise ValueError("a script is tested in a play-pen only")
-        self.display = window.guide_display
+        self.window, self.display = window, window.guide_display
+        self.saw, self.strict = saw or (lambda _what: None), strict
+        self._last: dict[str, Any] = {}
+        self._looks = 0
 
     def start(self) -> None:
         self.display.choose("Start")
 
+    def ready(self) -> bool:
+        """Whether the graph and the cards stand still: two looks after each other are the same. A
+        person looks before they act, and a picture of a graph on its way shows nothing. Something
+        that never stands still is not waited for."""
+        names = ("graph", *(f"card:{name}" for name in self.window.mwidgets.bodies))
+        now = {name: self.display.look(name) for name in names}
+        last, self._last = self._last, now
+        still = bool(last) and not any(self.display.differ(last[n], now[n]) for n in names)
+        self._looks = 0 if still else self._looks + 1
+        if still or self._looks > PATIENCE:
+            self._last, self._looks = {}, 0
+            return True
+        return False
+
+    def _look(self, target: str) -> None:
+        if self.strict and (cut := cut_off(self.window, target)):
+            raise ValueError(cut)
+
+    def stray(self, detour) -> None:
+        """What a person does by mistake, by the same doors as their hand."""
+        name, _, row = detour.of.partition(":")[2].partition("/")
+        if detour.test_press:
+            self.display.press(detour.test_press)
+        elif detour.when == HIDDEN:
+            self.window.mwidgets.set_hidden(name, row, True)
+        elif detour.when == EDITOR:
+            self.window.mwidgets.edit(name, self.window)
+        elif detour.when == CLOSED:
+            self.window.mwidgets.bodies[name].put_away()  # its ×
+        else:
+            raise ValueError(f"test_press does not say how {detour.of} comes to be {detour.when}")
+
+    def mend(self, detour) -> None:
+        """By the button the callout offers, or else as its words say: with Step back."""
+        self.saw(f"detour-{detour.when}")
+        self._look(detour.at)
+        t = self.display.target(detour.of)
+        if t is not None and t.mend:
+            self.display.choose(t.mend)
+        else:
+            self.window.go_back()
+
     def act(self, step) -> None:
+        self.saw("asked")
+        self._look(step.target)
         if step.wait == "press":
             self.display.press(step.target)  # by the hand: it stands in for the person
         elif step.wait == "verdict":
@@ -147,6 +214,38 @@ class StandIn:
             self.display.press(step.test_press)
         else:
             self.display.choose("Next")
+
+
+def uncaught(script) -> list[str]:
+    """The steps that wait for a press on a card's row, and do not say the way back from each way
+    a person can lose that row: they take it off the card, open its editor, or close the card."""
+    from qt_graphkit_app.guide_targets import CARD
+
+    out = []
+    for step in script.steps:
+        kind, _, row = step.target.partition(":")
+        if step.wait != "press" or kind != CARD or "/" not in row:
+            continue
+        has = {d.when for d in step.detour if d.of == step.target}
+        if lost := [when for when in (HIDDEN, EDITOR, CLOSED) if when not in has]:
+            out.append(f"{step.name}: no way back if {step.target} is lost ({', '.join(lost)})")
+    return out
+
+
+def cut_off(window, target: str = "") -> str:
+    """What of ``target`` and of the bottom bar is drawn with less height than it needs, in words
+    ("": all of it can be read)."""
+    display = window.guide_display
+    parts = {f"bar:{key}": w for key, w in window.bottom_bar.shown.items()}
+    if target.startswith(("bar:", "card:")):
+        parts[target] = display._widget(target)
+    for name, w in parts.items():
+        if w is None or not w.isVisible():
+            continue
+        needs, has = w.minimumSizeHint().height(), w.visibleRegion().boundingRect().height()
+        if has < needs * CUT_OFF:
+            return f"{name} is cut off: {has} of the {needs} px it needs can be seen"
+    return ""
 
 
 def play_pen(
@@ -185,16 +284,37 @@ def play_pen(
     return window
 
 
-def run_test(window, script, each: Callable[[str], None] = lambda step: None, advance: str = ""):
+def run_test(
+    window,
+    script,
+    each: Callable[[str], None] = lambda step: None,
+    advance: str = "",
+    saw: Callable[[str], None] | None = None,
+    strict: bool = False,
+    folder: Path = SCRIPT.parent,
+):
     """Run ``script`` in ``window``, with its presenter's window open; ``each(step)`` after each
     step was entered (for pictures). ``advance``: how it goes on (D59), without the time for
-    reading."""
+    reading. ``saw``, ``strict``: the stand-in's. ``folder``: where the script is, with the
+    perspectives that come with it."""
     from graphkit_core.sequence.run import ScriptRun
-    from qt_graphkit._qt import QtWidgets
+    from qt_graphkit._qt import QtCore, QtWidgets
 
     presenters = window.presenters
     window.guide_display.glide_ms = 60
-    run = window.scripts.run = ScriptRun(script, window.guide_display.guide, StandIn(window))
+    person = StandIn(window, saw, strict)
+    window.scripts.add_perspectives(folder)
+    # the graph fades in, so slowly that two looks close together are the same: a second apart
+    display, seen, end = window.guide_display, None, time.monotonic() + 10
+    while time.monotonic() < end:
+        now = display.look("graph")
+        if seen is not None and not display.differ(seen, now):
+            break
+        seen, later = now, time.monotonic() + 1
+        while time.monotonic() < later:
+            QtWidgets.QApplication.processEvents()
+            time.sleep(0.01)
+    run = window.scripts.run = ScriptRun(script, window.guide_display.guide, person)
     run.hurry = 0.02
     if advance:
         run.set_advance(advance)
@@ -204,6 +324,8 @@ def run_test(window, script, each: Callable[[str], None] = lambda step: None, ad
     end = time.monotonic() + LIMIT
     while not run.ended and time.monotonic() < end:
         QtWidgets.QApplication.processEvents()
+        # what was put away goes, as in the app's own loop
+        QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
         time.sleep(0.005)
     if not run.ended:
         run.finish("The time was over")
@@ -249,14 +371,78 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument(
         "--voice-order", default="", help="the voices to use, first to last, by name (a,b)"
     )
-    return ap.parse_args(argv)
+    ap.add_argument(
+        "--screen", type=size, metavar="WxH", help="rehearse it in an invisible desktop this large"
+    )
+    ap.add_argument(
+        "--pictures", type=Path, help="a folder for the window's pictures at each step (--screen)"
+    )
+    ap.add_argument("--inside", type=Path, help=argparse.SUPPRESS)  # the desktop is there already
+    args = ap.parse_args(argv)
+    if args.screen and args.open:
+        ap.error("--screen rehearses it where nobody sees it, --open presents it: give one")
+    if args.pictures and not args.screen:
+        ap.error("--pictures goes with --screen")
+    return args
+
+
+def size(text: str) -> tuple[int, int]:
+    """``2560x1440``."""
+    if not (found := re.fullmatch(r"(\d{3,5})x(\d{3,5})", text)):
+        raise argparse.ArgumentTypeError(f"a screen is given as 2560x1440, not {text!r}")
+    return int(found[1]), int(found[2])
+
+
+def rehearse(argv: list[str], screen: tuple[int, int]) -> int:
+    """This same command in an invisible desktop of its own, which reads and writes none of the
+    person's desktop settings; the app in it still has their fonts, as when it is presented."""
+    if (kwin := shutil.which(KWIN)) is None:
+        print(f"--screen needs {KWIN}, which is not on this computer: nothing was tested.")
+        return 3
+    folder = Path(tempfile.mkdtemp(prefix="rehearsal-"))
+    try:
+        (folder / "run").mkdir(mode=0o700)
+        inside = [sys.executable, "-m", "qt_graphkit_app.script_check", *argv]
+        inside += ["--inside", str(folder)]
+        own = os.environ.get("XDG_CONFIG_HOME")
+        back = f"export XDG_CONFIG_HOME={shlex.quote(own)}" if own else "unset XDG_CONFIG_HOME"
+        start = folder / "start.sh"
+        start.write_text(f"#!/bin/sh\n{back}\nexec {shlex.join(inside)}\n", encoding="utf-8")
+        start.chmod(0o700)
+        env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
+        env |= {
+            "XDG_RUNTIME_DIR": str(folder / "run"),
+            "XDG_CONFIG_HOME": str(folder / "config"),
+            "DBUS_SESSION_BUS_ADDRESS": f"unix:path={folder / 'run' / 'none'}",
+            "QT_QPA_PLATFORM": "wayland",
+        }
+        wide, high = map(str, screen)
+        cmd = [kwin, "--virtual", "--no-lockscreen", "--width", wide, "--height", high]
+        cmd += ["--socket", "rehearsal", "--exit-with-session", str(start)]
+        with open(folder / "kwin.log", "w+", encoding="utf-8") as log:
+            try:
+                subprocess.run(cmd, env=env, stdout=log, stderr=log, timeout=2 * LIMIT, check=False)
+            except subprocess.TimeoutExpired:
+                pass  # said below: it left no result
+            if (folder / DONE).is_file():
+                code, _, said = (folder / DONE).read_text(encoding="utf-8").partition("\n")
+                print(said)
+                return int(code)
+            log.seek(0)
+            print("\n".join(log.read().splitlines()[-30:]))
+        print("The rehearsal did not get to its end: nothing is known about the script.")
+        return 3
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse(argv)
+    if args.screen and args.inside is None:
+        return rehearse(list(sys.argv[1:] if argv is None else argv), args.screen)
     folder = Path(tempfile.mkdtemp(prefix="play-pen-"))
     try:
-        isolate(folder, hidden=not args.open)
+        isolate(folder, hidden=not args.open and not args.screen)
         return _run(args, folder)
     finally:
         shutil.rmtree(folder, ignore_errors=True)
@@ -290,7 +476,7 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
         app_main.system_voice = app_main.system_player = Silence
     voices = read_voices(args.voices, args.voice_order) if args.open and args.voices else None
     window = play_pen(changes, checkouts, args.graph, voices)
-    if args.open:
+    if args.open or args.screen:
         window.showMaximized()
     else:
         window.show()
@@ -304,7 +490,10 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
         if args.continuous:
             window.scripts.set_advance(CONTINUOUS)
         return app.exec()
-    run = run_test(window, script, advance=CONTINUOUS if args.continuous else "")
+    if args.screen:
+        return _rehearsed(args, window, script)
+    advance = CONTINUOUS if args.continuous else ""
+    run = run_test(window, script, advance=advance, folder=args.script.parent)
     print("\n".join(run.report()))
     print(run.strip().says)
     if args.picture is not None:
@@ -312,6 +501,69 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
     failed = any(r.state == "failed" for r in run.results.values())
     window.close()
     return 1 if failed or run.ended != "Finished" else 0
+
+
+def _rehearsed(args: argparse.Namespace, window, script) -> int:
+    """In the invisible desktop: the test, with pictures, and what only shows there."""
+    from qt_graphkit._qt import QtWidgets
+
+    end = time.monotonic() + 10  # the desktop gives it its size in its own time
+    wide, high = args.screen
+
+    def fills() -> bool:  # but for the desktop's own title bar
+        return window.width() == wide and high - TITLE_BAR <= window.height() <= high
+
+    while not fills() and time.monotonic() < end:
+        QtWidgets.QApplication.processEvents()
+        time.sleep(0.01)
+    said = []
+
+    def broke(kind, exc, trace) -> None:  # in the window: the person would see it stand still
+        said.append("".join(traceback.format_exception(kind, exc, trace)).rstrip())
+        if window.scripts.run is not None:
+            window.scripts.run.finish("Broken")
+
+    sys.excepthook = broke
+    if not fills():
+        said.append(f"the window is {window.width()}x{window.height()}, not the whole screen")
+    if quiet := script.silent():
+        said.append(f"nothing is said to change where one presses: {', '.join(quiet)}")
+    said += uncaught(script)
+    count, last = 0, ""
+
+    def picture(what: str) -> None:
+        nonlocal count
+        if args.pictures is not None:
+            count += 1
+            window.grab().save(str(args.pictures / f"{count:02}-{what}.png"))
+
+    def entered(step: str) -> None:
+        nonlocal last
+        if last and step != last:
+            picture(f"{last}-after")
+        last = step
+
+    if args.pictures is not None:
+        args.pictures.mkdir(parents=True, exist_ok=True)
+        for old in args.pictures.glob("[0-9][0-9]-*.png"):  # of the last rehearsal
+            old.unlink()
+    run = run_test(
+        window,
+        script,
+        each=entered,
+        saw=lambda what: picture(f"{last}-{what}"),
+        strict=True,
+        folder=args.script.parent,
+    )
+    picture(f"{last}-after")
+    wrong = bool(said) or any(r.state == "failed" for r in run.results.values())
+    wrong = wrong or run.ended != "Finished"
+    said += [*run.report(), run.strip().says]
+    window.close()
+    result = args.inside / "result"  # whole, before it is there under its name
+    result.write_text(f"{int(wrong)}\n" + "\n".join(said), encoding="utf-8")
+    result.replace(args.inside / DONE)
+    return int(wrong)
 
 
 if __name__ == "__main__":

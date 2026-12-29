@@ -2,7 +2,7 @@
 id: brief-2026-12-28-guided-live-review
 kind: brief
 track: T2
-status: open
+status: in-progress
 read_first:
   - CLAUDE.md
   - ../qt-graphkit/docs/decisions.md
