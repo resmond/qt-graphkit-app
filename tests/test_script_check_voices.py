@@ -15,6 +15,7 @@ from qt_graphkit_app.script_check import (
 
 SETTINGS = """
 speech_rate = -30
+speech_delay = 140
 voice_order = ["local", "cloud"]
 
 [voices.local]
@@ -35,7 +36,7 @@ def test_only_the_voices_named_are_kept(tmp_path):
     path.write_text(SETTINGS)
     got = read_voices(path, "local")
     assert list(got["voices"]) == ["local"] and got["voice_order"] == ("local",)
-    assert got["speech_rate"] == -30
+    assert got["speech_rate"] == -30 and got["speech_delay"] == 140
     assert list(read_voices(path)["voices"]) == ["local", "cloud"]
     assert path.read_text() == SETTINGS  # only read
 

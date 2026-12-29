@@ -191,4 +191,4 @@ def test_the_presenters_window_leads_through_its_own_review(w, tmp_path):
     assert run.ended == "Finished" and not script.silent()
     assert saw["words"] == (GO_ON, GOES_ON, True)
     assert saw["click"] == (DO, "Click View", False)
-    assert saw["panel"][:2] == (ANSWER, "Finish (space bar)")
+    assert saw["panel"][0] == ANSWER and saw["follow"][:2] == (ANSWER, "Finish (space bar)")

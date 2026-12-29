@@ -13,8 +13,8 @@ app's settings, state and data, which is deleted at the end. Nothing of the pers
 **Presented** (``--open``), the presenter's window takes the answer to each step's question; the
 answers are kept outside the play-pen, in ``--answers`` (a folder; by default ``answers`` beside the
 script). ``--voices`` reads the voices of a settings file (only read: ``voices``, ``voice_order``,
-``speech_rate``), ``--voice-order`` keeps only the voices named (this computer's own voice is
-always the last), and the lines are recorded ahead, so the voice does not wait.
+``speech_rate``, ``speech_delay``), ``--voice-order`` keeps only the voices named (this computer's
+own voice is always the last), and the lines are recorded ahead, so the voice does not wait.
 
 **The test** is hidden, makes no sound, and has a stand-in for the person (``StandIn``), which
 accepts the start, presses Next and what a step waits for, and gives the verdict the script names.
@@ -261,8 +261,8 @@ def play_pen(
     voices: Mapping[str, Any] | None = None,
 ):
     """A main window that says PLAY-PEN, over these proposed changes and the demo graph, or the
-    one in the file ``graph``. ``voices``: ``voices``, ``voice_order`` and ``speech_rate`` for
-    its settings (none: the computer's own voice)."""
+    one in the file ``graph``. ``voices``: ``voices``, ``voice_order``, ``speech_rate`` and
+    ``speech_delay`` for its settings (none: the computer's own voice)."""
     import dataclasses
 
     from graphkit_core.settings.store import Settings
@@ -350,6 +350,7 @@ def read_voices(path: Path, order: str = "") -> dict[str, Any]:
         "voices": voices,
         "voice_order": tuple(voices),
         "speech_rate": found.speech_rate,
+        "speech_delay": found.speech_delay,
     }
 
 

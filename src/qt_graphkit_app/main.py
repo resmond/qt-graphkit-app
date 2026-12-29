@@ -1095,6 +1095,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.recordings.max_bytes = settings.recordings_mb * 1_000_000
         speaker = self.guide_display.guide.talk.speaker
         speaker.set_voices(settings.voices, settings.voices_in_order())
+        speaker.delay = settings.speech_delay / 1000
         self._use_hearing(settings)
 
     def _use_hearing(self, settings: Settings) -> None:

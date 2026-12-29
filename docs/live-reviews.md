@@ -25,7 +25,8 @@ Put the script in a folder `scripts`, and beside it the graph to show. Views tha
 
 - **What is said, if a voice reads it:** `spoken`, for the script, each step and each detour. Write it for the ear: one or two short
   sentences that are enough by themselves, with what to do in them, because the `question` is not read aloud. `spoken_more` is the
-  rest, for who asks for it. Without `spoken`, the text on the screen is read.
+  rest, for who asks for it. Without `spoken`, the text on the screen is read. While the voice reads, the presenter's window shows
+  `spoken` large, with the word that is heard lit; `text` is in the callout in the main window.
 
 ### A question that can be answered
 
@@ -67,7 +68,9 @@ uv run python -m qt_graphkit_app.script_check examples/clear-links/scripts/clear
 
 The first voice of the settings file records every line, and the rehearsal fails if it did not say one. `--hearing` names a speech
 server (Wyoming protocol, such as Whisper) that writes down each recording; it fails where less than nine words in ten are right, and
-prints every difference. Listen for yourself whether it is pleasant, and whether the loudspeaker cuts off the first word.
+prints every difference. Listen for yourself whether it is pleasant, and whether the loudspeaker cuts off the first word. The report also says how many lines
+can be followed word by word. If the words light up before they are heard, as with a wireless loudspeaker, set `speech_delay` in the
+settings file, in milliseconds.
 
 ## 3. Look at the pictures
 

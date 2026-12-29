@@ -1,18 +1,18 @@
-# The live review of the presenter's window: one thing amber at a time (qt-graphkit D96), and
-# the scriptpath-control, the card at its top (D97). Rehearsed and presented as
+# The live review of the presenter's window: one thing amber at a time (qt-graphkit D96), the
+# scriptpath-control at its top (D97), and the word that is heard, lit (D98). Rehearsed and presented as
 # docs/live-reviews.md says, over examples/clear-links/graph.toml.
 kind = "guide script"
 title = "The presenter's window"
-about = """The **presenter's window** now shows you with amber what to look at next, and the space bar goes on. You try both, \
-and answer one question there. Less than a minute."""
-spoken = "The presenter's window now shows you, in amber, what to look at next. You try it, and answer one question there. It takes less than a minute."
+about = """The **presenter's window** now lights up each word as you hear it. You follow along, \
+and answer two questions there. About a minute."""
+spoken = "The presenter's window now lights up each word as you hear it. You follow along, and answer two questions there. It takes about a minute."
 
 [[step]]
 name = "words"
 title = "The amber words"
 target = "graph"
-text = "In the presenter's window these words are amber while I read them. When I stop, the Continue button is amber."
-spoken = "In the presenter's window these words are amber while I read them. When I stop, the Continue button is amber. Press the space bar there to go on."
+text = "The presenter's window shows the words of the voice, and the one you hear lights up."
+spoken = "In the presenter's window you now see my own words, and the one I say lights up. When I stop, the Continue button is amber. Press the space bar there to go on."
 question = "Press the space bar in the presenter's window."
 
 [[step]]
@@ -37,3 +37,12 @@ target = "graph"
 text = "The card is lighter than the window around it. Its title bar has one size, and its buttons are smaller."
 spoken = "Now look at the card at the top of the presenter's window. It is lighter than the window around it, and its buttons are smaller. Does it look like one of our cards now?"
 question = "Does the card at the top look like one of our cards now? If not, say what still sets it apart, and that will change."
+
+[[step]]
+name = "follow"
+title = "Word by word"
+key = true
+target = "graph"
+text = "Follow the voice in the presenter's window. Watch the short words and the pauses."
+spoken = "Follow me word by word. Some words are short, as in: it is on, or it is off. Others are longer, such as neighbourhood or connection. And now and then, I pause. Does each word light up just when you hear it?"
+question = "Does each word light up just when you hear it? If not, say too early or too late, and it will be shifted."
