@@ -38,15 +38,14 @@ Guide scripts already do much of what was missing. This brief closes the gaps an
 6. The app speaks up: Step back says what it undid, and a card's editor cannot be mistaken for its settings.
 7. Clear links is the first review done this way.
 
-## Settle with the owner before writing
-1. **Where do the answers go in?** Suggested: the answer box of the presenter's window, which exists and has been used. The other
-   answer: a box in the main window, beside the step's words, so that one window is enough.
-2. **Before or after the three script control briefs** (2026-12-26: graphkit-core, qt-graphkit, this app)? Suggested: before, with
-   today's callout. Neither needs the other, and this one shows what reviews need. They change the callout's buttons, so the script
-   and the stand-in are checked again afterwards.
-3. **What the card's editor is called.** Suggested: the title "Arrange the View card" in place of "Edit: View"; "show this row" in
-   place of "shown"; and one line at the top: "This changes the card, not the settings on it."
-4. **Which detours come first?** Suggested: the three below, and more only when a review shows the need.
+## Settled by the owner, 2026-12-28
+1. **The answers go in the presenter's window,** in its answer box, which exists and has been used.
+2. **This brief comes before the three script control briefs** (2026-12-26: graphkit-core, qt-graphkit, this app), with today's
+   callout. They change the callout's buttons, so the script and the stand-in are checked again after them.
+3. **The card's editor** has the title "Arrange the View card" (each card by its own name) in place of "Edit: View"; "show this row"
+   in place of "shown"; and one line at the top: "This changes the card, not the settings on it."
+4. **Three detours come first:** a hidden row, a greyed control, and a card that is closed or has its editor open in its place. More
+   only when a review shows the need.
 
 ## What was found while writing this (graphkit-core 7c3fbc0, qt-graphkit 6c8b077, this app c283728)
 Read in the code; only the invisible desktop was run.
@@ -76,7 +75,7 @@ a hidden test with a stand-in for the person, in a play-pen with its own setting
    - the row the step needs is hidden: say so, and offer to show it again (the person presses);
    - the control is greyed: say what greys it and how to come back;
    - the card is closed, or its editor is open in its place: say which, and point at the way in.
-3. **qt-graphkit: the editor's words,** as settled in question 3, and a way for the host to know that it is open. See whether it has
+3. **qt-graphkit: the editor's words,** as settled in point 3 above, and a way for the host to know that it is open. See whether it has
    to be modal; if it stays so, the detour is said when it closes.
 4. **This app: the rows of cards as targets,** made from the cards' specs and not listed by hand, each with whether others may
    press it (D90). Bringing up a target in a resting card opens the card.
