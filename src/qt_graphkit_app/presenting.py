@@ -93,6 +93,7 @@ class PresentersWindow:
         w = self.window
         talk = w.guide_display.guide.talk
         win = self.shown = PresenterWindow(self.find, talk.aloud)
+        win.words_in_main = True  # the guide's callout lets them glide too
         if self._font is not None:
             win.set_font(self._font)
         self.presses = Presses(w, win.note_press)

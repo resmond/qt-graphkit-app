@@ -26,7 +26,8 @@ Put the script in a folder `scripts`, and beside it the graph to show. Views tha
 - **What is said, if a voice reads it:** `spoken`, for the script, each step and each detour. Write it for the ear: one or two short
   sentences that are enough by themselves, with what to do in them, because the `question` is not read aloud. `spoken_more` is the
   rest, for who asks for it. Without `spoken`, the text on the screen is read. While the voice reads, the presenter's window shows
-  `spoken` large, with the word that is heard lit; `text` is in the callout in the main window.
+  `spoken` glides along with it, in the callout in the main window and smaller in the presenter's window. `text` is what the
+  callout shows without a voice.
 
 ### A question that can be answered
 
@@ -76,7 +77,7 @@ settings file, in milliseconds.
 
 Look at every one of them. The rehearsal knows that something changed, but not whether it is what you meant, whether it can be read, or
 whether the callout covers what it is about. Each step has `asked` (what the person sees when the question is there) and `after`; each
-detour has its own. Those that end in `presenter` show the presenter's window at the same moment. The stand-in hears no voice and types
+detour has its own. With `--voices` there is also `voice`: the callout with the voice's words in it, as the person will see it. Those that end in `presenter` show the presenter's window at the same moment. The stand-in hears no voice and types
 nothing, so its words are never amber there. Change the script and rehearse again until they are right.
 
 ## 4. Present it

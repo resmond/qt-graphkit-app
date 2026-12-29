@@ -196,3 +196,19 @@ def test_the_presenters_window_leads_through_its_own_review(w, tmp_path):
     assert saw["trail"][0] == saw["comment"][0] == ANSWER
     assert saw["bar"][:2] == (ANSWER, "Finish (space bar)")
     assert not wrong
+
+
+def test_the_speaking_box_leads_and_stands_clear_of_what_it_is_about(w):
+    path = EXAMPLES / "speaking-box" / "scripts" / "speaking-box.toml"
+    script, wrong, seen = load_script(path), [], []
+
+    def look(what):
+        if what == "asked":
+            step = script.step(w.scripts.run.cursor.at)
+            said = script_check.words_in_the_box(w, step, lambda how: seen.append(step.name))
+            wrong.extend(said)
+
+    run = run_test(w, script, saw=look, folder=path.parent)
+    assert run.ended == "Finished" and not wrong and not script.silent()
+    assert seen == [s.name for s in script.steps]
+    assert w.guide_display.callout_box.speaks == ""

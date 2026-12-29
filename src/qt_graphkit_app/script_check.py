@@ -547,6 +547,33 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
     return 1 if failed or run.ended != "Finished" else 0
 
 
+def words_in_the_box(window, step, picture=lambda what: None) -> list[str]:
+    """The step as it is with a voice: its words in the callout, some of them lit. The stand-in
+    hears no voice, so they are only put there for a picture."""
+    from graphkit_core.talk.emphasis import FULL, NEXT, TRAIL
+
+    display, wrong = window.guide_display, []
+    box = display.callout_box
+    if not step.spoken or not box.isVisible():
+        return wrong
+    box.speak(step.spoken, True)
+    display._place_callout()
+    found = [m.span() for m in re.finditer(r"\S+", step.spoken)][2:7]
+    levels = (*reversed(TRAIL), FULL, NEXT)
+    box.words.spoken.light([(*at, much) for at, much in zip(found, levels, strict=False)])
+    picture("voice")
+    target = display._rect(step.target) if step.target not in ("", "graph") else None
+    if target is not None and box.geometry().intersects(target):
+        wrong.append(f"{step.name}: with the voice's words the callout covers {step.target}")
+    if not window.rect().contains(box.geometry()):
+        wrong.append(f"{step.name}: with the voice's words the callout is cut off")
+    if box.words.document().size().height() > box.words.height() + 1:
+        wrong.append(f"{step.name}: the voice's words are more than the callout can show")
+    box.speak("", False)
+    display._place_callout()
+    return wrong
+
+
 def looks_that_fail(beside, picture=lambda what: None) -> list[str]:
     """Press each of the presenter's radio buttons for the colours, then the first one again."""
     from qt_graphkit._qt import QtWidgets
@@ -616,6 +643,9 @@ def _rehearsed(args: argparse.Namespace, window, script, folder: Path) -> int:
 
     def seen(what: str) -> None:
         picture(f"{last}-{what}")
+        if what == "asked" and args.voices:
+            at = script.step(last)
+            said.extend(words_in_the_box(window, at, lambda how: picture(f"{last}-{how}")))
         if what == "asked" and last == script.steps[-1].name:
             said.extend(looks_that_fail(window.presenters.shown, picture))
 

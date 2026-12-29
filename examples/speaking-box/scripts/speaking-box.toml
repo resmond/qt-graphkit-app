@@ -1,0 +1,49 @@
+# The live review of the voice's words in the main window (qt-graphkit D101): the first step towards a
+# speaking avatar. Rehearsed and presented as docs/live-reviews.md says, over
+# examples/clear-links/graph.toml, with a voice: without one there is nothing to see.
+kind = "guide script"
+title = "The speaking box"
+about = """The box in the **main window** now shows the words of the voice, and they glide along with it. \
+Look at the main window. Three questions. About two minutes."""
+spoken = "Look at the main window this time. The box there now shows my own words, and they glide along as I speak. I ask you three questions on the way. It takes about two minutes."
+
+[[step]]
+name = "point"
+title = "At the button"
+key = true
+target = "bar:view"
+text = "The words stand beside what they are about: here, the View button."
+spoken = "Now my words stand beside what I talk about. This is the View button. It opens a card, with the settings for how the graph is drawn. Click it."
+question = "Click View."
+wait = "press"
+[step.expect]
+shown = ["card:view-card/clear-links"]
+changes = ["card:view-card"]
+sees = "The View card opens at the right edge of the main window."
+
+[[step]]
+name = "eye"
+title = "Beside a row"
+key = true
+target = "card:view-card/clear-links"
+text = "This row is called Clear links. It moves the lines out from behind the boxes."
+spoken = "This row is called Clear links. When it is on, the lines no longer run behind the boxes, but through the gaps between them. You can read along here, and still see the row that I mean. Can you do both at once?"
+question = "Can you follow the words and still see the row they are about? If not, say what pulls your eye away."
+
+[[step]]
+name = "size"
+title = "The box itself"
+key = true
+target = "graph"
+text = "The box is as large as its words need. When the voice ends, the words stay and lose their amber."
+spoken = "Now look at the box itself. It is as large as my words need. When I stop, they stay where they are, and lose their colour. Is the text large enough, and does the box stand in a good place?"
+question = "Is the text in the box large enough, and does the box stand in a good place? If not, say what to change."
+
+[[step]]
+name = "two"
+title = "Two windows"
+key = true
+target = "graph"
+text = "The presenter's window shows the same words, smaller."
+spoken = "Last, both windows. The presenter's window shows the same words, a little smaller, for reference. Should they glide there too, or only here, in the main window?"
+question = "Should the words glide in both windows, or only in the main window? Say which you looked at."
