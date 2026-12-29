@@ -147,13 +147,13 @@ title = "A view that places the boxes itself"
 key = true
 press = ["perspective:node-in-the-middle"]
 target = "card:view-card/clear-links"
-text = """The script went to the view **Node in the middle**: one box, and what it is linked to around it. The tick is \
-greyed here. Rest the pointer on it to read why."""
-spoken = "This view puts one box in the middle, with its neighbours around it. The tick is grey here. Rest the pointer on it to read why."
+text = """The script went to the view **Node in the middle**: it starts from one box, here the wide one at the top, \
+and places the others by how they are linked to it. The tick is greyed here. Rest the pointer on it to read why."""
+spoken = "This view starts from one box, the wide one at the top, and places the others itself. So the tick is grey here. Rest the pointer on it to read why."
 question = "Is it clear why the tick is greyed? Type it in the presenter's window, then press Next."
 [step.expect]
 changes = ["graph"]
-sees = "One box stands in the middle with others around it, and the tick is greyed."
+sees = "One wide box stands at the top with the others below it, and the tick is greyed."
 
 [[step]]
 name = "back"
