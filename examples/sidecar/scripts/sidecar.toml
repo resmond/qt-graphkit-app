@@ -1,11 +1,11 @@
-# The live review of the presenter's window: one thing amber at a time, the space bar goes on, a
-# wide answer box and larger moves (qt-graphkit D96). Rehearsed and presented as
+# The live review of the presenter's window: one thing amber at a time (qt-graphkit D96), and
+# the scriptpath-control, the card at its top (D97). Rehearsed and presented as
 # docs/live-reviews.md says, over examples/clear-links/graph.toml.
 kind = "guide script"
 title = "The presenter's window"
 about = """The **presenter's window** now shows you with amber what to look at next, and the space bar goes on. You try both, \
-and answer four questions there. About two minutes."""
-spoken = "The presenter's window now shows you, in amber, what to look at next. You try it, and answer four questions there. It takes about two minutes."
+and answer two questions there. About a minute."""
+spoken = "The presenter's window now shows you, in amber, what to look at next. You try it, and answer two questions there. It takes about a minute."
 
 [[step]]
 name = "words"
@@ -30,37 +30,19 @@ changes = ["card:view-card"]
 sees = "The View card opens at the right edge of the main window."
 
 [[step]]
-name = "amber"
+name = "eye"
 title = "Where to look"
 key = true
 target = "graph"
 text = "First my words were amber, then the thing for you to do. Now it is the question."
-spoken = "First my words were amber, then the thing for you to do. Did the amber always show you what to do next?"
-question = "Did the amber always show you what to do next? If not, say when it did not, and that moment will change."
+spoken = "First my words were amber, then the thing for you to do. Was there a moment when the amber was in the wrong place?"
+question = "Was there a moment when the amber was in the wrong place? If so, say when, and that moment will change."
 
 [[step]]
-name = "box"
-title = "The answer box"
+name = "card"
+title = "The card at the top"
 key = true
 target = "graph"
-text = "The box you type in is as wide as the window. In a window that fills the screen it is half as wide."
-spoken = "The box you type in is now as wide as the window. Is it a good size?"
-question = "Is the answer box a good size? If not, say wider, narrower, higher or lower."
-
-[[step]]
-name = "moves"
-title = "The larger buttons"
-key = true
-target = "graph"
-text = "Start, Previous, Next and End stand together in the middle, and are twice as large."
-spoken = "Start, Previous, Next and End now stand together, and are twice as large. Is that the right size?"
-question = "Are the buttons under the steps the right size? If not, say larger or smaller."
-
-[[step]]
-name = "space"
-title = "The space bar"
-key = true
-target = "graph"
-text = "Enter keeps your answer and takes you out of the box. After that the space bar goes on."
-spoken = "Enter keeps your answer, and takes you out of the box. After that, the space bar goes on. Did that work the way you expected?"
-question = "Did Enter and then the space bar do what you expected? If not, say what you expected instead."
+text = "The steps, their names and the buttons now stand in one card, with the Script list at the left and the time at the right."
+spoken = "Now look at the top of the presenter's window. The steps, their names and the buttons stand in one card. Is anything in it hard to read, or in the wrong place?"
+question = "Is anything in the card at the top hard to read, or in the wrong place? If so, say which part, and it will change."
