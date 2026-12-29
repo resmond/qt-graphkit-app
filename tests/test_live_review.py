@@ -21,7 +21,8 @@ SCRIPT = FOLDER / "scripts" / "clear-links.toml"
 ROW, BACK, VIEW = "card:view-card/clear-links", "card:view-card/step-back", "bar:view"
 
 
-GRAPHS = {"how-it-moves": EXAMPLES / "speaking-box" / "graph.toml"}  # the others: clear links
+WORKSHOP = EXAMPLES / "speaking-box" / "graph.toml"
+GRAPHS = {"how-it-moves": WORKSHOP, "ends-and-depth": WORKSHOP}  # the others: clear links
 
 
 @pytest.fixture
@@ -200,7 +201,7 @@ def test_the_presenters_window_leads_through_its_own_review(w, tmp_path):
     assert saw["bar"][:2] == (ANSWER, "Finish (space bar)")
 
 
-@pytest.mark.parametrize("name", ["moving-box", "what-is-meant", "how-it-moves"])
+@pytest.mark.parametrize("name", ["moving-box", "what-is-meant", "how-it-moves", "ends-and-depth"])
 def test_the_box_that_moves_stands_clear_in_both_forms(w, name):
     path = EXAMPLES / "speaking-box" / "scripts" / f"{name}.toml"
     script, wrong, seen, asked = load_script(path), [], [], []
@@ -258,8 +259,8 @@ def test_the_scriptpath_shows_in_the_main_window_while_a_script_runs(w, qtbot, m
 
 
 def test_what_is_picked_in_the_box_is_there_in_the_next_session(w):
-    w.guide_display.options.pick("pace", "slowest")
-    assert app_state.picked()["pace"] == "slowest"
+    w.guide_display.options.pick("pace", "3")
+    assert app_state.picked()["pace"] == "3"
     from qt_graphkit_app.presenting import path_panel
 
-    assert path_panel(w).display.options.now("pace") == "slowest"
+    assert path_panel(w).display.options.now("pace") == "3"

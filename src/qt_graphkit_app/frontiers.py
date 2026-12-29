@@ -55,7 +55,7 @@ def frontiers(window) -> tuple[Frontier, ...]:
         Frontier(
             "scriptpath",
             "Scriptpath",
-            "The steps of the running script, at the bottom right of this window.",
+            "The steps of the running script, at the bottom left of the graph.",
             "guide scripts, in Journey",
         ),
         Frontier(

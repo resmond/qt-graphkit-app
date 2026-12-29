@@ -1,5 +1,5 @@
-# A made-up workshop program: a part for each kind of work, and what each has in it. Its right side
-# is tall, so that something lies where the cards open (scripts/how-it-moves.toml):
+# A made-up workshop program: its tools, the part that each builds on, and the core under them. Its
+# left side is tall, so that something lies where the scriptpath begins (scripts/how-it-moves.toml):
 #   python -m qt_graphkit_app.script_check examples/speaking-box/scripts/how-it-moves.toml \
 #       --graph examples/speaking-box/graph.toml
 title = "A workshop program (made up)"
@@ -10,7 +10,7 @@ Part = "#3f6fa8"
 Tool = "#7a5fa8"
 
 [nodes]  # what it is, its name, its files
-app = ["Program", "Workshop", 12]
+app = ["Program", "Core", 12]
 shapes = ["Part", "Shapes", 20]
 sketch = ["Part", "Sketch", 27]
 paths = ["Part", "Paths", 34]
@@ -33,8 +33,23 @@ top = ["Tool", "Top", 4]
 section = ["Tool", "Section", 5]
 
 [uses]  # whom, and how often
-app = { shapes = 4, sketch = 3, paths = 5, views = 2 }
-shapes = { box = 1, cylinder = 1, cone = 1, sphere = 1 }
-sketch = { line = 1, arc = 1, spline = 1, text = 1 }
-paths = { pocket = 1, contour = 1, drill = 1, thread = 1 }
-views = { front = 1, side = 1, top = 1, section = 1 }
+shapes = { app = 4 }
+sketch = { app = 3 }
+paths = { app = 5 }
+views = { app = 2 }
+box = { shapes = 1 }
+cylinder = { shapes = 1 }
+cone = { shapes = 1 }
+sphere = { shapes = 1 }
+line = { sketch = 1 }
+arc = { sketch = 1 }
+spline = { sketch = 1 }
+text = { sketch = 1 }
+pocket = { paths = 1 }
+contour = { paths = 1 }
+drill = { paths = 1 }
+thread = { paths = 1 }
+front = { views = 1 }
+side = { views = 1 }
+top = { views = 1 }
+section = { views = 1 }

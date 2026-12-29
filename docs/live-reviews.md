@@ -31,14 +31,16 @@ Put the script in a folder `scripts`, and beside it the graph to show. Views tha
   callout shows without a voice. The question stands only in the presenter's window, while that is open.
 - **What belongs to it:** `scope = ["card:view-card"]` names targets that the callout must not cover. The panel that holds the
   step's own target is always kept clear. Where the callout stands follows from that and from the free room.
-- **What else is pointed at:** `also = [{ target = "node:x", says = "uses it" }]`, at most three. Each has a label at the callout that
-  the person may tick when they have got it; nothing waits for that. `kind` says how it belongs to the step: `together` (left out:
-  with the main target), `instead` (several equal ones; the step then has no `target`), or `standing` (not about this step: it stays
-  from here on until it is ticked). Give equal ones in the order they have on the screen, so that their lines do not cross. All the nodes of the graph together are the target `graph.nodes`.
+- **What else is pointed at:** `also = [{ target = "node:x", says = "uses it" }]`, at most three. Each has a label at the callout. `kind`
+  says how it belongs to the step: `together` (left out: with the main target), `instead` (several equal ones; the step then has no
+  `target`), or `standing` (not about this step: it stays from here on until it is ticked). Give equal ones in the order they have on the
+  screen, so that their lines do not cross. Only a label that stays has a check box; `tick = true` gives one to a label that the person
+  should look at, `tick = false` takes it away. Nothing waits for a tick. All the nodes of the graph together are the target `graph.nodes`.
 - **How much the rest is dimmed:** `dim`, from 0 to 0.6; left out it is 0.3. A step that refers to nothing in the window dims nothing.
 
-- **What the person can pick:** `options = ["pace", "way"]` folds options out of the callout: `pace` and `way` for how it moves,
-  `through` and `blur` for the scriptpath in the main window. The picks are kept, and a review presented with `--open` prints them at the end.
+- **What the person can pick:** `options = ["pace", "way"]` folds options out of the callout: `pace` and `way` for how it moves, `off` for how
+  far it stands from a frame, `end` for how its line ends, `depth` and `blur` for the scriptpath in the main window. Two are asked at
+  once; when one is settled the next of the list comes in. The picks are kept, and a review presented with `--open` prints them at the end.
 - **The scriptpath in the main window:** press `scriptpath.show`; the target `scriptpath` is the control itself.
 
 ### A question that can be answered

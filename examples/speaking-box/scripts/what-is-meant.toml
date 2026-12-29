@@ -51,8 +51,8 @@ title = "Three at once"
 key = true
 target = "node:view.sync"
 also = [
-  { target = "node:view.pick", says = "uses it" },
-  { target = "node:view.lines", says = "is used by it" },
+  { target = "node:view.pick", says = "uses it", tick = true },
+  { target = "node:view.lines", says = "is used by it", tick = true },
 ]
 text = "The strong line leads to what is meant first. Each other target has a label with a check box. A tick means “got it”."
 spoken = "Now I mean three things. The strong line leads to the first one. The two others have a label each, right here at my box, with a thinner line. When you have seen one, tick its label. That means, got it. Then the label and the line go, and the target steps back with the rest. You need not tick them. Going on takes them away too."

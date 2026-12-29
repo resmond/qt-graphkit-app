@@ -35,8 +35,8 @@ spoken_question = "Which one tells you best where to look next? Leave that one p
 name = "two-kinds"
 title = "With it, or for later"
 key = true
-target = "node:paths"
-also = [{ target = "node:drill", says = "it uses this" }]
+target = "node:drill"
+also = [{ target = "node:paths", says = "it uses this" }]
 text = "The label close to the box belongs to this step. The one a little apart, with the dotted line, has been there since the first step. It is not about any step, and stays until you tick it."
 spoken = "Now there are two kinds of label at my box. The close one belongs to what I am saying: this one uses that one. The other one stands a little apart, and has a dotted line. It has been there since the first step. It is about something else, for later, and it stays until you tick it."
 question = "Can you see which one is about this step without reading them? Tick the one for later when you have got it."
@@ -72,13 +72,13 @@ title = "The steps in this window"
 key = true
 press = ["scriptpath.show"]
 target = "scriptpath"
-text = "The control with the steps now stands at the bottom right, where the View and Layout cards open. It is blue, and a line in that colour runs around all of it. Its buttons work as in the other window."
-spoken = "Here is the control with the steps, in the main window. It stands at the bottom right, where the cards open. It is blue, as you picked, and one line runs around all of it. The buttons do the same as in the other window."
+text = "The control with the steps now stands at the bottom left of the graph. It is blue, and a line in that colour runs around all of it. Its buttons work as in the other window."
+spoken = "Here is the control with the steps, in the main window. It stands at the bottom left of the graph. It is blue, as you picked, and one line runs around all of it. The buttons do the same as in the other window."
 question = "Is it the right size here, and is this what you meant by the line around it?"
 spoken_question = "Is it the right size here? And is that what you meant by the line around it?"
 [step.expect]
 changes = ["scriptpath"]
-sees = "The control with the steps comes in at the bottom right."
+sees = "The control with the steps comes in at the bottom left."
 
 [[step]]
 name = "through-it"
@@ -86,11 +86,11 @@ title = "What it covers shows through"
 key = true
 press = ["graph.clear"]
 target = "graph.nodes"
-options = ["through", "blur"]
+options = ["blur"]
 text = "The graph is larger now, and goes on under the control. So the control lets it show through. Let the mouse rest on it for a moment, and it comes back. A mouse that only passes by changes nothing."
-spoken = "Now the graph is larger, and part of it lies under the control. So the control steps back, and lets the graph show through. Let your mouse rest on it for a moment, and it comes back. If the mouse only passes by, nothing happens. In my bubble you can pick how much shows through, and whether it is blurred."
-question = "Which of these lets you see the graph and still find the control? Leave it picked."
-spoken_question = "Which of these lets you see the graph, and still find the control? Leave it picked."
+spoken = "Now the graph is larger, and part of it lies under the control. So the control steps back, and lets the graph show through. Let your mouse rest on it for a moment, and it comes back. If the mouse only passes by, nothing happens. In my bubble you can pick whether it is blurred."
+question = "Which of the two lets you see the graph and still find the control? Leave it picked."
+spoken_question = "Which of the two lets you see the graph, and still find the control? Leave it picked."
 [step.expect]
 changes = ["graph"]
 sees = "The graph gets larger."

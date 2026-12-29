@@ -651,8 +651,8 @@ def box_that_strays(window, step, picture=lambda what: None) -> list[str]:
 
 def labels_that_fail(window, step) -> list[str]:
     """The labels of a step's secondary targets, and the veil over the rest (D104). The first that
-    came with this step is ticked: it goes, and the others stay where they are. One that stands
-    from step to step is left, for it is not about this one."""
+    came with this step and has a check box is ticked: it goes, and the others stay where they are.
+    One that stands from step to step is left, for it is not about this one."""
     from graphkit_core.avatar import STANDING
     from qt_graphkit._qt import QtWidgets
 
@@ -679,7 +679,8 @@ def labels_that_fail(window, step) -> list[str]:
         if short_of_room(label):
             wrong.append(f"{step.name}: the label for {name} is cut off")
     own = {a.target for a in step.also}
-    if first := next((x for x in labels if x.also.target in own and x.also.kind != STANDING), None):
+    own = [x for x in labels if x.also.target in own and x.also.kind != STANDING and x.also.ticks]
+    if first := next(iter(own), None):
         labels.remove(first)
         stood = [x.pos() for x in labels]
         first.tick.click()
@@ -698,6 +699,7 @@ def options_that_fail(window, step, picture=lambda what: None) -> list[str]:
     can be picked, and the box comes back to where it was when it shows how it goes. What was
     picked before is picked again."""
     from qt_graphkit._qt import QtWidgets
+    from qt_graphkit.widgets.referred import TOURS
 
     display, wrong = window.guide_display, []
     avatar, box = display.avatar, display.callout_box
@@ -718,15 +720,10 @@ def options_that_fail(window, step, picture=lambda what: None) -> list[str]:
     if at.width() < bubble.inside.width() or at.height() < bubble.inside.height():
         wrong.append(f"{step.name}: the options are cut off")
     picture("options")
-    for name, row in bubble.buttons.items():
-        before = choices.now(name)
-        for key in [*row, before]:
-            row[key].click()
-            if choices.now(name) != key or not row[key].isChecked():
-                wrong.append(f"{step.name}: {name}, the option {key} cannot be picked")
-    if any(n in bubble.buttons for n in ("pace", "way")):
+
+    def goes(button) -> None:  # it goes away and comes back, once or twice
         home = box.geometry()
-        bubble.show_me.click()
+        button.click()
         end = time.monotonic() + 5
         while avatar.moving and time.monotonic() < end:
             QtWidgets.QApplication.processEvents()
@@ -734,6 +731,30 @@ def options_that_fail(window, step, picture=lambda what: None) -> list[str]:
         avatar.settle()
         if avatar.moving or box.geometry() != home or not bubble.isVisible():
             wrong.append(f"{step.name}: the box does not come back when it shows how it goes")
+
+    for name, row in list(bubble.buttons.items()):
+        before = choices.now(name)
+        for key in [*row, before]:
+            row[key].click()
+            if choices.now(name) != key or not row[key].isChecked():
+                wrong.append(f"{step.name}: {name}, the option {key} cannot be picked")
+        if not bubble.compare[name].isEnabled():
+            wrong.append(f"{step.name}: {name}, the last two cannot be compared")
+    if bubble.show_me is not None:
+        goes(bubble.compare[next(n for n in bubble.buttons if n in TOURS)])
+        goes(bubble.show_me)
+        picture("next-round")
+    asked = list(bubble.buttons)
+    bubble.settled[asked[0]].click()
+    avatar.settle()
+    if asked[0] in bubble.buttons or asked[1:] != list(bubble.buttons)[: len(asked) - 1]:
+        wrong.append(f"{step.name}: {asked[0]} is still asked once it is settled")
+    picture("settled")
+    referred = avatar.referred
+    referred._again()
+    avatar.settle()
+    if list(bubble.buttons) != asked:
+        wrong.append(f"{step.name}: the settled options are not asked again")
     return wrong
 
 
@@ -772,9 +793,53 @@ def path_that_fails(window, step, picture=lambda what: None) -> list[str]:
             if panel.through:
                 wrong.append(f"{step.name}: the mouse does not bring the scriptpath back")
             picture("brought-back")
+            wrong += moves_that_fail(window, step, picture)
     finally:
         panel.mouse = mouse
         panel._timer.start()
+    return wrong
+
+
+def moves_that_fail(window, step, picture) -> list[str]:
+    """What the mouse does with the scriptpath (D106): it is scaled, its options open, each depth
+    is shown; then it is as before."""
+    from qt_graphkit._qt import QtCore, QtWidgets
+
+    panel, wrong = window.path_panel, []
+    kept, choices = panel.floats.to_json(), window.guide_display.options
+    depth, away = choices.now("depth"), lambda: QtCore.QPoint(-9999, -9999)
+    for steps, what in ((4, "larger"), (-8, "smaller")):
+        panel.scale(steps)
+        for _ in range(4):  # its parts get their places one after the other
+            QtWidgets.QApplication.processEvents()
+        panel.settle()
+        at, strip = panel.geometry(), panel.control.strip
+        moves = sorted((b.geometry() for b in strip.buttons.values()), key=lambda r: r.x())
+        inside = QtCore.QRect(QtCore.QPoint(0, 0), strip.moves.size())
+        crossed = any(a.intersects(b) for a, b in zip(moves, moves[1:], strict=False))
+        if crossed or not all(inside.contains(r) for r in moves):
+            wrong.append(f"{step.name}: the scriptpath's buttons have no room when it is {what}")
+        if not window.rect().contains(at) or panel.inside.sizeHint().height() > at.height() + 1:
+            wrong.append(f"{step.name}: the scriptpath is cut off when it is {what}")
+        picture(what)
+    panel.restore(kept)
+    panel.turn_options()
+    panel.settle()
+    options = panel.options
+    at = options.geometry()
+    if not window.rect().contains(at) or at.intersects(panel.geometry()):
+        wrong.append(f"{step.name}: the options of the scriptpath have no place of their own")
+    if text := short_of_room(options.inside):
+        wrong.append(f"{step.name}: {text} in the options of the scriptpath is cut off")
+    picture("its-options")
+    for key in ("front", "behind", depth):
+        options.buttons["depth"][key].click()
+        panel.mouse = away
+        panel.settle()
+        if choices.now("depth") != key:
+            wrong.append(f"{step.name}: the scriptpath cannot be {key}")
+        picture(f"depth-{key}")
+    options.hide()
     return wrong
 
 
