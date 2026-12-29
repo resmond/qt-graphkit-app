@@ -12,10 +12,12 @@ from __future__ import annotations
 
 from graphkit_core.messages import PROBLEM, REPORT
 from graphkit_core.perspective import VIEWPOINTS, PerspectiveError
+from graphkit_core.perspective.trail import undone
 from qt_graphkit._qt import Qt, QtCore, QtWidgets, Signal
 
 from qt_graphkit_app.explorer_foot import owner_of
 
+UNDONE_MS = 12000  # what going back did is read after one has looked at the view
 TURNS = (
     ("turn-left", "Turn left", "Ctrl+Shift+Left", -30.0, 0.0),
     ("turn-right", "Turn right", "Ctrl+Shift+Right", 30.0, 0.0),
@@ -174,10 +176,18 @@ class Perspectives(QtCore.QObject):
     def back(self) -> None:
         """The view as it was a step ago."""
         if len(self.gk.trail):
+            step, before = self.gk.trail.steps[-1], self._seen()
             self.gk.back()
             self._stepped()
+            self.window.say(
+                REPORT, undone(step, self._seen() != before), "perspective", ms=UNDONE_MS
+            )
         else:
             self._say("Nothing to go back to")
+
+    def _seen(self) -> tuple:
+        """What going back may change of what one sees."""
+        return self.gk.perspective, self.gk.camera, tuple(self.gk.selected)
 
     def turn(self, yaw: float, pitch: float) -> None:
         if not self.gk.pivot(yaw, pitch):
