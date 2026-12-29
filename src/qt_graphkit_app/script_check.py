@@ -64,6 +64,7 @@ CHANGE = EXAMPLES / "proposed-change"
 LIMIT = 120.0  # seconds for a whole test
 KWIN = "kwin_wayland"
 PATIENCE = 40  # looks at what moves, before the person acts all the same
+WHOLE = ("", "graph", "graph.nodes")  # targets the box may stand on, if there is no other room
 NEAR = (0.7, 6.0)  # inches: how long the line from the speaking box to its target may be
 CUT_OFF = 0.8  # of the height it needs: a control with less is cut off
 TITLE_BAR = 60  # px, at most, that the desktop takes of the height
@@ -171,9 +172,11 @@ class StandIn:
         self.display.choose("Start")
 
     def ready(self) -> bool:
-        """Whether the graph and the cards stand still: two looks after each other are the same. A
-        person looks before they act, and a picture of a graph on its way shows nothing. Something
-        that never stands still is not waited for."""
+        """Whether the speaking box, the graph and the cards stand still: two looks after each other
+        are the same. A person looks before they act, and a picture of a graph on its way shows
+        nothing. Something that never stands still is not waited for."""
+        if self.display.avatar.moving:
+            return False
         names = ("graph", *(f"card:{name}" for name in self.window.mwidgets.bodies))
         now = {name: self.display.look(name) for name in names}
         last, self._last = self._last, now
@@ -535,7 +538,7 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
         if args.continuous:
             window.scripts.set_advance(CONTINUOUS)
         code = app.exec()  # the choice goes with the folder of this run: said here
-        print(f"Colours of the card at the end: {window.presenters.shown.path.look}")
+        print(f"Colours of the control strip at the end: {window.presenters.shown.path.strip_look}")
         return code
     if args.screen:
         return _rehearsed(args, window, script, folder)
@@ -567,7 +570,7 @@ def words_in_the_box(window, step, picture=lambda what: None) -> list[str]:
     box.words.spoken.light([(*at, much) for at, much in zip(found, levels, strict=False)])
     box.mark.follow(0.8)
     picture("voice")
-    target = display._rect(step.target) if step.target not in ("", "graph") else None
+    target = display._rect(step.target) if step.target not in WHOLE else None
     if target is not None and box.geometry().intersects(target):
         wrong.append(f"{step.name}: with the voice's words the callout covers {step.target}")
     if not window.rect().contains(box.geometry()):
@@ -644,18 +647,57 @@ def box_that_strays(window, step, picture=lambda what: None) -> list[str]:
     return wrong
 
 
+def labels_that_fail(window, step) -> list[str]:
+    """The labels of a step's secondary targets, and the veil over the rest (D104). The first label
+    is ticked: it goes, and the others stay where they are."""
+    from qt_graphkit._qt import QtWidgets
+
+    display, wrong = window.guide_display, []
+    referred, box = display.avatar.referred, display.callout_box
+    if not display.avatar.leads(display._at) or not box.isVisible():
+        return wrong
+    level = display.avatar.referred.veil.level
+    means = referred.names() and step.dim != 0
+    if bool(level) != bool(means):
+        wrong.append(f"{step.name}: the rest is dimmed by {level}")
+    labels = list(referred.labels)
+    if len(labels) != len(step.also):
+        wrong.append(f"{step.name}: {len(labels)} labels for {len(step.also)} secondary targets")
+    for i, label in enumerate(labels):
+        at, name = label.geometry(), label.also.target
+        others = [box.geometry(), *(x.geometry() for x in labels[:i])]
+        others += [r for r in (display._rect(display._at or ""), display._rect(name)) if r]
+        if not all(p.isVisible() for p in label.parts):
+            wrong.append(f"{step.name}: the label for {name}, its line or its light is not shown")
+        if not window.rect().contains(at) or any(at.intersects(r) for r in others):
+            wrong.append(f"{step.name}: the label for {name} has no place of its own")
+        if short_of_room(label):
+            wrong.append(f"{step.name}: the label for {name} is cut off")
+    if labels:
+        stood = [x.pos() for x in labels[1:]]
+        labels[0].tick.click()
+        end = time.monotonic() + 2
+        while labels[0] in referred.labels and time.monotonic() < end:
+            QtWidgets.QApplication.processEvents()
+            time.sleep(0.01)
+        if referred.labels != labels[1:] or [x.pos() for x in referred.labels] != stood:
+            wrong.append(f"{step.name}: a tick does not take the first label away, and only that")
+        referred.veil.settle()
+    return wrong
+
+
 def looks_that_fail(beside, picture=lambda what: None) -> list[str]:
     """Press each of the presenter's radio buttons for the colours, then the first one again."""
     from qt_graphkit._qt import QtWidgets
 
-    looks, before, wrong = beside.looks, beside.path.look, []
+    looks, before, wrong = beside.looks, beside.path.strip_look, []
     for name in [*looks.buttons, before]:
         amber = beside.attention
         looks.buttons[name].click()
         for _ in range(4):
             QtWidgets.QApplication.processEvents()
         picture(f"colours-{name}")
-        if beside.path.look != name or not looks.buttons[name].isChecked():
+        if beside.path.strip_look != name or not looks.buttons[name].isChecked():
             wrong.append(f"the colours {name} do not come when they are picked")
         if beside.attention != amber:
             wrong.append(f"picking the colours {name} moved what is amber")
@@ -717,6 +759,10 @@ def _rehearsed(args: argparse.Namespace, window, script, folder: Path) -> int:
             at = script.step(last)
             said.extend(words_in_the_box(window, at, lambda how: picture(f"{last}-{how}")))
             said.extend(box_that_strays(window, at, lambda how: picture(f"{last}-{how}")))
+        if what == "asked":
+            said.extend(labels_that_fail(window, script.step(last)))
+            if script.step(last).also:
+                picture(f"{last}-got-one")
         if what == "asked" and last == script.steps[-1].name:
             said.extend(looks_that_fail(window.presenters.shown, picture))
 

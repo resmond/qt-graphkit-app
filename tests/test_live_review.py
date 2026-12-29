@@ -198,8 +198,9 @@ def test_the_presenters_window_leads_through_its_own_review(w, tmp_path):
     assert not wrong
 
 
-def test_the_box_that_moves_stands_clear_in_both_forms(w):
-    path = EXAMPLES / "speaking-box" / "scripts" / "moving-box.toml"
+@pytest.mark.parametrize("name", ["moving-box", "what-is-meant"])
+def test_the_box_that_moves_stands_clear_in_both_forms(w, name):
+    path = EXAMPLES / "speaking-box" / "scripts" / f"{name}.toml"
     script, wrong, seen, asked = load_script(path), [], [], []
     w.resize(2560, 1380)
 
@@ -210,6 +211,7 @@ def test_the_box_that_moves_stands_clear_in_both_forms(w):
             wrong.extend(script_check.words_in_the_box(w, step))
             told = script_check.box_that_strays(w, step, lambda how: seen.append((step.name, how)))
             wrong.extend(told)
+            wrong.extend(script_check.labels_that_fail(w, step))
 
     run = run_test(w, script, saw=look, folder=path.parent)
     assert run.ended == "Finished" and not wrong and not script.silent()

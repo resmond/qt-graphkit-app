@@ -31,6 +31,9 @@ Put the script in a folder `scripts`, and beside it the graph to show. Views tha
   callout shows without a voice. The question stands only in the presenter's window, while that is open.
 - **What belongs to it:** `scope = ["card:view-card"]` names targets that the callout must not cover. The panel that holds the
   step's own target is always kept clear. Where the callout stands follows from that and from the free room.
+- **What else is pointed at:** `also = [{ target = "node:x", says = "uses it" }]`, at most three. Each has a label at the callout that
+  the person may tick when they have got it; nothing waits for that. All the nodes of the graph together are the target `graph.nodes`.
+- **How much the rest is dimmed:** `dim`, from 0 to 0.6; left out it is 0.3. A step that refers to nothing in the window dims nothing.
 
 ### A question that can be answered
 
@@ -58,6 +61,7 @@ stand-in does what the person would do, detours included. It needs KWin (`kwin_w
 - a detour is not noticed, or a row the person must press can be lost without a way back;
 - what a step points at, or an item of the bottom bar, is cut off;
 - with a voice: the callout covers what is in scope, or stands too near or too far, in its full form or shrunk;
+- a label has no place of its own, a tick does not take it away, or the rest is not dimmed as the step says;
 - an expectation is not met, or the app raises an error.
 
 ### With a voice

@@ -4,8 +4,8 @@
 kind = "guide script"
 title = "The box that moves"
 about = """The box in the **main window** now goes along with what it explains, and points at it itself. \
-The questions stand in the **presenter's window**. Six questions, about three minutes."""
-spoken = "This time my box moves. It goes along with what I explain, and points at it. The questions stand in the presenter's window, and I ask them aloud. There are six. It takes about three minutes."
+The questions stand in the **presenter's window**. Five questions, about three minutes."""
+spoken = "This time my box moves. It goes along with what I explain, and points at it. The questions stand in the presenter's window, and I ask them aloud. There are five. It takes about three minutes."
 
 [[step]]
 name = "edge"
@@ -71,13 +71,3 @@ text = "At the bottom of the presenter's window, tick “Show the quiet zones”
 spoken = "At the bottom of the presenter's window you can tick, Show the quiet zones. Then you see how I see the window. Green is free room, violet is what I avoid. Untick it when you have seen enough."
 question = "Do the green zones match where you would put the box yourself? If not, say where."
 spoken_question = "Do the green zones match the places that you would choose yourself?"
-
-[[step]]
-name = "look"
-title = "Three looks"
-key = true
-target = "node:view.items"
-text = "In the presenter's window, below the card, are three looks: Calmer, Rich and Stronger."
-spoken = "Last, the look. In the presenter's window, below the card, there are three to choose from. Rich is the one you picked last time. The others are one small step calmer, and one small step stronger. They change the card there, and my box, my line and my arrow here."
-question = "Which look do you want as the middle of the next round: Calmer, Rich or Stronger? Leave it picked."
-spoken_question = "Which one should be the middle of the next round?"

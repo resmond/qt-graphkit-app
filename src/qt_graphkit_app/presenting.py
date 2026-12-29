@@ -103,8 +103,7 @@ class PresentersWindow:
         win.asks, win.answer_for = w.scripts.asks, w.scripts.answer_for
         win.answered.connect(w.scripts.answer)
         win.closed.connect(self._closed)
-        win.looks.show_look(app_state.presenter_window().get("look", ""))
-        display.avatar.set_look(win.path.look)  # the speaking box has the same
+        win.looks.show_look(app_state.presenter_window().get("strip", ""))
         win.looks.chosen.connect(self._look_chosen)
         win.zoned.connect(display.avatar.show_zones)
         win.menu.aboutToShow.connect(self._fill_menu)
@@ -118,9 +117,8 @@ class PresentersWindow:
         self.shown.words_in_main = not on
         self.follow()
 
-    def _look_chosen(self, look: str) -> None:
-        app_state.remember_presenter_window(look=look)
-        self.window.guide_display.avatar.set_look(look)
+    def _look_chosen(self, strip: str) -> None:
+        app_state.remember_presenter_window(strip=strip)
 
     def _place(self, win: PresenterWindow) -> None:
         """On another screen than the main window's, when there is one, as an ordinary window the
