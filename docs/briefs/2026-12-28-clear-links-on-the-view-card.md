@@ -2,7 +2,8 @@
 id: brief-2026-12-28-clear-links-on-the-view-card
 kind: brief
 track: T2
-status: in-progress
+status: done
+closed_by: qt-graphkit-app@e435019
 read_first:
   - CLAUDE.md
   - ../qt-graphkit/docs/decisions.md

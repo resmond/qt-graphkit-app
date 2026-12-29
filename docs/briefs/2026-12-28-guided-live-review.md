@@ -2,7 +2,8 @@
 id: brief-2026-12-28-guided-live-review
 kind: brief
 track: T2
-status: in-progress
+status: done
+closed_by: qt-graphkit-app@e435019
 read_first:
   - CLAUDE.md
   - ../qt-graphkit/docs/decisions.md
@@ -124,3 +125,9 @@ early: a first script with today's expectations shows whether the detours are th
 ## Added by the owner, 2026-12-28: the voice
 The review is presented with a recorded voice. The script has lines for the ear, the rehearsal checks that the voice said every one of
 them (qt-graphkit D94), and one more step asks what the person thinks of the voice.
+
+## How it ended, 2026-12-29
+The owner did the review from the script, with the voice. Their answers: the lines are "much clearer", and "this voice works well". The
+questions about following a line before, the greyed tick, and the name and the place were left blank; the owner agreed to read that as no
+remarks, so the tick stays as it is. The same answer had been written three times, and an answer typed without Enter would have been
+lost: both are fixed. The owner wants the voice 25% faster.
