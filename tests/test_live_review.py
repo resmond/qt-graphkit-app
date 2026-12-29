@@ -6,6 +6,8 @@ import argparse
 
 import pytest
 from graphkit_core.guide import CLOSED, EDITOR, HIDDEN
+from graphkit_core.sequence.answers import AnswerLog
+from graphkit_core.sequence.presenting import ANSWER, DO, GO_ON, GOES_ON
 from graphkit_core.sequence.script import load_script, read_script
 from qt_graphkit._qt import QtCore
 
@@ -171,3 +173,23 @@ def test_a_screen_is_a_size_and_without_a_compositor_nothing_passes(monkeypatch,
     monkeypatch.setattr(script_check, "KWIN", "no-such-compositor")
     assert script_check.main([str(SCRIPT), "--screen", "2560x1440"]) == 3
     assert "no-such-compositor" in "".join(capsys.readouterr())
+
+
+def test_the_presenters_window_leads_through_its_own_review(w, tmp_path):
+    """One thing is amber at each step, and the button waits where a click is awaited (D96)."""
+    path = EXAMPLES / "sidecar" / "scripts" / "sidecar.toml"
+    script, saw = load_script(path), {}
+    w.scripts.answers = AnswerLog(tmp_path / "answers.jsonl", script, path.name)
+
+    def look(what):
+        win = w.presenters.shown
+        if what == "asked":
+            step = w.scripts.run.cursor.at
+            saw[step] = (win.attention, win.go_on.text(), win.go_on.isEnabled())
+
+    run = run_test(w, script, saw=look, folder=path.parent)
+    assert run.ended == "Finished" and not script.silent()
+    assert saw["words"] == (GO_ON, GOES_ON, True)
+    assert saw["click"] == (DO, "Click View", False)
+    assert [saw[s][0] for s in ("amber", "box", "moves", "space")] == [ANSWER] * 4
+    assert saw["space"][1] == "Finish (space bar)"

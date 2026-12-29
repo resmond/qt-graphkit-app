@@ -398,7 +398,9 @@ and log line written carries `play_pen: true`, so that trying things out is not 
 A prototype to try (decision D49, proposed). **Explorer > Frontiers > Presenter's window** (Ctrl+Shift+N) opens a window for
 your second screen. During a review it shows the steps as a line, the present step with what there is to say,
 what comes next, the words of the voice, the time, and what was last pressed in the main window. Its buttons, a
-click on a step and the keys (Left, Right, Page Up, Page Down, Home, End) move the review in the main window.
+click on a step and the keys (Left, Right, Page Up, Page Down, Home, End) move the review in the main window. So does the space
+bar, as the large **Continue…** button does, except while you type an answer. One thing at a time is amber: the words while
+they are read aloud, then what you are to do.
 Verdicts are given there only, and nothing of this window is drawn there. **F11** fills the screen. A Wayland desktop
 only lets the app name the screen of a window that fills it, so with two screens it opens that way there;
 Escape ends it.

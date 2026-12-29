@@ -27,6 +27,15 @@ Put the script in a folder `scripts`, and beside it the graph to show. Views tha
   sentences that are enough by themselves, with what to do in them, because the `question` is not read aloud. `spoken_more` is the
   rest, for who asks for it. Without `spoken`, the text on the screen is read.
 
+### A question that can be answered
+
+- **Ask about one thing that can be seen now.** Two things are two steps.
+- **Use everyday words,** and name what is on the screen: "Does the open View card hide any boxes you need to see?", not "Is enough of
+  the graph free?"
+- **Say what the answer changes:** "If it does, say which, and the card will stand elsewhere."
+- **End it with a question mark if you want an answer.** Then the presenter's window marks the question and the answer box in amber.
+  "Press Next to go on." and "Click View." are not questions: there the amber goes to the button, or to what is to be clicked.
+
 Targets you will need: `graph`; `bar:view` for an item of the bottom bar; `card:view-card/clear-links` for a row of a card. Press
 `graph.clear` where the person works on a card and has to see the graph: it keeps the graph clear of the open cards.
 
@@ -64,7 +73,8 @@ prints every difference. Listen for yourself whether it is pleasant, and whether
 
 Look at every one of them. The rehearsal knows that something changed, but not whether it is what you meant, whether it can be read, or
 whether the callout covers what it is about. Each step has `asked` (what the person sees when the question is there) and `after`; each
-detour has its own. Change the script and rehearse again until they are right.
+detour has its own. Those that end in `presenter` show the presenter's window at the same moment. The stand-in hears no voice and types
+nothing, so its words are never amber there. Change the script and rehearse again until they are right.
 
 ## 4. Present it
 

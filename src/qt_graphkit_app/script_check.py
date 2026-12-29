@@ -27,7 +27,7 @@ there. It needs KWin (``kwin_wayland``); without it, it ends with an error and t
 also fails where something is pressed and the script does not say what should be seen to change
 (``Script.silent``), where a person can lose the row they are to press and the script has no way
 back (``uncaught``), and where what a step points at, or an item of the bottom bar, is cut off.
-``--pictures`` keeps the window at each step, at each detour, and after the step.
+``--pictures`` keeps both windows at each step, at each detour, and after the step.
 
 With ``--voices`` a rehearsal also has the first voice record every line, without a sound, and fails
 if it did not say one: presented, another voice would speak in its place and nobody would know why.
@@ -546,6 +546,7 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
 
 def _rehearsed(args: argparse.Namespace, window, script, folder: Path) -> int:
     """In the invisible desktop: the test, with pictures, and what only shows there."""
+    from graphkit_core.sequence.answers import AnswerLog
     from qt_graphkit._qt import QtWidgets
 
     end = time.monotonic() + 10  # the desktop gives it its size in its own time
@@ -577,6 +578,8 @@ def _rehearsed(args: argparse.Namespace, window, script, folder: Path) -> int:
         if args.pictures is not None:
             count += 1
             window.grab().save(str(args.pictures / f"{count:02}-{what}.png"))
+            if (beside := window.presenters.shown) is not None:
+                beside.grab().save(str(args.pictures / f"{count:02}-{what}-presenter.png"))
 
     def entered(step: str) -> None:
         nonlocal last
@@ -588,6 +591,8 @@ def _rehearsed(args: argparse.Namespace, window, script, folder: Path) -> int:
         args.pictures.mkdir(parents=True, exist_ok=True)
         for old in args.pictures.glob("[0-9][0-9]-*.png"):  # of the last rehearsal
             old.unlink()
+    # the answer box is there, as when it is presented (the stand-in types nothing)
+    window.scripts.answers = AnswerLog(folder / "answers.jsonl", script, args.script.name)
     run = run_test(
         window,
         script,

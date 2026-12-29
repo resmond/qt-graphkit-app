@@ -43,8 +43,8 @@ title = "Room for the graph"
 key = true
 target = "graph"
 text = "The View card stays open while you look."
-spoken = "Now look at the graph beside it. Is enough of it free?"
-question = "Is enough of the graph free? What is still in the way? Type it in the presenter's window, then press Next."
+spoken = "Now look at the graph beside it. Does the open card hide any boxes you need to see?"
+question = "Does the open View card hide any boxes you need to see? If it does, say which, and the card will stand elsewhere."
 
 [[step]]
 name = "layout"
