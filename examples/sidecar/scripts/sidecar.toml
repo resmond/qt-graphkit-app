@@ -4,8 +4,8 @@
 kind = "guide script"
 title = "The presenter's window"
 about = """The **presenter's window** now shows you with amber what to look at next, and the space bar goes on. You try both, \
-and answer two questions there. About a minute."""
-spoken = "The presenter's window now shows you, in amber, what to look at next. You try it, and answer two questions there. It takes about a minute."
+and answer one question there. Less than a minute."""
+spoken = "The presenter's window now shows you, in amber, what to look at next. You try it, and answer one question there. It takes less than a minute."
 
 [[step]]
 name = "words"
@@ -30,19 +30,10 @@ changes = ["card:view-card"]
 sees = "The View card opens at the right edge of the main window."
 
 [[step]]
-name = "eye"
-title = "Where to look"
-key = true
-target = "graph"
-text = "First my words were amber, then the thing for you to do. Now it is the question."
-spoken = "First my words were amber, then the thing for you to do. Was there a moment when the amber was in the wrong place?"
-question = "Was there a moment when the amber was in the wrong place? If so, say when, and that moment will change."
-
-[[step]]
-name = "card"
+name = "panel"
 title = "The card at the top"
 key = true
 target = "graph"
-text = "The steps, their names and the buttons now stand in one card, with the Script list at the left and the time at the right."
-spoken = "Now look at the top of the presenter's window. The steps, their names and the buttons stand in one card. Is anything in it hard to read, or in the wrong place?"
-question = "Is anything in the card at the top hard to read, or in the wrong place? If so, say which part, and it will change."
+text = "The card is lighter than the window around it. Its title bar has one size, and its buttons are smaller."
+spoken = "Now look at the card at the top of the presenter's window. It is lighter than the window around it, and its buttons are smaller. Does it look like one of our cards now?"
+question = "Does the card at the top look like one of our cards now? If not, say what still sets it apart, and that will change."
