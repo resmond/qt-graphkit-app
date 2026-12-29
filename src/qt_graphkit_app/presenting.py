@@ -100,6 +100,8 @@ class PresentersWindow:
         win.asks, win.answer_for = w.scripts.asks, w.scripts.answer_for
         win.answered.connect(w.scripts.answer)
         win.closed.connect(self._closed)
+        win.looks.show_look(app_state.presenter_window().get("look", ""))
+        win.looks.chosen.connect(lambda look: app_state.remember_presenter_window(look=look))
         win.menu.aboutToShow.connect(self._fill_menu)
         w.review.changed.connect(self.follow)
         w.review.given.connect(lambda _record: self.follow())

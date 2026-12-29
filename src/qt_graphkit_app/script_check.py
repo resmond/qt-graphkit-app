@@ -531,7 +531,9 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
             window.scripts.prepare(script)  # every line recorded ahead, in the background
         if args.continuous:
             window.scripts.set_advance(CONTINUOUS)
-        return app.exec()
+        code = app.exec()  # the choice goes with the folder of this run: said here
+        print(f"Colours of the card at the end: {window.presenters.shown.path.look}")
+        return code
     if args.screen:
         return _rehearsed(args, window, script, folder)
     advance = CONTINUOUS if args.continuous else ""
@@ -543,6 +545,36 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
     failed = any(r.state == "failed" for r in run.results.values())
     window.close()
     return 1 if failed or run.ended != "Finished" else 0
+
+
+def looks_that_fail(beside, picture=lambda what: None) -> list[str]:
+    """Press each of the presenter's radio buttons for the colours, then the first one again."""
+    from qt_graphkit._qt import QtWidgets
+
+    looks, before, wrong = beside.looks, beside.path.look, []
+    for name in [*looks.buttons, before]:
+        amber = beside.attention
+        looks.buttons[name].click()
+        for _ in range(4):
+            QtWidgets.QApplication.processEvents()
+        picture(f"colours-{name}")
+        if beside.path.look != name or not looks.buttons[name].isChecked():
+            wrong.append(f"the colours {name} do not come when they are picked")
+        if beside.attention != amber:
+            wrong.append(f"picking the colours {name} moved what is amber")
+        if text := short_of_room(looks):
+            wrong.append(f"{text} in the presenter's window is cut off")
+    return wrong
+
+
+def short_of_room(part) -> str:
+    """The first text in this part that has less room than it needs, if any."""
+    from qt_graphkit._qt import QtWidgets
+
+    for w in part.findChildren(QtWidgets.QWidget):
+        if w.width() < w.sizeHint().width() or not part.rect().contains(w.geometry()):
+            return w.text()
+    return ""
 
 
 def _rehearsed(args: argparse.Namespace, window, script, folder: Path) -> int:
@@ -582,6 +614,11 @@ def _rehearsed(args: argparse.Namespace, window, script, folder: Path) -> int:
             if (beside := window.presenters.shown) is not None:
                 beside.grab().save(str(args.pictures / f"{count:02}-{what}-presenter.png"))
 
+    def seen(what: str) -> None:
+        picture(f"{last}-{what}")
+        if what == "asked" and last == script.steps[-1].name:
+            said.extend(looks_that_fail(window.presenters.shown, picture))
+
     def entered(step: str) -> None:
         nonlocal last
         if last and step != last:
@@ -598,7 +635,7 @@ def _rehearsed(args: argparse.Namespace, window, script, folder: Path) -> int:
         window,
         script,
         each=entered,
-        saw=lambda what: picture(f"{last}-{what}"),
+        saw=seen,
         strict=True,
         folder=args.script.parent,
     )

@@ -91,6 +91,19 @@ def test_it_remembers_its_place_and_stops_listening(qtbot, window):
     assert not win.isVisible()
 
 
+def test_the_colours_of_the_card_are_picked_and_kept(qtbot, window):
+    win = window.presenters.open()
+    assert win.looks.buttons[win.path.look].isChecked()
+    focus = win.strip.focusPolicy(), win.focusWidget()
+    click(qtbot, win.looks.buttons["rich"])
+    assert win.path.look == "rich" and (win.strip.focusPolicy(), win.focusWidget()) == focus
+    win.close()  # its place is kept beside it
+    kept = app_state.presenter_window()
+    assert kept["look"] == "rich" and "geometry" in kept
+    window.presenters.shown = None  # as in the next session
+    assert window.presenters.open().path.look == "rich"
+
+
 # ---- scripts ----
 @pytest.fixture
 def example(qtbot, tmp_path):

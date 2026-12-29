@@ -178,7 +178,7 @@ def test_a_screen_is_a_size_and_without_a_compositor_nothing_passes(monkeypatch,
 def test_the_presenters_window_leads_through_its_own_review(w, tmp_path):
     """One thing is amber at each step, and the button waits where a click is awaited (D96)."""
     path = EXAMPLES / "sidecar" / "scripts" / "sidecar.toml"
-    script, saw = load_script(path), {}
+    script, saw, wrong = load_script(path), {}, []
     w.scripts.answers = AnswerLog(tmp_path / "answers.jsonl", script, path.name)
 
     def look(what):
@@ -186,9 +186,13 @@ def test_the_presenters_window_leads_through_its_own_review(w, tmp_path):
         if what == "asked":
             step = w.scripts.run.cursor.at
             saw[step] = (win.attention, win.go_on.text(), win.go_on.isEnabled())
+            if step == "colours":
+                wrong.extend(script_check.looks_that_fail(win))
 
     run = run_test(w, script, saw=look, folder=path.parent)
     assert run.ended == "Finished" and not script.silent()
     assert saw["words"] == (GO_ON, GOES_ON, True)
     assert saw["click"] == (DO, "Click View", False)
-    assert saw["panel"][0] == ANSWER and saw["follow"][:2] == (ANSWER, "Finish (space bar)")
+    assert saw["lanes"][0] == saw["glide"][0] == ANSWER
+    assert saw["colours"][:2] == (ANSWER, "Finish (space bar)")
+    assert not wrong

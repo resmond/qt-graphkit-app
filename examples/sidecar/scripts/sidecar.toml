@@ -1,18 +1,19 @@
 # The live review of the presenter's window: one thing amber at a time (qt-graphkit D96), the
-# scriptpath-control at its top (D97), and the word that is heard, lit (D98). Rehearsed and presented as
+# scriptpath-control at its top (D97), its two lanes and colours, and the words that glide with the
+# voice (D99). Rehearsed and presented as
 # docs/live-reviews.md says, over examples/clear-links/graph.toml.
 kind = "guide script"
 title = "The presenter's window"
-about = """The **presenter's window** now lights up each word as you hear it. You follow along, \
-and answer two questions there. About a minute."""
-spoken = "The presenter's window now lights up each word as you hear it. You follow along, and answer two questions there. It takes about a minute."
+about = """In the **presenter's window** the words now glide along with the voice, and the card at its \
+top has two lanes and colours to choose from. Three questions. About two minutes."""
+spoken = "In the presenter's window, the words now glide along with my voice. The card at its top has two lanes, and colours to choose from. I ask you three questions there. It takes about two minutes."
 
 [[step]]
 name = "words"
 title = "The amber words"
 target = "graph"
-text = "The presenter's window shows the words of the voice, and the one you hear lights up."
-spoken = "In the presenter's window you now see my own words, and the one I say lights up. When I stop, the Continue button is amber. Press the space bar there to go on."
+text = "The presenter's window shows the words of the voice, and they light up as you hear them."
+spoken = "In the presenter's window you see my own words, and they light up as I say them. When I stop, the Continue button is amber. Press the space bar there to go on."
 question = "Press the space bar in the presenter's window."
 
 [[step]]
@@ -30,19 +31,28 @@ changes = ["card:view-card"]
 sees = "The View card opens at the right edge of the main window."
 
 [[step]]
-name = "panel"
-title = "The card at the top"
+name = "lanes"
+title = "Two lanes"
 key = true
 target = "graph"
-text = "The card is lighter than the window around it. Its title bar has one size, and its buttons are smaller."
-spoken = "Now look at the card at the top of the presenter's window. It is lighter than the window around it, and its buttons are smaller. Does it look like one of our cards now?"
-question = "Does the card at the top look like one of our cards now? If not, say what still sets it apart, and that will change."
+text = "The path has two lanes: the voice's, and yours. A step stands in yours when it waits for your click."
+spoken = "Look at the card at the top. The path has two lanes again. The upper one is mine, and the lower one is yours. A step stands in your lane when it waits for your click, as the last one did. My questions stand in my lane. What do the two lanes tell you, and should a question stand in yours?"
+question = "What do the two lanes tell you that one line would not? And should a step with a question stand in your lane too?"
 
 [[step]]
-name = "follow"
-title = "Word by word"
+name = "glide"
+title = "The gliding words"
 key = true
 target = "graph"
-text = "Follow the voice in the presenter's window. Watch the short words and the pauses."
-spoken = "Follow me word by word. Some words are short, as in: it is on, or it is off. Others are longer, such as neighbourhood or connection. And now and then, I pause. Does each word light up just when you hear it?"
-question = "Does each word light up just when you hear it? If not, say too early or too late, and it will be shifted."
+text = "Follow the voice in the presenter's window. The next word rises, and the last two sink."
+spoken = "Now follow my words as they glide by. The next one rises, the one you hear is full, and the last two sink away. Some are short, as in: it is on, or it is off. Others take longer, such as neighbourhood or connection. And now and then, I pause. Is it calm to follow, or is something too fast, too slow, or too strong?"
+question = "Is the gliding calm to follow? If not, say what is too fast, too slow or too strong, and it will change."
+
+[[step]]
+name = "colours"
+title = "Your colours"
+key = true
+target = "graph"
+text = "Under the card in the presenter's window are three buttons: Restrained, Middle and Rich. Try each of them."
+spoken = "Last, the colours. Under the card are three buttons: Restrained, Middle, and Rich. Try each of them, and take your time. Leave the one you like best switched on. Then say what you would still change."
+question = "Leave the one you like best switched on. What would you still change about its colours?"
