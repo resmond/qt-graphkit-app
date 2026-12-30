@@ -1,0 +1,100 @@
+# The live review of distances across and down, the box that can be dragged, and the scriptpath that
+# folds to a bar (qt-graphkit D107). Rehearsed and presented as docs/live-reviews.md says, over
+# examples/speaking-box/graph.toml, with a voice.
+kind = "guide script"
+title = "Folds and places"
+about = """The box keeps its distance **to the side** and **above or below** as two things. You can **drag** it. And the control \
+with the steps **folds to a narrow bar**. Seven questions, about six minutes."""
+spoken = "This time it is about places. How far I stand from things, to the side, and above or below. You can drag my box where you want it. And the control with the steps folds to a narrow bar. There are seven questions. It takes about six minutes."
+
+[[step]]
+name = "quicker-pace"
+title = "Quicker still"
+key = true
+target = "node:app"
+options = ["pace"]
+text = "Last time you left the quickest pace on offer, so it is the middle now. Pick one and press **Show me**. Less time is quicker."
+spoken = "Last time you left the quickest pace that was on offer. So that one is the middle now, with a quicker one and a slower one beside it. Pick one, and press, show me. When it is right, press, settled."
+question = "Which pace is right, so that you can follow without waiting?"
+spoken_question = "Which pace is right, so that you can follow me without waiting?"
+
+[[step]]
+name = "corner-distances"
+title = "Two distances"
+key = true
+target = "node:drill"
+options = ["across", "down"]
+text = "The box takes one of the four corners around its target. How far to the side and how far above or below are two things now. Pick one of each, then press **Show me**."
+spoken = "I stand at one of the four corners around the thing I speak of. How far to the side, and how far above or below it, are two things now. Pick one of each, and press, show me. I come back to the new place."
+question = "Which two distances look right beside a single box?"
+spoken_question = "Which two distances look right, beside a single box?"
+
+[[step]]
+name = "frame-distances"
+title = "The same at a frame"
+key = true
+target = "graph.nodes"
+options = ["across", "down"]
+text = "The same two distances, now from the frame around the whole graph. The line ends in a bracket here too."
+spoken = "Now the same two distances, from the frame around the whole graph. My line ends in a bracket here too. Change them if you like, and press, show me."
+question = "Do the same distances work here, or does a frame need its own?"
+spoken_question = "Do the same distances work here, or does a frame need its own?"
+
+[[step]]
+name = "drag-the-box"
+title = "Drag the box"
+key = true
+target = "node:paths"
+options = ["end"]
+also = [
+  { target = "node:drill", says = "it uses this" },
+  { target = "explorer:journey|head", says = "your scripts, for later", kind = "standing" },
+]
+text = "Drag this box by any free place in it. Its labels, its options and all lines go with it. It stays where you put it until the next step."
+spoken = "Now drag my box. Take it at any free place, and move it around. The labels, the options, and all the lines go with it. I stay where you put me, until the next step."
+question = "Does everything stay together as you expect, and does anything still jump?"
+spoken_question = "Does everything stay together as you expect? And does anything still jump?"
+
+[[step]]
+name = "folded-bar"
+title = "The narrow bar"
+key = true
+press = ["scriptpath.show"]
+target = "scriptpath"
+text = """- **Rest the mouse** on its icon or its step: it opens, and folds when you leave.
+- **Click** free ground: it stays open.
+- **Click the icon** at its top left: it folds.
+- **Done** leaves the walkthrough. Try the others first."""
+spoken = "Here is the control with the steps, folded to a narrow bar. Rest your mouse on its icon, and it opens. Move away, and it folds. Click on free ground, and it stays open. Click its icon, and it folds again. The three buttons work on the bar itself, so resting on them does not open it. Done, leaves the walkthrough, so leave that one for now."
+question = "Does it open and fold when you want it to, and is anything missing on the bar?"
+spoken_question = "Does it open and fold when you want it to? And is anything missing on the bar?"
+[step.expect]
+changes = ["scriptpath"]
+sees = "A narrow bar comes in at the bottom left of the graph."
+
+[[step]]
+name = "bar-and-box"
+title = "The two together"
+key = true
+press = ["graph.clear"]
+target = "node:shapes"
+also = [{ target = "node:sketch", says = "its neighbour" }]
+options = ["depth"]
+text = "Drag the control around the box, and then onto it. The box should go away only if the two lie on each other. Over the graph, the control lets the boxes show through, blurred."
+spoken = "The graph is larger now. Drag the control around me, and then right onto me. I should go away only when the two of us lie on each other. And over the graph, the open control lets the boxes show through, blurred."
+question = "Did the box or its labels ever move when you did not expect it?"
+spoken_question = "Did my box, or my labels, ever move when you did not expect it?"
+[step.expect]
+changes = ["graph"]
+sees = "The graph gets larger."
+
+[[step]]
+name = "small-form"
+title = "The small form"
+key = true
+target = "node:views"
+options = ["small-size", "small-shows"]
+text = "Shrink the box with the dash at its top right. The options stay open beside it, so you see each pick at once."
+spoken = "Last, my small form. Shrink my box, with the small dash at its top right. The options stay open beside it, so that you see each pick at once. Try the sizes, and try the face alone, or the bars alone. I go on talking a little, so that you can see the bars move."
+question = "Which size and which content do you want, and what is still not right about it?"
+spoken_question = "Which size, and what should it show? And what is still not right about it?"

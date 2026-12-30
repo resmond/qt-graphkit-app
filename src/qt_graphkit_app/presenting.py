@@ -9,7 +9,7 @@ closed. A script goes on without it.
 
 from __future__ import annotations
 
-from graphkit_core.avatar import END, OFF
+from graphkit_core.avatar import ACROSS, DOWN, END, SHOWS, SIZE
 from graphkit_core.moving import PACE, WAY
 from graphkit_core.options import Choices
 from graphkit_core.review.track import ReviewTrack
@@ -186,13 +186,15 @@ def path_panel(window) -> PathPanel:
     """The scriptpath in the main window (qt-graphkit D105), and what the speaking box offers to
     choose. It shows while the open script runs, once the person or the script turned it on."""
     display = window.guide_display
-    choices = Choices((PACE, WAY, OFF, END, DEPTH, BLUR), app_state.picked())
+    spreads = PACE, WAY, ACROSS, DOWN, END, SIZE, SHOWS, DEPTH, BLUR
+    choices = Choices(spreads, app_state.picked())
     choices.watch(lambda _name: app_state.remember(picked=choices.kept()))
     display.offer(choices)
     panel = PathPanel(display)
     panel.find = lambda: window.scripts.run
     panel.restore(app_state.load().get("scriptpath"))
     panel.floated.connect(lambda: app_state.remember(scriptpath=panel.floats.to_json()))
+    panel.done.connect(lambda: window.scripts.run.leave())
     display.add("scriptpath", "The scriptpath in this window", panel)
     return panel
 

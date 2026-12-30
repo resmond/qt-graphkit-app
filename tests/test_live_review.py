@@ -22,7 +22,8 @@ ROW, BACK, VIEW = "card:view-card/clear-links", "card:view-card/step-back", "bar
 
 
 WORKSHOP = EXAMPLES / "speaking-box" / "graph.toml"
-GRAPHS = {"how-it-moves": WORKSHOP, "ends-and-depth": WORKSHOP}  # the others: clear links
+IN_THE_WORKSHOP = ("how-it-moves", "ends-and-depth", "folds-and-places")
+GRAPHS = dict.fromkeys(IN_THE_WORKSHOP, WORKSHOP)  # the others: clear links
 
 
 @pytest.fixture
@@ -201,7 +202,9 @@ def test_the_presenters_window_leads_through_its_own_review(w, tmp_path):
     assert saw["bar"][:2] == (ANSWER, "Finish (space bar)")
 
 
-@pytest.mark.parametrize("name", ["moving-box", "what-is-meant", "how-it-moves", "ends-and-depth"])
+@pytest.mark.parametrize(
+    "name", ["moving-box", "what-is-meant", "how-it-moves", "ends-and-depth", "folds-and-places"]
+)
 def test_the_box_that_moves_stands_clear_in_both_forms(w, name):
     path = EXAMPLES / "speaking-box" / "scripts" / f"{name}.toml"
     script, wrong, seen, asked = load_script(path), [], [], []
@@ -214,6 +217,7 @@ def test_the_box_that_moves_stands_clear_in_both_forms(w, name):
             wrong.extend(script_check.words_in_the_box(w, step))
             told = script_check.box_that_strays(w, step, lambda how: seen.append((step.name, how)))
             wrong.extend(told)
+            wrong.extend(script_check.drag_that_fails(w, step))
             wrong.extend(script_check.options_that_fail(w, step))
             wrong.extend(script_check.path_that_fails(w, step))
             wrong.extend(script_check.labels_that_fail(w, step))
@@ -264,3 +268,14 @@ def test_what_is_picked_in_the_box_is_there_in_the_next_session(w):
     from qt_graphkit_app.presenting import path_panel
 
     assert path_panel(w).display.options.now("pace") == "3"
+
+
+def test_done_on_the_folded_scriptpath_leaves_the_script(w, qtbot):
+    w.scripts.start(EXAMPLES / "speaking-box" / "scripts" / "folds-and-places.toml")
+    panel, run = w.path_panel, w.scripts.run
+    w.guide_display.choose("Start")
+    qtbot.waitUntil(lambda: bool(run.cursor.at), timeout=5000)
+    panel.turn(True)
+    assert panel.isVisible() and not panel.unfolded
+    panel.folded.buttons["done"].click()
+    assert run.ended and run.resumable and not panel.isVisible()

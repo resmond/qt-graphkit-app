@@ -71,7 +71,9 @@ stand-in does what the person would do, detours included. It needs KWin (`kwin_w
 - with a voice: the callout covers what is in scope, or stands too near or too far, in its full form or shrunk;
 - a label has no place of its own, a tick does not take it away, or the rest is not dimmed as the step says;
 - the options have no place of their own, one cannot be picked, or the callout does not come back from "Show me";
-- the scriptpath in the main window does not show what it covers, or does not come back under a mouse that rests on it;
+- the callout cannot be dragged with its labels and options, or does not stay where it was put;
+- the scriptpath in the main window does not fold to a whole bar, does not open under a mouse that rests on it, does not show what it
+  covers, or does not come back;
 - an expectation is not met, or the app raises an error.
 
 ### With a voice

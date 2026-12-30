@@ -769,9 +769,13 @@ def path_that_fails(window, step, picture=lambda what: None) -> list[str]:
         return wrong
     mouse, panel.mouse = panel.mouse, lambda: QtCore.QPoint(-9999, -9999)
     panel._timer.stop()  # only the looks below count
+    kept, display = panel.floats.to_json(), window.guide_display
     try:
+        wrong += fold_that_fails(window, step, picture)
+        panel.pin(True)
         panel.settle()
-        at, display = panel.geometry(), window.guide_display
+        display.avatar.settle()
+        at = panel.geometry()
         if not window.rect().contains(at) or at.intersects(window.bottom_bar.geometry()):
             wrong.append(f"{step.name}: the scriptpath has no place of its own")
         if panel.inside.sizeHint().height() > panel.height() + 1:
@@ -795,8 +799,98 @@ def path_that_fails(window, step, picture=lambda what: None) -> list[str]:
             picture("brought-back")
             wrong += moves_that_fail(window, step, picture)
     finally:
+        panel.restore(kept)
+        panel.settle()
+        display.room_changed()
+        display.avatar.settle()
         panel.mouse = mouse
         panel._timer.start()
+    return wrong
+
+
+def fold_that_fails(window, step, picture) -> list[str]:
+    """The scriptpath folded to a bar (D107): it is whole and says the step, a mouse that rests on
+    it opens it around the mouse, and it folds when that has left."""
+    from graphkit_core.see_through import LEAVES, RESTS
+    from qt_graphkit._qt import QtCore
+
+    panel, wrong = window.path_panel, []
+    away, mouse, clock = QtCore.QPoint(-9999, -9999), panel.mouse, panel.clock
+    now = time.monotonic()
+
+    def look(spot, later: float) -> None:
+        nonlocal now
+        now += later
+        panel.mouse, panel.clock = lambda: spot, lambda: now
+        panel.settle()
+
+    try:
+        panel.pin(False)
+        look(away, 0)
+        bar, folded = panel.geometry(), panel.folded
+        if panel.unfolded or not window.rect().contains(bar):
+            return [f"{step.name}: the scriptpath does not fold to a bar in the window"]
+        if text := short_of_room(folded):
+            wrong.append(f"{step.name}: {text} in the folded scriptpath is cut off")
+        strip = panel.control.strip.track.strip()
+        if folded.step.text() != f"step {strip.number} [{len(strip.marks)}]":
+            wrong.append(f"{step.name}: the folded scriptpath says {folded.step.text()}")
+        for part in (window.guide_display.callout_box, *window.guide_display.avatar.referred.parts):
+            if part.isVisible() and part.geometry().intersects(bar):
+                wrong.append(f"{step.name}: {part.objectName()} stands on the folded scriptpath")
+        picture("bar")
+        spot = folded.step.mapToGlobal(folded.step.rect().center())
+        look(spot, 0.1)
+        if panel.unfolded:
+            wrong.append(f"{step.name}: a mouse that passes by opens the scriptpath")
+        look(spot, RESTS + 0.1)
+        if not panel.unfolded:
+            wrong.append(f"{step.name}: the resting mouse does not open the scriptpath")
+        look(away, 0.1)
+        look(away, LEAVES + 0.1)
+        if panel.unfolded or panel.geometry() != bar:
+            wrong.append(f"{step.name}: the scriptpath does not fold again as it was")
+    finally:
+        panel.mouse, panel.clock = mouse, clock
+    return wrong
+
+
+def drag_that_fails(window, step, picture=lambda what: None) -> list[str]:
+    """The box is dragged across the window with all that is open at it (D107): all goes along,
+    stays in the window and apart from each other, and the box stays where it was put."""
+    from qt_graphkit._qt import QtCore
+
+    display, wrong = window.guide_display, []
+    avatar, box = display.avatar, display.callout_box
+    if not avatar.leads(display._at) or not box.isVisible() or not avatar.grab():
+        return wrong
+    home, room = box.pos(), window.rect()
+    left = box.geometry().center().x() > room.center().x()
+    to = QtCore.QPoint(room.width() // (5 if left else 2), room.height() // 3)
+    parts = [box, *(p for p in avatar.referred.parts if p.isVisible())]
+    for share in (0.25, 0.5, 0.75, 1.0):
+        was, stood = [p.pos() for p in parts], box.pos()
+        avatar.drag(home + (to - home) * share)
+        if any(p.pos() - q != box.pos() - stood for p, q in zip(parts, was, strict=True)):
+            wrong.append(f"{step.name}: not all that is open goes along with the box")
+    avatar.drop()
+    avatar.settle()
+    there = box.pos()
+    display.room_changed()
+    avatar.settle()
+    if box.pos() != there:
+        wrong.append(f"{step.name}: the box does not stay where it was put")
+    seen = [p for p in (box, *avatar.referred.parts) if p.isVisible()]
+    if len(seen) != len(parts):
+        wrong.append(f"{step.name}: something at the box is gone after it was dragged")
+    for i, p in enumerate(seen):
+        others = [q.geometry() for q in seen[:i]]
+        if not room.contains(p.geometry()) or any(p.geometry().intersects(r) for r in others):
+            wrong.append(f"{step.name}: {p.objectName()} has no place of its own after the drag")
+    picture("dragged")
+    avatar._put = False  # back to where it stands by itself
+    display._place_callout()
+    avatar.settle()
     return wrong
 
 
@@ -898,6 +992,7 @@ def _rehearsed(args: argparse.Namespace, window, script, folder: Path) -> int:
             said.extend(box_that_strays(window, at, lambda how: picture(f"{last}-{how}")))
         if what == "asked":
             at, more = script.step(last), lambda how: picture(f"{last}-{how}")
+            said.extend(drag_that_fails(window, at, more))
             said.extend(options_that_fail(window, at, more))
             said.extend(path_that_fails(window, at, more))
             said.extend(labels_that_fail(window, at))
