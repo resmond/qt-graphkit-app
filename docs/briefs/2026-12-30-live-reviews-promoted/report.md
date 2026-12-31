@@ -674,8 +674,8 @@ Nothing was pushed, merged or rebased, and the brief's status is still `open`.
 | Repository | `live-review` ends at | Commits since the report |
 |---|---|---|
 | graphkit-core | `5e25fe6` | 3 |
-| qt-graphkit | `699ef72` | 3 |
-| qt-graphkit-app | the commit that adds this section | 3 and this one |
+| qt-graphkit | `4fdc9d3` | 4 |
+| qt-graphkit-app | the last commit that changes this section | 5 and that one |
 
 ### What was added
 
@@ -710,6 +710,9 @@ Nothing was pushed, merged or rebased, and the brief's status is still `open`.
    calm lines, the quiet zones and the answer box. Eight steps of four older walkthroughs say to press the three dots.
 8. **The arranger resumes only a glide that it paused.** A glide that began between a press of the mouse and its release
    gave a Qt warning; it showed with the new menu and answer box.
+9. **Every switch for the quiet zones says the same:** the menu of the box and the tick in the presenter's window.
+10. **A rehearsal looks for "Explain again"** at each step: the box offers it where a repeat pass left something out, and
+    nowhere else.
 
 ### Changed on purpose, with pictures
 
@@ -740,11 +743,12 @@ course; qt-graphkit eight tests (Explain again, the menu, the options' words, th
 
 ### Test and rehearsal results
 
-- **Suites, run in parts as before:** graphkit-core 1761 passed (10 skipped), qt-graphkit 670, the app 411, none failed.
+- **Suites, run in parts as before:** graphkit-core 1761 passed (10 skipped), qt-graphkit 670, the app 413, none failed.
   Ruff and the import contracts pass in all three.
-- **Rehearsals:** the ten walkthroughs, and `lines-and-labels` also at 3440x1440, were rehearsed on the final code as a first
-  pass with the voice: all eleven passed. The voice said all 138 lines and was heard back; five were not heard word for word
-  and passed the rule. Before the menu was built, the nine were also rehearsed as a repeat pass: all ten passed.
+- **Rehearsals:** the ten walkthroughs, and `lines-and-labels` also at 3440x1440, were rehearsed on the final code with the
+  voice, as a first pass and as a repeat pass: all twenty-two passed. As a first pass the voice said all 138 lines, and as
+  a repeat all 174 (a repeat also records each shortened step in all its words, for "Explain again"); it was heard back,
+  and the fourteen lines that were not heard word for word passed the rule.
 - **By hand, since no rehearsal shows it:** the box without the presenter's window (the three pictures above), and the
   `--one-window` path of the command run hidden and silent at 2560x1380: the start is asked, the question and the answer
   box are in the box, the scriptpath is shown, and an answer that was typed and not kept is kept on going on.
@@ -783,16 +787,58 @@ course; qt-graphkit eight tests (Explain again, the menu, the options' words, th
 ### What is open or not checked
 
 - **The level changes nothing yet.** It is read, checked against the four names and kept.
-- **The rehearsal does not press Explain again,** and has no check of the answer box: it always has both windows. Unit
-  tests cover both.
-- **A repeat pass of the lines that were reworded for the menu is not rehearsed.** The repeat pass of the nine was rehearsed
-  before those lines changed, and passed.
-- **"Show quiet zones" has two switches,** the menu's and the presenter's window's tick, and the tick does not follow the
-  menu's.
-- **The decision texts of section 7 need three amendments** before they go into `docs/decisions.md`: unit 6 (the lines are
-  calm on the way; "line first" goes as a glide; the answer box), unit 7 (a step names the picks it is about and folds
-  nothing out), unit 8 (the menu of the box asks for the options; an option says what it does). And unit 1 gains the level,
-  the pass and "Explain again".
+- **The rehearsal does not press Explain again:** it looks whether the box offers it. And it has no check of the answer
+  box, since it always has both windows. Unit tests cover both.
+- **The decision texts of section 7 are amended below.** They go into `docs/decisions.md` with these amendments.
 - **Nothing would conflict with `main` today:** `main` has no commit that `live-review` lacks in any of the three, so each
   merge is a fast-forward.
+
+### Amendments to the decision texts of section 7
+
+What the owner decided on 2026-12-31, in the form of section 7. Each line is added to the text it names, or takes the place
+of the line it quotes.
+
+**Guide scripts and their run (unit 1).** Add under "Decided by the owner":
+- **A script is told for a comprehension level and a pass.** The level is one of `pleb`, `able-seaman`, `journeyman`,
+  `shipwright`; a script says for whom it was written, and whoever runs it says who is there. It is only labelled: nothing
+  follows from it yet. The pass is about the work the script is a part of, not about the person: the context above the
+  script says whether this is the first trip through it or a repeat.
+- **What explains is marked for the first pass only,** where it is written. A repeat leaves it out, and the person can
+  ask to have a step explained again.
+- **A step names the picks it is about and folds nothing out.** In place of "A step offers only picks that are still
+  open": a step *names* only picks that are still open, and the refusal stays as it is.
+- **The answers are typed in the presenter's window, or in the speaking box** where no presenter's window is open.
+
+Add under "How": graphkit-core `sequence/telling.py`; `read_script` takes what the context above says (`Telling`).
+In place of "Three modes are named and nothing is built for them": the three modes are still only named; the pass is the
+first thing that tells two runs of a script apart.
+
+**The speaking box (unit 6).** Add under "Decided by the owner":
+- **Its lines are calm while it moves.** The lines of the step before go when it sets out, only the target is lit on the
+  way, and its line comes out once it stands. This holds inside each way of moving; the four ways stay a person's setting,
+  and "line first" goes as a glide does.
+- **It has a menu,** where the person says what folds out of it: the picks that are still open, and the quiet zones.
+- **It takes the answer itself** where no presenter's window has the question: one line until it is clicked, then three,
+  with the line below the typed one kept empty and the Clear button in it. It is twice as wide while an answer is typed.
+  Enter keeps the answer and puts the answer box away, which then says "Saved".
+- **It offers "Explain again"** at a step that left out what only a first pass says.
+
+In place of "It holds the explanation; the question stands in the presenter's window": the question stands in the
+presenter's window while that is open, and in the box otherwise. In place of "how it moves (the line first)": how it moves
+(four ways; "line first" and "glides" are the same now). Add under "How": `speaking_box/notes.py`,
+`widgets/script_notes.py`; `travel.COMES_OUT`.
+
+**What a step refers to (unit 7).** In place of "Labels have their places before the options": labels have their places
+before the options that the person has folded out. Add under "How": what the person adjusts stays with the box from step
+to step (`Referred.adjust`), and a step's own `options` only mark the menu.
+
+**Options (unit 8).** In place of "What is still being found out is asked in rounds, when a step names it": it is asked
+in rounds when the person chooses it in the menu of the box; a step names the picks it is about. "Settled" closes one and
+folds it away; the menu asks it again. Add under "Decided by the owner":
+- **An option says what it does,** and not only a value and a unit: a pace against the one it began with, a distance
+  with its direction.
+
+**The rehearsal (unit 9).** Add under "How": at a step that names picks the stand-in chooses them in the menu of the box,
+as a person does, and it fails where options are folded out that nobody asked for. At each step it looks whether the box
+offers "Explain again" where a repeat left something out. A rehearsal can be run as a repeat pass.
 
