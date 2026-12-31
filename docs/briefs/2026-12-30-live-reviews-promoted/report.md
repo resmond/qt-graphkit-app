@@ -10,6 +10,10 @@ build folder was changed. The brief's status is still `open`.
 | qt-graphkit | `d2b3c39` | `02673dc` | 9 |
 | qt-graphkit-app | `21d7727` | `a5f6b9e`, and the commit that adds this report | 8 and this one |
 
+**After this report was written** the owner went through the walkthroughs and asked for additions on the same branch. They are
+in section 12, with the commits the branches end at now. Sections 1 to 11 describe the build up to checkpoint 10 and are left
+as they were written.
+
 **In short.** All ten checkpoints are done. The three suites, ruff and the import contracts pass. The nine walkthroughs rehearse
 without a failure, and their pictures are the start's but for what varies from run to run and for the four things the brief
 lists under "Changed on purpose". No unit was left behind and nothing was reverted. Nothing would conflict with `main` today.
@@ -659,3 +663,136 @@ commit that `live-review` lacks, in any of the three, so each merge would be a f
 
 The order of merging is graphkit-core, qt-graphkit, qt-graphkit-app, on your word, after you have gone through a
 walkthrough from the worktree as `docs/live-reviews.md` says.
+
+## 12. After the report: what was added on the owner's word (2026-12-31)
+
+The owner went through five walkthroughs from the worktrees (`how-it-moves`, `folds-and-places`, `ends-and-depth`,
+`lines-and-labels` as a repeat pass, and the new `box-by-itself` in one window) and asked for the additions below, on this
+branch. They change behaviour, which the brief had kept the same; each was read back to the owner or asked in a dialog first.
+Nothing was pushed, merged or rebased, and the brief's status is still `open`.
+
+| Repository | `live-review` ends at | Commits since the report |
+|---|---|---|
+| graphkit-core | `5e25fe6` | 3 |
+| qt-graphkit | `699ef72` | 3 |
+| qt-graphkit-app | the commit that adds this section | 3 and this one |
+
+### What was added
+
+1. **A guide script is told for a level and a pass** (`graphkit_core.sequence.telling`).
+   - *The comprehension level* has four names: `pleb`, `able-seaman`, `journeyman`, `shipwright`. A script says for whom it
+     was written (`level = "..."`), and whoever runs it says who is there (`--level`). Nothing follows from either yet: they
+     are labelled so that rules can be written for them.
+   - *The pass* is `first` or `repeat`, and the context above the script says which (`--pass`). A script marks what only a
+     first pass says with `<first>...</first>`, in `text`, `spoken`, `spoken_more` and its own `about` and `spoken`. On a
+     repeat those parts are left out, with the cues whose words went with them.
+   - *Explain again* is a button in the speaking box at a step that left something out. It says the step once more in all
+     its words, and the step keeps them for the rest of the walkthrough.
+   - The nine walkthroughs mark their explaining sentences. As a first pass each says exactly what it said before; as a
+     repeat `lines-and-labels`, for one, says 271 words where a first pass says 571.
+2. **The speaking box has a menu** (its "⋯": beside the voice's name, in the small form, and in the last row where no voice
+   speaks). It lists the three picks that are still open, marks those the step is about, and has "Show quiet zones". What
+   the person chooses folds out and stays from step to step, until they choose it again or press Settled. **A step folds
+   nothing out by itself any more:** `options = [...]` now only names the picks a step is about.
+3. **An option says what it does:** "33% quicker", "as it began", "67% slower" (against the pace it began with), "1.5 inch
+   to the side", "0.75 inch above or below".
+4. **The lines are calm while the box moves** (`travel.course`). The lines of the step before go at once, only the target
+   is lit on the way, and the line comes out to the target once the box stands, in the last quarter of the time. "Line
+   first" is kept as a name and goes as "Glides" does. A box that is small on its way has its line when it opens, as before.
+5. **The speaking box takes the answers** where no presenter's window has the question (`speaking_box.notes`,
+   `widgets.script_notes`). Under the question is one line that is not in use until it is clicked, then three. The line
+   below the typed one stays empty, and the Clear button stands in it. While an answer is typed the box is twice as wide.
+   Enter keeps the answer: the box is emptied, one line again at its own width, and says "Saved". Going on keeps what was
+   typed and not kept.
+6. **A walkthrough can be presented in one window** (`script_check --one-window`): no presenter's window, the scriptpath in
+   the main window, and the start asked there.
+7. **A tenth walkthrough, "The box by itself"** (`examples/speaking-box/scripts/box-by-itself.toml`), tries the menu, the
+   calm lines, the quiet zones and the answer box. Eight steps of four older walkthroughs say to press the three dots.
+8. **The arranger resumes only a glide that it paused.** A glide that began between a press of the mouse and its release
+   gave a Qt warning; it showed with the new menu and answer box.
+
+### Changed on purpose, with pictures
+
+The pictures of every walkthrough differ from the start's now, as they must: the menu button is in the box, no options stand
+at a step unless they were chosen, the options have other words, and eight steps have other text. A sample was looked at, not
+each picture. Three pictures of what no rehearsal shows (the box without the presenter's window):
+
+![The menu button in the last row of the box, and the pace folded out from it with its new words](pictures/after-the-menu-and-a-pick.png)
+
+![The answer box while an answer is typed: three lines, the lowest one empty with Clear in it, and the box twice as wide](pictures/after-the-answer-box-typing.png)
+
+![After Enter: the answer box is one line again and says Saved](pictures/after-the-answer-box-saved.png)
+
+### Tests that were changed, and why
+
+| Repository | Test | What changed | Why |
+|---|---|---|---|
+| graphkit-core | `test_speaking_box_travel.py`, the top speed | measured on the way `small`; the other ways are checked to take that time and the line's share | the line comes out after the move, and has its share of the time |
+| graphkit-core | the same file, "each way begins here and ends there" | no longer expects the line to go ahead in "line first" | "line first" goes as a glide does |
+| qt-graphkit | `test_options.py` and `test_box_lines.py`, the fixture | chooses the picks as a person does in the menu | a step folds nothing out by itself |
+| qt-graphkit | `test_options.py`, the options fold out of the box | at the next step they are still there, and fold away when chosen again | what the person adjusts stays from step to step |
+| qt-graphkit | the same file, Ctrl + right-click and the one door | "what the step asks" is "what they adjust"; the options are folded away before the step that asks for none | the same |
+| qt-graphkit | the same file, each way brings it there whole | no line while it moves in any way, and one once it stands (not from a small box) | the calm lines |
+
+No test was deleted. New: graphkit-core `test_telling.py` (29) and `test_speaking_box_notes.py` (8), and two tests of the
+course; qt-graphkit eight tests (Explain again, the menu, the options' words, the answer box, the menu button); the app four
+(the two options, a script opened for a pass, `--one-window`, answers typed in the box).
+
+### Test and rehearsal results
+
+- **Suites, run in parts as before:** graphkit-core 1761 passed (10 skipped), qt-graphkit 670, the app 411, none failed.
+  Ruff and the import contracts pass in all three.
+- **Rehearsals:** the ten walkthroughs, and `lines-and-labels` also at 3440x1440, were rehearsed on the final code as a first
+  pass with the voice: all eleven passed. The voice said all 138 lines and was heard back; five were not heard word for word
+  and passed the rule. Before the menu was built, the nine were also rehearsed as a repeat pass: all ten passed.
+- **By hand, since no rehearsal shows it:** the box without the presenter's window (the three pictures above), and the
+  `--one-window` path of the command run hidden and silent at 2560x1380: the start is asked, the question and the answer
+  box are in the box, the scriptpath is shown, and an answer that was typed and not kept is kept on going on.
+- **The owner's last walkthrough** (`box-by-itself`, in one window): the menu, the options and the calm lines were accepted
+  as they are; the two remarks on the answer box (wider while typing; emptied, folded and "Saved" on Enter) are built.
+
+### Chosen without you (continues the list of section 3)
+
+28. **The names:** `Telling`, `--pass`, `--level`, `<first>...</first>`, "Explain again", `--one-window`.
+29. **Which sentences are marked for the first pass,** in all nine walkthroughs.
+30. **`level = "shipwright"`** for the walkthroughs that review the platform's own guide, and `"able-seaman"` for
+    `clear-links`.
+31. **The level is shown nowhere on the screen.** In the glossary the term is "comprehension level", since "level" alone is
+    how far a card has unfolded.
+32. **A step that was explained again keeps its words** for the rest of the walkthrough.
+33. **The menu button is the character "⋯",** and stands in the box's last row where no voice speaks (the row with the name
+    is not there then).
+34. **The box's Options button stays** while something is folded out, to fold it away and out again.
+35. **A pick that is settled folds away.** The box no longer shows "All settled" with "Ask again"; the menu asks it again.
+36. **The old lines go at once** when the box sets out; they are not drawn in over a moment.
+37. **The line takes the last quarter of the time** to come out (`COMES_OUT`), and has an arrow until it meets the target.
+38. **The words of a pace:** "33% quicker", "as it began", "67% slower", and from twice the time on "2.2 times as long".
+39. **Typing widens the whole box,** so its words flow anew, and the box may take another place while it is wide.
+40. **A click on a saved answer box opens it with the kept answer in it,** to change it; Clear takes the answer back.
+41. **`--one-window` shows the scriptpath** and asks the start by itself.
+
+### Said by the owner in the walkthroughs, and not built
+
+- **The scriptpath should fold at half its speed,** since it is wide and folds along its long side. Left for a later brief,
+  on the owner's word.
+- **A bracket above or below should always be as wide as what it points at.** Today a row, or anything wider than 480 px,
+  keeps a short one (D108). Not changed.
+- **A notes control at the bottom of the scriptpath panel** was the owner's first idea for the answer box. They then chose
+  the speaking box; the panel has none.
+
+### What is open or not checked
+
+- **The level changes nothing yet.** It is read, checked against the four names and kept.
+- **The rehearsal does not press Explain again,** and has no check of the answer box: it always has both windows. Unit
+  tests cover both.
+- **A repeat pass of the lines that were reworded for the menu is not rehearsed.** The repeat pass of the nine was rehearsed
+  before those lines changed, and passed.
+- **"Show quiet zones" has two switches,** the menu's and the presenter's window's tick, and the tick does not follow the
+  menu's.
+- **The decision texts of section 7 need three amendments** before they go into `docs/decisions.md`: unit 6 (the lines are
+  calm on the way; "line first" goes as a glide; the answer box), unit 7 (a step names the picks it is about and folds
+  nothing out), unit 8 (the menu of the box asks for the options; an option says what it does). And unit 1 gains the level,
+  the pass and "Explain again".
+- **Nothing would conflict with `main` today:** `main` has no commit that `live-review` lacks in any of the three, so each
+  merge is a fast-forward.
+
