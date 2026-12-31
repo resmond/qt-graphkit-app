@@ -673,8 +673,8 @@ Nothing was pushed, merged or rebased, and the brief's status is still `open`.
 
 | Repository | `live-review` ends at | Commits since the report |
 |---|---|---|
-| graphkit-core | the commit "The script waits while an answer is typed" | 4 |
-| qt-graphkit | the commit "While an answer is typed the box stays" | 5 |
+| graphkit-core | `7a2d0be` | 4 |
+| qt-graphkit | `c4c1558` | 5 |
 | qt-graphkit-app | the last commit that changes this section | 6 and that one |
 
 ### What was added
@@ -750,12 +750,14 @@ course; qt-graphkit eight tests (Explain again, the menu, the options' words, th
 - **Rehearsals:** the ten walkthroughs, and `lines-and-labels` also at 3440x1440, were rehearsed on the final code with the
   voice, as a first pass and as a repeat pass: all twenty-two passed. As a first pass the voice said all 138 lines, and as
   a repeat all 174 (a repeat also records each shortened step in all its words, for "Explain again"); it was heard back,
-  and the fourteen lines that were not heard word for word passed the rule.
+  and the fourteen lines that were not heard word for word passed the rule. After the last change to the answer box the
+  first pass was rehearsed once more: all eleven passed, 138 of 138 lines said.
 - **By hand, since no rehearsal shows it:** the box without the presenter's window (the three pictures above), and the
   `--one-window` path of the command run hidden and silent at 2560x1380: the start is asked, the question and the answer
   box are in the box, the scriptpath is shown, and an answer that was typed and not kept is kept on going on.
-- **The owner's last walkthroughs** (`box-by-itself`, in one window, twice): the menu, the options, the calm lines and the
-  quiet zones were accepted as they are. The remarks on the answer box are built: wider while typing; emptied, folded
+- **The owner's last walkthroughs** (`box-by-itself`, in one window, three times): the menu, the options, the calm lines
+  and the quiet zones were accepted as they are, and at the third the answer box too ("the script paused and typing works
+  well"). That was also the first try of the wait with a real voice; the tests use a stand-in voice. The remarks on the answer box are built: wider while typing; emptied, folded
   and "Saved" on Enter; the script waits and the box stays while they type; empty and without "Saved" for a new note.
 
 ### Chosen without you (continues the list of section 3)
