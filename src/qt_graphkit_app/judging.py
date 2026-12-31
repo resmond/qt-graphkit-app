@@ -15,7 +15,7 @@ from graphkit_core.review.frame import StepPage, paper
 from graphkit_core.review.kinds import VERDICT, Kind
 from graphkit_core.review.steps import INTRO, Walk
 from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets, Signal
-from qt_graphkit.widgets.guide import markdown_html
+from qt_graphkit.widgets.markdown import markdown_html
 
 SEEN = "\u2713"
 
