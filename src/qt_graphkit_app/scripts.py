@@ -160,7 +160,7 @@ class GuideScripts:
             if self.window.clear_of_cards.on:  # it was the script's
                 self.window.clear_of_cards.turn()
             self.window.presenters.follow()
-            self.window.path_panel.turn(False)  # the next one begins without it
+            self.window.path_panel.over()  # the next one begins without it
             self.window.explorer_foot.draw()
 
     # ---- answers to a step's question ----------------------------------------------------------

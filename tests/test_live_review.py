@@ -284,7 +284,7 @@ def test_done_on_the_folded_scriptpath_leaves_the_script(w, qtbot):
     panel, run = w.path_panel, w.scripts.run
     w.guide_display.choose("Start")
     qtbot.waitUntil(lambda: bool(run.cursor.at), timeout=5000)
-    panel.turn(True)
+    assert panel.op({"op": "show", "to": "strip"})
     assert panel.isVisible() and not panel.unfolded
     panel.folded.buttons["done"].click()
     assert run.ended and run.resumable and not panel.isVisible()

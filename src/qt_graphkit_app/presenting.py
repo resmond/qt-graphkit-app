@@ -9,6 +9,7 @@ closed. A script goes on without it.
 
 from __future__ import annotations
 
+from graphkit_core.components import words as W
 from graphkit_core.options import Choices
 from graphkit_core.review.track import ReviewTrack
 from graphkit_core.sequence import Track, screen_for
@@ -16,8 +17,15 @@ from graphkit_core.sequence.run import ScriptRun
 from graphkit_core.speaking_box import settings as S
 from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets
 from qt_graphkit.widgets import PathPanel, PresenterWindow
+from qt_graphkit.widgets.channel import channel
 
 from qt_graphkit_app import state as app_state
+from qt_graphkit_app.bars import spec_of
+
+SCRIPTPATH = "scriptpath"  # its spec file, its target and the key its place is kept under
+# what the scriptpath tells of that changes what is kept of it: its place, its zoom, how much
+# shows through, and its pin
+KEPT = (W.MOVED, W.RESIZED, W.CHANGED)
 
 
 class Presses(QtCore.QObject):
@@ -200,13 +208,32 @@ def path_panel(window) -> PathPanel:
     choices.watch(lambda _name: app_state.remember(picked=choices.kept()))
     choices.watch(lambda name: window.presenters.wear() if name == S.LOOK.name else None)
     display.offer(choices)
-    panel = PathPanel(display)
+    spec = spec_of(SCRIPTPATH)  # mwidgets/scriptpath.yaml: what it declares about itself
+    panel = PathPanel(display, spec.description, spec.register)
     panel.find = lambda: window.scripts.run
-    panel.restore(app_state.load().get("scriptpath"))
-    panel.floated.connect(lambda: app_state.remember(scriptpath=panel.floats.to_json()))
-    panel.done.connect(lambda: window.scripts.run.leave())
-    display.add("scriptpath", "The scriptpath in this window", panel)
+    panel.restore(app_state.load().get(SCRIPTPATH))
+
+    def told(event, widget) -> None:
+        """What the scriptpath tells on the channel: what the person set by hand is kept, under
+        the same key as before; "stopped": they are done with the script, which is left."""
+        if widget is not panel:
+            return
+        if event.what == W.STOPPED and window.scripts.run is not None:
+            window.scripts.run.leave()
+        elif event.what in KEPT and event.by in (W.HAND, W.SCRIPT):
+            app_state.remember(scriptpath=panel.floats.to_json())
+
+    channel().told.connect(told)
+    display.add(SCRIPTPATH, "The scriptpath in this window", panel)
     return panel
+
+
+def show_path(window, by: str = "") -> bool:
+    """The scriptpath's switch: show it in this window, or take it away again. An ask through
+    its door, by whoever presses: a script's counts as the person's."""
+    panel, display = window.path_panel, window.guide_display
+    to = W.HIDDEN if panel.on else W.STRIP
+    return panel.op({"op": W.SHOW, "to": to, "by": by or display.presser})
 
 
 def offer_path(window) -> None:
@@ -217,10 +244,10 @@ def offer_path(window) -> None:
         "Show or hide the scriptpath in this window",
         window.bottom_bar,
         safe=True,
-        press=panel.toggle,
+        press=lambda: show_path(window),
         kind="switch",
         checked=lambda: panel.on,
     )
 
 
-__all__ = ["PresentersWindow", "offer_path", "path_panel"]
+__all__ = ["PresentersWindow", "offer_path", "path_panel", "show_path"]

@@ -811,7 +811,7 @@ def path_that_fails(window, step, picture=lambda what: None) -> list[str]:
     if not panel.isVisible():
         return wrong
     mouse, panel.mouse = panel.mouse, lambda: QtCore.QPoint(-9999, -9999)
-    panel._timer.stop()  # only the looks below count
+    panel.watch(False)  # only the looks below count
     kept, display = panel.floats.to_json(), window.guide_display
     try:
         wrong += fold_that_fails(window, step, picture)
@@ -847,7 +847,7 @@ def path_that_fails(window, step, picture=lambda what: None) -> list[str]:
         display.room_changed()
         display.leader.settle()
         panel.mouse = mouse
-        panel._timer.start()
+        panel.watch(True)
     return wrong
 
 

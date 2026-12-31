@@ -13,7 +13,7 @@ from pathlib import Path
 
 from graphkit_core.mwidget import Defaults, Store, allows, load_roles, load_specs, roles_path
 from graphkit_core.mwidget.bottom import load_order
-from graphkit_core.mwidget.spec import Spec
+from graphkit_core.mwidget.spec import Spec, load_spec
 from qt_graphkit.widgets import Bottom, MWidgets
 
 from qt_graphkit_app import state as app_state
@@ -39,6 +39,12 @@ def allowed() -> tuple[bool, str]:
 def make_mwidgets(parent=None) -> MWidgets:
     specs = load_specs(sorted(HERE.glob("*.yaml")))
     return MWidgets(specs, Store(store_path()), Defaults(rules_path()), allowed, parent)
+
+
+def spec_of(name: str) -> Spec:
+    """One spec file of ``mwidgets``, by its name: for a component that the window makes itself
+    from what the file declares (the scriptpath, the options)."""
+    return load_spec(HERE / f"{name}.yaml")
 
 
 def panel_specs() -> dict[str, Spec]:

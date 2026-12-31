@@ -9,8 +9,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from graphkit_core.components import words as W
 from graphkit_core.messages import REPORT
 from graphkit_core.projection.app_sections import Choice, Frontier
+
+from qt_graphkit_app.presenting import show_path
 
 OPENS: dict[str, Callable] = {
     "author-query": lambda w: w.open_authoring(),
@@ -76,7 +79,7 @@ def frontiers(window) -> tuple[Frontier, ...]:
 
 
 def _scriptpath(window) -> None:
-    window.path_panel.toggle()
+    show_path(window, W.HAND)  # the person asks for it, or sends it away again
     if window.path_panel.on and window.scripts.run is None:
         window.say(REPORT, "The scriptpath shows while a guide script runs", ms=8000)
 

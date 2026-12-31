@@ -1,0 +1,32 @@
+# The scriptpath in the main window (qt-graphkit D105 to D107): the control with the steps, for as
+# long as a guide script runs. A described component (D88 to D90): the window makes it from this
+# file (presenting.path_panel), and qt-graphkit's PathPanel goes by what it says. It is not one of
+# the cards that MWidgets makes: it has no items, and stands over the graph by itself.
+id: scriptpath
+title: Scriptpath
+shape: card
+place: bottom-left
+describes:
+  as: floating panel        # over the work for a while (graphkit_core.mwidget.kinds)
+  shows: [hidden, strip, open]   # not there; folded to a narrow bar; the whole control
+  starts: strip             # it begins folded
+  stands: [floating]
+  at: bottom-left           # where it begins, beside what register names: the graph
+  opens_on: [pointer, press, script]
+  opens_after_resting: 0.35 # seconds the pointer rests on the bar: one that passes by opens nothing
+  not_resting_on: [buttons] # Prev, Next and Done of the bar: they would go from under the hand
+  goes_back_after: 0.8      # seconds after the pointer has left; a click on free ground pins it open
+  # what it does while it covers something of the graph. A person's setting (Ctrl + right-click
+  # on it) may be one of the other two: stays in front; lies behind the boxes
+  in_the_way: lets what is behind show through
+  # asked through its one door (PathPanel.op), each saying who it is by. The four mouse moves of
+  # what floats are asks by the hand: drag (place), Ctrl + wheel (zoom), Alt + wheel (show
+  # through), Ctrl + right-click (its options are shown). A script asks by scriptpath.show
+  takes: [show, place, zoom, show through]
+  # told on the one channel: it was asked for; its level; what the person changed by hand, which
+  # the window keeps; and "stopped": the person is done with the script (Done on the bar)
+  tells: [asked, opened, closed, moved, resized, changed, stopped]
+register:  # what a description has no word for
+  beside: graph   # the target it begins beside: at its left edge
+  wide: 46        # em, the open control
+  text: 0.8       # its text, against the window's
