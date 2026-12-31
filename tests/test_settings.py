@@ -288,6 +288,14 @@ def test_making_room_is_off_until_it_is_chosen(qtbot):
     assert saved.make_room and not saved.make_room_movement
 
 
+def test_properties_are_off_until_they_are_ticked(qtbot):
+    d = dialog(qtbot)
+    assert not d.properties_shown.isChecked()
+    d.properties_shown.setChecked(True)
+    d.accept()
+    assert load_settings().properties_shown
+
+
 def test_the_colours_of_a_change_and_play_pen_survive_the_dialog(qtbot):
     d = dialog(qtbot, Settings(play_pen=True))
     assert not d.change_colours.isChecked()

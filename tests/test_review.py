@@ -152,6 +152,7 @@ def test_a_broken_file_and_a_missing_folder_say_so(qtbot, window, tmp_path):
 
 
 def test_properties_give_way_while_the_change_is_on_the_screen(qtbot, window):
+    window.apply_settings(dataclasses.replace(window.settings, properties_shown=True))
     pane = pick(window)
     window.gk.select(next(iter(window.gk.graph.nodes)))
     graph = window.graph_widget

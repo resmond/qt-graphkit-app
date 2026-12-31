@@ -109,7 +109,9 @@ def classic(qtbot):
     property panel docked beside the graph."""
     from graphkit_core.settings.store import Settings
 
-    w = MainWindow(settings=Settings(classic_panels=True, properties_floating=False))
+    w = MainWindow(
+        settings=Settings(classic_panels=True, properties_shown=True, properties_floating=False)
+    )
     qtbot.addWidget(w)
     w.dock_panels()
     return w
@@ -186,6 +188,7 @@ def test_the_graph_is_centred_against_whatever_stands_docked_on_the_left(qtbot, 
     w = MainWindow(
         settings=Settings(
             work_items_dir=str(tmp_path / ".work-items"),
+            properties_shown=True,
             properties_floating=False,
             panel_text=100,
         )
@@ -222,12 +225,37 @@ def test_properties_float_or_dock_and_the_choice_is_remembered(window, qtbot):
     widget.float_button.click()
     assert app_state.properties_mode() == "floating"
     window.apply_settings(
-        Settings(message_size="large", properties_floating=False, properties_opacity=0.6)
+        Settings(
+            message_size="large",
+            properties_shown=True,
+            properties_floating=False,
+            properties_opacity=0.6,
+        )
     )
     assert widget.properties_mode == "docked"  # a changed setting is applied now
     effect = widget.properties_card.graphicsEffect()
     assert effect is not None and abs(effect.opacity() - 0.6) < 0.01
     assert widget.status.size_name == "large"
+
+
+def test_the_property_panel_stays_away_until_the_settings_show_it(window, qtbot):
+    """Off by default (qt-graphkit D119): selecting a node shows no properties, in either form."""
+    from dataclasses import replace
+
+    graph = window.graph_widget
+    window.show()
+    qtbot.waitExposed(window)
+    window.open_source("demo")
+    window.gk.select("PartDesign::FeatureExtrude")
+    assert not window.settings.properties_shown
+    assert not graph.properties_card.isVisible() and not graph.properties_box.isVisible()
+    graph.set_properties_mode("docked")
+    assert not graph.properties_box.isVisible()
+    graph.set_properties_mode("floating")
+    window.apply_settings(replace(window.settings, properties_shown=True))
+    assert graph.properties_card.isVisible()  # the node that is selected, at once
+    window.apply_settings(replace(window.settings, properties_shown=False))
+    assert not graph.properties_card.isVisible()
 
 
 # ---- the bottom row: thirds with the job builder, console toggle, preview -------------------
@@ -243,6 +271,7 @@ def shown(qtbot, tmp_path):
         settings=Settings(
             work_items_dir=str(tmp_path / ".work-items"),
             classic_panels=True,
+            properties_shown=True,
             properties_floating=False,  # the centring tests need the panel beside the graph
             panel_text=100,  # larger text needs wider panels than these tests make
         )

@@ -259,11 +259,15 @@ class MainWindow(QtWidgets.QMainWindow):
         # right (in the graph widget); along the bottom the chat (left) and the console (right),
         # half each, with the job builder as a tab beside the console so Claude stays beside it.
         # The property panel floats over the graph or is docked beside it (D27): the person's
-        # last choice, else the settings'.
+        # last choice, else the settings'. It is there only when the settings say so (D119).
         mode = app_state.properties_mode() or (
             "floating" if settings.properties_floating else "docked"
         )
-        self.graph_widget = GraphWidget(properties_side="right", properties_mode=mode)
+        self.graph_widget = GraphWidget(
+            properties_side="right",
+            properties_mode=mode,
+            properties_shown=settings.properties_shown,
+        )
         self.apply_overlay_settings(settings)
         self.graph_widget.properties_mode_changed.connect(self._properties_mode_changed)
         # The property panel keeps its width when the window is resized (maximised, restored),
@@ -1337,6 +1341,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self._show_play_pen()
         self._use_voices(settings)  # from the next callout
         self.guide_display.talk_panel.refresh()
+        if settings.properties_shown != previous.properties_shown:
+            self.graph_widget.set_properties_shown(settings.properties_shown)
         if settings.properties_floating != previous.properties_floating:  # a new choice wins
             self.graph_widget.set_properties_mode(
                 "floating" if settings.properties_floating else "docked"

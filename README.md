@@ -48,7 +48,9 @@ panel as wide as the work items), and the chat opens when something asks for it.
 Over the graph (qt-graphkit D27):
 - **Messages** ("28 nodes shown") come up in a small rounded box at the graph's bottom left and
   stay until you click them or the graph changes again.
-- **Properties** float as a card over the graph's right side while a node is selected: drag its
+- **Properties** are off until **Settings > General > Show the selected node's properties** is
+  ticked (qt-graphkit D119: the panel waits to be worked on). Ticked, they
+  float as a card over the graph's right side while a node is selected: drag its
   title bar to move it, its corner to resize it. The arrow in its title row puts it in a side
   panel beside the graph; that panel's button floats it again. The app remembers which you
   chose.
@@ -68,7 +70,8 @@ Over the graph (qt-graphkit D27):
   pathway). They fade in while the cursor is near it. Pressing one moves the node to an edge of
   the view and brings in what the question needs.
 - **Settings > General** sets the message size (compact, normal, large), whether properties
-  float at start, and the card's opacity (100% by default: nothing shows through).
+  are shown at all, whether they float at start, and the card's opacity (100% by default:
+  nothing shows through).
 
 The **Cypher viewer** shows a page Claude publishes as it works on a query (`publish_view`):
 the question, the Cypher, its parameters, what it returns, the schema it relies on, what to try

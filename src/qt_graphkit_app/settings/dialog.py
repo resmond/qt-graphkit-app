@@ -408,6 +408,11 @@ class SettingsDialog(QtWidgets.QDialog):
             self.message_size.addItem(name.capitalize(), name)
         self.message_size.setCurrentIndex(max(self.message_size.findData(settings.message_size), 0))
         form.addRow("Graph messages:", self.message_size)
+        self.properties_shown = QtWidgets.QCheckBox("Show the selected node's properties")
+        self.properties_shown.setChecked(settings.properties_shown)
+        self.properties_shown.setToolTip(
+            "Off: selecting a node shows no properties, as a card or as a side panel (D119)"
+        )
         self.properties_floating = QtWidgets.QCheckBox("Float over the graph (else a side panel)")
         self.properties_floating.setChecked(settings.properties_floating)
         self.properties_opacity = QtWidgets.QSpinBox()
@@ -415,6 +420,7 @@ class SettingsDialog(QtWidgets.QDialog):
         self.properties_opacity.setSuffix(" % opaque")
         self.properties_opacity.setValue(round(settings.properties_opacity * 100))
         row = QtWidgets.QHBoxLayout()
+        row.addWidget(self.properties_shown)
         row.addWidget(self.properties_floating)
         row.addWidget(self.properties_opacity)
         row.addStretch(1)
@@ -618,6 +624,7 @@ class SettingsDialog(QtWidgets.QDialog):
             work_items_dir=self.work_items_dir.text().strip(),
             shared_parts_dir=self.shared_parts_dir.text().strip(),
             message_size=self.message_size.currentData(),
+            properties_shown=self.properties_shown.isChecked(),
             properties_floating=self.properties_floating.isChecked(),
             properties_opacity=self.properties_opacity.value() / 100,
             make_room=self.make_room.isChecked(),
