@@ -557,6 +557,25 @@ def test_work_items_open_from_their_section(qtbot, tmp_path):
     assert again.explorer_foot.sections.open_sections() == ["work-items"]
 
 
+def test_a_section_left_unfolded_as_frontiers_is_unfolded_as_workshop(qtbot):
+    """The section was called Frontiers until 2026-12-28 (qt-graphkit D118): what a person left
+    unfolded then is unfolded now, it is kept under today's name, and its lines are answered."""
+    from qt_graphkit_app.explorer_foot import ACTS
+
+    app_state.remember(explorer_sections=["journey", "frontiers"])
+    w = MainWindow()
+    qtbot.addWidget(w)
+    foot = w.explorer_foot
+    assert foot.sections.open_sections() == ["journey", "workshop"]
+    foot.sections.unfolded.add("workshop:arrangement")
+    view = next(v for v in foot.sections.views() if v.name == "workshop")
+    assert view.open and view.head.left[0].text == "Workshop" and view.head.key == "workshop|head"
+    assert {r.click.what for r in view.rows} == {"open-workshop", "choose-workshop"}
+    assert {r.click.what for r in view.rows} <= set(ACTS)  # each line's click is answered here
+    assert foot.act("unfold", ("work-items",))  # folding writes what is open again
+    assert app_state.load()["explorer_sections"] == ["work-items", "journey", "workshop"]
+
+
 def test_the_explorer_is_wide_enough_for_its_titles(qtbot):
     w = MainWindow()
     qtbot.addWidget(w)

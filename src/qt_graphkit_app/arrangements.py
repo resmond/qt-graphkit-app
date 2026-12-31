@@ -1,5 +1,5 @@
 """Arrangements (qt-graphkit D70): a layered graph flat, melded or as stacked planes; offered in the
-Explorer's Frontiers (D82).
+Explorer's Workshop (D82, D118).
 
 App glue only: the rules are graphkit-core's ``arrangement``, the view qt-graphkit's
 ``ArrangedView``. ``Arrangements`` owns the window (made when first asked for), the choices and what

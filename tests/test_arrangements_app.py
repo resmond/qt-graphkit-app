@@ -1,4 +1,4 @@
-"""Arrangement in the Explorer's Frontiers (qt-graphkit D70, D82): the choices, the window, the
+"""Arrangement in the Explorer's Workshop (qt-graphkit D70, D82): the choices, the window, the
 switch in the settings, the example script, and a model asking through the arrangement tools."""
 
 from __future__ import annotations
@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 from graphkit_core.arrangement import FLAT, MELD, MODEL, STACK
 
-from qt_graphkit_app.frontiers import frontiers
 from qt_graphkit_app.main import MainWindow
+from qt_graphkit_app.workshop import workshop
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
@@ -24,11 +24,11 @@ def window(qtbot):
 
 
 def _texts(window):
-    found = next(f for f in frontiers(window) if f.key == "arrangement")
+    found = next(f for f in workshop(window) if f.key == "arrangement")
     return [c.label for c in found.choices]
 
 
-def test_frontiers_offers_the_arrangements(window):
+def test_the_workshop_offers_the_arrangements(window):
     texts = _texts(window)
     assert "Stack in space" in texts and "Meld two layers, woven" in texts
 
@@ -43,14 +43,14 @@ def test_stack_is_absent_when_switched_off(window):
 def test_a_choice_arranges_the_window(window, qtbot):
     window.apply_settings(replace(window.settings, arrangements_space=False))
     foot = window.explorer_foot
-    assert foot.act("choose-frontier", ("arrangement", "meld-woven"))
+    assert foot.act("choose-workshop", ("arrangement", "meld-woven"))
     w = window.arrangements.window
     assert w is not None and w.isVisible()
     shown = w.view.arranger.shown
     assert shown.kind == MELD and shown.style == "woven"
     assert ("meld-woven", "Meld two layers, woven", True) in window.arrangements.offered()
     w.layer.setCurrentText("schema")
-    foot.act("choose-frontier", ("arrangement", "flat"))
+    foot.act("choose-workshop", ("arrangement", "flat"))
     assert w.view.arranger.shown.kind == FLAT
     assert w.view.arranger.shown.depths == (w.view.layered.depth("schema"),)
 

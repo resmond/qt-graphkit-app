@@ -146,8 +146,8 @@ from qt_graphkit_app.console_panel import ConsolePanel
 from qt_graphkit_app.panels import PanelSwitch, TypeIntoInput, show_panel
 from qt_graphkit_app.scripts import GuideScripts
 from qt_graphkit_app.bars import kept_before, make_bottom, make_mwidgets, panel_specs
-from qt_graphkit_app.frontiers import KEYS as FRONTIER_KEYS
-from qt_graphkit_app.frontiers import open_frontier
+from qt_graphkit_app.workshop import KEYS as WORKSHOP_KEYS
+from qt_graphkit_app.workshop import open_workshop
 from qt_graphkit_app.journeys import JourneyError, JourneyHost, journey_files, own_copy
 from qt_graphkit_app.preview import PreviewPane
 from qt_graphkit_app.chat import ChatWidget, EchoBackend, ToolBox
@@ -658,8 +658,8 @@ class MainWindow(QtWidgets.QMainWindow):
             )
         self._make_chat_actions()
         self.desk_view.extras["chat"] = self._fill_chat_menu
-        for key, (text, shortcut) in FRONTIER_KEYS.items():
-            add(text, shortcut, lambda k=key: open_frontier(self, k))
+        for key, (text, shortcut) in WORKSHOP_KEYS.items():
+            add(text, shortcut, lambda k=key: open_workshop(self, k))
         # the bottom bar: an MWidget the person rearranges in place (qt-graphkit D63)
         self.mwidgets = make_mwidgets(self)
         # the controls that stand along the bottom of the window, in bottom.yaml's order (D72)

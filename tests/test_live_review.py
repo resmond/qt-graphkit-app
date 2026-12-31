@@ -256,13 +256,13 @@ def test_the_speaking_box_leads_and_stands_clear_of_what_it_is_about(w):
 
 
 def test_the_scriptpath_shows_in_the_main_window_while_a_script_runs(w, qtbot, monkeypatch):
-    from qt_graphkit_app.frontiers import frontiers, open_frontier
+    from qt_graphkit_app.workshop import open_workshop, workshop
 
     panel, show = w.path_panel, w.guide_display.target("scriptpath.show")
-    assert "scriptpath" in [f.key for f in frontiers(w)] and show.safe and show.checked is False
+    assert "scriptpath" in [f.key for f in workshop(w)] and show.safe and show.checked is False
     said = []
     monkeypatch.setattr(w, "say", lambda _kind, text, *_a, **_k: said.append(text))
-    open_frontier(w, "scriptpath")
+    open_workshop(w, "scriptpath")
     assert not panel.isVisible() and "while a guide script runs" in said[0]
     assert w.scripts.open(SCRIPT)
     w.scripts.run.next()

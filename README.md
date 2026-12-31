@@ -78,7 +78,7 @@ queries you ran, the mode you chose, and answers them in its next page. Each pag
 version (in the work item's `views/` when Claude names one, else a cache directory); older ones
 are in the drop-down, read only. Links in a page are not followed. **Ctrl+`** (or the Console button
 over the graph) hides and shows the console; the row is shared again either way.
-The console's **Console / Preview** buttons flip it to a read-only preview (Explorer > Frontiers > Preview,
+The console's **Console / Preview** buttons flip it to a read-only preview (Explorer > Workshop > Preview,
 Ctrl+Shift+P) of the work item version, the selected material, the job draft as the YAML it would
 save, what a Save would change (a diff against the job version reopened, or the last one
 saved), or the selected catalog part. Markdown is rendered, other formats shown as text, links
@@ -187,7 +187,7 @@ later** makes a run and puts its command on the clipboard, for a night queue. Th
 follows progress; a run shows its comparison (a table per measure, variants against inputs,
 failures with their last output line), and **Keep comparison...** keeps it as a material.
 
-The **backstage window** (**Explorer > Frontiers > Backstage**, Ctrl+Shift+K; qt-graphkit decision D32)
+The **backstage window** (**Explorer > Workshop > Backstage**, Ctrl+Shift+K; qt-graphkit decision D32)
 shows how the graph view is made, as a graph of its own in a separate window that can sit on
 another screen, where it reopens next time. It follows the view and shows each stage in the
 order it acts, each as a card with the values in effect:
@@ -395,7 +395,7 @@ and log line written carries `play_pen: true`, so that trying things out is not 
 
 ### The presenter's window, and guide scripts
 
-A prototype to try (decision D49, proposed). **Explorer > Frontiers > Presenter's window** (Ctrl+Shift+N) opens a window for
+A prototype to try (decision D49, proposed). **Explorer > Workshop > Presenter's window** (Ctrl+Shift+N) opens a window for
 your second screen. During a review it shows the steps as a line, the present step with what there is to say,
 what comes next, the words of the voice, the time, and what was last pressed in the main window. Its buttons, a
 click on a step and the keys (Left, Right, Page Up, Page Down, Home, End) move the review in the main window. So does the space

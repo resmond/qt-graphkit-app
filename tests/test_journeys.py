@@ -99,11 +99,11 @@ def test_fit_graph_by_its_key_and_when_a_source_opens(qtbot, monkeypatch):
     assert fits == [1]
 
 
-def test_the_backstage_window_opens_from_frontiers_and_by_its_key_and_keeps_its_place(qtbot):
+def test_the_backstage_window_opens_from_the_workshop_and_by_its_key_and_keeps_its_place(qtbot):
     w = MainWindow()
     qtbot.addWidget(w)
     w.open_source("demo")
-    w.explorer_foot.act("open-frontier", ("backstage",))
+    w.explorer_foot.act("open-workshop", ("backstage",))
     assert w.backstage_window.isVisible()
     w.backstage_window.close()
     next(a for a in w.actions() if a.shortcut().toString() == "Ctrl+Shift+K").trigger()

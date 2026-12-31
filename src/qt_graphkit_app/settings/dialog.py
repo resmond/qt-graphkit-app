@@ -444,7 +444,7 @@ class SettingsDialog(QtWidgets.QDialog):
         self.arrangements_space = QtWidgets.QCheckBox("Offer planes in space (the stack)")
         self.arrangements_space.setChecked(settings.arrangements_space)
         self.arrangements_space.setToolTip(
-            "Arrangement, in the Explorer's Frontiers: a layered graph as planes in space. "
+            "Arrangement, in the Explorer's Workshop: a layered graph as planes in space. "
             "Off: flat and melded views only, and a stack asked for is shown flat."
         )
         form.addRow("Arrangements:", self.arrangements_space)

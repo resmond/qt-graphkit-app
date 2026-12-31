@@ -1,10 +1,10 @@
 """The sections under the Explorer's repositories (qt-graphkit D81, D82): Perspectives, Work items,
-Journey and Frontiers.
+Journey and Workshop.
 
 App glue only: the rows are the core's (``graphkit_core.projection.sections``, over the projections
 VS Code draws too), the drawing is qt-graphkit's (``ExplorerPanel.foot``). Here: when they are read
 again, which are open at the next start, and what a click leads to in this window. The first
-two follow the open source; Journey and Frontiers are the app's own.
+two follow the open source; Journey and Workshop are the app's own.
 """
 
 from __future__ import annotations
@@ -14,7 +14,13 @@ from pathlib import Path
 from graphkit_core.messages import PROBLEM
 from graphkit_core.projection.app_sections import Choice, JourneyNow
 from graphkit_core.projection.perspectives import PerspectivesPanel
-from graphkit_core.projection.sections import JOURNEY, SECTIONS, WORK_ITEMS, Sections
+from graphkit_core.projection.sections import (
+    JOURNEY,
+    SECTIONS,
+    WORK_ITEMS,
+    Sections,
+    kept_sections,
+)
 from graphkit_core.projection.session import SessionState
 from graphkit_core.projection.work_items import WorkItemsPanel
 from graphkit_core.work_items.materials import MaterialError, Materials
@@ -22,8 +28,8 @@ from graphkit_core.work_items.store import WorkItemError
 from qt_graphkit._qt import QtCore, QtWidgets
 
 from qt_graphkit_app import state as app_state
-from qt_graphkit_app.frontiers import choose_frontier, frontiers, open_frontier
 from qt_graphkit_app.journeys import journey_files
+from qt_graphkit_app.workshop import choose_workshop, open_workshop, workshop
 
 READ_MS = 5000  # an agent or another window may have written: read again while it is seen
 KEPT = "explorer_sections"
@@ -44,7 +50,6 @@ class ExplorerFoot(QtCore.QObject):
             lambda: Materials(window.work_items.store.root),
             SessionState(window.work_items.store.root),
         )
-        kept = app_state.load().get(KEPT)
         self.sections = Sections(
             PerspectivesPanel(
                 lambda: window.gk.perspectives, lambda: None, lambda: False, lambda *a, **k: None
@@ -52,9 +57,9 @@ class ExplorerFoot(QtCore.QObject):
             self.items,
             lambda: p.name if (p := window.gk.perspective) is not None else None,
             lambda: owner_of(window.work_items.store.root),
-            [s for s in kept if s in SECTIONS] if isinstance(kept, list) else (),
+            kept_sections(app_state.load().get(KEPT)),
             self._journey_now,
-            lambda: frontiers(window),
+            workshop=lambda: workshop(window),
         )
         explorer.sections = self
         window.perspectives.changed.connect(self.draw)
@@ -197,12 +202,12 @@ class ExplorerFoot(QtCore.QObject):
     def _script_advance(self, name: str) -> None:
         self.window.scripts.set_advance(name)
 
-    # ---- Frontiers
-    def _open_frontier(self, key: str) -> None:
-        open_frontier(self.window, key)
+    # ---- Workshop
+    def _open_workshop(self, key: str) -> None:
+        open_workshop(self.window, key)
 
-    def _choose_frontier(self, key: str, choice: str) -> None:
-        choose_frontier(self.window, key, choice)
+    def _choose_workshop(self, key: str, choice: str) -> None:
+        choose_workshop(self.window, key, choice)
 
 
 ACTS = (
@@ -211,5 +216,5 @@ ACTS = (
     "open-journey", "open-journey-file", "close-journey", "show-guess",
     "start-script", "open-script-file", "leave-script", "resume-script", "prepare-voice",
     "close-script", "script-advance",
-    "open-frontier", "choose-frontier",
+    "open-workshop", "choose-workshop",
 )  # fmt: skip
