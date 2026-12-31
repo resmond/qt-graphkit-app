@@ -263,6 +263,53 @@ def test_a_script_is_opened_for_the_pass_the_host_was_told(qtbot, window, tmp_pa
     window.scripts.close()
 
 
+def test_a_rehearsal_looks_for_explain_again_where_a_repeat_left_something_out(
+    qtbot, window, tmp_path
+):
+    from graphkit_core.sequence.telling import Telling
+
+    from qt_graphkit_app.rehearsal.checks import again_that_fails
+
+    path = tmp_path / "twice.toml"
+    path.write_text(
+        'kind = "guide script"\ntitle = "T"\n'
+        '[[step]]\nname = "a"\ntitle = "A"\ntext = "Look here. <first>It is new.</first>"\n'
+        '[[step]]\nname = "b"\ntitle = "B"\ntext = "And here."\n'
+    )
+    scripts, box = window.scripts, window.guide_display.speaking_box
+    scripts.telling = Telling(pass_="repeat")
+    assert scripts.open(path)
+    scripts.run.next()
+    window.guide_display.choose("Start")
+    qtbot.waitUntil(lambda: box.isVisible() and box.markdown == "Look here.")
+    a, b = scripts.run.script.steps
+    assert box.again.isVisible() and again_that_fails(window, a) == []
+    box.again.hide()  # as if it were not offered
+    assert again_that_fails(window, a) == [
+        "a: something is left out here, and the box does not offer to explain it"
+    ]
+    scripts.run.next()
+    qtbot.waitUntil(lambda: box.markdown == "And here.")
+    assert not box.again.isVisible() and again_that_fails(window, b) == []
+    box.again.show()  # as if it were offered where nothing is left out
+    assert again_that_fails(window, b) == [
+        "b: the box offers to explain again, and nothing is left out here"
+    ]
+    scripts.close()
+
+
+def test_the_two_switches_for_the_quiet_zones_say_the_same(qtbot, window):
+    leader = window.guide_display.leader
+    win = window.presenters.open()
+    assert not win.zones.isChecked() and not leader.layer.isVisible()
+    leader.show_zones(True)  # as the menu of the speaking box does
+    assert win.zones.isChecked() and leader.layer.isVisible()
+    win.zones.setChecked(False)  # and the tick in the presenter's window
+    assert not leader.layer.isVisible()
+    leader.show_zones(False)
+    assert not win.zones.isChecked()
+
+
 def test_the_speaking_box_takes_the_answers_where_no_presenters_window_is_open(
     qtbot, window, tmp_path
 ):

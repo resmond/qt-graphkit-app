@@ -4,7 +4,7 @@ changes what the script does.
 
 | Module | Checks |
 |---|---|
-| ``box`` | the speaking box: over nothing in scope, near enough, with a line; full and shrunk |
+| ``box`` | the speaking box: over nothing in scope, near, with a line; shrunk; "Explain again" |
 | ``lines`` | its lines and those of the labels: where each leaves, what it runs over, its bracket |
 | ``labels`` | the labels: a place of its own for each, a tick, and the rest dimmed |
 | ``options`` | the options: their place, each pick, "Show me", settled and asked again |
@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from qt_graphkit_app.rehearsal.checks.box import box_that_strays
+from qt_graphkit_app.rehearsal.checks.box import again_that_fails, box_that_strays
 from qt_graphkit_app.rehearsal.checks.dragging import drag_that_fails
 from qt_graphkit_app.rehearsal.checks.labels import labels_that_fail
 from qt_graphkit_app.rehearsal.checks.lines import lines_that_fail
@@ -36,6 +36,7 @@ def at_a_step(window, step, voices: bool, picture: Callable[[str], None]) -> lis
     if voices:
         wrong += words_in_the_box(window, step, picture)
         wrong += box_that_strays(window, step, picture)
+    wrong += again_that_fails(window, step)
     wrong += lines_that_fail(window, step)
     wrong += drag_that_fails(window, step, picture)
     wrong += options_that_fail(window, step, picture)
@@ -45,6 +46,7 @@ def at_a_step(window, step, voices: bool, picture: Callable[[str], None]) -> lis
 
 
 __all__ = [
+    "again_that_fails",
     "at_a_step",
     "box_that_strays",
     "drag_that_fails",

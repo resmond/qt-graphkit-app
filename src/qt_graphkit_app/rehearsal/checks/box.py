@@ -71,4 +71,21 @@ def box_that_strays(window, step, picture=lambda what: None) -> list[str]:
     return wrong
 
 
-__all__ = ["box_that_strays"]
+def again_that_fails(window, step) -> list[str]:
+    """On a repeat pass the box offers "Explain again" at a step that left out what only a first
+    pass says, and nowhere else (``graphkit_core.sequence.telling``)."""
+    display = window.guide_display
+    box = display.speaking_box
+    if not box.isVisible() or box.small:
+        return []
+    left_out = display.guide.left_out()
+    if left_out and not box.again.isVisible():
+        return [
+            f"{step.name}: something is left out here, and the box does not offer to explain it"
+        ]
+    if box.again.isVisible() and not left_out:
+        return [f"{step.name}: the box offers to explain again, and nothing is left out here"]
+    return []
+
+
+__all__ = ["again_that_fails", "box_that_strays"]

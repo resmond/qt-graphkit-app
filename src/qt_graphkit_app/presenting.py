@@ -120,6 +120,7 @@ class PresentersWindow:
         win.answered.connect(w.scripts.answer)
         win.closed.connect(self._closed)
         win.zoned.connect(display.leader.show_zones)
+        display.leader.zone_watchers.append(win.zones.setChecked)  # the box's menu has one too
         win.menu.aboutToShow.connect(self._fill_menu)
         w.review.changed.connect(self.follow)
         w.review.given.connect(lambda _record: self.follow())
