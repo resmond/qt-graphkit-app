@@ -2,10 +2,11 @@
 # the edge, one in a card, one in the middle of the graph, and the whole graph. Rehearsed and
 # presented as docs/live-reviews.md says, over examples/clear-links/graph.toml, with a voice.
 kind = "guide script"
+level = "shipwright"
 title = "The box that moves"
 about = """The box in the **main window** now goes along with what it explains, and points at it itself. \
 The questions stand in the **presenter's window**. Five questions, about three minutes."""
-spoken = "This time my box moves. It goes along with what I explain, and points at it. The questions stand in the presenter's window, and I ask them aloud. There are five. It takes about three minutes."
+spoken = "This time my box moves. It goes along with what I explain, and points at it. <first>The questions stand in the presenter's window, and I ask them aloud.</first> There are five. It takes about three minutes."
 
 [[step]]
 name = "edge"
@@ -28,7 +29,7 @@ title = "To a row"
 key = true
 target = "card:view-card/clear-links"
 text = "The box moved while nothing was said. It stands next to the card and covers none of it."
-spoken = "I moved while I was silent, and I only speak once I am there. Now I point at the row called Clear links. My box stands next to the card, and covers none of it."
+spoken = "<first>I moved while I was silent, and I only speak once I am there.</first> Now I point at the row called Clear links. My box stands next to the card, and covers none of it."
 question = "Could you follow the box as it moved? Say if it should be slower or faster."
 spoken_question = "Could you follow me on the way here, or should I move slower, or faster?"
 
@@ -48,7 +49,7 @@ title = "The whole graph"
 key = true
 target = "graph"
 text = "The whole graph is too large for an arrow. It has a frame, and the box stands in a quiet place."
-spoken = "Now I mean the whole graph. That is too large for an arrow, so it has a frame, and I stand in a quiet place. In my box you only read what I explain. The question is in the other window."
+spoken = "Now I mean the whole graph. That is too large for an arrow, so it has a frame, and I stand in a quiet place. <first>In my box you only read what I explain. The question is in the other window.</first>"
 question = "Is it better that the question stands only here, and not in the main window?"
 spoken_question = "Does that work for you, with the question only over there?"
 

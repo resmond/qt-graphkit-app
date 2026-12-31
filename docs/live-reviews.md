@@ -47,6 +47,21 @@ Put the script in a folder `scripts`, and beside it the graph to show. Views tha
   "more about this", a jump) is defined and not built: a script that names one is refused too.
 - **The scriptpath in the main window:** press `scriptpath.show`; the target `scriptpath` is the control itself.
 
+- **What is said on the first pass only:** put it in `<first>...</first>`, in `text`, `spoken` and `spoken_more`, and in the script's own
+  `about` and `spoken`: what explains what is shown and what is asked, where it comes from, and what a practised person knows by now.
+
+  ```toml
+  spoken = "This is a row in the Explorer. <first>An arrow would run into its words.</first> So my line ends in a bracket."
+  ```
+
+  A first pass says all of it, as if the marks were not there. A repeat leaves the marked parts out, and the speaking box then has a
+  button **Explain again**, which says the step once more in all its words. What is left must stand by itself: read it without the
+  marked parts. A question, and what a detour says, are the same at every pass and take no mark.
+- **For whom it is written:** `level = "journeyman"` at the top, one of `pleb` (an absolute new user, who may be giving themselves a
+  demonstration), `able-seaman` (uses the platform, and meets a basic function for the first time), `journeyman` (has seen everything in
+  its basic form, and still comes across new details) and `shipwright` (builds and reviews the platform itself). These are words for
+  writers: a person is not shown the name of their level. Nothing follows from the level yet; it is there so that rules can be written for it.
+
 ### A question that can be answered
 
 - **Ask about one thing that can be seen now.** Two things are two steps.
@@ -126,6 +141,10 @@ box on its way. Compare two rehearsals with that in mind.
 uv run python -m qt_graphkit_app.script_check examples/clear-links/scripts/clear-links.toml \
     --graph examples/clear-links/graph.toml --open --answers ~/answers
 ```
+
+If this is not the person's first trip through the script, say so: add `--pass repeat`, and what the script marks for the first pass
+only is left out. `--level shipwright` says who is there; nothing follows from it yet. Rehearse a repeat as well (`--pass repeat` with
+`--screen`), so that its shorter lines are recorded and checked too.
 
 Two windows open: the app, and the presenter's window, where the person types their answers. Nothing of theirs is changed: the app
 runs in a play-pen, which is deleted at the end. With a voice, add the same `--voices` and `--recordings`: the person hears the

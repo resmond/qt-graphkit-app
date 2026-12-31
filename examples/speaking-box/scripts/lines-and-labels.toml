@@ -2,10 +2,11 @@
 # have their places before the options (qt-graphkit D108). Rehearsed and presented as
 # docs/live-reviews.md says, over examples/speaking-box/graph.toml, with a voice.
 kind = "guide script"
+level = "shipwright"
 title = "Lines and labels"
 about = """Each line leaves the box **where it is cleanest**: at a corner, or at the middle of a side. A bracket lies along \
 **the whole edge** that it meets. And the labels have their places **before** the options. Five questions, about four minutes."""
-spoken = "This time it is about my lines. Each one leaves my box where it is cleanest. At a corner, or at the middle of a side. A bracket lies along the whole edge that it meets. And my labels have their places before the options. There are five questions. It takes about four minutes."
+spoken = "This time it is about my lines. <first>Each one leaves my box where it is cleanest. At a corner, or at the middle of a side. A bracket lies along the whole edge that it meets. And my labels have their places before the options.</first> There are five questions. It takes about four minutes."
 
 [[step]]
 name = "pace-once-more"
@@ -13,8 +14,8 @@ title = "Quicker once more"
 key = true
 target = "node:app"
 options = ["pace"]
-text = "Again you left the quickest pace on offer, so it is the middle now, with a quicker one beside it. Pick one and press **Show me**. Less time is quicker."
-spoken = "Again you left the quickest pace that was on offer. So it is the middle now, and there is a quicker one beside it. Pick one, and press, show me. When it is right, press, settled."
+text = "<first>Again you left the quickest pace on offer, so it is the middle now, with a quicker one beside it.</first> Pick one and press **Show me**. <first>Less time is quicker.</first>"
+spoken = "<first>Again you left the quickest pace that was on offer. So it is the middle now, and there is a quicker one beside it.</first> Pick one, and press, show me. When it is right, press, settled."
 question = "Is the pace right now, or should it be quicker still?"
 spoken_question = "Is the pace right now? Or should it be quicker still?"
 
@@ -28,8 +29,8 @@ also = [
   { target = "node:sketch", says = "the part below it" },
   { target = "node:app", says = "what they all use" },
 ]
-text = "A line may leave the box at a corner or at the middle of a side. It takes the place that gives the cleanest line. A label is low, so its line leaves at the middle of an end. You compared that with **a corner only** and **the middle of a side only**, and kept the cleanest place."
-spoken = "Look at my lines. Each one may leave my box at a corner, or at the middle of a side. It takes the place that gives the cleanest line. A label is low, so its line leaves at the middle of an end. You compared that with corners only, and with the middles of the sides only. And you kept the cleanest place."
+text = "A line may leave the box at a corner or at the middle of a side. It takes the place that gives the cleanest line. <first>A label is low, so its line leaves at the middle of an end. You compared that with **a corner only** and **the middle of a side only**, and kept the cleanest place.</first>"
+spoken = "Look at my lines. Each one may leave my box at a corner, or at the middle of a side. It takes the place that gives the cleanest line. <first>A label is low, so its line leaves at the middle of an end. You compared that with corners only, and with the middles of the sides only. And you kept the cleanest place.</first>"
 question = "Do the lines leave from the right places now?"
 spoken_question = "Do the lines leave from the right places now?"
 
@@ -41,8 +42,8 @@ press = ["graph.clear"]
 target = "node:shapes"
 also = [{ target = "node:sketch", says = "its neighbour" }]
 options = ["across", "down"]
-text = "This is where the label stood awkwardly last time. Now a label has its place first, on the side of its own target, and the options take what is left. The two distances begin where you left them."
-spoken = "The graph is larger now. This is where my label stood awkwardly last time. Now a label has its place first, on the side of its own target. The options take what is left. And the two distances begin where you left them."
+text = "<first>This is where the label stood awkwardly last time.</first> Now a label has its place first, on the side of its own target, and the options take what is left. <first>The two distances begin where you left them.</first>"
+spoken = "The graph is larger now. <first>This is where my label stood awkwardly last time.</first> Now a label has its place first, on the side of its own target. The options take what is left. <first>And the two distances begin where you left them.</first>"
 question = "Does the label stand where you expect, and does its line meet the right side of its box?"
 spoken_question = "Does the label stand where you expect? And does its line meet the right side of its box?"
 [step.expect]
@@ -54,8 +55,8 @@ name = "bracket-from-above"
 title = "A bracket from above"
 key = true
 target = "bar:view"
-text = "Here the line comes from above, because beside this item its neighbours are in the way. So the bracket lies along its top, over the whole width, as you chose. A row, or anything very wide, keeps a short bracket where the line comes to it."
-spoken = "Here my line comes from above, because beside this item its neighbours are in the way. So the bracket lies along its top, over the whole width, as you chose. A row, or anything very wide, keeps a short bracket, where the line comes to it."
+text = "Here the line comes from above, because beside this item its neighbours are in the way. So the bracket lies along its top, over the whole width<first>, as you chose</first>. <first>A row, or anything very wide, keeps a short bracket where the line comes to it.</first>"
+spoken = "Here my line comes from above, because beside this item its neighbours are in the way. So the bracket lies along its top, over the whole width<first>, as you chose</first>. <first>A row, or anything very wide, keeps a short bracket, where the line comes to it.</first>"
 question = "Does the bracket over the whole width show you how wide the item is?"
 spoken_question = "Does the bracket over the whole width show you how wide the item is?"
 
@@ -65,7 +66,7 @@ title = "Drag it around"
 key = true
 target = "node:app"
 also = [{ target = "node:views", says = "one of its parts" }]
-text = "Drag the box around its target: above it, beside it, below it. The line leaves at a corner where the target lies aslant, and at the middle of a side where it lies straight out. Where it comes from above or below, the bracket lies along the top or the bottom."
-spoken = "Last, drag my box around the thing it points at. Above it, beside it, and below it. My line leaves at a corner where the target lies aslant. And at the middle of a side, where it lies straight out. Where it comes from above or below, the bracket lies along the top or the bottom."
+text = "Drag the box around its target: above it, beside it, below it. <first>The line leaves at a corner where the target lies aslant, and at the middle of a side where it lies straight out. Where it comes from above or below, the bracket lies along the top or the bottom.</first>"
+spoken = "Last, drag my box around the thing it points at. Above it, beside it, and below it. <first>My line leaves at a corner where the target lies aslant. And at the middle of a side, where it lies straight out. Where it comes from above or below, the bracket lies along the top or the bottom.</first>"
 question = "As you drag the box around, does the line always leave and arrive where you expect?"
 spoken_question = "As you drag my box around, does the line always leave and arrive where you expect?"

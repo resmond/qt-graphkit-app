@@ -2,10 +2,11 @@
 # folds to a bar (qt-graphkit D107). Rehearsed and presented as docs/live-reviews.md says, over
 # examples/speaking-box/graph.toml, with a voice.
 kind = "guide script"
+level = "shipwright"
 title = "Folds and places"
 about = """The box keeps its distance **to the side** and **above or below** as two things. You can **drag** it. And the control \
 with the steps **folds to a narrow bar**. Seven questions, about six minutes."""
-spoken = "This time it is about places. How far I stand from things, to the side, and above or below. You can drag my box where you want it. And the control with the steps folds to a narrow bar. There are seven questions. It takes about six minutes."
+spoken = "This time it is about places. <first>How far I stand from things, to the side, and above or below. You can drag my box where you want it. And the control with the steps folds to a narrow bar.</first> There are seven questions. It takes about six minutes."
 
 [[step]]
 name = "quicker-pace"
@@ -13,8 +14,8 @@ title = "Quicker still"
 key = true
 target = "node:app"
 options = ["pace"]
-text = "Last time you left the quickest pace on offer, so it is the middle now. Pick one and press **Show me**. Less time is quicker."
-spoken = "Last time you left the quickest pace that was on offer. So that one is the middle now, with a quicker one and a slower one beside it. Pick one, and press, show me. When it is right, press, settled."
+text = "<first>Last time you left the quickest pace on offer, so it is the middle now.</first> Pick one and press **Show me**. <first>Less time is quicker.</first>"
+spoken = "<first>Last time you left the quickest pace that was on offer. So that one is the middle now, with a quicker one and a slower one beside it.</first> Pick one, and press, show me. When it is right, press, settled."
 question = "Which pace is right, so that you can follow without waiting?"
 spoken_question = "Which pace is right, so that you can follow me without waiting?"
 
@@ -24,8 +25,8 @@ title = "Two distances"
 key = true
 target = "node:drill"
 options = ["across", "down"]
-text = "The box takes one of the four corners around its target. How far to the side and how far above or below are two things now. Pick one of each, then press **Show me**."
-spoken = "I stand at one of the four corners around the thing I speak of. How far to the side, and how far above or below it, are two things now. Pick one of each, and press, show me. I come back to the new place."
+text = "<first>The box takes one of the four corners around its target.</first> How far to the side and how far above or below are two things now. Pick one of each, then press **Show me**."
+spoken = "<first>I stand at one of the four corners around the thing I speak of.</first> How far to the side, and how far above or below it, are two things now. Pick one of each, and press, show me. <first>I come back to the new place.</first>"
 question = "Which two distances look right beside a single box?"
 spoken_question = "Which two distances look right, beside a single box?"
 
@@ -49,8 +50,8 @@ also = [
   { target = "node:drill", says = "it uses this" },
   { target = "explorer:journey|head", says = "your scripts, for later", kind = "standing" },
 ]
-text = "Drag this box by any free place in it. Its labels and all lines go with it, and its options too where a step has some. It stays where you put it until the next step."
-spoken = "Now drag my box. Take it at any free place, and move it around. The labels and all the lines go with it, and the options too, where a step has some. I stay where you put me, until the next step."
+text = "Drag this box by any free place in it. Its labels and all lines go with it<first>, and its options too where a step has some</first>. <first>It stays where you put it until the next step.</first>"
+spoken = "Now drag my box. Take it at any free place, and move it around. The labels and all the lines go with it<first>, and the options too, where a step has some</first>. <first>I stay where you put me, until the next step.</first>"
 question = "Does everything stay together as you expect, and does anything still jump?"
 spoken_question = "Does everything stay together as you expect? And does anything still jump?"
 
@@ -64,7 +65,7 @@ text = """- **Rest the mouse** on its icon or its step: it opens, and folds when
 - **Click** free ground: it stays open.
 - **Click the icon** at its top left: it folds.
 - **Done** leaves the walkthrough. Try the others first."""
-spoken = "Here is the control with the steps, folded to a narrow bar. Rest your mouse on its icon, and it opens. Move away, and it folds. Click on free ground, and it stays open. Click its icon, and it folds again. The three buttons work on the bar itself, so resting on them does not open it. Done, leaves the walkthrough, so leave that one for now."
+spoken = "Here is the control with the steps, folded to a narrow bar. Rest your mouse on its icon, and it opens. Move away, and it folds. Click on free ground, and it stays open. Click its icon, and it folds again. <first>The three buttons work on the bar itself, so resting on them does not open it.</first> Done, leaves the walkthrough, so leave that one for now."
 question = "Does it open and fold when you want it to, and is anything missing on the bar?"
 spoken_question = "Does it open and fold when you want it to? And is anything missing on the bar?"
 [step.expect]
@@ -91,7 +92,7 @@ name = "small-form"
 title = "The small form"
 key = true
 target = "node:views"
-text = "Shrink the box with the dash at its top right. It has the size it had, and shows the face and the bars, as you chose. What it shows is a setting of the box now: hold **Ctrl** and right-click it."
-spoken = "Last, my small form. Shrink my box, with the small dash at its top right. It has the size it had, and it shows my face and the bars, as you chose. What it shows is a setting of my box now. Hold Control, and right-click my box, to change it. I go on talking a little, so that you can see the bars move."
+text = "Shrink the box with the dash at its top right. It has the size it had, and shows the face and the bars<first>, as you chose</first>. <first>What it shows is a setting of the box now: hold **Ctrl** and right-click it.</first>"
+spoken = "Last, my small form. Shrink my box, with the small dash at its top right. It has the size it had, and it shows my face and the bars<first>, as you chose</first>. <first>What it shows is a setting of my box now. Hold Control, and right-click my box, to change it.</first> I go on talking a little, so that you can see the bars move."
 question = "Is anything still not right about the small form?"
 spoken_question = "Is anything still not right about my small form?"

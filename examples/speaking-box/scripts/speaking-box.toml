@@ -3,6 +3,7 @@
 # presented as docs/live-reviews.md says, over examples/clear-links/graph.toml, with a voice:
 # without one there is nothing to see.
 kind = "guide script"
+level = "shipwright"
 title = "The speaking box"
 about = """The box in the **main window** now shows the words of the voice, and they glide along with it. \
 Its name and a moving mark stand above them. Look at the main window. Four questions. About two minutes."""
@@ -14,7 +15,7 @@ title = "At the button"
 key = true
 target = "bar:view"
 text = "The words stand beside what they are about: here, the View button."
-spoken = "Now my words stand beside what I talk about. This is the View button. It opens a card, with the settings for how the graph is drawn. Click it."
+spoken = "Now my words stand beside what I talk about. This is the View button. <first>It opens a card, with the settings for how the graph is drawn.</first> Click it."
 question = "Click View."
 wait = "press"
 [step.expect]

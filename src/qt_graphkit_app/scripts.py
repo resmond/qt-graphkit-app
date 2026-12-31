@@ -26,6 +26,7 @@ from graphkit_core.sequence.advance import ADVANCES, STEP_BY_STEP
 from graphkit_core.sequence.answers import AnswerLog
 from graphkit_core.sequence.run import ScriptRun
 from graphkit_core.sequence.script import Script, ScriptError, load_script, script_files
+from graphkit_core.sequence.telling import Telling
 from graphkit_core.talk import Ahead
 from qt_graphkit._qt import QtWidgets
 
@@ -45,6 +46,8 @@ class GuideScripts:
         self._perspectives: list[str] = []  # the targets that came with the script
         self.answers_to: Path | None = None  # where answers are kept (None: no answer box)
         self.answers: AnswerLog | None = None
+        # what the context above says of this trip through a script (None: a first pass)
+        self.telling: Telling | None = None
 
     # ---- which there are -----------------------------------------------------------------------
     def folder(self) -> Path | None:
@@ -57,7 +60,7 @@ class GuideScripts:
 
     def read(self, path: Path) -> Script | None:
         try:
-            return load_script(Path(path))
+            return load_script(Path(path), self.telling)
         except ScriptError as exc:
             self.tell(str(exc))
             return None

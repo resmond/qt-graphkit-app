@@ -2,10 +2,11 @@
 # frame around all of a graph, and the small form. Rehearsed and
 # presented as docs/live-reviews.md says, over examples/clear-links/graph.toml, with a voice.
 kind = "guide script"
+level = "shipwright"
 title = "What is meant, and the rest"
 about = """What is not spoken of is now **dimmed**, and more than one thing can be pointed at. The box moves \
 slowly for now, so that you can watch it. Five questions, about four minutes."""
-spoken = "This time you see what I mean, and the rest steps back. I can also point at more than one thing. And I move slowly for now, so that you can watch me. There are five questions. It takes about four minutes."
+spoken = "This time you see what I mean, and the rest steps back. <first>I can also point at more than one thing. And I move slowly for now, so that you can watch me.</first> There are five questions. It takes about four minutes."
 
 [[step]]
 name = "pace"
@@ -13,8 +14,8 @@ title = "Slower"
 key = true
 target = "bar:view"
 dim = 0.0
-text = "The box moves at half its last pace, only for now."
-spoken = "I came here at half the pace of last time. That is only for now, so that you can see how I move. In the next steps, watch the way that I take."
+text = "The box moves at half its last pace<first>, only for now</first>."
+spoken = "I came here at half the pace of last time. <first>That is only for now, so that you can see how I move.</first> In the next steps, watch the way that I take."
 question = "Is this slow enough to see how it moves?"
 spoken_question = "Is that slow enough to see how I move?"
 
@@ -23,8 +24,8 @@ name = "dim-15"
 title = "Dimmed a little"
 target = "node:view.items"
 dim = 0.15
-text = "Everything that is not spoken of is dimmed by 15%. You can still click it."
-spoken = "Now I mean this one, and all the rest is dimmed a little. You can still click all of it. This is the first of three."
+text = "Everything that is not spoken of is dimmed by 15%. <first>You can still click it.</first>"
+spoken = "Now I mean this one, and all the rest is dimmed a little. <first>You can still click all of it.</first> This is the first of three."
 
 [[step]]
 name = "dim-30"
@@ -55,7 +56,7 @@ also = [
   { target = "node:view.lines", says = "is used by it", tick = true },
 ]
 text = "The strong line leads to what is meant first. Each other target has a label with a check box. A tick means “got it”."
-spoken = "Now I mean three things. The strong line leads to the first one. The two others have a label each, right here at my box, with a thinner line. When you have seen one, tick its label. That means, got it. Then the label and the line go, and the target steps back with the rest. You need not tick them. Going on takes them away too."
+spoken = "Now I mean three things. The strong line leads to the first one. The two others have a label each, right here at my box, with a thinner line. When you have seen one, tick its label. That means, got it. Then the label and the line go, and the target steps back with the rest. <first>You need not tick them. Going on takes them away too.</first>"
 question = "Tick one or both. Does that feel right, and are the labels in a good place?"
 spoken_question = "Tick one, or both. Does that feel right? And are the labels in a good place?"
 
@@ -64,8 +65,8 @@ name = "nodes"
 title = "All of the graph"
 key = true
 target = "graph.nodes"
-text = "The dashed frame stands around all the boxes of the graph, and not around its window. Where the graph goes on beyond the view, that side is open."
-spoken = "Now I mean the whole graph. The dashed frame stands around all of its boxes, like a selection, and not around the window that it is in. If the graph went on beyond the view, the frame would be open on that side. I stand outside it, where there is room."
+text = "The dashed frame stands around all the boxes of the graph, and not around its window. <first>Where the graph goes on beyond the view, that side is open.</first>"
+spoken = "Now I mean the whole graph. The dashed frame stands around all of its boxes, like a selection, and not around the window that it is in. <first>If the graph went on beyond the view, the frame would be open on that side.</first> I stand outside it, where there is room."
 question = "Is this the frame you had in mind?"
 spoken_question = "Is this the frame that you had in mind?"
 
@@ -75,6 +76,6 @@ title = "Small, with a face"
 key = true
 target = "node:view.lines"
 text = "The dash at the top right shrinks the box. It is now a face, a few calm bars and a larger plus sign."
-spoken = "Shrink my box again, with the small dash at its top right. What is left is a face, a few calm bars, and a larger plus sign that brings the words back. Try it while I go on talking a little, so that you can see the bars move. The face is only a first one, to hold the place."
+spoken = "Shrink my box again, with the small dash at its top right. What is left is a face, a few calm bars, and a larger plus sign that brings the words back. Try it while I go on talking a little, so that you can see the bars move. <first>The face is only a first one, to hold the place.</first>"
 question = "Is that little enough? What would you still take away, or change?"
 spoken_question = "Is that little enough? What would you still take away, or change?"

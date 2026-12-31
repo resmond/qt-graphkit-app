@@ -244,6 +244,25 @@ def test_the_perspectives_beside_a_script_can_be_pressed(qtbot, changes):  # noq
     window.close()
 
 
+def test_a_script_is_opened_for_the_pass_the_host_was_told(qtbot, window, tmp_path):
+    from graphkit_core.sequence.telling import Telling
+
+    path = tmp_path / "twice.toml"
+    path.write_text(
+        'kind = "guide script"\ntitle = "T"\nlevel = "journeyman"\n[[step]]\nname = "a"\n'
+        'title = "A"\ntext = "Look here. <first>It is new.</first>"\n'
+    )
+    assert window.scripts.telling is None and window.scripts.open(path)
+    assert window.scripts.run.script.step("a").text == "Look here. It is new."
+    window.scripts.close()
+    window.scripts.telling = Telling("shipwright", "repeat")
+    assert window.scripts.open(path)
+    script = window.scripts.run.script
+    assert script.step("a").text == "Look here." and script.left_out("a")
+    assert (script.level, script.telling.level) == ("journeyman", "shipwright")
+    window.scripts.close()
+
+
 def test_an_answer_without_enter_is_kept_when_the_script_is_left(qtbot, window, tmp_path):
     path = tmp_path / "ask.toml"
     path.write_text(

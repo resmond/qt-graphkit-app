@@ -5,6 +5,7 @@
 #   with a voice:  and --voices SETTINGS --recordings FOLDER, with --hearing HOST to have it heard back
 #   presented:  the same with --open in place of --screen and --pictures
 kind = "guide script"
+level = "able-seaman"
 title = "Clear links"
 about = """A new tick on the View card draws lines between the nodes instead of behind them. You try it, and answer \
 five questions in the **presenter's window**, the second window that is open. About three minutes."""
@@ -159,7 +160,7 @@ sees = "One wide box stands at the top with the others below it, and the tick is
 name = "back"
 title = "Step back"
 target = "card:view-card/step-back"
-text = "Step back undoes the last thing that changed the view. The line at the bottom says what that was."
+text = "<first>Step back undoes the last thing that changed the view.</first> The line at the bottom says what that was."
 spoken = "Press Step back. The line at the bottom then says what was undone."
 question = "Press Step back."
 wait = "press"

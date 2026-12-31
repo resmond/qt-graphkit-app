@@ -6,6 +6,7 @@
     python -m qt_graphkit_app.script_check my.toml --changes DIR --checkout NAME=PATH
     python -m qt_graphkit_app.script_check my.toml --open --voices SETTINGS --voice-order NAME
     python -m qt_graphkit_app.script_check my.toml --screen 2560x1440 --pictures DIR     rehearsed
+    python -m qt_graphkit_app.script_check my.toml --open --pass repeat --level shipwright
 
 Both use a play-pen of their own: a new folder with copies of the proposed changes and with the
 app's settings, state and data, which is deleted at the end. Nothing of the person's is written.
@@ -15,6 +16,12 @@ answers are kept outside the play-pen, in ``--answers`` (a folder; by default ``
 script). ``--voices`` reads the voices of a settings file (only read: ``voices``, ``voice_order``,
 ``speech_rate``, ``speech_delay``), ``--voice-order`` keeps only the voices named (this computer's
 own voice is always the last), and the lines are recorded ahead, so the voice does not wait.
+
+``--pass repeat`` says that this is not the first trip through the script: what it marks as said on
+the first pass only (``<first>...</first>``) is left out, and the speaking box offers "Explain
+again" at a step that left something out. ``--level`` says who is there (``pleb``,
+``able-seaman``, ``journeyman``, ``shipwright``); nothing follows from it yet
+(``graphkit_core.sequence.telling``).
 
 **The test** is hidden, makes no sound, and has a stand-in for the person (``StandIn``), which
 accepts the start, presses Next and what a step waits for, and gives the verdict the script names.

@@ -41,6 +41,17 @@ def test_answers_and_voices_are_options():
     assert args.voices.name == "s.toml" and args.voice_order == "local" and args.answers is None
 
 
+def test_the_pass_and_the_level_are_options():
+    args = parse(["x.toml", "--open"])
+    assert (args.pass_, args.level) == ("first", "")  # nothing is said: a first pass
+    args = parse(["x.toml", "--open", "--pass", "repeat", "--level", "shipwright"])
+    assert (args.pass_, args.level) == ("repeat", "shipwright")
+    assert parse(["x.toml", "--screen", "2560x1440", "--pass", "repeat"]).pass_ == "repeat"
+    for wrong in (["--pass", "second"], ["--level", "expert"]):
+        with pytest.raises(SystemExit):
+            parse(["x.toml", *wrong])
+
+
 def test_a_rehearsal_may_have_the_voice_checked():
     args = ["x.toml", "--screen", "2560x1440", "--voices", "s.toml", "--recordings", "r"]
     assert parse([*args, "--hearing", "host"]).hearing == "host"

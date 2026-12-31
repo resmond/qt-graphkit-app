@@ -3,6 +3,7 @@
 # voice (D99), with the button that saves first (D100). Rehearsed and presented as
 # docs/live-reviews.md says, over examples/clear-links/graph.toml.
 kind = "guide script"
+level = "shipwright"
 title = "The presenter's window"
 about = """In the **presenter's window** a longer trail of words follows the voice, the button lets you \
 finish typing, and the card's bar is wider. Three questions. About two minutes."""
@@ -45,7 +46,7 @@ title = "Save and clear"
 key = true
 target = "graph"
 text = "Type a few words and stop. The button offers to save them, and Clear comment takes them away."
-spoken = "This step stands in your lane, because it asks you something. Type a few words, and stop. The button offers to save them, but leaves you in peace for twenty seconds, before it slowly begins to glow. Try Clear comment too. Does the button leave you the time to think?"
+spoken = "<first>This step stands in your lane, because it asks you something.</first> Type a few words, and stop. The button offers to save them, but leaves you in peace for twenty seconds, before it slowly begins to glow. Try Clear comment too. Does the button leave you the time to think?"
 question = "Does the button leave you the time to think? Say what you would change about the wait, the glow or the two buttons."
 
 [[step]]

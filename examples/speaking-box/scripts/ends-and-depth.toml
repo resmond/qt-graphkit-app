@@ -2,10 +2,11 @@
 # (qt-graphkit D106). Rehearsed and presented as docs/live-reviews.md says, over
 # examples/speaking-box/graph.toml, with a voice.
 kind = "guide script"
+level = "shipwright"
 title = "Rounds, ends and depth"
 about = """You narrow a choice down **on the spot**. Lines now **end** in what fits their target. And the control with the \
 steps can be **moved, scaled and made clearer** with the mouse. Seven questions, about six minutes."""
-spoken = "This time you can narrow down a choice, right here at my box. My line ends in different ways, depending on what it leads to. And you can move the control with the steps, scale it, and look through it. There are seven questions. It takes about six minutes."
+spoken = "This time you can narrow down a choice, right here at my box. <first>My line ends in different ways, depending on what it leads to. And you can move the control with the steps, scale it, and look through it.</first> There are seven questions. It takes about six minutes."
 
 [[step]]
 name = "narrow-down"
@@ -13,8 +14,8 @@ title = "Closer with each round"
 key = true
 target = "node:sketch"
 options = ["pace"]
-text = "Pick a pace and press **Show me**. Your pick is then the middle of a new range. Press it again without another pick, and the two others come closer. **Compare the last two** shows the one before, and then this one."
-spoken = "Pick a pace, and press, show me. When I come back, your pick is in the middle, with new ones around it. Press it again without another pick, and the others come closer. Below them you can compare the last two: I show the one before, and then this one. When it is right, press, settled."
+text = "Pick a pace and press **Show me**. Your pick is then the middle of a new range. Press it again without another pick, and the two others come closer. <first>**Compare the last two** shows the one before, and then this one.</first>"
+spoken = "Pick a pace, and press, show me. When I come back, your pick is in the middle, with new ones around it. Press it again without another pick, and the others come closer. <first>Below them you can compare the last two: I show the one before, and then this one.</first> When it is right, press, settled."
 question = "Go on until one is right, and press Settled. Did you get there without thinking about how it works?"
 spoken_question = "Go on until one is right, and press, settled. Did you get there without having to think about how it works?"
 
@@ -24,8 +25,8 @@ title = "A ball on the frame"
 key = true
 target = "graph.nodes"
 options = ["across", "pace"]
-text = "The line ends in a bracket along the edge of the frame, as you chose; the ball and the arrow are a setting of the box now. The box stands farther away than last time. Two things are asked here. Press **Settled** on one, and it makes room for the other."
-spoken = "This is the whole graph again. My line ends in a bracket, along the edge of the frame, as you chose. The ball and the arrow are a setting of my box now. And I stand farther away than last time. The bubble asks two things: how far I stand, and how long I take. Press, settled, on one of them, and it makes room for the other."
+text = "The line ends in a bracket along the edge of the frame<first>, as you chose; the ball and the arrow are a setting of the box now</first>. <first>The box stands farther away than last time.</first> Two things are asked here. Press **Settled** on one, and it makes room for the other."
+spoken = "This is the whole graph again. My line ends in a bracket, along the edge of the frame<first>, as you chose</first>. <first>The ball and the arrow are a setting of my box now. And I stand farther away than last time.</first> The bubble asks two things: how far I stand, and how long I take. Press, settled, on one of them, and it makes room for the other."
 question = "Which distance from the frame did you settle on?"
 spoken_question = "Which distance from the frame did you settle on?"
 
@@ -34,8 +35,8 @@ name = "row-bracket"
 title = "A bracket at a row"
 key = true
 target = "explorer:frontiers|head"
-text = "A row or a line of text gets a bracket along its edge, so that nothing runs into the words. A single box keeps its arrow."
-spoken = "This is a row in the Explorer. An arrow would run into its words. So my line ends in a bracket, along the edge of the row. A single box keeps its arrow, and a frame has the ball."
+text = "A row or a line of text gets a bracket along its edge<first>, so that nothing runs into the words</first>. <first>A single box keeps its arrow.</first>"
+spoken = "This is a row in the Explorer. <first>An arrow would run into its words.</first> So my line ends in a bracket, along the edge of the row. <first>A single box keeps its arrow, and a frame has the ball.</first>"
 question = "Arrow, ball and bracket: is one missing, or is one too many?"
 spoken_question = "So there is an arrow, a ball, and a bracket. Is one missing, or is one too many?"
 
@@ -49,7 +50,7 @@ also = [
   { target = "explorer:journey|head", says = "your scripts, for later", kind = "standing" },
 ]
 text = "The close label goes with this step by itself, so it has no check box. The one with the dotted line stays until you tick it, so it has one."
-spoken = "Here are two labels again. The close one goes away with this step, so there is nothing to tick. The one with the dotted line stays with me from here on, until you tick it. So only that one has a check box."
+spoken = "Here are two labels again. The close one goes away with this step<first>, so there is nothing to tick</first>. The one with the dotted line stays with me from here on, until you tick it. <first>So only that one has a check box.</first>"
 question = "Is that the right rule: a check box only on what stays?"
 spoken_question = "Is that the right rule? A check box, only on what stays?"
 
@@ -63,7 +64,7 @@ text = """- **Drag** its title or free ground: it moves.
 - **Ctrl + wheel**: it is scaled, and nothing else.
 - **Alt + wheel**: more or less shows through.
 - **Ctrl + right-click**: its options."""
-spoken = "Here is the control with the steps. Drag it by its title, and put it where you want it. Hold Control and turn the wheel over it, to scale it. Hold Alt and turn the wheel, and more or less shows through. And Control with a right click opens its options. These moves could be the same for all of our windows."
+spoken = "Here is the control with the steps. Drag it by its title, and put it where you want it. Hold Control and turn the wheel over it, to scale it. Hold Alt and turn the wheel, and more or less shows through. And Control with a right click opens its options. <first>These moves could be the same for all of our windows.</first>"
 question = "Try all four. Which of them should every window have, and does one of them get in your way?"
 spoken_question = "Try all four. Which of them should every window have? And does one of them get in your way?"
 [step.expect]
@@ -76,8 +77,8 @@ title = "In front or behind"
 key = true
 press = ["graph.clear"]
 target = "graph.nodes"
-text = "The graph is larger now and meets the control. Of three ways to deal with that, you chose this one: the graph shows through the control, blurred, and the mouse brings it back when it rests on it. **Always in front** and **behind the boxes of the graph** are a setting of the control now: hold **Ctrl** and right-click it."
-spoken = "Now the graph is larger, and the two are in each other's way. If they are not, drag the control onto a few boxes. There were three ways to deal with that, and you chose this one. The control lets the graph show through. Rest your mouse on it for a moment, and it comes back. The other two are a setting of the control now. Hold Control, and right-click it, to find them."
+text = "The graph is larger now and meets the control. Of three ways to deal with that, you chose this one: the graph shows through the control, blurred, and the mouse brings it back when it rests on it. <first>**Always in front** and **behind the boxes of the graph** are a setting of the control now: hold **Ctrl** and right-click it.</first>"
+spoken = "Now the graph is larger, and the two are in each other's way. If they are not, drag the control onto a few boxes. <first>There were three ways to deal with that, and you chose this one.</first> The control lets the graph show through. Rest your mouse on it for a moment, and it comes back. <first>The other two are a setting of the control now. Hold Control, and right-click it, to find them.</first>"
 question = "Can you work in the graph while the control lets it show through?"
 spoken_question = "Can you work in the graph, while the control lets it show through?"
 [step.expect]
@@ -90,6 +91,6 @@ title = "Smaller bars"
 key = true
 target = "node:shapes"
 text = "The dash at the top right shrinks the box. Only the moving bars are smaller than last time."
-spoken = "Last, shrink my box once more, with the small dash at its top right. Only the moving bars are smaller now, all the rest is as it was. I go on talking a little, so that you can see them move."
+spoken = "Last, shrink my box once more, with the small dash at its top right. Only the moving bars are smaller now<first>, all the rest is as it was</first>. I go on talking a little, so that you can see them move."
 question = "Is the small form finished now?"
 spoken_question = "Is the small form finished now?"

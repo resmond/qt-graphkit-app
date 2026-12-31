@@ -20,6 +20,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from graphkit_core.sequence.telling import FIRST, LEVELS, PASSES, Telling
+
 from qt_graphkit_app.rehearsal.checks import at_a_step
 from qt_graphkit_app.rehearsal.checks.voice import said_by_the_voice
 from qt_graphkit_app.rehearsal.play_pen import SCRIPT, Silence, isolate, make_example, play_pen
@@ -139,6 +141,16 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument(
         "--pictures", type=Path, help="a folder for the window's pictures at each step (--screen)"
     )
+    ap.add_argument(
+        "--pass",
+        dest="pass_",
+        choices=PASSES,
+        default=FIRST,
+        help="which trip through it this is: a repeat leaves out what only a first pass says",
+    )
+    ap.add_argument(
+        "--level", choices=LEVELS, default="", help="who is there (nothing follows from it yet)"
+    )
     ap.add_argument("--inside", type=Path, help=argparse.SUPPRESS)  # the desktop is there already
     args = ap.parse_args(argv)
     if args.screen and args.open:
@@ -218,8 +230,9 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
     from graphkit_core.sequence.advance import CONTINUOUS
     from graphkit_core.sequence.script import ScriptError, load_script
 
+    telling = Telling(args.level, args.pass_)
     try:
-        script = load_script(args.script)
+        script = load_script(args.script, telling)
     except ScriptError as exc:
         print(exc, file=sys.stderr)
         return 2
@@ -249,6 +262,7 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
     window.open_source("demo")
     if args.open:
         window.scripts.answers_to = (args.answers or args.script.parent / "answers").expanduser()
+        window.scripts.telling = telling
         window.presenters.open()
         window.scripts.open(args.script)
         if args.recordings is not None:
