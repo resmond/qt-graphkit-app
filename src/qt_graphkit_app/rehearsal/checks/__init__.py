@@ -9,7 +9,7 @@ changes what the script does.
 | ``lines`` | its lines and those of the labels: where each leaves, what it runs over, its bracket |
 | ``labels`` | the labels: a place of its own for each, a tick, and the rest dimmed |
 | ``options`` | the options: their place, each pick, "Show me", settled and asked again; the |
-|  | answers a step offers: folded out by themselves, clicked, kept, with a comment |
+|  | answers a step offers: folded out by themselves, clicked, kept, and the pencil |
 | ``scriptpath`` | the scriptpath in the main window, and its fold to a bar |
 | ``dragging`` | the box dragged with all that is open at it |
 | ``moves`` | the mouse moves of what floats |

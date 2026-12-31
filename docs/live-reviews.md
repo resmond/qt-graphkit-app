@@ -52,15 +52,16 @@ Put the script in a folder `scripts`, and beside it the graph to show. Views tha
   ```toml
   options = [
     { kind = "answer", says = "Yes" },
-    { kind = "answer", says = "No", comment = true },
+    { kind = "answer", says = "No" },
   ]
   ```
 
-  They fold out of the speaking box by themselves when the question is asked, above any pick. A plain one is kept with one click,
-  and the script goes on at once. `comment = true` gives one a small pencil: the click keeps it and puts the answer box in use, and
-  what is typed there is kept with it. Offer answers where a question has a predictable set of them, as yes and no. A question
-  that asks what is still hard, or what to add, keeps the answer box alone. Say in the step's words that one click answers, the
-  first time. They are offered only where the speaking box has the question: present such a review with `--one-window`.
+  They fold out below the speaking box by themselves when the question is asked, above any pick. One click keeps an answer, and
+  the script goes on at once. Beside them stands a pencil, which the person turns on to say more: the answer they click then is
+  kept, the answer box is put in use, and what is typed there is kept with the answer. A script does not say which answer takes a
+  comment. Offer answers where a question has a predictable set of them, as yes and no. A question that asks what is still hard,
+  or what to add, keeps the answer box alone. Say in the step's words that one click answers, the first time. They are offered
+  only where the speaking box has the question: present such a review with `--one-window`.
 - **The scriptpath in the main window:** press `scriptpath.show`; the target `scriptpath` is the control itself.
 
 - **What is said on the first pass only:** put it in `<first>...</first>`, in `text`, `spoken` and `spoken_more`, and in the script's own
@@ -108,9 +109,9 @@ stand-in does what the person would do, detours included. It needs KWin (`kwin_w
   along the edge that it meets;
 - a label has no place of its own, a tick does not take it away, or the rest is not dimmed as the step says;
 - the options have no place of their own, one cannot be picked, or the speaking box does not come back from "Show me";
-- in one window: the answers a step offers do not fold out by themselves, have no place of their own, cannot be clicked, are not
-  kept as they say, or one with a comment does not put the answer box in use; or the button that goes on does not read Save while
-  an answer is typed, goes on when it should keep, or does not read Next after it;
+- in one window: the answers a step offers do not fold out by themselves, stand above the box, have no place of their own, cannot
+  be clicked or are not kept as they say; the pencil beside them is missing, does not put the answer box in use, or stays on; or
+  the button that goes on does not read Save while an answer is typed, goes on when it should keep, or does not read Next after it;
 - the speaking box cannot be dragged with its labels and options, or does not stay where it was put;
 - the scriptpath in the main window does not fold to a whole bar, does not open under a mouse that rests on it, does not show what it
   covers, does not come back, has no room for its buttons when it is scaled, or its options have no place of their own;
@@ -127,8 +128,9 @@ uv run python -m qt_graphkit_app.script_check examples/speaking-box/scripts/offe
     --graph examples/speaking-box/graph.toml --screen 2560x1440 --one-window --pictures pictures
 ```
 
-The stand-in then answers as a person who says yes: where a step offers answers it clicks the first plain one, which goes on. It
-also types a note at each question, presses Save and looks at the button, and clicks an answer that takes a comment and types one.
+The stand-in then answers as a person who says yes: where a step offers answers it clicks the first one, which goes on. Before
+that it types a note at each question, presses Save and looks at the button, and turns the pencil on, clicks an answer and types
+a comment to it.
 
 ### With a voice
 
@@ -159,7 +161,8 @@ they show:
 - `dragged` (the box dragged across the window with all that is open at it), and `got-one` (a label ticked);
 - where a step offers picks: `options`, `next-round` and `settled`;
 - in one window: `typed` (a note in the answer box, and the button reads Save) and `saved`; where a step offers answers: `answers`
-  (folded out) and `answer-chosen` (one clicked: marked, and the answer box in use if it takes a comment);
+  (folded out), `answer-chosen` (the pencil on and one clicked: marked, and the answer box in use) and, where a step waits for
+  something else than Next, `answer-kept`;
 - where the scriptpath is in the main window: `bar` (folded), `see-through`, `brought-back`, `larger`, `smaller`, `its-options` and
   `depth-front`, `depth-behind`, `depth-gives`.
 

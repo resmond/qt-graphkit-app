@@ -268,8 +268,9 @@ def test_offered_answers_are_rehearsed_in_one_window_and_kept(w, name, tmp_path)
     assert run.person.answered == took  # one click each, and each went on
     assert all(log.last_chosen(step) == says for step, says in took.items())
     kept = [(a.step, a.answer, a.chosen, a.comment) for a in log.read()]
-    assert ("with-a-comment", "No", "No", "") in kept
-    assert ("with-a-comment", f"No: {COMMENT}", "No", COMMENT) in kept
+    # with the pencil on, the first answer was kept, and again with what was typed to it
+    assert ("with-a-comment", f"Yes: {COMMENT}", "Yes", COMMENT) in kept
+    assert ("with-a-pick", f"Yes: {COMMENT}", "Yes", COMMENT) in kept
     assert ("save", TYPED, "", "") in kept and ("what-else", TYPED, "", "") in kept
     assert {"answers", "answer-chosen", "typed", "saved"} <= set(seen)
 

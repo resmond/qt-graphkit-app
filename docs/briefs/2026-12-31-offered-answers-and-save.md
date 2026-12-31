@@ -194,8 +194,25 @@ checkouts, under `rehearsals/`):
   under the hand.
 - The answer box says "Saved" in the pictures of a step's answers, because the rehearsal types a note first.
 
-**Still open:** the owner's live review of the example, presented with `--one-window`; then D120 loses "provisional" or
-is changed, and this brief is closed.
+### After the owner's live review of the first cut, 2026-12-31
+
+The owner went through the example in one window and answered four of its five questions. What stays: the answers fold out
+where they are looked for, and the button that reads Save. Three things were asked for, read back and agreed, and built:
+
+1. **The pencil is a button of its own beside the answers, and it toggles.** On, the answer that is clicked is kept, the
+   answer box is put in use, and the step stays. Off again at each question. An answer entry has no `comment` any more (a
+   script that gives one is told why), and the example's second step is about the pencil.
+2. **What folds out of the box stands below it,** at its left or right end, else beside it and not higher than it, above
+   only at the last (`graphkit_core.options.fold`). For answers and picks alike, so the pictures of every walkthrough
+   that folds a pick out change on purpose.
+3. **The line comes out one and a half times as fast** (`speaking_box.travel.COMES_OUT`, 2/11); the box travels as long
+   as it did.
+
+Not built: a fold-out as wide as the box ("across the bottom"), since nothing says when it would be that and not at one
+end. The owner's thought of a whole card of answers (radio buttons, check boxes) is an idea for later.
+
+**Still open:** the owner's second live review of the example; then D120 loses "provisional" or is changed, and this
+brief is closed.
 
 ## Not in this brief
 

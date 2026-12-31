@@ -18,8 +18,8 @@ class StandIn:
     through the display's own door (``choose``, ``press``; D90), in a play-pen only. It reaches
     into no widget. ``saw(what)`` is called when a step's callout, or a detour's, is there to be
     looked at; ``strict``: what is cut off fails the step. Where the speaking box offers answers
-    to the step's question it takes the first plain one, as a person who says yes does: one
-    click, which goes on (``answered``: which one, at each step)."""
+    to the step's question it takes the first one, as a person who says yes does: one click,
+    which goes on (``answered``: which one, at each step)."""
 
     def __init__(self, window, saw: Callable[[str], None] | None = None, strict=False) -> None:
         if not window.settings.play_pen:
@@ -86,9 +86,9 @@ class StandIn:
             if not step.test_press:
                 raise ValueError("a verdict is awaited, and test_press does not say which")
             self.display.press(step.test_press)
-        elif plain := next((e.says for e in self.display.offered() if not e.comment), ""):
-            self.answered[step.name] = plain
-            self.display.answer_offered(plain)  # it is kept, and the script goes on
+        elif first := next((e.says for e in self.display.offered()), ""):
+            self.answered[step.name] = first
+            self.display.answer_offered(first)  # it is kept, and the script goes on
         else:
             self.display.choose("Next")
 

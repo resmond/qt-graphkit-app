@@ -1,15 +1,15 @@
 # The live review of offered answers (qt-graphkit D120, 2026-12-31): a step offers its answers in the
-# options that fold out of the box, a plain one is kept with one click and goes on, one with a pencil
-# takes a comment, and the button that goes on reads Save while an answer is typed. Rehearsed as
+# options that fold out below the box, one click keeps one and goes on, the pencil beside them lets
+# the person add a comment, and the button that goes on reads Save while an answer is typed. Rehearsed as
 # docs/live-reviews.md says, over examples/speaking-box/graph.toml, with a voice and --one-window;
 # presented with --one-window: the speaking box takes the answers only where it has the question.
 kind = "guide script"
 level = "shipwright"
 title = "Offered answers"
-about = """Most of your answers were **yes**. A step can now **offer its answers**: they fold out of the box with the \
-question, and one click keeps one. And the button that goes on says **Save** while you type. Five questions, about \
-three minutes."""
-spoken = "Most of your answers were, yes. So now I can offer you the answers. They fold out of my box with the question, and one click keeps one. <first>And the button that goes on says, save, while you type.</first> There are five questions. It takes about three minutes."
+about = """Most of your answers were **yes**. A step can now **offer its answers**: they fold out below the box with \
+the question, and one click keeps one. A **pencil** beside them is for when you want to say more. And the button that \
+goes on says **Save** while you type. Five questions, about three minutes."""
+spoken = "Most of your answers were, yes. So now I can offer you the answers. They fold out below my box with the question, and one click keeps one. <first>A pencil beside them is for when you want to say more. And the button that goes on says, save, while you type.</first> There are five questions. It takes about three minutes."
 
 [[step]]
 name = "yes-or-no"
@@ -20,24 +20,24 @@ options = [
   { kind = "answer", says = "Yes" },
   { kind = "answer", says = "No" },
 ]
-text = "Two answers folded out of the box, by themselves. Click one: it is kept, and the script goes on. <first>The answer box is still there, for an answer that is neither.</first>"
-spoken = "This question has two answers, and they folded out of my box by themselves. Click one of them. It is kept, and I go on at once. <first>The answer box is still there, for an answer that is neither of the two.</first>"
+text = "Two answers folded out below the box, by themselves. Click one: it is kept, and the script goes on. <first>The answer box is still there: what you type without clicking an answer is your whole answer.</first>"
+spoken = "This question has two answers, and they folded out below my box by themselves. Click one of them. It is kept, and I go on at once. <first>The answer box is still there. What you type there, without clicking an answer, is your whole answer.</first>"
 question = "Did the answers fold out where you looked for them?"
 spoken_question = "Did the answers fold out where you looked for them?"
 
 [[step]]
 name = "with-a-comment"
-title = "An answer that takes a comment"
+title = "The pencil: an answer, and more"
 key = true
 target = "node:drill"
 options = [
   { kind = "answer", says = "Yes" },
-  { kind = "answer", says = "No", comment = true },
+  { kind = "answer", says = "No" },
 ]
-text = "The pencil after **No** says that it takes a comment. Click it: the answer is kept, and the answer box is ready for the reason. **Enter** keeps both together. Then press **Next**. <first>**Yes** has no pencil: it goes on at once.</first>"
-spoken = "One of these has a small pencil after it. That one takes a comment. Click it. Your answer is kept, and the answer box is ready for the reason. Press Enter, and the two are kept together. Then press, next. <first>The one without a pencil goes on at once, as before.</first>"
-question = "Is the pencil enough to tell that this answer asks for more?"
-spoken_question = "Is the pencil enough to tell you that this answer asks for more?"
+text = "Beside the answers is a round **pencil**. Click it, and then an answer: the answer is kept, and the answer box is ready for what you want to add. **Enter** keeps both together. Then press **Next**. <first>The pencil is off again at the next question.</first>"
+spoken = "Beside the answers there is a small round pencil. Click the pencil first, and then an answer. Your answer is kept, and the answer box is ready for what you want to add. Press Enter, and the two are kept together. Then press, next. <first>At the next question the pencil is off again.</first>"
+question = "Is it clear that the pencil is for adding to an answer, and not an answer itself?"
+spoken_question = "Is it clear that the pencil is for adding to an answer, and is not an answer itself?"
 
 [[step]]
 name = "save"
@@ -57,7 +57,7 @@ target = "graph.nodes"
 options = [
   "pace",
   { kind = "answer", says = "Yes" },
-  { kind = "answer", says = "No", comment = true },
+  { kind = "answer", says = "No" },
 ]
 text = "This step offers answers and is about a pick as well. Only the answers folded out. Press **⋯** on the box and choose **How long it takes**: the pick stands under the answers. <first>A pick is yours to keep from step to step; an answer belongs to its question.</first>"
 spoken = "This step offers answers, and it is about a pick as well. Only the answers folded out. Press the three dots on my box, and choose, how long it takes. The pick then stands under the answers. <first>A pick stays with you from step to step. An answer belongs to its question.</first>"

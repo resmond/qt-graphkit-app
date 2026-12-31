@@ -365,7 +365,7 @@ def test_an_offered_answer_is_kept_with_one_click_and_a_comment_goes_with_it(
 
     yes, no = (
         '{ kind = "answer", says = "Yes" }',
-        '{ kind = "answer", says = "No", comment = true }',
+        '{ kind = "answer", says = "No" }',
     )
     path = tmp_path / "ask.toml"
     path.write_text(
@@ -384,7 +384,8 @@ def test_an_offered_answer_is_kept_with_one_click_and_a_comment_goes_with_it(
     scripts.run.next()
     display.choose("Start")
     qtbot.waitUntil(lambda: bubble.isVisible() and list(bubble.answers) == ["Yes", "No"])
-    bubble.answers["No"].click()  # it takes a comment: kept, and the answer box is in use
+    bubble.pencil.click()  # the person wants to say more
+    bubble.answers["No"].click()  # kept, and the answer box is in use
     assert scripts.answer_for("a") == "No" == scripts.chosen_for("a")
     assert scripts.run.cursor.at == "a" and box.notes.open
     box.notes.setPlainText("the letters are too small")
@@ -394,7 +395,8 @@ def test_an_offered_answer_is_kept_with_one_click_and_a_comment_goes_with_it(
     assert scripts.run.cursor.at == "a" and box.buttons["Next"].text() == "Next"
     box.buttons["Next"].click()
     qtbot.waitUntil(lambda: bubble.isVisible() and list(bubble.answers) == ["Yes"])
-    bubble.answers["Yes"].click()  # a plain one: kept, and on to the next step
+    assert not bubble.pencil.isChecked()  # another question: the pencil is off again
+    bubble.answers["Yes"].click()  # kept, and on to the next step
     qtbot.waitUntil(lambda: scripts.run.cursor.at == "c")
     assert scripts.answer_for("b") == "Yes" == scripts.chosen_for("b")
     scripts.run.previous()  # back at the question: the one that was chosen is marked

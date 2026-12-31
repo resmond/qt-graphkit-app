@@ -13,10 +13,11 @@ COMMENT = "A comment from the rehearsal."  # what the stand-in types to an answe
 
 def answers_that_fail(window, step, picture=lambda what: None) -> list[str]:
     """The answers that a step offers to its question, where the speaking box takes the answer
-    itself: they fold out by themselves, each has a place and can be clicked; one with a comment
-    is kept, puts the answer box in use, and is kept again with what is typed; a plain one that
-    does not go on (the step waits for something else) is kept as it says and marked. A plain
-    one that goes on is the stand-in's own answer to the step, and is looked at after the run."""
+    itself: they fold out by themselves, not above the box, each has a place and can be clicked.
+    With the pencil on, the first one is kept, puts the answer box in use, and is kept again
+    with what is typed; the pencil goes off again. An answer that does not go on (the step waits
+    for something else) is kept as it says and marked. One that goes on is the stand-in's own
+    answer to the step, and is looked at after the run."""
     from graphkit_core.sequence.answers import together
     from graphkit_core.speaking_box import offers as O
 
@@ -37,6 +38,8 @@ def answers_that_fail(window, step, picture=lambda what: None) -> list[str]:
         others.append(rect)
     if not window.rect().contains(at) or any(at.intersects(r) for r in others):
         wrong.append(f"{step.name}: the offered answers have no place of their own")
+    if at.bottom() < box.geometry().top():
+        wrong.append(f"{step.name}: the offered answers stand above the box")
     if text := short_of_room(bubble.inside):
         wrong.append(f"{step.name}: {text} among the offered answers is cut off")
     picture("answers")
@@ -52,22 +55,32 @@ def answers_that_fail(window, step, picture=lambda what: None) -> list[str]:
     for entry in offered:
         button = bubble.answers.get(entry.says)
         if button is None or not button.isVisible() or not button.isEnabled():
-            wrong.append(f"{step.name}: the answer {entry.says!r} cannot be clicked")
-        elif entry.comment:
-            button.click()
+            return [*wrong, f"{step.name}: the answer {entry.says!r} cannot be clicked"]
+    first, pencil = offered[0], bubble.pencil
+    if pencil is None or not pencil.isVisible():
+        wrong.append(f"{step.name}: no pencil stands beside the offered answers")
+    elif box.refines:
+        wrong.append(f"{step.name}: the pencil is on, and nobody turned it on at this question")
+    else:
+        pencil.click()  # a comment goes with the answer that is clicked next
+        bubble.answers[first.says].click()
+        kept(first)
+        if not box.refines or not box.notes.open or box.notes.toPlainText():
+            wrong.append(f"{step.name}: with the pencil on, the answer box is not put in use")
+        leader.settle()  # the box is another size now, and what stands at it has its place
+        picture("answer-chosen")
+        box.notes.setPlainText(COMMENT)
+        box.notes.keep()  # Enter
+        kept(first, COMMENT)
+        pencil.click()
+        if box.refines or pencil.isChecked():
+            wrong.append(f"{step.name}: the pencil cannot be turned off again")
+    if not O.goes_on(False, box.offers):  # the step waits for something else: a click only keeps
+        for entry in offered:
+            bubble.answers[entry.says].click()
             kept(entry)
-            if not box.notes.open or box.notes.toPlainText():
-                wrong.append(f"{step.name}: {entry.says!r} does not put the answer box in use")
-            leader.settle()  # the box is another size now, and what stands at it has its place
-            picture("answer-chosen")
-            box.notes.setPlainText(COMMENT)
-            box.notes.keep()  # Enter
-            kept(entry, COMMENT)
-        elif not O.goes_on(entry, box.offers):
-            button.click()
-            kept(entry)
-            leader.settle()
-            picture("answer-chosen")
+        leader.settle()
+        picture("answer-kept")
     if window.scripts.run.cursor.at != step.name:
         wrong.append(f"{step.name}: an answer that should only be kept went on")
     return wrong
