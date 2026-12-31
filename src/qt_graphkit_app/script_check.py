@@ -589,8 +589,8 @@ def words_in_the_box(window, step, picture=lambda what: None) -> list[str]:
 def box_that_strays(window, step, picture=lambda what: None) -> list[str]:
     """Whether the box stands as its rules say (D103): over nothing in scope, near enough, and with
     a line to its target; as it is, and shrunk by the person. ``picture`` also of the zones."""
-    from graphkit_core.avatar import line
     from graphkit_core.screen_map import apart, area, shared
+    from qt_graphkit.widgets.pointing import drawn
 
     display, wrong = window.guide_display, []
     avatar, box = display.avatar, display.callout_box
@@ -618,7 +618,7 @@ def box_that_strays(window, step, picture=lambda what: None) -> list[str]:
             return
         if not avatar.tether.isVisible():
             wrong.append(f"{step.name}: {form}, no line leads to {step.target}")
-        (x, y), (x2, y2) = line(at, focus)
+        (x, y), (x2, y2) = avatar.line(drawn(at), drawn(focus))
         long = ((x - x2) ** 2 + (y - y2) ** 2) ** 0.5 / now.inch
         if not NEAR[0] <= long <= NEAR[1]:
             wrong.append(f"{step.name}: {form}, its line is {long:.1f} inches long")
@@ -691,6 +691,49 @@ def labels_that_fail(window, step) -> list[str]:
         if referred.labels != labels or [x.pos() for x in referred.labels] != stood:
             wrong.append(f"{step.name}: a tick does not take the first label away, and only that")
         referred.veil.settle()
+    return wrong
+
+
+def lines_that_fail(window, step) -> list[str]:
+    """The line of the box and that of each label (D108): it leaves at one of the places the person
+    picked, runs over neither the box nor a label nor the options, and its bracket lies along the
+    edge that it meets: the whole of it, or the part that ``avatar.bracket`` gives a row."""
+    import math
+
+    from graphkit_core.avatar import BRACKET, bracket, starts
+    from qt_graphkit.widgets.pointing import plain
+
+    display, wrong = window.guide_display, []
+    avatar, box = display.avatar, display.callout_box
+    if not avatar.leads(display._at) or not box.isVisible():
+        return wrong
+    referred, lines = avatar.referred, []
+    rect = display._rect(display._at) if display._at else None
+    if avatar.tether.isVisible() and rect is not None:
+        lines.append(("the box", avatar.tether, box.geometry(), rect))
+    for label in referred.labels:
+        rect = display._rect(label.also.target)
+        if label.line.isVisible() and rect is not None:
+            lines.append((f"the label for {label.also.target}", label.line, label.geometry(), rect))
+    solid = [box.geometry(), *(x.geometry() for x in referred.labels)]
+    if referred.bubble.isVisible():
+        solid.append(referred.bubble.geometry())
+    for who, tether, home, rect in lines:
+        start, tip = avatar.line(home, rect)
+        drawn_from = round(tether.start.x()), round(tether.start.y())
+        if drawn_from != start or start not in starts(plain(home), avatar.how()):
+            wrong.append(f"{step.name}: the line of {who} does not leave it where it should")
+        (x, y), (x2, y2) = start, tip
+        on_it = [(x + (x2 - x) * i / 40, y + (y2 - y) * i / 40) for i in range(1, 40)]
+        for r in solid:
+            inside = r.adjusted(1, 1, -1, -1)
+            if r != home and any(inside.contains(round(px), round(py)) for px, py in on_it):
+                wrong.append(f"{step.name}: the line of {who} runs over the box or what is at it")
+                break
+        if tether.end == BRACKET and not tether._bracket.isNull():
+            long = math.dist(*bracket(tip, plain(rect), tether.span))
+            if abs(tether._bracket.length() - long) > 1:
+                wrong.append(f"{step.name}: the bracket of {who} does not lie along its edge")
     return wrong
 
 
@@ -992,6 +1035,7 @@ def _rehearsed(args: argparse.Namespace, window, script, folder: Path) -> int:
             said.extend(box_that_strays(window, at, lambda how: picture(f"{last}-{how}")))
         if what == "asked":
             at, more = script.step(last), lambda how: picture(f"{last}-{how}")
+            said.extend(lines_that_fail(window, at))
             said.extend(drag_that_fails(window, at, more))
             said.extend(options_that_fail(window, at, more))
             said.extend(path_that_fails(window, at, more))

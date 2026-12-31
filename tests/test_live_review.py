@@ -22,7 +22,7 @@ ROW, BACK, VIEW = "card:view-card/clear-links", "card:view-card/step-back", "bar
 
 
 WORKSHOP = EXAMPLES / "speaking-box" / "graph.toml"
-IN_THE_WORKSHOP = ("how-it-moves", "ends-and-depth", "folds-and-places")
+IN_THE_WORKSHOP = ("how-it-moves", "ends-and-depth", "folds-and-places", "lines-and-labels")
 GRAPHS = dict.fromkeys(IN_THE_WORKSHOP, WORKSHOP)  # the others: clear links
 
 
@@ -203,7 +203,15 @@ def test_the_presenters_window_leads_through_its_own_review(w, tmp_path):
 
 
 @pytest.mark.parametrize(
-    "name", ["moving-box", "what-is-meant", "how-it-moves", "ends-and-depth", "folds-and-places"]
+    "name",
+    [
+        "moving-box",
+        "what-is-meant",
+        "how-it-moves",
+        "ends-and-depth",
+        "folds-and-places",
+        "lines-and-labels",
+    ],
 )
 def test_the_box_that_moves_stands_clear_in_both_forms(w, name):
     path = EXAMPLES / "speaking-box" / "scripts" / f"{name}.toml"
@@ -217,6 +225,7 @@ def test_the_box_that_moves_stands_clear_in_both_forms(w, name):
             wrong.extend(script_check.words_in_the_box(w, step))
             told = script_check.box_that_strays(w, step, lambda how: seen.append((step.name, how)))
             wrong.extend(told)
+            wrong.extend(script_check.lines_that_fail(w, step))
             wrong.extend(script_check.drag_that_fails(w, step))
             wrong.extend(script_check.options_that_fail(w, step))
             wrong.extend(script_check.path_that_fails(w, step))
