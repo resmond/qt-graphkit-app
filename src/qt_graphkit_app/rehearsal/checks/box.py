@@ -1,0 +1,74 @@
+"""The speaking box (unit 6): it stands as its rules say, as it is and shrunk by the person
+(D103)."""
+
+from __future__ import annotations
+
+from qt_graphkit_app.rehearsal.checks.common import WHOLE  # noqa: F401 - the box may stand on these
+
+NEAR = (0.7, 6.0)  # inches: how long the line from the speaking box to its target may be
+
+
+def box_that_strays(window, step, picture=lambda what: None) -> list[str]:
+    """Whether the box stands as its rules say (D103): over nothing in scope, near enough, and with
+    a line to its target; as it is, and shrunk by the person. ``picture`` also of the zones."""
+    from graphkit_core.screen_map import apart, area, shared
+    from qt_graphkit.widgets.pointing import drawn
+
+    display, wrong = window.guide_display, []
+    leader, box = display.leader, display.speaking_box
+    if not leader.leads(display.spoken_of) or not box.isVisible():
+        return wrong
+
+    def look(form: str) -> None:
+        now = leader.measure(display.spoken_of)
+        at, focus = leader.at, now.focus
+        for r in (*now.scope, *([] if focus is None or now.large else [focus])):
+            if shared(at, r) > 0:
+                wrong.append(
+                    f"{step.name}: {form}, the box covers {shared(at, r)} px of what is meant"
+                )
+        # looked at apart from the map: a card that is not on it would else go unnoticed
+        name = (display.spoken_of or "").partition("/")[0]
+        card = display.widget_of(name) if name.startswith("card:") else None
+        if card is not None:
+            if box.geometry().intersects(display.where(name)):
+                wrong.append(f"{step.name}: {form}, the box covers the card of its target")
+            order = window.children()
+            if card in order and order.index(card) > order.index(leader.tether):
+                wrong.append(f"{step.name}: {form}, the card lies over the line")
+        if focus is None or now.large:
+            return
+        if not leader.tether.isVisible():
+            wrong.append(f"{step.name}: {form}, no line leads to {step.target}")
+        (x, y), (x2, y2) = leader.line(drawn(at), drawn(focus))
+        long = ((x - x2) ** 2 + (y - y2) ** 2) ** 0.5 / now.inch
+        if not NEAR[0] <= long <= NEAR[1]:
+            wrong.append(f"{step.name}: {form}, its line is {long:.1f} inches long")
+        if apart(at, focus) == 0 or area(at) == 0:
+            wrong.append(f"{step.name}: {form}, the box touches {step.target}")
+
+    look("full")
+    if step.spoken:
+        box.speak(step.spoken, True, display.guide.talk.speaker.who() or "Guide")
+        display.place_box()
+        leader.settle()
+        look("with the voice's words")
+        box.shrink.click()
+        leader.settle()
+        if not box.small:
+            wrong.append(f"{step.name}: the box does not shrink")
+        for loud in (0.2, 0.7, 1.0, 0.5, 0.8, 0.3):  # a moment of a voice, for the picture
+            box.bars.bars.levels.append(loud)
+        look("shrunk")
+        picture("small")
+        box.grow.click()
+        box.speak("", False)
+        display.place_box()
+        leader.settle()
+    leader.show_zones(True)
+    picture("zones")
+    leader.show_zones(False)
+    return wrong
+
+
+__all__ = ["box_that_strays"]

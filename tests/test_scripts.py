@@ -12,7 +12,7 @@ from test_guide import Agent, press
 from test_review import changes, click, pick  # noqa: F401 - changes: a fixture
 from test_talk import narrator  # noqa: F401 - a fixture
 
-from qt_graphkit_app.script_check import make_example, play_pen
+from qt_graphkit_app.rehearsal.play_pen import make_example, play_pen
 
 SCRIPT = """
 kind = "guide script"

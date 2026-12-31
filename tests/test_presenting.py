@@ -11,7 +11,9 @@ from test_guide import press
 from test_review import changes, click, lines, make_window, pick  # noqa: F401 - changes: a fixture
 
 from qt_graphkit_app import state as app_state
-from qt_graphkit_app.script_check import SCRIPT, Silence, StandIn, make_example, play_pen, run_test
+from qt_graphkit_app.rehearsal.play_pen import SCRIPT, Silence, make_example, play_pen
+from qt_graphkit_app.rehearsal.stand_in import StandIn
+from qt_graphkit_app.rehearsal.tool import run_test
 
 
 @pytest.fixture

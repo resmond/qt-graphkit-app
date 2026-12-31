@@ -4,14 +4,9 @@ import pytest
 from graphkit_core.sequence.script import read_script
 from graphkit_core.talk import Recordings
 
-from qt_graphkit_app.script_check import (
-    make_example,
-    parse,
-    play_pen,
-    read_voices,
-    said_by_the_voice,
-    use_recordings,
-)
+from qt_graphkit_app.rehearsal.checks.voice import said_by_the_voice
+from qt_graphkit_app.rehearsal.play_pen import make_example, play_pen
+from qt_graphkit_app.rehearsal.tool import parse, read_voices, use_recordings
 
 SETTINGS = """
 speech_rate = -30

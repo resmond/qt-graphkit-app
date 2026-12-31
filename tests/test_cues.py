@@ -4,7 +4,8 @@ from graphkit_core.sequence.run import ScriptRun
 from graphkit_core.sequence.script import load_script
 from test_guide import press
 
-from qt_graphkit_app.script_check import EXAMPLES, make_example, play_pen, run_test
+from qt_graphkit_app.rehearsal.play_pen import EXAMPLES, make_example, play_pen
+from qt_graphkit_app.rehearsal.tool import run_test
 
 GRAPH = EXAMPLES / "modules" / "graph.toml"
 SCRIPT = EXAMPLES / "modules" / "scripts" / "part.toml"

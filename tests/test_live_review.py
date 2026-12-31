@@ -14,7 +14,9 @@ from qt_graphkit._qt import QtCore
 import qt_graphkit_app.main as app_main
 from qt_graphkit_app import script_check
 from qt_graphkit_app import state as app_state
-from qt_graphkit_app.script_check import EXAMPLES, Silence, make_example, play_pen, run_test
+from qt_graphkit_app.rehearsal import checks, stand_in, tool
+from qt_graphkit_app.rehearsal.play_pen import EXAMPLES, Silence, make_example, play_pen
+from qt_graphkit_app.rehearsal.tool import run_test
 
 FOLDER = EXAMPLES / "clear-links"
 SCRIPT = FOLDER / "scripts" / "clear-links.toml"
@@ -157,27 +159,27 @@ sees = "The lines move."
 
 def test_a_row_that_can_be_lost_needs_its_way_back():
     text = SCRIPT.read_text()
-    assert script_check.uncaught(read_script(text)) == []
+    assert stand_in.uncaught(read_script(text)) == []
     at = text.index('[[step.detour]]\nwhen = "hidden"')
     without = text[:at] + text[text.index("[[step.detour]]", at + 5) :]
-    assert script_check.uncaught(read_script(without)) == [
+    assert stand_in.uncaught(read_script(without)) == [
         f"tick: no way back if {ROW} is lost (hidden)"
     ]
 
 
 def test_what_is_cut_off_is_named(w):
     shown_card(w)
-    assert script_check.cut_off(w, BACK) == ""
+    assert stand_in.cut_off(w, BACK) == ""
     talk = w.bottom_bar.shown["talk"]
     w.bottom_bar.setFixedHeight(talk.minimumSizeHint().height() // 3)
-    assert "is cut off" in script_check.cut_off(w)
+    assert "is cut off" in stand_in.cut_off(w)
 
 
 def test_a_screen_is_a_size_and_without_a_compositor_nothing_passes(monkeypatch, capsys):
-    assert script_check.size("2560x1440") == (2560, 1440)
+    assert tool.size("2560x1440") == (2560, 1440)
     with pytest.raises(argparse.ArgumentTypeError):
-        script_check.size("large")
-    monkeypatch.setattr(script_check, "KWIN", "no-such-compositor")
+        tool.size("large")
+    monkeypatch.setattr(tool, "KWIN", "no-such-compositor")
     assert script_check.main([str(SCRIPT), "--screen", "2560x1440"]) == 3
     assert "no-such-compositor" in "".join(capsys.readouterr())
 
@@ -222,14 +224,14 @@ def test_the_box_that_moves_stands_clear_in_both_forms(w, name):
         if what == "asked":
             step = script.step(w.scripts.run.cursor.at)
             asked.append(w.guide_display.speaking_box.question.isVisible())
-            wrong.extend(script_check.words_in_the_box(w, step))
-            told = script_check.box_that_strays(w, step, lambda how: seen.append((step.name, how)))
+            wrong.extend(checks.words_in_the_box(w, step))
+            told = checks.box_that_strays(w, step, lambda how: seen.append((step.name, how)))
             wrong.extend(told)
-            wrong.extend(script_check.lines_that_fail(w, step))
-            wrong.extend(script_check.drag_that_fails(w, step))
-            wrong.extend(script_check.options_that_fail(w, step))
-            wrong.extend(script_check.path_that_fails(w, step))
-            wrong.extend(script_check.labels_that_fail(w, step))
+            wrong.extend(checks.lines_that_fail(w, step))
+            wrong.extend(checks.drag_that_fails(w, step))
+            wrong.extend(checks.options_that_fail(w, step))
+            wrong.extend(checks.path_that_fails(w, step))
+            wrong.extend(checks.labels_that_fail(w, step))
 
     run = run_test(w, script, saw=look, folder=path.parent)
     assert run.ended == "Finished" and not wrong and not script.silent()
@@ -244,7 +246,7 @@ def test_the_speaking_box_leads_and_stands_clear_of_what_it_is_about(w):
     def look(what):
         if what == "asked":
             step = script.step(w.scripts.run.cursor.at)
-            said = script_check.words_in_the_box(w, step, lambda how: seen.append(step.name))
+            said = checks.words_in_the_box(w, step, lambda how: seen.append(step.name))
             wrong.extend(said)
 
     run = run_test(w, script, saw=look, folder=path.parent)
