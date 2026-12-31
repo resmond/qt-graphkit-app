@@ -149,7 +149,8 @@ only is left out. `--level shipwright` says who is there; nothing follows from i
 `--screen`), so that its shorter lines are recorded and checked too.
 
 With `--one-window` the presenter's window stays away. The speaking box then shows each question, with an answer box under it: one
-line until it is clicked, then three; Enter keeps the answer, and going on keeps what was typed. The scriptpath is shown in the main
+line until it is clicked, then three, and the box is twice as wide while they type. Enter keeps the answer and puts the answer box
+away, which then says "Saved"; going on keeps what was typed. The scriptpath is shown in the main
 window, and the start is asked there. A rehearsal always has both windows, to take their pictures.
 
 Without it, two windows open: the app, and the presenter's window, where the person types their answers. Nothing of theirs is changed: the app

@@ -284,15 +284,19 @@ def test_the_speaking_box_takes_the_answers_where_no_presenters_window_is_open(
     box.notes.setPlainText("Yes, at once.")
     qtbot.keyClick(box.notes, Qt.Key.Key_Return)
     assert scripts.answer_for("a") == "Yes, at once."
+    assert box.notes.toPlainText() == "" and box.notes.placeholderText() == "Saved"
     scripts.run.next()
     qtbot.waitUntil(lambda: box.asked == "And this one?")
     assert box.notes.toPlainText() == ""  # another question: its own answer, and there is none
+    assert box.notes.placeholderText() == "Leave a comment"
     box.notes.setPlainText("Typed, and not kept.")
     scripts.run.next()  # going on keeps what was typed
     qtbot.waitUntil(lambda: scripts.run.cursor.at == "c")
     assert scripts.answer_for("b") == "Typed, and not kept."
     scripts.run.previous()
     qtbot.waitUntil(lambda: box.asked == "And this one?")
+    assert box.notes.placeholderText() == "Saved" and not box.notes.open
+    box.notes.setFocus()  # taken up again: the kept answer is in it
     assert box.notes.toPlainText() == "Typed, and not kept." and box.notes.open
     box.notes.clear_button.click()  # taken back
     assert scripts.answer_for("b") == ""
