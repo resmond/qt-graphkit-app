@@ -1,6 +1,6 @@
-"""Guide scripts over this window's own source (D49, proposed; app glue): which there are, the one
-that is open, starting, leaving and taking it up again, and its recordings made ahead. The rules are
-``graphkit_core.sequence.run``'s and the guide's.
+"""Guide scripts over this window's own source (unit 1 of the live reviews; D49; app glue): which
+there are, the one that is open, starting, leaving and taking it up again, and its recordings made
+ahead. The rules are ``graphkit_core.sequence.run``'s and the guide's.
 
 **Perspectives** in the folder ``perspectives`` beside a script are targets while it is open:
 ``perspective:<file name without .toml>``. Pressing one changes what the graph shows, and nothing

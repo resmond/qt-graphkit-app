@@ -161,6 +161,7 @@ def remember_presenter_window(**values: Any) -> None:
 
 
 def picked() -> dict[str, Any]:
-    """What the person picked in the speaking box's options (qt-graphkit D105), by spread."""
+    """What the person picked in the options (unit 8 of the live reviews; qt-graphkit D105), by
+    spread: the picks that are still open, and a person's settings of the box and the scriptpath."""
     kept = load().get("picked", {})
     return dict(kept) if isinstance(kept, dict) else {}

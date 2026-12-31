@@ -1,10 +1,14 @@
-"""The presenter's window beside this one (D49, proposed; app glue): what it shows now, where it
-opens. The window is qt-graphkit's ``PresenterWindow``; a
-review as a sequence is ``graphkit_core.review.track``, a guide that follows a script is
+"""The presenter's window beside this one (units 2, 4 and 8 of the live reviews; D49; app glue):
+what it shows now, where it opens. The window is qt-graphkit's ``PresenterWindow``; a review as a
+sequence is ``graphkit_core.review.track``, a guide that follows a script is
 ``graphkit_core.sequence.run`` (``scripts.py`` has the open one).
 
 Nothing is made or listened to until the window is opened, and it stops when the window is
 closed. A script goes on without it.
+
+``path_panel`` makes the scriptpath in the main window and gives the speaking box its options
+(qt-graphkit D105): both from their spec files (``mwidgets/scriptpath.yaml``, ``options.yaml``),
+with the picks and the scriptpath's place kept in the state file under the names they had.
 """
 
 from __future__ import annotations

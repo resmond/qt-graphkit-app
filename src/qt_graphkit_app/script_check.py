@@ -1,4 +1,4 @@
-"""Try a guide script in a play-pen, or run it as a test (D49, proposed).
+"""Try a guide script in a play-pen, or run it as a test (D49).
 
     python -m qt_graphkit_app.script_check                     a hidden test of the example
     python -m qt_graphkit_app.script_check --open              the same, presented in two windows

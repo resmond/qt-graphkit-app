@@ -26,24 +26,25 @@ Put the script in a folder `scripts`, and beside it the graph to show. Views tha
 - **What is said, if a voice reads it:** `spoken`, for the script, each step and each detour. Write it for the ear: one or two short
   sentences that are enough by themselves. `spoken_question` is the question for the ear, asked after them; without it the
   `question` is not read aloud. `spoken_more` is the
-  rest, for who asks for it. Without `spoken`, the text on the screen is read. While the voice reads, the presenter's window shows
-  `spoken` glides along with it, in the callout in the main window and smaller in the presenter's window. `text` is what the
-  callout shows without a voice. The question stands only in the presenter's window, while that is open.
-- **What belongs to it:** `scope = ["card:view-card"]` names targets that the callout must not cover. The panel that holds the
-  step's own target is always kept clear. Where the callout stands follows from that and from the free room.
-- **What else is pointed at:** `also = [{ target = "node:x", says = "uses it" }]`, at most three. Each has a label at the callout. `kind`
+  rest, for who asks for it. Without `spoken`, the text on the screen is read. While the voice reads, `spoken` glides along
+  with it, in the speaking box in the main window and smaller in the presenter's window. `text` is what the speaking box
+  shows without a voice. The question stands only in the presenter's window, while that is open.
+- **What belongs to it:** `scope = ["card:view-card"]` names targets that the speaking box must not cover. The panel that holds
+  the step's own target is always kept clear. Where the box stands follows from that and from the free room.
+- **What else is pointed at:** `also = [{ target = "node:x", says = "uses it" }]`, at most three. Each has a label at the box. `kind`
   says how it belongs to the step: `together` (left out: with the main target), `instead` (several equal ones; the step then has no
   `target`), or `standing` (not about this step: it stays from here on until it is ticked). Give equal ones in the order they have on the
   screen, so that their lines do not cross. Only a label that stays has a check box; `tick = true` gives one to a label that the person
   should look at, `tick = false` takes it away. Nothing waits for a tick. All the nodes of the graph together are the target `graph.nodes`.
 - **How much the rest is dimmed:** `dim`, from 0 to 0.6; left out it is 0.3. A step that refers to nothing in the window dims nothing.
 
-- **What the person can pick:** `options = ["pace", "across"]` folds options out of the callout. Three picks are still open: `pace` for
+- **What the person can pick:** `options = ["pace", "across"]` folds options out of the speaking box. Three picks are still open: `pace` for
   how long it takes to move, and `across` and `down` for how far it stands from its target. Two are asked at once; when one is settled
   the next of the list comes in. The picks are kept, and a review presented with `--open` prints them at the end. What was settled in
   earlier reviews is no longer offered at a step, and a script that names it is refused when it is read, with the reason: `start`,
   `bracket`, `small-size` and `blur` are fixed; `way`, `end`, `small-shows`, `depth` and `look` are a person's settings, which they
-  reach with Ctrl + right-click on the callout or on the scriptpath.
+  reach with Ctrl + right-click on the speaking box or on the scriptpath. An entry of another kind than a setting (an answer,
+  "more about this", a jump) is defined and not built: a script that names one is refused too.
 - **The scriptpath in the main window:** press `scriptpath.show`; the target `scriptpath` is the control itself.
 
 ### A question that can be answered
@@ -71,12 +72,14 @@ stand-in does what the person would do, detours included. It needs KWin (`kwin_w
 - a step changes nothing that can be seen, or presses something without saying what should change;
 - a detour is not noticed, or a row the person must press can be lost without a way back;
 - what a step points at, or an item of the bottom bar, is cut off;
-- with a voice: the callout covers what is in scope, or stands too near or too far, in its full form or shrunk;
+- with a voice: the speaking box covers what is in scope, or stands too near or too far, in its full form or shrunk;
+- a line does not leave the box or a label where it should, runs over the box or what stands at it, or its bracket does not lie
+  along the edge that it meets;
 - a label has no place of its own, a tick does not take it away, or the rest is not dimmed as the step says;
-- the options have no place of their own, one cannot be picked, or the callout does not come back from "Show me";
-- the callout cannot be dragged with its labels and options, or does not stay where it was put;
+- the options have no place of their own, one cannot be picked, or the speaking box does not come back from "Show me";
+- the speaking box cannot be dragged with its labels and options, or does not stay where it was put;
 - the scriptpath in the main window does not fold to a whole bar, does not open under a mouse that rests on it, does not show what it
-  covers, or does not come back;
+  covers, does not come back, has no room for its buttons when it is scaled, or its options have no place of their own;
 - an expectation is not met, or the app raises an error.
 
 ### With a voice
@@ -99,9 +102,23 @@ settings file, in milliseconds.
 ## 3. Look at the pictures
 
 Look at every one of them. The rehearsal knows that something changed, but not whether it is what you meant, whether it can be read, or
-whether the callout covers what it is about. Each step has `asked` (what the person sees when the question is there) and `after`; each
-detour has its own. With `--voices` there is also `voice`: the callout with the voice's words in it, as the person will see it, `small`, its small form, and `zones`, the free room it looks for. Those that end in `presenter` show the presenter's window at the same moment. The stand-in hears no voice and types
-nothing, so its words are never amber there. Change the script and rehearse again until they are right.
+whether the speaking box covers what it is about. They are numbered in the order they were taken, and named after the step and what
+they show:
+
+- `asked` (what the person sees when the question is there) and `after`; each detour has its own (`detour-hidden`, ...);
+- with `--voices`: `voice` (the speaking box with the voice's words in it, as the person will see it), `small` (its small form) and
+  `zones` (the free room it looks for);
+- `dragged` (the box dragged across the window with all that is open at it), and `got-one` (a label ticked);
+- where a step offers picks: `options`, `next-round` and `settled`;
+- where the scriptpath is in the main window: `bar` (folded), `see-through`, `brought-back`, `larger`, `smaller`, `its-options` and
+  `depth-front`, `depth-behind`, `depth-gives`.
+
+Those that end in `presenter` show the presenter's window at the same moment. The stand-in hears no voice and types nothing, so its
+words are never amber there. Change the script and rehearse again until they are right.
+
+**Two runs of the same script do not give the same pictures everywhere:** a message in the bottom bar comes and goes, a row of the
+Explorer stands at the top or at the bottom, the bars of the small form move with the voice, and a picture named `asked` may catch the
+box on its way. Compare two rehearsals with that in mind.
 
 ## 4. Present it
 
@@ -118,3 +135,14 @@ recordings that were checked.
 
 They are in the folder given with `--answers`, in a file named after the script, one line of JSON for each answer. Without `--answers`
 they go into `answers` beside the script.
+
+## Where the rehearsal is
+
+`python -m qt_graphkit_app.script_check` is the command. The rest is the package `qt_graphkit_app/rehearsal/`: `tool.py` (the options,
+the invisible desktop, the run, the pictures and the report), `play_pen.py`, `stand_in.py`, and one check for each unit in `checks/`:
+the box, its lines, the labels, the options, the scriptpath and its fold, dragging, the mouse moves, the voice. A check asks through
+what a component offers in public, and says what fails in words for a person.
+
+A guide script can be run for one of three things, which are named and not told apart by anything yet: a **review** (it asks,
+records answers and offers picks: every walkthrough so far), **tutoring** (it explains, and offers more), and a **rehearsal** (any
+script, run by the stand-in as a check).
