@@ -11,20 +11,9 @@ from __future__ import annotations
 
 from graphkit_core.options import Choices
 from graphkit_core.review.track import ReviewTrack
-from graphkit_core.see_through import BLUR, DEPTH
 from graphkit_core.sequence import Track, screen_for
 from graphkit_core.sequence.run import ScriptRun
-from graphkit_core.speaking_box.settings import (
-    ACROSS,
-    DOWN,
-    END,
-    PACE,
-    SHOWS,
-    SIZE,
-    SPAN,
-    START,
-    WAY,
-)
+from graphkit_core.speaking_box import settings as S
 from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets
 from qt_graphkit.widgets import PathPanel, PresenterWindow
 
@@ -108,6 +97,7 @@ class PresentersWindow:
         win = self.shown = PresenterWindow(self.find, talk.aloud)
         display = w.guide_display
         win.words_in_main = not display.speaking_box.shrunk  # there the words glide too
+        self.wear()
         display.shrinks.append(self._shrunk)
         if self._font is not None:
             win.set_font(self._font)
@@ -122,6 +112,15 @@ class PresentersWindow:
         w.review.given.connect(lambda _record: self.follow())
         w.panel_switches["review"].shown_changed.connect(lambda _on: self.follow())
         talk.watch(self.follow)
+
+    def wear(self) -> None:
+        """The card of this window has the look the person set (``settings.LOOK``): one value
+        for the card in both windows and for the speaking box."""
+        choices = self.window.guide_display.options
+        if self.shown is None or choices is None or S.LOOK.name not in choices.spreads:
+            return
+        if (look := choices.now(S.LOOK.name)) != self.shown.path.look:
+            self.shown.path.set_look(look)
 
     def _shrunk(self, on: bool) -> None:
         """The person shrank the box in the main window: the words are large here now."""
@@ -195,9 +194,11 @@ def path_panel(window) -> PathPanel:
     """The scriptpath in the main window (qt-graphkit D105), and what the speaking box offers to
     choose. It shows while the open script runs, once the person or the script turned it on."""
     display = window.guide_display
-    spreads = PACE, WAY, ACROSS, DOWN, END, START, SPAN, SIZE, SHOWS, DEPTH, BLUR
-    choices = Choices(spreads, app_state.picked())
+    # what is still asked at a step, and a person's settings of the box and of the scriptpath;
+    # kept under the names they had as picks, so what was picked before is still there
+    choices = Choices(S.ALL, app_state.picked())
     choices.watch(lambda _name: app_state.remember(picked=choices.kept()))
+    choices.watch(lambda name: window.presenters.wear() if name == S.LOOK.name else None)
     display.offer(choices)
     panel = PathPanel(display)
     panel.find = lambda: window.scripts.run

@@ -23,11 +23,11 @@ name = "frame-ball"
 title = "A ball on the frame"
 key = true
 target = "graph.nodes"
-options = ["across", "end", "pace"]
-text = "The line ends in a ball on the edge of the frame, and the box stands farther away than last time. Two things are asked here. Press **Settled** on one, and the next question takes its place."
-spoken = "This is the whole graph again. My line ends in a ball, right on the edge of the frame, and I stand farther away than last time. The bubble asks two things now: how far I stand, and how my line ends. Press, settled, on one of them, and the next question takes its place."
-question = "Is the ball the right end for a frame, and which distance did you settle on?"
-spoken_question = "Is the ball the right end for a frame? And is it good that the next question comes in, when you settle one?"
+options = ["across", "pace"]
+text = "The line ends in a bracket along the edge of the frame, as you chose; the ball and the arrow are a setting of the box now. The box stands farther away than last time. Two things are asked here. Press **Settled** on one, and it makes room for the other."
+spoken = "This is the whole graph again. My line ends in a bracket, along the edge of the frame, as you chose. The ball and the arrow are a setting of my box now. And I stand farther away than last time. The bubble asks two things: how far I stand, and how long I take. Press, settled, on one of them, and it makes room for the other."
+question = "Which distance from the frame did you settle on?"
+spoken_question = "Which distance from the frame did you settle on?"
 
 [[step]]
 name = "row-bracket"
@@ -76,11 +76,10 @@ title = "In front or behind"
 key = true
 press = ["graph.clear"]
 target = "graph.nodes"
-options = ["depth", "blur"]
-text = "The graph is larger now and meets the control. There are three ways to deal with that. **Always in front**: it covers the graph. **See-through when in the way**: the graph shows through it. **Behind the boxes of the graph**: these lie over it. In the last two the mouse brings it back when it rests on it."
-spoken = "Now the graph is larger, and the two are in each other's way. If they are not, drag the control onto a few boxes. There are three ways to deal with that. The control stays in front. Or it lets the graph show through. Or it goes behind the boxes. In the last two, rest your mouse on it for a moment, and it comes back."
-question = "Which of the three would you want while you work in the graph? Leave it picked."
-spoken_question = "Which of the three would you want, while you work in the graph? Leave that one picked."
+text = "The graph is larger now and meets the control. Of three ways to deal with that, you chose this one: the graph shows through the control, blurred, and the mouse brings it back when it rests on it. **Always in front** and **behind the boxes of the graph** are a setting of the control now: hold **Ctrl** and right-click it."
+spoken = "Now the graph is larger, and the two are in each other's way. If they are not, drag the control onto a few boxes. There were three ways to deal with that, and you chose this one. The control lets the graph show through. Rest your mouse on it for a moment, and it comes back. The other two are a setting of the control now. Hold Control, and right-click it, to find them."
+question = "Can you work in the graph while the control lets it show through?"
+spoken_question = "Can you work in the graph, while the control lets it show through?"
 [step.expect]
 changes = ["graph"]
 sees = "The graph gets larger."

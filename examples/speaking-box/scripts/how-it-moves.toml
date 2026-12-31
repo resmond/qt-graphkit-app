@@ -25,11 +25,10 @@ name = "which-way"
 title = "Which way it takes"
 key = true
 target = "bar:view"
-options = ["way"]
-text = "This was a long way. There are four ways to go: the whole box glides; it goes small and opens on arrival; the line goes first and the box follows; or it fades out here and in there."
-spoken = "That was a long way. There are four ways to do it. The whole box glides. Or I go small, and open where I arrive. Or the line goes ahead, and I follow it. Or I fade out here, and come in over there. Pick each one, and press, show me."
-question = "Which way tells you best where to look next? Leave it picked."
-spoken_question = "Which one tells you best where to look next? Leave that one picked."
+text = "This was a long way. Of four ways to go, you chose this one: the line goes first and the box follows. The other three are a setting of the box now: hold **Ctrl** and right-click it."
+spoken = "That was a long way. There were four ways to do it, and you chose this one. My line goes ahead, and I follow it. The other three are a setting of my box now. Hold Control, and right-click my box, to find them."
+question = "Does the line that goes first tell you where to look next?"
+spoken_question = "Does the line that goes ahead tell you where to look next?"
 
 [[step]]
 name = "two-kinds"
@@ -86,11 +85,10 @@ title = "What it covers shows through"
 key = true
 press = ["graph.clear"]
 target = "graph.nodes"
-options = ["blur"]
-text = "The graph is larger now, and goes on under the control. So the control lets it show through. Let the mouse rest on it for a moment, and it comes back. A mouse that only passes by changes nothing."
-spoken = "Now the graph is larger, and part of it lies under the control. So the control steps back, and lets the graph show through. Let your mouse rest on it for a moment, and it comes back. If the mouse only passes by, nothing happens. In my bubble you can pick whether it is blurred."
-question = "Which of the two lets you see the graph and still find the control? Leave it picked."
-spoken_question = "Which of the two lets you see the graph, and still find the control? Leave it picked."
+text = "The graph is larger now, and goes on under the control. So the control lets it show through, blurred, as you chose. Let the mouse rest on it for a moment, and it comes back. A mouse that only passes by changes nothing."
+spoken = "Now the graph is larger, and part of it lies under the control. So the control steps back, and lets the graph show through. Let your mouse rest on it for a moment, and it comes back. If the mouse only passes by, nothing happens. What lies behind it is blurred, as you chose."
+question = "Can you see the graph through the control, and still find the control?"
+spoken_question = "Can you see the graph through the control, and still find the control?"
 [step.expect]
 changes = ["graph"]
 sees = "The graph gets larger."

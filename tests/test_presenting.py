@@ -276,3 +276,20 @@ def test_a_cleared_answer_no_longer_counts(qtbot, window, tmp_path):
     assert scripts.answers.last("a") == "yes" and scripts.run.cursor.at == "a"
     click(qtbot, win.clear)
     assert scripts.answers.last("a") == "" and len(scripts.answers.read()) == 2
+
+
+def test_what_was_picked_before_is_still_there_and_the_look_is_one_for_all(qtbot, changes):  # noqa: F811
+    """The picks of the live reviews are kept under the names they had; those that are fixed now
+    are no longer read. The look is one value for the box and for the card in both windows."""
+    kept = {"pace": "0.3", "way": "glide", "end": "arrow", "depth": "behind", "small-shows": "face"}
+    app_state.remember(picked={**kept, "start": "corners", "blur": "sharp", "settled": ["pace"]})
+    w = make_window(qtbot, changes)
+    choices = w.guide_display.options
+    assert {name: choices.now(name) for name in kept} == kept
+    assert choices.now("look") == "rich" and "start" not in choices.spreads
+    assert choices.settled == {"pace"}
+    win = w.presenters.open()
+    choices.pick("look", "calmer")
+    assert w.guide_display.leader.look == w.path_panel.control.look == win.path.look == "calmer"
+    assert app_state.picked()["look"] == "calmer" and app_state.picked()["way"] == "glide"
+    assert "blur" not in app_state.picked()

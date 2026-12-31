@@ -695,8 +695,8 @@ def labels_that_fail(window, step) -> list[str]:
 
 
 def lines_that_fail(window, step) -> list[str]:
-    """The line of the box and that of each label (D108): it leaves at one of the places the person
-    picked, runs over neither the box nor a label nor the options, and its bracket lies along the
+    """The line of the box and that of each label (D108): it leaves at one of its eight places,
+    runs over neither the box nor a label nor the options, and its bracket lies along the
     edge that it meets: the whole of it, or the part that ``lines.bracket`` gives a row."""
     import math
 
@@ -721,7 +721,7 @@ def lines_that_fail(window, step) -> list[str]:
     for who, tether, home, rect in lines:
         start, tip = leader.line(home, rect)
         drawn_from = round(tether.start.x()), round(tether.start.y())
-        if drawn_from != start or start not in starts(plain(home), leader.how()):
+        if drawn_from != start or start not in starts(plain(home)):
             wrong.append(f"{step.name}: the line of {who} does not leave it where it should")
         (x, y), (x2, y2) = start, tip
         on_it = [(x + (x2 - x) * i / 40, y + (y2 - y) * i / 40) for i in range(1, 40)]
@@ -731,7 +731,7 @@ def lines_that_fail(window, step) -> list[str]:
                 wrong.append(f"{step.name}: the line of {who} runs over the box or what is at it")
                 break
         if tether.end == BRACKET and not tether._bracket.isNull():
-            long = math.dist(*bracket(tip, plain(rect), tether.span))
+            long = math.dist(*bracket(tip, plain(rect)))
             if abs(tether._bracket.length() - long) > 1:
                 wrong.append(f"{step.name}: the bracket of {who} does not lie along its edge")
     return wrong

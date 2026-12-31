@@ -28,11 +28,10 @@ also = [
   { target = "node:sketch", says = "the part below it" },
   { target = "node:app", says = "what they all use" },
 ]
-options = ["start"]
-text = "A line may leave the box at a corner or at the middle of a side. It takes the place that gives the cleanest line. A label is low, so its line leaves at the middle of an end. Compare that with **a corner only** and **the middle of a side only**: the lines change at once."
-spoken = "Look at my lines. Each one may leave my box at a corner, or at the middle of a side. It takes the place that gives the cleanest line. A label is low, so its line leaves at the middle of an end. The options let you compare that with corners only, and with the middles of the sides only. The lines change at once."
-question = "Do the lines leave from the right places now, and which of the three would you keep?"
-spoken_question = "Do the lines leave from the right places now? And which of the three would you keep?"
+text = "A line may leave the box at a corner or at the middle of a side. It takes the place that gives the cleanest line. A label is low, so its line leaves at the middle of an end. You compared that with **a corner only** and **the middle of a side only**, and kept the cleanest place."
+spoken = "Look at my lines. Each one may leave my box at a corner, or at the middle of a side. It takes the place that gives the cleanest line. A label is low, so its line leaves at the middle of an end. You compared that with corners only, and with the middles of the sides only. And you kept the cleanest place."
+question = "Do the lines leave from the right places now?"
+spoken_question = "Do the lines leave from the right places now?"
 
 [[step]]
 name = "label-then-options"
@@ -55,11 +54,10 @@ name = "bracket-from-above"
 title = "A bracket from above"
 key = true
 target = "bar:view"
-options = ["bracket"]
-text = "Here the line comes from above, because beside this item its neighbours are in the way. So the bracket lies along its top: the whole width, or half of it. A row, or anything very wide, keeps a short bracket where the line comes to it."
-spoken = "Here my line comes from above, because beside this item its neighbours are in the way. So the bracket lies along its top. The whole width, or half of it. Try both. A row, or anything very wide, keeps a short bracket, where the line comes to it."
-question = "Should a bracket above or below span the whole width, or half of it?"
-spoken_question = "Should a bracket above or below span the whole width? Or half of it?"
+text = "Here the line comes from above, because beside this item its neighbours are in the way. So the bracket lies along its top, over the whole width, as you chose. A row, or anything very wide, keeps a short bracket where the line comes to it."
+spoken = "Here my line comes from above, because beside this item its neighbours are in the way. So the bracket lies along its top, over the whole width, as you chose. A row, or anything very wide, keeps a short bracket, where the line comes to it."
+question = "Does the bracket over the whole width show you how wide the item is?"
+spoken_question = "Does the bracket over the whole width show you how wide the item is?"
 
 [[step]]
 name = "drag-it-around"
@@ -67,7 +65,6 @@ title = "Drag it around"
 key = true
 target = "node:app"
 also = [{ target = "node:views", says = "one of its parts" }]
-options = ["start", "bracket", "end"]
 text = "Drag the box around its target: above it, beside it, below it. The line leaves at a corner where the target lies aslant, and at the middle of a side where it lies straight out. Where it comes from above or below, the bracket lies along the top or the bottom."
 spoken = "Last, drag my box around the thing it points at. Above it, beside it, and below it. My line leaves at a corner where the target lies aslant. And at the middle of a side, where it lies straight out. Where it comes from above or below, the bracket lies along the top or the bottom."
 question = "As you drag the box around, does the line always leave and arrive where you expect?"

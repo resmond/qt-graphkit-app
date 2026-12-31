@@ -45,13 +45,12 @@ name = "drag-the-box"
 title = "Drag the box"
 key = true
 target = "node:paths"
-options = ["end"]
 also = [
   { target = "node:drill", says = "it uses this" },
   { target = "explorer:journey|head", says = "your scripts, for later", kind = "standing" },
 ]
-text = "Drag this box by any free place in it. Its labels, its options and all lines go with it. It stays where you put it until the next step."
-spoken = "Now drag my box. Take it at any free place, and move it around. The labels, the options, and all the lines go with it. I stay where you put me, until the next step."
+text = "Drag this box by any free place in it. Its labels and all lines go with it, and its options too where a step has some. It stays where you put it until the next step."
+spoken = "Now drag my box. Take it at any free place, and move it around. The labels and all the lines go with it, and the options too, where a step has some. I stay where you put me, until the next step."
 question = "Does everything stay together as you expect, and does anything still jump?"
 spoken_question = "Does everything stay together as you expect? And does anything still jump?"
 
@@ -79,7 +78,6 @@ key = true
 press = ["graph.clear"]
 target = "node:shapes"
 also = [{ target = "node:sketch", says = "its neighbour" }]
-options = ["depth"]
 text = "Drag the control around the box, and then onto it. The box should go away only if the two lie on each other. Over the graph, the control lets the boxes show through, blurred."
 spoken = "The graph is larger now. Drag the control around me, and then right onto me. I should go away only when the two of us lie on each other. And over the graph, the open control lets the boxes show through, blurred."
 question = "Did the box or its labels ever move when you did not expect it?"
@@ -93,8 +91,7 @@ name = "small-form"
 title = "The small form"
 key = true
 target = "node:views"
-options = ["small-size", "small-shows"]
-text = "Shrink the box with the dash at its top right. The options stay open beside it, so you see each pick at once."
-spoken = "Last, my small form. Shrink my box, with the small dash at its top right. The options stay open beside it, so that you see each pick at once. Try the sizes, and try the face alone, or the bars alone. I go on talking a little, so that you can see the bars move."
-question = "Which size and which content do you want, and what is still not right about it?"
-spoken_question = "Which size, and what should it show? And what is still not right about it?"
+text = "Shrink the box with the dash at its top right. It has the size it had, and shows the face and the bars, as you chose. What it shows is a setting of the box now: hold **Ctrl** and right-click it."
+spoken = "Last, my small form. Shrink my box, with the small dash at its top right. It has the size it had, and it shows my face and the bars, as you chose. What it shows is a setting of my box now. Hold Control, and right-click my box, to change it. I go on talking a little, so that you can see the bars move."
+question = "Is anything still not right about the small form?"
+spoken_question = "Is anything still not right about my small form?"

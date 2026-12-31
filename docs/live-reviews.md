@@ -38,10 +38,12 @@ Put the script in a folder `scripts`, and beside it the graph to show. Views tha
   should look at, `tick = false` takes it away. Nothing waits for a tick. All the nodes of the graph together are the target `graph.nodes`.
 - **How much the rest is dimmed:** `dim`, from 0 to 0.6; left out it is 0.3. A step that refers to nothing in the window dims nothing.
 
-- **What the person can pick:** `options = ["pace", "way"]` folds options out of the callout: `pace` and `way` for how it moves, `across` and
-  `down` for how far it stands from its target, `start` for where its line leaves it, `end` for how the line ends, `bracket` for how wide a
-  bracket above or below is, `small-size` and `small-shows` for its small form, `depth` and `blur` for the scriptpath in the main window. Two are asked at
-  once; when one is settled the next of the list comes in. The picks are kept, and a review presented with `--open` prints them at the end.
+- **What the person can pick:** `options = ["pace", "across"]` folds options out of the callout. Three picks are still open: `pace` for
+  how long it takes to move, and `across` and `down` for how far it stands from its target. Two are asked at once; when one is settled
+  the next of the list comes in. The picks are kept, and a review presented with `--open` prints them at the end. What was settled in
+  earlier reviews is no longer offered at a step, and a script that names it is refused when it is read, with the reason: `start`,
+  `bracket`, `small-size` and `blur` are fixed; `way`, `end`, `small-shows`, `depth` and `look` are a person's settings, which they
+  reach with Ctrl + right-click on the callout or on the scriptpath.
 - **The scriptpath in the main window:** press `scriptpath.show`; the target `scriptpath` is the control itself.
 
 ### A question that can be answered
