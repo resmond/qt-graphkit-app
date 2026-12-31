@@ -2,7 +2,7 @@
 id: brief-2026-12-31-offered-answers-and-save
 kind: brief
 track: T2
-status: open
+status: in-progress
 read_first:
   - CLAUDE.md
   - ../qt-graphkit/CLAUDE.md
@@ -129,6 +129,18 @@ options bubble: choose, or choose and add a comment".
    yes.
 3. **What a choice with a comment looks like before it is clicked.** Suggested: the same entry with a small pencil
    after its words. The other answer: two entries, "No" and "No, and say why".
+
+## Settled with the owner, 2026-12-31 (before building)
+
+1. **Where:** in the options that fold out of the box, above any settings. For a step that offers answers they fold out
+   **by themselves** when the question is asked: an exception, for answers only, to "a step folds nothing out by itself"
+   (D114). Settings stay behind the menu of the box.
+2. **A plain choice goes on to the next step by itself:** one click for every yes. This changes "What to build", 1: the
+   step does not stay after a plain choice, where the box offers Next.
+3. **A choice with a comment** is one entry with a small pencil after its words.
+4. **Also agreed:** a hidden rehearsal in one window is added (today's always has both windows, and never shows the box's
+   answer box); no answers are offered while the presenter's window is open; the work is done on main in the three
+   repositories, unpushed.
 
 ## Done when
 
