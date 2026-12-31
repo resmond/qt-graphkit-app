@@ -1,0 +1,151 @@
+---
+id: brief-2026-12-31-offered-answers-and-save
+kind: brief
+track: T2
+status: open
+read_first:
+  - CLAUDE.md
+  - ../qt-graphkit/CLAUDE.md
+  - ../graphkit-core/CLAUDE.md
+  - docs/live-reviews.md
+  - ../qt-graphkit/docs/speaking-box.md
+  - ../qt-graphkit/docs/decisions.md
+  - ../graphkit-core/src/graphkit_core/options/entries.py
+  - ../graphkit-core/src/graphkit_core/speaking_box/notes.py
+  - ../qt-graphkit/src/qt_graphkit/widgets/script_notes.py
+  - ../qt-graphkit/src/qt_graphkit/widgets/speaking_box.py
+  - src/qt_graphkit_app/scripts.py
+  - src/qt_graphkit_app/rehearsal/checks/options.py
+---
+# Brief: offered answers in the options, and a button that says Save while an answer is typed
+
+**Acting repositories:** graphkit-core, qt-graphkit and qt-graphkit-app, in that order, by one session opened in
+`qt-graphkit-app`. The rules go in graphkit-core (no Qt), the drawing in qt-graphkit, the glue and the rehearsal here. In
+qt-graphkit's `docs/decisions.md` read D114 (the speaking box), D116 (options fold out of what they belong to, in rounds)
+and D117 (the rehearsal: one check per unit).
+
+**Upstream:** none is touched. NodeGraphQt is not involved.
+
+## Why
+
+The owner went through two live reviews of the outline panel in one window (`--one-window`), on 2026-12-31, and typed
+every answer into the speaking box. Two things came out of it about the reviews themselves, not about the outline:
+
+- Most answers were "yes". Typing "yes" into a box is more work than the question deserves, and a refinement was often
+  added in a second note ("yes, but ...").
+- Once, the owner typed an answer and pressed **Next** without Enter, and did not know whether the note was kept. It was
+  (an answer that is typed and not kept is kept when the question goes), but nothing on the screen said so, and the owner
+  typed it again at the next step.
+
+## Decided by the owner, 2026-12-31
+
+1. **Offered answers are tried in the options of the speaking box,** first for questions that are answered with yes or
+   no.
+2. **There are two ways to click an offered answer:** a plain choice, and a choice with a comment that refines it.
+3. **The button Next reads Save once the person begins to type an answer,** and reads Next again when the answer is kept
+   with Enter.
+
+The entry for the first two is in the ideas journal: cadcam-kg `program/journal/ideas.md`, "Offered answers in the
+options bubble: choose, or choose and add a comment".
+
+## Where it stands
+
+- **The data shape of an offered answer exists and is not built.** `graphkit_core.options.entries`: the kind `answer`
+  with `says` (what it offers) and `comment` (it has room for a comment). `BUILT` holds `setting` only, and a step that
+  names an entry of another kind is refused with "not built yet".
+- **The answer box exists** (`graphkit_core.speaking_box.notes`, `qt_graphkit.widgets.script_notes`): one line until
+  clicked, then three; Enter keeps the note and the box says "Saved"; every note is a line in the answers file, and the
+  last is the answer that counts.
+- **The answers file** has one line of JSON for each note: script, file, step, title, question, answer, at
+  (`graphkit_core.sequence.answers`).
+- **The button Next** is one of the box's choices (`speaking_box.py`, the `choices` of `say`).
+
+## What to build
+
+### 1. An offered answer can be clicked (graphkit-core, then qt-graphkit)
+
+- `answer` joins `BUILT`. A step names its offered answers in `options`, in the order they are shown:
+
+  ```toml
+  options = [
+    { kind = "answer", says = "Yes" },
+    { kind = "answer", says = "No", comment = true },
+  ]
+  ```
+
+- **A plain choice** (`comment` left out or false): one click keeps `says` as the answer, exactly as if it had been
+  typed and kept with Enter. The entry shows that it is the one chosen. Another click on another answer replaces it; the
+  earlier line stays in the file, and the last is the answer that counts, as with typed notes.
+- **A choice with a comment** (`comment = true`): the click chooses it and puts the answer box in use, empty, with the
+  cursor in it. What is then kept is the choice and the comment together. If the person goes on without typing, the
+  choice alone is kept.
+- **The answer box stays** under the question, for an answer that fits none of the offers.
+- Offered answers come before settings where a step has both, and are not offered in rounds: all of a step's answers
+  are shown at once. They are not a person's setting and are not remembered from step to step.
+
+### 2. What is kept (graphkit-core, qt-graphkit-app)
+
+- A line of the answers file for a chosen answer has the same fields as today, with `answer` set to what the entry says,
+  and two more: `chosen` (what the entry says) and `comment` (what was typed with it, or ""). For a choice with a comment,
+  `answer` is both, as a person would write it: `"No: the letters are too small"`. A typed note has neither new field, so
+  what reads the file today still reads it.
+
+### 3. The button says Save while an answer is typed (graphkit-core rule, qt-graphkit drawing)
+
+- While the answer box holds text that is not kept, the box's button that goes on reads **Save**. A click on it keeps
+  the note, as Enter does, and does **not** go on: the box says "Saved" and the button reads **Next** again. A second
+  click goes on.
+- Emptying the box (Clear, or deleting what was typed) makes it read Next again.
+- This is for the answer box in the speaking box. The presenter's window has its own answer box and its own Next: give
+  it the same rule if it is one change in the same place, and otherwise leave it and say so in the report.
+- The rule that an answer typed and not kept is kept when the question goes stays, for every other way of going on (the
+  scriptpath's Next, the space bar, the script going on by itself).
+
+### 4. The rehearsal (qt-graphkit-app)
+
+- `rehearsal/checks/options.py`: where a step offers answers, each has a place of its own and can be clicked; a plain
+  one is kept in the answers file as it says; one with a comment puts the answer box in use.
+- A check that the button reads Save once something is typed, keeps the note on a click without going on, and reads Next
+  after it.
+- Pictures of both in the rehearsal's folder, as for the other options (`asked`, and one with an answer chosen).
+- An example script under `examples/speaking-box/scripts/` with one yes/no question, one with a choice that takes a
+  comment, and one with answers and a setting together. Rehearse it at 2560x1440 with the voice.
+
+### 5. Documents
+
+- `docs/live-reviews.md`, section 1: how a step offers answers, and when to: a question with a predictable set of
+  answers. A question that asks what is still hard, or what to add, keeps the answer box alone.
+- `../qt-graphkit/docs/speaking-box.md`: the answer box's button, and offered answers among the options.
+- A decision text in `../qt-graphkit/docs/decisions.md` (the next free number), provisional until the owner has been
+  through its live review.
+
+## Settle with the owner before building
+
+1. **Where the offered answers stand.** Suggested: in the options that fold out of the box, as the owner asked ("the
+   options window"), above any settings. The other answer: as buttons in the box itself, in the row of Next. Nearer to
+   the question, but the box grows with every answer.
+2. **Does a plain choice go on to the next step by itself?** Suggested: no. The person presses Next, so that a click by
+   mistake can be put right and a comment can still be added. The other answer: yes, which is one click less for every
+   yes.
+3. **What a choice with a comment looks like before it is clicked.** Suggested: the same entry with a small pencil
+   after its words. The other answer: two entries, "No" and "No, and say why".
+
+## Done when
+
+- The three suites pass, with ruff and the import contracts, in each repository before each commit there.
+- The example script and the nine promoted walkthroughs rehearse at 2560x1440 with the voice, and their pictures were
+  looked at. The nine show no change but what this brief names (the button's word while typing).
+- A step that names an `answer` entry is no longer refused; `more` and `jump` still are.
+- The owner has been through the example as a live review, presented with `--one-window`, and said what stays.
+
+## Not in this brief
+
+- `more` and `jump` entries.
+- Offered answers in the presenter's window.
+- Changing the outline reviews in drafts (`~/src/drafts/sketch/walks/`) to offer answers: that follows in drafts, once
+  this is reviewed.
+
+## Rules
+
+- Never open a window that can be seen; `--open` is the owner's. Commit after each working change; do not push.
+- Public repositories: no names of people or machines, no addresses and no home paths in code, tests or documents.
