@@ -14,8 +14,8 @@ title = "Quicker once more"
 key = true
 target = "node:app"
 options = ["pace"]
-text = "<first>Again you left the quickest pace on offer, so it is the middle now, with a quicker one beside it.</first> Pick one and press **Show me**. <first>Less time is quicker.</first>"
-spoken = "<first>Again you left the quickest pace that was on offer. So it is the middle now, and there is a quicker one beside it.</first> Pick one, and press, show me. When it is right, press, settled."
+text = "<first>Again you left the quickest pace on offer, so it is the middle now, with a quicker one beside it.</first> Press **⋯** on the box and choose **How long it takes**. Pick one and press **Show me**."
+spoken = "<first>Again you left the quickest pace that was on offer. So it is the middle now, and there is a quicker one beside it.</first> Press the three dots at the top of my box, and choose, how long it takes. Pick one, and press, show me. When it is right, press, settled."
 question = "Is the pace right now, or should it be quicker still?"
 spoken_question = "Is the pace right now? Or should it be quicker still?"
 
@@ -42,8 +42,8 @@ press = ["graph.clear"]
 target = "node:shapes"
 also = [{ target = "node:sketch", says = "its neighbour" }]
 options = ["across", "down"]
-text = "<first>This is where the label stood awkwardly last time.</first> Now a label has its place first, on the side of its own target, and the options take what is left. <first>The two distances begin where you left them.</first>"
-spoken = "The graph is larger now. <first>This is where my label stood awkwardly last time.</first> Now a label has its place first, on the side of its own target. The options take what is left. <first>And the two distances begin where you left them.</first>"
+text = "<first>This is where the label stood awkwardly last time.</first> Now a label has its place first, on the side of its own target, and the options take what is left. Open them from **⋯** on the box to see that. <first>The two distances begin where you left them.</first>"
+spoken = "The graph is larger now. <first>This is where my label stood awkwardly last time.</first> Now a label has its place first, on the side of its own target. The options take what is left. Press the three dots at the top of my box, and choose a distance, to see that. <first>And the two distances begin where you left them.</first>"
 question = "Does the label stand where you expect, and does its line meet the right side of its box?"
 spoken_question = "Does the label stand where you expect? And does its line meet the right side of its box?"
 [step.expect]

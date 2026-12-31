@@ -38,9 +38,11 @@ Put the script in a folder `scripts`, and beside it the graph to show. Views tha
   should look at, `tick = false` takes it away. Nothing waits for a tick. All the nodes of the graph together are the target `graph.nodes`.
 - **How much the rest is dimmed:** `dim`, from 0 to 0.6; left out it is 0.3. A step that refers to nothing in the window dims nothing.
 
-- **What the person can pick:** `options = ["pace", "across"]` folds options out of the speaking box. Three picks are still open: `pace` for
-  how long it takes to move, and `across` and `down` for how far it stands from its target. Two are asked at once; when one is settled
-  the next of the list comes in. The picks are kept, and a review presented with `--open` prints them at the end. What was settled in
+- **What the person can pick:** `options = ["pace", "across"]` names the picks that a step is about. Three picks are still open: `pace` for
+  how long it takes to move, and `across` and `down` for how far it stands from its target. Nothing folds out by itself: the person
+  presses **⋯** on the speaking box, which lists the open picks and marks those the step names, and chooses one. It folds out of the
+  box and stays from step to step, until they choose it again or press Settled. So say in the step's words that they should press ⋯,
+  and which pick it is about. The same menu has "Show quiet zones". The picks are kept, and a review presented with `--open` prints them at the end. What was settled in
   earlier reviews is no longer offered at a step, and a script that names it is refused when it is read, with the reason: `start`,
   `bracket`, `small-size` and `blur` are fixed; `way`, `end`, `small-shows`, `depth` and `look` are a person's settings, which they
   reach with Ctrl + right-click on the speaking box or on the scriptpath. An entry of another kind than a setting (an answer,
@@ -146,7 +148,11 @@ If this is not the person's first trip through the script, say so: add `--pass r
 only is left out. `--level shipwright` says who is there; nothing follows from it yet. Rehearse a repeat as well (`--pass repeat` with
 `--screen`), so that its shorter lines are recorded and checked too.
 
-Two windows open: the app, and the presenter's window, where the person types their answers. Nothing of theirs is changed: the app
+With `--one-window` the presenter's window stays away. The speaking box then shows each question, with an answer box under it: one
+line until it is clicked, then three; Enter keeps the answer, and going on keeps what was typed. The scriptpath is shown in the main
+window, and the start is asked there. A rehearsal always has both windows, to take their pictures.
+
+Without it, two windows open: the app, and the presenter's window, where the person types their answers. Nothing of theirs is changed: the app
 runs in a play-pen, which is deleted at the end. With a voice, add the same `--voices` and `--recordings`: the person hears the
 recordings that were checked.
 

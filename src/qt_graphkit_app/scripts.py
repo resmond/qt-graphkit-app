@@ -48,6 +48,7 @@ class GuideScripts:
         self.answers: AnswerLog | None = None
         # what the context above says of this trip through a script (None: a first pass)
         self.telling: Telling | None = None
+        self._noting = ""  # the step whose answer the speaking box's answer box holds now
 
     # ---- which there are -----------------------------------------------------------------------
     def folder(self) -> Path | None:
@@ -87,6 +88,8 @@ class GuideScripts:
             self.answers = AnswerLog(self.answers_to / f"{Path(path).stem}.jsonl", script, name)
         self.run.set_advance(advance)
         self.run.watch(self._changed)
+        box = self.window.guide_display.speaking_box
+        box.takes_notes, box.noted = self.answers is not None, self._noted
         self.add_perspectives(Path(path).parent)
         self.window.presenters.follow()
         self.window.path_panel.follow()
@@ -154,6 +157,8 @@ class GuideScripts:
 
     def close(self) -> None:
         self.window.presenters.keep()  # while the script is there to take it
+        self._note_follows(over=True)
+        self.window.guide_display.speaking_box.takes_notes = False
         run, self.run = self.run, None
         for name in self._perspectives:
             self.window.guide_display.remove(name)
@@ -191,11 +196,32 @@ class GuideScripts:
         except (ValueError, OSError, StopIteration) as exc:
             self.tell(f"The answer was not kept: {exc}")
 
+    # ---- the same in the speaking box, where no presenter's window shows the question -----------
+    def _noted(self, text: str) -> None:
+        """The person kept an answer in the speaking box's answer box, or took it back."""
+        if self._noting and text != self.answer_for(self._noting):
+            self.answer(self._noting, text)
+
+    def _note_follows(self, over: bool = False) -> None:
+        """The answer box holds the answer to the question that is asked now. What was typed for
+        the one before and not kept is kept first, unless the presenter's window has the
+        question: then nothing is typed here."""
+        box = self.window.guide_display.speaking_box
+        asked = None if over else self.asks()
+        key = asked[0] if asked else ""
+        if key == self._noting:
+            return
+        if self._noting and not box.elsewhere() and (text := box.unkept()):
+            self._noted(text)
+        self._noting = key
+        box.show_note(self.answer_for(key) if key else "")
+
     def _changed(self, what: str) -> None:
         """What the person has to know, also without a presenter's window."""
         run = self.run
         if run is None:
             return
+        self._note_follows()
         self.window.explorer_foot.draw()
         self.window.note_context.guide_step()
         if what == "advance":  # also when it was changed in a pause

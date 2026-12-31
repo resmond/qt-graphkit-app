@@ -1,0 +1,62 @@
+# The live review of the box by itself (2026-12-31): its menu that folds out what the person wants to
+# adjust, its lines that are calm while it moves, and its answer box, which lets a walkthrough do
+# without the presenter's window. Rehearsed as docs/live-reviews.md says, over
+# examples/speaking-box/graph.toml, with a voice; presented with --one-window.
+kind = "guide script"
+level = "shipwright"
+title = "The box by itself"
+about = """The box has a **menu**: you say what folds out of it. Its lines are **calm** while it moves. And it takes your \
+**answers** itself, so the second window is not needed. Five questions, about four minutes."""
+spoken = "This time my box works by itself. It has a menu, where you say what folds out of it. My lines are calm while I move. And you can type your answers right here. There are five questions. It takes about four minutes."
+
+[[step]]
+name = "the-menu"
+title = "The menu of the box"
+key = true
+target = "node:app"
+options = ["pace"]
+text = "Nothing folds out by itself any more. Press **⋯** on the box: it lists what you can adjust, and marks what this step is about. Choose **How long it takes**, pick one and press **Show me**."
+spoken = "Nothing folds out of my box by itself any more. Press the three dots at the top of my box. They list what you can adjust, and mark what this step is about. Choose, how long it takes. Then pick one, and press, show me."
+question = "Is the menu where you would look for it, and do the options say enough about what they do?"
+spoken_question = "Is the menu where you would look for it? And do the options say enough about what they do?"
+
+[[step]]
+name = "it-stays"
+title = "It stays with the box"
+key = true
+target = "node:drill"
+text = "What you chose is still folded out. Go one step **back** and **forward** again, and try another pace on the way. Choose it once more in **⋯**, or press **Settled**, and it folds away."
+spoken = "What you chose is still folded out. Go one step back, and forward again, and try another pace on the way. Choose it once more in the menu, or press, settled, and it folds away."
+question = "Could you try a pace over two steps without losing the options?"
+spoken_question = "Could you try a pace over two steps, without losing the options?"
+
+[[step]]
+name = "calm-lines"
+title = "Calm on the way"
+key = true
+target = "node:shapes"
+also = [{ target = "node:sketch", says = "its neighbour" }]
+text = "Watch the box come here. Its old lines go at once, only the target is lit while it moves, and the line comes out when the box stands. Step back and forward to see it again."
+spoken = "Watch me come here. My old lines go at once. Only the thing I am going to is lit while I move. And my line comes out when I stand. Step back and forward, to see it again."
+question = "Is the way here calm now, and do you still see early enough where the box is going?"
+spoken_question = "Is the way here calm now? And do you still see early enough where I am going?"
+
+[[step]]
+name = "quiet-zones"
+title = "The quiet zones"
+key = true
+target = "graph.nodes"
+text = "Press **⋯** and tick **Show quiet zones**: green is free room, violet is what the box avoids. Untick it when you have seen enough."
+spoken = "Press the three dots once more, and tick, show quiet zones. Green is free room, and violet is what I avoid. Untick it when you have seen enough."
+question = "Is this the right place for that switch?"
+spoken_question = "Is this the right place for that switch?"
+
+[[step]]
+name = "answer-here"
+title = "The answer box"
+key = true
+target = "node:views"
+text = "Under the question is one line that says **Leave a comment**. Click it: it folds out to three lines. Type until the text scrolls. The line below the one you type stays empty, and **Clear** stands in it. Enter keeps your answer."
+spoken = "Under my question there is one line, that says, leave a comment. Click it, and it folds out to three lines. Type until the text scrolls. The line below the one you type stays empty, and the clear button stands in it. Enter keeps your answer."
+question = "Does the answer box leave you room to type, and does the empty line read well?"
+spoken_question = "Does the answer box leave you room to type? And does the empty line read well?"

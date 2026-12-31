@@ -16,8 +16,8 @@ key = true
 target = "node:sketch"
 options = ["pace"]
 also = [{ target = "explorer:journey|head", says = "your scripts, for later", kind = "standing" }]
-text = "The bubble beside the box has three paces. Pick one and press **Show me**: the box goes away and comes back. <first>The pace holds from then on.</first>"
-spoken = "<first>This is much slower than last time.</first> The bubble beside me has three paces. Pick one, and press, show me. <first>Then I go away and come back at that pace. Try all of them. The one you leave picked is the one I use from here on.</first>"
+text = "Press **⋯** on the box and choose **How long it takes**: a bubble with three paces folds out. Pick one and press **Show me**: the box goes away and comes back. <first>The pace holds from then on.</first>"
+spoken = "<first>This is much slower than last time.</first> Press the three dots at the top of my box, and choose, how long it takes. A bubble with three paces folds out. Pick one, and press, show me. <first>Then I go away and come back at that pace. Try all of them. The one you leave picked is the one I use from here on.</first>"
 question = "Which pace can you follow without waiting for it? Leave it picked."
 spoken_question = "Which one can you follow without having to wait for me? Leave that one picked."
 

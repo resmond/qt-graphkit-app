@@ -151,6 +151,11 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument(
         "--level", choices=LEVELS, default="", help="who is there (nothing follows from it yet)"
     )
+    ap.add_argument(
+        "--one-window",
+        action="store_true",
+        help="present it without the presenter's window: the speaking box takes the answers",
+    )
     ap.add_argument("--inside", type=Path, help=argparse.SUPPRESS)  # the desktop is there already
     args = ap.parse_args(argv)
     if args.screen and args.open:
@@ -161,6 +166,8 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
         ap.error("--hearing goes with --screen and --voices")
     if args.recordings and not args.voices:
         ap.error("--recordings goes with --voices")
+    if args.one_window and not args.open:
+        ap.error("--one-window goes with --open")
     return args
 
 
@@ -249,6 +256,7 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
     from qt_graphkit._qt import QtWidgets
 
     import qt_graphkit_app.main as app_main
+    from qt_graphkit_app.presenting import show_path
 
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
     if not args.open:
@@ -263,7 +271,8 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
     if args.open:
         window.scripts.answers_to = (args.answers or args.script.parent / "answers").expanduser()
         window.scripts.telling = telling
-        window.presenters.open()
+        if not args.one_window:
+            window.presenters.open()
         window.scripts.open(args.script)
         if args.recordings is not None:
             use_recordings(window, args.recordings)
@@ -271,6 +280,10 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
             window.scripts.prepare(script)  # every line recorded ahead, in the background
         if args.continuous:
             window.scripts.set_advance(CONTINUOUS)
+        if args.one_window:  # the scriptpath is in this window, and the start is asked here
+            if not window.path_panel.on:
+                show_path(window, "hand")
+            window.scripts.run.next()
         code = app.exec()  # the choices go with the folder of this run: said here
         for name, key in window.guide_display.options.all().items():
             print(f"Picked at the end: {name} = {key}")

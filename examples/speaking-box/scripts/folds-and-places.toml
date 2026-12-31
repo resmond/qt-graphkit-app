@@ -14,8 +14,8 @@ title = "Quicker still"
 key = true
 target = "node:app"
 options = ["pace"]
-text = "<first>Last time you left the quickest pace on offer, so it is the middle now.</first> Pick one and press **Show me**. <first>Less time is quicker.</first>"
-spoken = "<first>Last time you left the quickest pace that was on offer. So that one is the middle now, with a quicker one and a slower one beside it.</first> Pick one, and press, show me. When it is right, press, settled."
+text = "<first>Last time you left the quickest pace on offer, so it is the middle now.</first> Press **⋯** on the box and choose **How long it takes**. Pick one and press **Show me**."
+spoken = "<first>Last time you left the quickest pace that was on offer. So that one is the middle now, with a quicker one and a slower one beside it.</first> Press the three dots at the top of my box, and choose, how long it takes. Pick one, and press, show me. When it is right, press, settled."
 question = "Which pace is right, so that you can follow without waiting?"
 spoken_question = "Which pace is right, so that you can follow me without waiting?"
 
@@ -25,8 +25,8 @@ title = "Two distances"
 key = true
 target = "node:drill"
 options = ["across", "down"]
-text = "<first>The box takes one of the four corners around its target.</first> How far to the side and how far above or below are two things now. Pick one of each, then press **Show me**."
-spoken = "<first>I stand at one of the four corners around the thing I speak of.</first> How far to the side, and how far above or below it, are two things now. Pick one of each, and press, show me. <first>I come back to the new place.</first>"
+text = "<first>The box takes one of the four corners around its target.</first> How far to the side and how far above or below are two things now. Press **⋯** on the box and choose one of them. Pick a distance, then press **Show me**."
+spoken = "<first>I stand at one of the four corners around the thing I speak of.</first> How far to the side, and how far above or below it, are two things now. Press the three dots at the top of my box, and choose one of them. Pick a distance, and press, show me. <first>I come back to the new place.</first>"
 question = "Which two distances look right beside a single box?"
 spoken_question = "Which two distances look right, beside a single box?"
 
@@ -36,8 +36,8 @@ title = "The same at a frame"
 key = true
 target = "graph.nodes"
 options = ["across", "down"]
-text = "The same two distances, now from the frame around the whole graph. The line ends in a bracket here too."
-spoken = "Now the same two distances, from the frame around the whole graph. My line ends in a bracket here too. Change them if you like, and press, show me."
+text = "The same two distances, now from the frame around the whole graph. The line ends in a bracket here too. Change them from **⋯** on the box."
+spoken = "Now the same two distances, from the frame around the whole graph. My line ends in a bracket here too. Change them if you like, from the three dots at the top of my box, and press, show me."
 question = "Do the same distances work here, or does a frame need its own?"
 spoken_question = "Do the same distances work here, or does a frame need its own?"
 

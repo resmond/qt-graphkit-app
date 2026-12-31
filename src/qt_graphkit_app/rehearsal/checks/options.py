@@ -1,5 +1,5 @@
-"""The options that fold out of the box (unit 8): their place, each pick, "Show me", settled and
-asked again (D105, D106)."""
+"""The options that fold out of the box (unit 8): the menu of the box that asks for them, their
+place, each pick, "Show me", settled and asked again (D105, D106; the menu: 2026-12-31)."""
 
 from __future__ import annotations
 
@@ -20,9 +20,20 @@ def options_that_fail(window, step, picture=lambda what: None) -> list[str]:
     bubble, choices = leader.referred.options, display.options
     if not step.options or not leader.leads(display.spoken_of) or not box.isVisible():
         return wrong
+    if bubble.isVisible():
+        return [f"{step.name}: the options are folded out, and nobody asked for them"]
+    if not box.has_menu or not any(b.isVisible() for b in box.dots):
+        return [f"{step.name}: the box has no menu to choose what is adjusted"]
+    said = [a.text() for a in leader.referred.menu().actions()]
+    wrong += [
+        f"{step.name}: the menu of the box does not offer {name}"
+        for name in step.options
+        if not any(a.startswith(choices.spreads[name].title) for a in said)
+    ]
+    leader.referred.adjust(*step.options)  # as a person chooses them in the menu of the box
     leader.settle()
     if not bubble.isVisible():
-        return [f"{step.name}: the options do not fold out"]
+        return [*wrong, f"{step.name}: the options do not fold out"]
     at = bubble.geometry()
     others = [box.geometry(), *(x.geometry() for x in leader.referred.labels)]
     if step.target not in WHOLE and (rect := display.where(step.target)) is not None:
@@ -64,10 +75,15 @@ def options_that_fail(window, step, picture=lambda what: None) -> list[str]:
     if asked[0] in bubble.buttons or asked[1:] != list(bubble.buttons)[: len(asked) - 1]:
         wrong.append(f"{step.name}: {asked[0]} is still asked once it is settled")
     picture("settled")
-    bubble.ask_again()
+    leader.referred.adjust()  # none; and then the same in the menu once more
+    leader.referred.adjust(*step.options)
     leader.settle()
-    if list(bubble.buttons) != asked:
+    if list(bubble.buttons) != asked or not bubble.isVisible():
         wrong.append(f"{step.name}: the settled options are not asked again")
+    leader.referred.adjust()  # folded away again: the next step begins without them
+    leader.settle()
+    if bubble.isVisible():
+        wrong.append(f"{step.name}: the options do not fold away")
     return wrong
 
 

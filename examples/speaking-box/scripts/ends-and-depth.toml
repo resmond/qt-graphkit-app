@@ -14,8 +14,8 @@ title = "Closer with each round"
 key = true
 target = "node:sketch"
 options = ["pace"]
-text = "Pick a pace and press **Show me**. Your pick is then the middle of a new range. Press it again without another pick, and the two others come closer. <first>**Compare the last two** shows the one before, and then this one.</first>"
-spoken = "Pick a pace, and press, show me. When I come back, your pick is in the middle, with new ones around it. Press it again without another pick, and the others come closer. <first>Below them you can compare the last two: I show the one before, and then this one.</first> When it is right, press, settled."
+text = "Press **⋯** on the box and choose **How long it takes**. Pick a pace and press **Show me**. Your pick is then the middle of a new range. Press it again without another pick, and the two others come closer. <first>**Compare the last two** shows the one before, and then this one.</first>"
+spoken = "Press the three dots at the top of my box, and choose, how long it takes. Pick a pace, and press, show me. When I come back, your pick is in the middle, with new ones around it. Press it again without another pick, and the others come closer. <first>Below them you can compare the last two: I show the one before, and then this one.</first> When it is right, press, settled."
 question = "Go on until one is right, and press Settled. Did you get there without thinking about how it works?"
 spoken_question = "Go on until one is right, and press, settled. Did you get there without having to think about how it works?"
 
@@ -25,8 +25,8 @@ title = "A ball on the frame"
 key = true
 target = "graph.nodes"
 options = ["across", "pace"]
-text = "The line ends in a bracket along the edge of the frame<first>, as you chose; the ball and the arrow are a setting of the box now</first>. <first>The box stands farther away than last time.</first> Two things are asked here. Press **Settled** on one, and it makes room for the other."
-spoken = "This is the whole graph again. My line ends in a bracket, along the edge of the frame<first>, as you chose</first>. <first>The ball and the arrow are a setting of my box now. And I stand farther away than last time.</first> The bubble asks two things: how far I stand, and how long I take. Press, settled, on one of them, and it makes room for the other."
+text = "The line ends in a bracket along the edge of the frame<first>, as you chose; the ball and the arrow are a setting of the box now</first>. <first>The box stands farther away than last time.</first> Two picks are about this step: press **⋯** on the box and choose one. Press **Settled** when it is right."
+spoken = "This is the whole graph again. My line ends in a bracket, along the edge of the frame<first>, as you chose</first>. <first>The ball and the arrow are a setting of my box now. And I stand farther away than last time.</first> The three dots at the top of my box offer two things for this step: how far I stand, and how long I take. Choose one, and press, settled, when it is right."
 question = "Which distance from the frame did you settle on?"
 spoken_question = "Which distance from the frame did you settle on?"
 

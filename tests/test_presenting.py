@@ -263,6 +263,45 @@ def test_a_script_is_opened_for_the_pass_the_host_was_told(qtbot, window, tmp_pa
     window.scripts.close()
 
 
+def test_the_speaking_box_takes_the_answers_where_no_presenters_window_is_open(
+    qtbot, window, tmp_path
+):
+    path = tmp_path / "ask.toml"
+    path.write_text(
+        'kind = "guide script"\ntitle = "T"\n'
+        '[[step]]\nname = "a"\ntitle = "A"\ntext = "Look."\nquestion = "Is it clear?"\n'
+        '[[step]]\nname = "b"\ntitle = "B"\ntext = "And this."\nquestion = "And this one?"\n'
+        '[[step]]\nname = "c"\ntitle = "C"\ntext = "No question here."\n'
+    )
+    scripts, box = window.scripts, window.guide_display.speaking_box
+    scripts.answers_to = tmp_path / "answers"
+    assert scripts.open(path) and box.takes_notes
+    scripts.run.next()
+    window.guide_display.choose("Start")
+    qtbot.waitUntil(lambda: box.isVisible() and box.asked == "Is it clear?")
+    assert box.notes.isVisible() and not box.notes.open  # the question and its box are here
+    box.notes.setFocus()
+    box.notes.setPlainText("Yes, at once.")
+    qtbot.keyClick(box.notes, Qt.Key.Key_Return)
+    assert scripts.answer_for("a") == "Yes, at once."
+    scripts.run.next()
+    qtbot.waitUntil(lambda: box.asked == "And this one?")
+    assert box.notes.toPlainText() == ""  # another question: its own answer, and there is none
+    box.notes.setPlainText("Typed, and not kept.")
+    scripts.run.next()  # going on keeps what was typed
+    qtbot.waitUntil(lambda: scripts.run.cursor.at == "c")
+    assert scripts.answer_for("b") == "Typed, and not kept."
+    scripts.run.previous()
+    qtbot.waitUntil(lambda: box.asked == "And this one?")
+    assert box.notes.toPlainText() == "Typed, and not kept." and box.notes.open
+    box.notes.clear_button.click()  # taken back
+    assert scripts.answer_for("b") == ""
+    scripts.close()
+    assert not box.takes_notes
+    lines = (tmp_path / "answers" / "ask.jsonl").read_text().splitlines()
+    assert len(lines) == 3  # two answers, and the one that was taken back
+
+
 def test_an_answer_without_enter_is_kept_when_the_script_is_left(qtbot, window, tmp_path):
     path = tmp_path / "ask.toml"
     path.write_text(
