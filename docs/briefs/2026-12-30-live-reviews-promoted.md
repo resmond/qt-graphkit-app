@@ -2,7 +2,8 @@
 id: brief-2026-12-30-live-reviews-promoted
 kind: brief
 track: T2
-status: open
+status: done
+closed_by: graphkit-core@7a2d0be, qt-graphkit@c4c1558, qt-graphkit-app@5770340
 read_first:
   - CLAUDE.md
   - ../qt-graphkit/CLAUDE.md
