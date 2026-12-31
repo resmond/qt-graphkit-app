@@ -93,6 +93,33 @@ def test_pick_attaches_a_cards_field_instead_of_changing_it(w, qtbot):
     assert row.property("picked") is False  # the outline goes with the note
 
 
+def test_each_thing_a_note_is_about_has_a_letter_in_a_circle(w, qtbot):
+    """qt-graphkit D121: on the screen, on the card and in the note that is kept."""
+    w.open_source("demo")
+    w.gk.select("PartDesign::FeatureExtrude")
+    body = w.mwidgets.bodies["view-card"]
+    body.pin.setChecked(True)  # the View card open
+    qtbot.wait(20)
+    open_note(w)
+    card, node = w.quick_notes.card, "node:PartDesign::FeatureExtrude"
+    qtbot.waitUntil(lambda: card.layer.at(node) is not None)
+    assert card.nodes.text() == "📎 ⓐ PartDesign::FeatureExtrude"
+    assert card.layer.at(node).contains(w.guide_display.where(node).topLeft())
+    row = body.shown["view-card/follow"]
+    box = row if isinstance(row, QtWidgets.QCheckBox) else row.findChild(QtWidgets.QCheckBox)
+    qtbot.mouseClick(box, Qt.MouseButton.LeftButton)  # picked: the next letter
+    assert card.nodes.text().endswith(", ⓑ View › Follow changes")
+    circle = card.layer.at("view-card/follow")
+    assert circle is not None and circle.contains(row.mapTo(w, QtCore.QPoint(0, 0)))
+    card.text.setPlainText("a is drawn over b")
+    qtbot.keyClick(card.text, Qt.Key.Key_Return)
+    note = Folder(default_folder()).queue.all()[-1]
+    assert note.letters == {"a": node, "b": "view-card/follow"}
+    layer = card.layer
+    w.quick_notes.close()
+    assert not layer.drawn  # no circle stays on the window
+
+
 def test_a_choice_set_back_at_once_offers_a_note(w, qtbot):
     w.mwidgets.set_value("view-card", "follow", False)
     w.mwidgets.set_value("view-card", "follow", True)

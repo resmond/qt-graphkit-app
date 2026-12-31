@@ -59,6 +59,23 @@ and a note refers to them by it".
   others' letters; the saved note has `letters`.
 - The owner has tried it in the app.
 
+## Report, 2026-12-31 (built; the owner has not tried it yet)
+
+- **graphkit-core** (d79b222): `emblems` (the letters, stable and not handed out again; the letter in a circle as a
+  character for running text), `Note.letters` in the queue and in the Markdown, `design.EMBLEM`.
+- **qt-graphkit** (b343281): `widgets/emblems.py` (the circle on the corner of its thing, following it; a click goes
+  through it); the note's card lists what is attached with the letters, looks again five times a second at what is
+  selected and where it is, keeps the letters with the note and takes the circles away when it is put away. Decision
+  D121.
+- **Here:** the card is told where each thing is: a node by the guide's display, the item chosen with **Select item**
+  and a field picked on a card by its widget.
+
+**To know**
+- The item chosen with **Select item** has its circle on the widget that was clicked, which may be a small part of
+  what its name says.
+- A circle is drawn above everything in the window, so it also shows where a card lies over its thing.
+- The README has no part on quick notes; what they do is said at the top of `quick_notes.py`, which now says this too.
+
 ## Not in this brief
 
 - The script question that asks for a selection, and lighting up everything of one kind.

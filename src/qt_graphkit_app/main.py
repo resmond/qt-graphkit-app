@@ -685,6 +685,7 @@ class MainWindow(QtWidgets.QMainWindow):
             bottom=self.bottom,
             name_of=lambda widget: self.note_context.name_of(widget),
             graph=lambda: self.graph_widget.sync.node_graph.viewer().viewport(),
+            where=lambda name: self.guide_display.where(name),
         )
         self.quick_notes.led = lambda: self.guide_display.guide.scripted
         self.quick_notes.shown.connect(self.note_action.setChecked)

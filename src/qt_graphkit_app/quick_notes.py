@@ -12,6 +12,13 @@ With a note goes a picture of the window as it was when the note was opened, bef
 in it (D85): a file beside the queue, on this computer.
 While the card is open and **Pick** is on, a click on a field of an MWidget card (one drawn the
 unfolding way) attaches that field instead of changing it, outlined while attached.
+
+**Each thing the note is about has a letter in a circle on it** (qt-graphkit D121): the selected
+nodes, the item that was chosen first and the fields that were picked, in the order they were
+attached. The card lists them with the same letters, the words of the note refer to them ("a hides
+b"), and the note keeps which letter stood for which thing. The rule is
+``graphkit_core.emblems``, the drawing and the card are qt-graphkit's; here the card is only told
+where each thing is (``_where_thing``).
 """
 
 from __future__ import annotations
@@ -20,6 +27,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from graphkit_core.emblems import NODE
 from graphkit_core.messages import REPORT
 from graphkit_core.mwidget import design as D
 from graphkit_core.mwidget.sharing import centred, narrowed
@@ -69,11 +77,14 @@ class QuickNotes(QtCore.QObject):
         bottom: Bottom | None = None,
         name_of: Callable[[QtWidgets.QWidget], str] = lambda _w: "",
         graph: Callable[[], QtWidgets.QWidget | None] = lambda: None,
+        where: Callable[[str], QtCore.QRect | None] = lambda _name: None,
     ) -> None:
         super().__init__(window)
         self.window, self.mwidgets, self.bottom = window, mwidgets, bottom
         self.base_context, self.hearing, self.cleaner_settings = context, hearing, cleaner
         self.name_of, self.graph = name_of, graph  # a name for anything; where nodes are drawn
+        self.where_named = where  # where a node is in the window, by its name as a target
+        self._aimed: dict[str, QtWidgets.QWidget] = {}  # what was chosen first, by its name
         # a guide script leads: a choice set back is what it asked for, and no reason to ask why
         self.led: Callable[[], bool] = lambda: False
         self.choosing = False
@@ -185,6 +196,7 @@ class QuickNotes(QtCore.QObject):
             close_on_save=bool(self.mwidgets.value(SPEC, "close")),
         )
         self.card = card
+        card.where = self._where_thing  # for the letter in a circle on each thing it is about
         card.targets, self._began = list(targets), list(targets)
         card.close_on_save_changed.connect(lambda on: self.mwidgets.set_value(SPEC, "close", on))
         self.bubbles = Bubbles(host)
@@ -252,6 +264,7 @@ class QuickNotes(QtCore.QObject):
                 w.deleteLater()
         self.card = self.bubbles = self._before = None
         self._unpick_all()
+        self._aimed.clear()
         self.shown.emit(False)
 
     def sizes(self) -> tuple[int, int, tuple[int, int]]:
@@ -289,6 +302,19 @@ class QuickNotes(QtCore.QObject):
         card.raise_()
         self._bubbles_along()
         self.placed.emit()
+
+    def _where_thing(self, thing: str) -> QtCore.QRect | None:
+        """Where a thing the note is about is in the window now (None: it cannot be seen): a
+        node by the guide's display, what was chosen or picked by its widget."""
+        if thing.startswith(NODE):
+            return self.where_named(thing)
+        w = self.picked.get(thing) or self._aimed.get(thing)
+        try:
+            if w is None or not w.isVisible() or not self.window.isAncestorOf(w):
+                return None
+            return QtCore.QRect(w.mapTo(self.window, QtCore.QPoint(0, 0)), w.size())
+        except RuntimeError:  # gone with a rebuilt card
+            return None
 
     def where(self) -> QtCore.QRect | None:
         """The open note, in the window's coordinates."""
@@ -390,6 +416,8 @@ class QuickNotes(QtCore.QObject):
         if kind == T.MouseButtonPress:
             field = self.field_at(obj)
             self._aim = field[0] if field else self.name_of(obj)
+            if self._aim:
+                self._aimed[self._aim] = field[1] if field else obj
         elif self._aim is not None:  # the click ends first: no note in the middle of it
             QtCore.QTimer.singleShot(0, self, lambda name=self._aim: self.chosen(name))
         return True
