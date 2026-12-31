@@ -2,7 +2,8 @@
 id: brief-2026-12-28-frontiers-becomes-workshop
 kind: brief
 track: T2
-status: in-progress
+status: done
+closed_by: graphkit-core@42912b7
 read_first:
   - CLAUDE.md
   - ~/src/graphkit-core/docs/briefs/2026-12-28-frontiers-becomes-workshop.md
@@ -71,3 +72,38 @@ When this app runs on the new names only and its tests pass:
 ## Not in this brief
 - Any change to what the section holds.
 - The word Frontier in its new meaning: nothing here needs it yet.
+
+## Closing note, 2026-12-31
+Done as written, in one sitting with graphkit-core's brief of the same name, which was still open when this one was
+started: the owner chose to have both done from this chat, in order.
+
+**What was done**
+1. **graphkit-core's brief** (graphkit-core e4150f0, closed in 5a860cd): the rename, with the old names kept. Its closing note
+   says what was found: the acts are produced in the core and answered here, and one guide script named a row of the section.
+2. **This app** (1074fb1): `frontiers.py` is `workshop.py`; the Explorer's foot passes its pieces as `workshop=` and answers
+   `open-workshop` and `choose-workshop`; `main.py`, the settings text, the docstring of `arrangements.py` and the README's three
+   paths follow.
+3. **The last step** (graphkit-core 42912b7): no alias is left. The reading of a saved `"frontiers"` stays.
+4. **The decision** is qt-graphkit D118 (qt-graphkit f28fb7e).
+
+**Beyond the table**
+- **`examples/speaking-box/scripts/ends-and-depth.toml`**, step `row-bracket`, pointed at `explorer:frontiers|head`; it points at
+  `explorer:workshop|head`. No saved journey named the section.
+- **`tests/test_live_review.py`** imported the old names too. It has a `WORKSHOP` of its own, the example's made-up graph;
+  the two do not clash.
+- **Saved state.** The app keeps the unfolded sections (`explorer_sections` in its state file) and read them through a filter
+  of its own, which would have dropped `"frontiers"`. It now reads them through the core's `kept_sections`.
+  `tests/test_explorer.py::test_a_section_left_unfolded_as_frontiers_is_unfolded_as_workshop` shows that the section stays
+  unfolded, is written back as `"workshop"`, and that each of its lines sends an act the foot answers.
+- **The voice with the key `workshop`** in the README and `tests/test_talk.py` was left alone.
+
+**Checked:** no other host uses an old name (qt-graphkit, qt-graphkit-freecad, qt-graphkit-linuxcnc, qt-graphkit-vscode). Against
+the core without aliases: graphkit-core 1892 tests, qt-graphkit 670, this app 414; lint, format and import contracts in all
+three. Outside the briefs, the word is left in this repository nowhere, and in graphkit-core only as the saved key and as the edge
+of a search.
+
+**Still open elsewhere:** qt-graphkit's own brief of this name (its glossary entry and one docstring). Its decision entry is D118
+already.
+
+**What the owner should see:** the Explorer's last section is titled **Workshop**, with 6 beside it. Unfolded, click
+**Backstage** (or press Ctrl+Shift+K): the backstage window opens as before. The owner saw both on 2026-12-31.
