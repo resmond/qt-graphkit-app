@@ -673,9 +673,9 @@ Nothing was pushed, merged or rebased, and the brief's status is still `open`.
 
 | Repository | `live-review` ends at | Commits since the report |
 |---|---|---|
-| graphkit-core | `5e25fe6` | 3 |
-| qt-graphkit | `4fdc9d3` | 4 |
-| qt-graphkit-app | the last commit that changes this section | 5 and that one |
+| graphkit-core | the commit "The script waits while an answer is typed" | 4 |
+| qt-graphkit | the commit "While an answer is typed the box stays" | 5 |
+| qt-graphkit-app | the last commit that changes this section | 6 and that one |
 
 ### What was added
 
@@ -701,9 +701,11 @@ Nothing was pushed, merged or rebased, and the brief's status is still `open`.
    first" is kept as a name and goes as "Glides" does. A box that is small on its way has its line when it opens, as before.
 5. **The speaking box takes the answers** where no presenter's window has the question (`speaking_box.notes`,
    `widgets.script_notes`). Under the question is one line that is not in use until it is clicked, then three. The line
-   below the typed one stays empty, and the Clear button stands in it. While an answer is typed the box is twice as wide.
-   Enter keeps the answer: the box is emptied, one line again at its own width, and says "Saved". Going on keeps what was
-   typed and not kept.
+   below the typed one stays empty, and the Clear button stands in it. While an answer is typed the box is twice as wide,
+   it stays where it is, and the script waits: the voice stops and nothing goes on by itself, until Enter, or until the
+   box is emptied or left. Enter keeps the answer: the box is emptied, one line again at its own width, and says "Saved".
+   A click takes it up for another note, empty and without that word. Every note is kept, and the last one is the answer
+   that counts. Going on keeps what was typed and not kept.
 6. **A walkthrough can be presented in one window** (`script_check --one-window`): no presenter's window, the scriptpath in
    the main window, and the start asked there.
 7. **A tenth walkthrough, "The box by itself"** (`examples/speaking-box/scripts/box-by-itself.toml`), tries the menu, the
@@ -737,13 +739,13 @@ each picture. Three pictures of what no rehearsal shows (the box without the pre
 | qt-graphkit | the same file, Ctrl + right-click and the one door | "what the step asks" is "what they adjust"; the options are folded away before the step that asks for none | the same |
 | qt-graphkit | the same file, each way brings it there whole | no line while it moves in any way, and one once it stands (not from a small box) | the calm lines |
 
-No test was deleted. New: graphkit-core `test_telling.py` (29) and `test_speaking_box_notes.py` (8), and two tests of the
+No test was deleted. New: graphkit-core `test_telling.py` (31) and `test_speaking_box_notes.py` (8), and two tests of the
 course; qt-graphkit eight tests (Explain again, the menu, the options' words, the answer box, the menu button); the app four
 (the two options, a script opened for a pass, `--one-window`, answers typed in the box).
 
 ### Test and rehearsal results
 
-- **Suites, run in parts as before:** graphkit-core 1761 passed (10 skipped), qt-graphkit 670, the app 413, none failed.
+- **Suites, run in parts as before:** graphkit-core 1763 passed (10 skipped), qt-graphkit 670, the app 413, none failed.
   Ruff and the import contracts pass in all three.
 - **Rehearsals:** the ten walkthroughs, and `lines-and-labels` also at 3440x1440, were rehearsed on the final code with the
   voice, as a first pass and as a repeat pass: all twenty-two passed. As a first pass the voice said all 138 lines, and as
@@ -752,8 +754,9 @@ course; qt-graphkit eight tests (Explain again, the menu, the options' words, th
 - **By hand, since no rehearsal shows it:** the box without the presenter's window (the three pictures above), and the
   `--one-window` path of the command run hidden and silent at 2560x1380: the start is asked, the question and the answer
   box are in the box, the scriptpath is shown, and an answer that was typed and not kept is kept on going on.
-- **The owner's last walkthrough** (`box-by-itself`, in one window): the menu, the options and the calm lines were accepted
-  as they are; the two remarks on the answer box (wider while typing; emptied, folded and "Saved" on Enter) are built.
+- **The owner's last walkthroughs** (`box-by-itself`, in one window, twice): the menu, the options, the calm lines and the
+  quiet zones were accepted as they are. The remarks on the answer box are built: wider while typing; emptied, folded
+  and "Saved" on Enter; the script waits and the box stays while they type; empty and without "Saved" for a new note.
 
 ### Chosen without you (continues the list of section 3)
 
@@ -771,9 +774,13 @@ course; qt-graphkit eight tests (Explain again, the menu, the options' words, th
 36. **The old lines go at once** when the box sets out; they are not drawn in over a moment.
 37. **The line takes the last quarter of the time** to come out (`COMES_OUT`), and has an arrow until it meets the target.
 38. **The words of a pace:** "33% quicker", "as it began", "67% slower", and from twice the time on "2.2 times as long".
-39. **Typing widens the whole box,** so its words flow anew, and the box may take another place while it is wide.
-40. **A click on a saved answer box opens it with the kept answer in it,** to change it; Clear takes the answer back.
-41. **`--one-window` shows the scriptpath** and asks the start by itself.
+39. **Typing widens the whole box,** so its words flow anew. It grows from where it stands, and is moved only as far as
+    the window makes it; its line may leave it at another place once.
+40. **Clear only empties what is typed.** A note that was kept stays kept: the answers are a log, and nothing in it is
+    taken back from the speaking box.
+41. **Where the voice was reading when typing began, the step is said on from there** when the person is done; where it
+    had finished, nothing is said again.
+42. **`--one-window` shows the scriptpath** and asks the start by itself.
 
 ### Said by the owner in the walkthroughs, and not built
 
@@ -819,8 +826,9 @@ first thing that tells two runs of a script apart.
   and "line first" goes as a glide does.
 - **It has a menu,** where the person says what folds out of it: the picks that are still open, and the quiet zones.
 - **It takes the answer itself** where no presenter's window has the question: one line until it is clicked, then three,
-  with the line below the typed one kept empty and the Clear button in it. It is twice as wide while an answer is typed.
-  Enter keeps the answer and puts the answer box away, which then says "Saved".
+  with the line below the typed one kept empty and the Clear button in it. While an answer is typed the box is twice as
+  wide and stays where it is, and the script waits until Enter or Clear. Enter keeps the answer and puts the answer box
+  away, which then says "Saved"; taken up again it is empty, for another note.
 - **It offers "Explain again"** at a step that left out what only a first pass says.
 
 In place of "It holds the explanation; the question stands in the presenter's window": the question stands in the

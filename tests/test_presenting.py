@@ -343,14 +343,19 @@ def test_the_speaking_box_takes_the_answers_where_no_presenters_window_is_open(
     scripts.run.previous()
     qtbot.waitUntil(lambda: box.asked == "And this one?")
     assert box.notes.placeholderText() == "Saved" and not box.notes.open
-    box.notes.setFocus()  # taken up again: the kept answer is in it
-    assert box.notes.toPlainText() == "Typed, and not kept." and box.notes.open
-    box.notes.clear_button.click()  # taken back
-    assert scripts.answer_for("b") == ""
+    box.notes.setFocus()  # taken up for another note: empty, and it says nothing
+    assert box.notes.toPlainText() == "" and box.notes.open
+    assert box.notes.placeholderText() == ""
+    box.notes.setPlainText("A second note.")
+    box.notes.clear_button.click()  # only what is typed goes
+    assert scripts.answer_for("b") == "Typed, and not kept."
+    box.notes.setPlainText("A second note.")
+    qtbot.keyClick(box.notes, Qt.Key.Key_Return)
+    assert scripts.answer_for("b") == "A second note."  # the last one counts
     scripts.close()
     assert not box.takes_notes
     lines = (tmp_path / "answers" / "ask.jsonl").read_text().splitlines()
-    assert len(lines) == 3  # two answers, and the one that was taken back
+    assert len(lines) == 3  # every note is kept as a line
 
 
 def test_an_answer_without_enter_is_kept_when_the_script_is_left(qtbot, window, tmp_path):
