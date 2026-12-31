@@ -142,7 +142,7 @@ options bubble: choose, or choose and add a comment".
 
 - `more` and `jump` entries.
 - Offered answers in the presenter's window.
-- Changing the outline reviews in drafts (`~/src/drafts/sketch/walks/`) to offer answers: that follows in drafts, once
+- Changing the outline reviews in the drafts repository to offer answers: that follows there, once
   this is reviewed.
 
 ## Rules
