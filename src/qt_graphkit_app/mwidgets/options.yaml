@@ -1,0 +1,18 @@
+# The options (qt-graphkit D105 to D108): what a person can choose about the thing they fold out
+# of. One kind of widget for both owners: the speaking box (what a step still asks, in rounds, and
+# the box's own settings) and the scriptpath in this window (its settings). A described component
+# (D88 to D90): the window gives this to both (presenting.path_panel), and qt-graphkit's Options
+# goes by what it says. It is not one of the cards that MWidgets makes: it has no items of its own,
+# and what it holds are entries (graphkit_core.options.entries), of which settings are built.
+id: options
+title: Options
+shape: card
+describes:
+  as: fold-out              # it belongs to another component (graphkit_core.mwidget.kinds)
+  shows: [hidden, open]     # it has no label to rest as: it is folded out, or not there
+  starts: hidden
+  stands: [floating]
+  at: beside                # what it belongs to, where it covers the least (graphkit_core.options.fold)
+  opens_on: [press, script] # the box's Options button, Ctrl + right-click, or a step that offers picks
+  takes: [show]             # asked through its one door (Options.op), saying who it is by
+  tells: [asked, opened, closed]

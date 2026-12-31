@@ -23,6 +23,7 @@ from qt_graphkit_app import state as app_state
 from qt_graphkit_app.bars import spec_of
 
 SCRIPTPATH = "scriptpath"  # its spec file, its target and the key its place is kept under
+OPTIONS = "options"  # the spec file of the options, of the box and of the scriptpath
 # what the scriptpath tells of that changes what is kept of it: its place, its zoom, how much
 # shows through, and its pin
 KEPT = (W.MOVED, W.RESIZED, W.CHANGED)
@@ -209,7 +210,9 @@ def path_panel(window) -> PathPanel:
     choices.watch(lambda name: window.presenters.wear() if name == S.LOOK.name else None)
     display.offer(choices)
     spec = spec_of(SCRIPTPATH)  # mwidgets/scriptpath.yaml: what it declares about itself
-    panel = PathPanel(display, spec.description, spec.register)
+    options = spec_of(OPTIONS).description  # mwidgets/options.yaml: the same for both owners
+    display.box_options.describes = options
+    panel = PathPanel(display, spec.description, spec.register, options=options)
     panel.find = lambda: window.scripts.run
     panel.restore(app_state.load().get(SCRIPTPATH))
 

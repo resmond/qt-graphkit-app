@@ -716,8 +716,8 @@ def lines_that_fail(window, step) -> list[str]:
         if label.line.isVisible() and rect is not None:
             lines.append((f"the label for {label.also.target}", label.line, label.geometry(), rect))
     solid = [box.geometry(), *(x.geometry() for x in referred.labels)]
-    if referred.bubble.isVisible():
-        solid.append(referred.bubble.geometry())
+    if referred.options.isVisible():
+        solid.append(referred.options.geometry())
     for who, tether, home, rect in lines:
         start, tip = leader.line(home, rect)
         drawn_from = round(tether.start.x()), round(tether.start.y())
@@ -746,7 +746,7 @@ def options_that_fail(window, step, picture=lambda what: None) -> list[str]:
 
     display, wrong = window.guide_display, []
     leader, box = display.leader, display.speaking_box
-    bubble, choices = leader.referred.bubble, display.options
+    bubble, choices = leader.referred.options, display.options
     if not step.options or not leader.leads(display._at) or not box.isVisible():
         return wrong
     leader.settle()
@@ -793,8 +793,7 @@ def options_that_fail(window, step, picture=lambda what: None) -> list[str]:
     if asked[0] in bubble.buttons or asked[1:] != list(bubble.buttons)[: len(asked) - 1]:
         wrong.append(f"{step.name}: {asked[0]} is still asked once it is settled")
     picture("settled")
-    referred = leader.referred
-    referred._again()
+    bubble.ask_again()
     leader.settle()
     if list(bubble.buttons) != asked:
         wrong.append(f"{step.name}: the settled options are not asked again")
@@ -979,7 +978,7 @@ def moves_that_fail(window, step, picture) -> list[str]:
         if choices.now("depth") != key:
             wrong.append(f"{step.name}: the scriptpath cannot be {key}")
         picture(f"depth-{key}")
-    options.hide()
+    options.release()
     return wrong
 
 
