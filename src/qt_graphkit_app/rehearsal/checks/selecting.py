@@ -34,6 +34,15 @@ def selection_that_fails(window, step, picture=lambda what: None) -> list[str]:
         circle, rect = letters.at(name), display.where(name)
         if circle is None or not circle.contains(rect.topLeft()):
             wrong.append(f"{step.name}: {name} is selected, and has no letter on it")
+    display.leader.settle()
+    box, labels = display.speaking_box.geometry(), display.leader.referred.labels
+    said = {x.also.target: x for x in labels if hasattr(x, "cross")}
+    for at, name in took.items():
+        label = said.get(name)
+        if label is None or not label.isVisible() or not label.tick.text().startswith(f"{at}) "):
+            wrong.append(f"{step.name}: {name} is selected, and has no label at the box")
+        elif label.geometry().intersects(box) or not window.rect().contains(label.geometry()):
+            wrong.append(f"{step.name}: the label of {name} has no place of its own")
     if display.target("selection:full") is None:
         wrong.append(
             f"{step.name}: as many are selected as are asked for, and Next would not go on"
@@ -41,12 +50,16 @@ def selection_that_fails(window, step, picture=lambda what: None) -> list[str]:
     if len(of) > count and (display.select_node(of[count]) or len(display.selected()) != count):
         wrong.append(f"{step.name}: more nodes are taken than are asked for")
     first = of[0]
-    display.select_node(first)  # taken back, and selected again: it has its letter back
+    if first in said:
+        said[first].cross.click()  # taken back by the cross on its label
+    else:
+        display.select_node(first)
     if first in display.selected().values() or letters.at(first) is not None:
         wrong.append(f"{step.name}: {first} cannot be taken back")
-    display.select_node(first)
+    display.select_node(first)  # selected again: it has its letter back
     if display.selected() != took:
         wrong.append(f"{step.name}: {first} has another letter when it is selected again")
+    display.leader.settle()
     picture("selected")
     if log is not None:
         if log.last_selected(step.name) != took:

@@ -42,6 +42,10 @@ and a note refers to them by it".
   stand-in selects the first ones before it goes on; the rehearsal's check `selection_that_fails`; the example
   `examples/speaking-box/scripts/select-nodes.toml`; `docs/live-reviews.md`.
 
+**Added while the first cut was being reviewed** (the owner): each selected node has a label close against the speaking
+box, on the side of its node and with a line to it: its letter, a bracket and its name ("a) Shapes"), and a cross that
+takes that one back (graphkit-core 76f236a, qt-graphkit: `widgets.referred.Chosen`).
+
 ## To know
 
 - While Next says what is asked ("Select 2 of the 4 lit nodes first"), nothing can be selected; what was selected is

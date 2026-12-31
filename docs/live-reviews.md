@@ -69,7 +69,7 @@ Put the script in a folder `scripts`, and beside it the graph to show. Views tha
   ```
 
   The nodes of `of` are lit and the rest is dimmed. A click on one selects it and puts a letter in a circle on it; a click on it
-  again takes it back. Exactly `count` are asked for, and Next goes on only then; before that it says what is asked. The answer
+  again takes it back. Each selected node also has a label at the speaking box ("a) Shapes"), with a cross that takes it back. Exactly `count` are asked for, and Next goes on only then; before that it says what is asked. The answer
   the person types refers to the nodes by their letters ("a comes before b") and is kept with which letter stood for which node.
   Say in the step's words how many to select, and that the answer uses the letters. Such a step has a question, goes on with
   Next, and does not offer answers as well.
