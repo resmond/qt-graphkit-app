@@ -2,7 +2,8 @@
 id: brief-2026-12-31-offered-answers-and-save
 kind: brief
 track: T2
-status: in-progress
+status: done
+closed_by: qt-graphkit-app@c3cea29
 read_first:
   - CLAUDE.md
   - ../qt-graphkit/CLAUDE.md
@@ -211,8 +212,23 @@ where they are looked for, and the button that reads Save. Three things were ask
 Not built: a fold-out as wide as the box ("across the bottom"), since nothing says when it would be that and not at one
 end. The owner's thought of a whole card of answers (radio buttons, check boxes) is an idea for later.
 
-**Still open:** the owner's second live review of the example; then D120 loses "provisional" or is changed, and this
-brief is closed.
+### Closing note, 2026-12-31
+
+The owner went through the example a second time, in one window with the voice, and said that the brief is satisfied on
+every count and needs no further review. D120 is no longer provisional (qt-graphkit 0a49fde).
+
+- **The second review:** the pencil "worked perfect"; answers and a pick can be told apart; nothing was said against where
+  the fold-out stands or the quicker line.
+- **Rehearsed after the three changes,** hidden at 2560x1440 with the voice: the example in one window and with both
+  windows, and the ten earlier walkthroughs (eleven runs), all without a failure. Against the set made before the three
+  changes no picture is new or gone; what differs on purpose is where the picks fold out in `how-it-moves` and
+  `lines-and-labels`.
+- **The three suites** pass with ruff and the import contracts: graphkit-core 1898 tests, qt-graphkit 678, this app 419.
+- **Said in the second review and not built:** a question that one click answers asks for one thing, so a script should
+  not call its choices "two answers" (the example's first step still does); and going on by itself after Enter on a typed
+  answer, with a switch for it in the menu of the box.
+- **What follows is its own brief:** a question that asks the person to select things on the screen, each marked with a
+  letter in a circle that the note can refer to, and the same letters in quick notes.
 
 ## Not in this brief
 
