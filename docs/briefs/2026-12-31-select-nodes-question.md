@@ -2,7 +2,8 @@
 id: brief-2026-12-31-select-nodes-question
 kind: brief
 track: T2
-status: in-progress
+status: done
+closed_by: qt-graphkit-app@01da4ef
 read_first:
   - CLAUDE.md
   - ../qt-graphkit/CLAUDE.md
@@ -52,6 +53,21 @@ takes that one back (graphkit-core 76f236a, qt-graphkit: `widgets.referred.Chose
   there again when the question is.
 - The person may still go on without the selection, as with any step that needs something (D87).
 - Only nodes can be selected. Nothing but the dimmed rest marks a node that may be selected.
+
+## Closing note, 2026-12-31
+
+The owner went through the example in one window with the voice. What was selected was kept with the note that was
+typed ("I would want to talk about (b) then (a)", with a as Paths and b as Shapes), and the review said "other than that
+this was perfect". Three things were asked for and built the same day:
+
+1. **A label for each selected node** at the speaking box, with a cross (above).
+2. **A thin amber outline on each node that may be selected,** since leaving it undimmed did not say enough.
+3. **The emblem is the guide's own:** an amber letter on a dark ground with an amber edge, a box with round corners, 15%
+   smaller. It is one emblem, so quick notes have it too (graphkit-core 7c59bbe, qt-graphkit 306cc31).
+
+Rehearsed again hidden at 2560x1440 in one window with the voice, without a failure. The three suites pass with ruff and
+the import contracts: graphkit-core 1915 tests, qt-graphkit 684, this app 422. The owner then had this brief closed and
+"provisional" taken off D122 (qt-graphkit 55b75c0), while the walkthrough with these changes was open.
 
 ## Done when
 
