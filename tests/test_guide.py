@@ -68,7 +68,7 @@ def agent(qtbot, window, tmp_path):
 
 
 def press(qtbot, window, choice):
-    box = window.guide_display.callout_box
+    box = window.guide_display.speaking_box
     qtbot.waitUntil(lambda: choice in box.buttons, timeout=5000)
     qtbot.mouseClick(box.buttons[choice], Qt.MouseButton.LeftButton)
 

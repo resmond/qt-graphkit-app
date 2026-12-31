@@ -9,13 +9,22 @@ closed. A script goes on without it.
 
 from __future__ import annotations
 
-from graphkit_core.avatar import ACROSS, DOWN, END, SHOWS, SIZE, SPAN, START
-from graphkit_core.moving import PACE, WAY
 from graphkit_core.options import Choices
 from graphkit_core.review.track import ReviewTrack
 from graphkit_core.see_through import BLUR, DEPTH
 from graphkit_core.sequence import Track, screen_for
 from graphkit_core.sequence.run import ScriptRun
+from graphkit_core.speaking_box.settings import (
+    ACROSS,
+    DOWN,
+    END,
+    PACE,
+    SHOWS,
+    SIZE,
+    SPAN,
+    START,
+    WAY,
+)
 from qt_graphkit._qt import Qt, QtCore, QtGui, QtWidgets
 from qt_graphkit.widgets import PathPanel, PresenterWindow
 
@@ -98,7 +107,7 @@ class PresentersWindow:
         talk = w.guide_display.guide.talk
         win = self.shown = PresenterWindow(self.find, talk.aloud)
         display = w.guide_display
-        win.words_in_main = not display.callout_box.shrunk  # there the words glide too
+        win.words_in_main = not display.speaking_box.shrunk  # there the words glide too
         display.shrinks.append(self._shrunk)
         if self._font is not None:
             win.set_font(self._font)
@@ -107,7 +116,7 @@ class PresentersWindow:
         win.asks, win.answer_for = w.scripts.asks, w.scripts.answer_for
         win.answered.connect(w.scripts.answer)
         win.closed.connect(self._closed)
-        win.zoned.connect(display.avatar.show_zones)
+        win.zoned.connect(display.leader.show_zones)
         win.menu.aboutToShow.connect(self._fill_menu)
         w.review.changed.connect(self.follow)
         w.review.given.connect(lambda _record: self.follow())

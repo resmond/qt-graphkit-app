@@ -168,7 +168,7 @@ def test_a_script_that_goes_on_by_itself_and_its_pause(qtbot, changes):  # noqa:
     window = make_window(qtbot, changes)
     window.guide_display.glide_ms = 0
     display, scripts = window.guide_display, window.scripts
-    display.callout_box.deaf_ms = 0
+    display.speaking_box.deaf_ms = 0
     assert scripts.advance == STEP_BY_STEP
     scripts.set_advance(CONTINUOUS)
     text = 'kind = "guide script"\ntitle = "T"\n' + "".join(
@@ -179,21 +179,21 @@ def test_a_script_that_goes_on_by_itself_and_its_pause(qtbot, changes):  # noqa:
     assert scripts.open(path)
     run = scripts.run
     run.next()
-    click(qtbot, display.callout_box.buttons["Start"])
+    click(qtbot, display.speaking_box.buttons["Start"])
     bar = display.marker_bar
     assert bar.pause.isVisible() and not bar.carry_on.isVisible() and not display.guide.asking
     click(qtbot, bar.pause)
     assert display.guide.state == PAUSED and not bar.pause.isVisible()
-    assert list(display.callout_box.buttons) == ["Carry on", "Ask", "Step by step", "Stop"]
+    assert list(display.speaking_box.buttons) == ["Carry on", "Ask", "Step by step", "Stop"]
     run.hurry = 0.02
     qtbot.wait(150)
     assert run.cursor.at == "a"
-    click(qtbot, display.callout_box.buttons["Carry on"])
+    click(qtbot, display.speaking_box.buttons["Carry on"])
     qtbot.waitUntil(lambda: run.cursor.at == "c", timeout=3000)
     assert display.guide.state == DRIVING and display.guide.asking  # the last one waits
     qtbot.keyClick(window, Qt.Key.Key_Escape)
     assert display.guide.state == PAUSED
-    click(qtbot, display.callout_box.buttons["Step by step"])
+    click(qtbot, display.speaking_box.buttons["Step by step"])
     assert app_state.advance() == STEP_BY_STEP and display.guide.asking
     scripts.close()
     assert scripts.advance == STEP_BY_STEP

@@ -175,7 +175,7 @@ class StandIn:
         """Whether the speaking box, the graph and the cards stand still: two looks after each other
         are the same. A person looks before they act, and a picture of a graph on its way shows
         nothing. Something that never stands still is not waited for."""
-        if self.display.avatar.moving:
+        if self.display.leader.moving:
             return False
         names = ("graph", *(f"card:{name}" for name in self.window.mwidgets.bodies))
         now = {name: self.display.look(name) for name in names}
@@ -560,12 +560,12 @@ def words_in_the_box(window, step, picture=lambda what: None) -> list[str]:
     from graphkit_core.talk.emphasis import FULL, NEXT, TRAIL
 
     display, wrong = window.guide_display, []
-    box = display.callout_box
+    box = display.speaking_box
     if not step.spoken or not box.isVisible():
         return wrong
     box.speak(step.spoken, True, display.guide.talk.speaker.who() or "Guide")
     display._place_callout()
-    display.avatar.settle()
+    display.leader.settle()
     found = [m.span() for m in re.finditer(r"\S+", step.spoken)][2:7]
     levels = (*reversed(TRAIL), FULL, NEXT)
     box.words.spoken.light([(*at, much) for at, much in zip(found, levels, strict=False)])
@@ -593,13 +593,13 @@ def box_that_strays(window, step, picture=lambda what: None) -> list[str]:
     from qt_graphkit.widgets.pointing import drawn
 
     display, wrong = window.guide_display, []
-    avatar, box = display.avatar, display.callout_box
-    if not avatar.leads(display._at) or not box.isVisible():
+    leader, box = display.leader, display.speaking_box
+    if not leader.leads(display._at) or not box.isVisible():
         return wrong
 
     def look(form: str) -> None:
-        now = avatar.measure(display._at)
-        at, focus = avatar.at, now.focus
+        now = leader.measure(display._at)
+        at, focus = leader.at, now.focus
         for r in (*now.scope, *([] if focus is None or now.large else [focus])):
             if shared(at, r) > 0:
                 wrong.append(
@@ -612,13 +612,13 @@ def box_that_strays(window, step, picture=lambda what: None) -> list[str]:
             if box.geometry().intersects(display._rect(name)):
                 wrong.append(f"{step.name}: {form}, the box covers the card of its target")
             order = window.children()
-            if card in order and order.index(card) > order.index(avatar.tether):
+            if card in order and order.index(card) > order.index(leader.tether):
                 wrong.append(f"{step.name}: {form}, the card lies over the line")
         if focus is None or now.large:
             return
-        if not avatar.tether.isVisible():
+        if not leader.tether.isVisible():
             wrong.append(f"{step.name}: {form}, no line leads to {step.target}")
-        (x, y), (x2, y2) = avatar.line(drawn(at), drawn(focus))
+        (x, y), (x2, y2) = leader.line(drawn(at), drawn(focus))
         long = ((x - x2) ** 2 + (y - y2) ** 2) ** 0.5 / now.inch
         if not NEAR[0] <= long <= NEAR[1]:
             wrong.append(f"{step.name}: {form}, its line is {long:.1f} inches long")
@@ -629,10 +629,10 @@ def box_that_strays(window, step, picture=lambda what: None) -> list[str]:
     if step.spoken:
         box.speak(step.spoken, True, display.guide.talk.speaker.who() or "Guide")
         display._place_callout()
-        avatar.settle()
+        leader.settle()
         look("with the voice's words")
         box.shrink.click()
-        avatar.settle()
+        leader.settle()
         if not box.small:
             wrong.append(f"{step.name}: the box does not shrink")
         for loud in (0.2, 0.7, 1.0, 0.5, 0.8, 0.3):  # a moment of a voice, for the picture
@@ -642,10 +642,10 @@ def box_that_strays(window, step, picture=lambda what: None) -> list[str]:
         box.grow.click()
         box.speak("", False)
         display._place_callout()
-        avatar.settle()
-    avatar.show_zones(True)
+        leader.settle()
+    leader.show_zones(True)
     picture("zones")
-    avatar.show_zones(False)
+    leader.show_zones(False)
     return wrong
 
 
@@ -653,15 +653,15 @@ def labels_that_fail(window, step) -> list[str]:
     """The labels of a step's secondary targets, and the veil over the rest (D104). The first that
     came with this step and has a check box is ticked: it goes, and the others stay where they are.
     One that stands from step to step is left, for it is not about this one."""
-    from graphkit_core.avatar import STANDING
+    from graphkit_core.speaking_box.referred import STANDING
     from qt_graphkit._qt import QtWidgets
 
     display, wrong = window.guide_display, []
-    referred, box = display.avatar.referred, display.callout_box
-    if not display.avatar.leads(display._at) or not box.isVisible():
+    referred, box = display.leader.referred, display.speaking_box
+    if not display.leader.leads(display._at) or not box.isVisible():
         return wrong
     also = [a for a in referred.around.also if a.target not in referred.known]
-    level = display.avatar.referred.veil.level
+    level = display.leader.referred.veil.level
     means = referred.names() and step.dim != 0
     if bool(level) != bool(means):
         wrong.append(f"{step.name}: the rest is dimmed by {level}")
@@ -697,20 +697,20 @@ def labels_that_fail(window, step) -> list[str]:
 def lines_that_fail(window, step) -> list[str]:
     """The line of the box and that of each label (D108): it leaves at one of the places the person
     picked, runs over neither the box nor a label nor the options, and its bracket lies along the
-    edge that it meets: the whole of it, or the part that ``avatar.bracket`` gives a row."""
+    edge that it meets: the whole of it, or the part that ``lines.bracket`` gives a row."""
     import math
 
-    from graphkit_core.avatar import BRACKET, bracket, starts
+    from graphkit_core.speaking_box.lines import BRACKET, bracket, starts
     from qt_graphkit.widgets.pointing import plain
 
     display, wrong = window.guide_display, []
-    avatar, box = display.avatar, display.callout_box
-    if not avatar.leads(display._at) or not box.isVisible():
+    leader, box = display.leader, display.speaking_box
+    if not leader.leads(display._at) or not box.isVisible():
         return wrong
-    referred, lines = avatar.referred, []
+    referred, lines = leader.referred, []
     rect = display._rect(display._at) if display._at else None
-    if avatar.tether.isVisible() and rect is not None:
-        lines.append(("the box", avatar.tether, box.geometry(), rect))
+    if leader.tether.isVisible() and rect is not None:
+        lines.append(("the box", leader.tether, box.geometry(), rect))
     for label in referred.labels:
         rect = display._rect(label.also.target)
         if label.line.isVisible() and rect is not None:
@@ -719,9 +719,9 @@ def lines_that_fail(window, step) -> list[str]:
     if referred.bubble.isVisible():
         solid.append(referred.bubble.geometry())
     for who, tether, home, rect in lines:
-        start, tip = avatar.line(home, rect)
+        start, tip = leader.line(home, rect)
         drawn_from = round(tether.start.x()), round(tether.start.y())
-        if drawn_from != start or start not in starts(plain(home), avatar.how()):
+        if drawn_from != start or start not in starts(plain(home), leader.how()):
             wrong.append(f"{step.name}: the line of {who} does not leave it where it should")
         (x, y), (x2, y2) = start, tip
         on_it = [(x + (x2 - x) * i / 40, y + (y2 - y) * i / 40) for i in range(1, 40)]
@@ -745,15 +745,15 @@ def options_that_fail(window, step, picture=lambda what: None) -> list[str]:
     from qt_graphkit.widgets.referred import TOURS
 
     display, wrong = window.guide_display, []
-    avatar, box = display.avatar, display.callout_box
-    bubble, choices = avatar.referred.bubble, display.options
-    if not step.options or not avatar.leads(display._at) or not box.isVisible():
+    leader, box = display.leader, display.speaking_box
+    bubble, choices = leader.referred.bubble, display.options
+    if not step.options or not leader.leads(display._at) or not box.isVisible():
         return wrong
-    avatar.settle()
+    leader.settle()
     if not bubble.isVisible():
         return [f"{step.name}: the options do not fold out"]
     at = bubble.geometry()
-    others = [box.geometry(), *(x.geometry() for x in avatar.referred.labels)]
+    others = [box.geometry(), *(x.geometry() for x in leader.referred.labels)]
     if step.target not in WHOLE and (rect := display._rect(step.target)) is not None:
         others.append(rect)
     if not window.rect().contains(at) or any(at.intersects(r) for r in others):
@@ -768,11 +768,11 @@ def options_that_fail(window, step, picture=lambda what: None) -> list[str]:
         home = box.geometry()
         button.click()
         end = time.monotonic() + 5
-        while avatar.moving and time.monotonic() < end:
+        while leader.moving and time.monotonic() < end:
             QtWidgets.QApplication.processEvents()
             time.sleep(0.005)
-        avatar.settle()
-        if avatar.moving or box.geometry() != home or not bubble.isVisible():
+        leader.settle()
+        if leader.moving or box.geometry() != home or not bubble.isVisible():
             wrong.append(f"{step.name}: the box does not come back when it shows how it goes")
 
     for name, row in list(bubble.buttons.items()):
@@ -789,13 +789,13 @@ def options_that_fail(window, step, picture=lambda what: None) -> list[str]:
         picture("next-round")
     asked = list(bubble.buttons)
     bubble.settled[asked[0]].click()
-    avatar.settle()
+    leader.settle()
     if asked[0] in bubble.buttons or asked[1:] != list(bubble.buttons)[: len(asked) - 1]:
         wrong.append(f"{step.name}: {asked[0]} is still asked once it is settled")
     picture("settled")
-    referred = avatar.referred
+    referred = leader.referred
     referred._again()
-    avatar.settle()
+    leader.settle()
     if list(bubble.buttons) != asked:
         wrong.append(f"{step.name}: the settled options are not asked again")
     return wrong
@@ -817,13 +817,13 @@ def path_that_fails(window, step, picture=lambda what: None) -> list[str]:
         wrong += fold_that_fails(window, step, picture)
         panel.pin(True)
         panel.settle()
-        display.avatar.settle()
+        display.leader.settle()
         at = panel.geometry()
         if not window.rect().contains(at) or at.intersects(window.bottom_bar.geometry()):
             wrong.append(f"{step.name}: the scriptpath has no place of its own")
         if panel.inside.sizeHint().height() > panel.height() + 1:
             wrong.append(f"{step.name}: the scriptpath is cut off")
-        for part in (display.callout_box, *display.avatar.referred.parts):
+        for part in (display.speaking_box, *display.leader.referred.parts):
             if part.isVisible() and part.geometry().intersects(at):
                 wrong.append(f"{step.name}: {part.objectName()} stands on the scriptpath")
         if step.target == "scriptpath" and panel.through:
@@ -845,7 +845,7 @@ def path_that_fails(window, step, picture=lambda what: None) -> list[str]:
         panel.restore(kept)
         panel.settle()
         display.room_changed()
-        display.avatar.settle()
+        display.leader.settle()
         panel.mouse = mouse
         panel._timer.start()
     return wrong
@@ -878,7 +878,10 @@ def fold_that_fails(window, step, picture) -> list[str]:
         strip = panel.control.strip.track.strip()
         if folded.step.text() != f"step {strip.number} [{len(strip.marks)}]":
             wrong.append(f"{step.name}: the folded scriptpath says {folded.step.text()}")
-        for part in (window.guide_display.callout_box, *window.guide_display.avatar.referred.parts):
+        for part in (
+            window.guide_display.speaking_box,
+            *window.guide_display.leader.referred.parts,
+        ):
             if part.isVisible() and part.geometry().intersects(bar):
                 wrong.append(f"{step.name}: {part.objectName()} stands on the folded scriptpath")
         picture("bar")
@@ -904,26 +907,26 @@ def drag_that_fails(window, step, picture=lambda what: None) -> list[str]:
     from qt_graphkit._qt import QtCore
 
     display, wrong = window.guide_display, []
-    avatar, box = display.avatar, display.callout_box
-    if not avatar.leads(display._at) or not box.isVisible() or not avatar.grab():
+    leader, box = display.leader, display.speaking_box
+    if not leader.leads(display._at) or not box.isVisible() or not leader.grab():
         return wrong
     home, room = box.pos(), window.rect()
     left = box.geometry().center().x() > room.center().x()
     to = QtCore.QPoint(room.width() // (5 if left else 2), room.height() // 3)
-    parts = [box, *(p for p in avatar.referred.parts if p.isVisible())]
+    parts = [box, *(p for p in leader.referred.parts if p.isVisible())]
     for share in (0.25, 0.5, 0.75, 1.0):
         was, stood = [p.pos() for p in parts], box.pos()
-        avatar.drag(home + (to - home) * share)
+        leader.drag(home + (to - home) * share)
         if any(p.pos() - q != box.pos() - stood for p, q in zip(parts, was, strict=True)):
             wrong.append(f"{step.name}: not all that is open goes along with the box")
-    avatar.drop()
-    avatar.settle()
+    leader.drop()
+    leader.settle()
     there = box.pos()
     display.room_changed()
-    avatar.settle()
+    leader.settle()
     if box.pos() != there:
         wrong.append(f"{step.name}: the box does not stay where it was put")
-    seen = [p for p in (box, *avatar.referred.parts) if p.isVisible()]
+    seen = [p for p in (box, *leader.referred.parts) if p.isVisible()]
     if len(seen) != len(parts):
         wrong.append(f"{step.name}: something at the box is gone after it was dragged")
     for i, p in enumerate(seen):
@@ -931,9 +934,9 @@ def drag_that_fails(window, step, picture=lambda what: None) -> list[str]:
         if not room.contains(p.geometry()) or any(p.geometry().intersects(r) for r in others):
             wrong.append(f"{step.name}: {p.objectName()} has no place of its own after the drag")
     picture("dragged")
-    avatar._put = False  # back to where it stands by itself
+    leader._put = False  # back to where it stands by itself
     display._place_callout()
-    avatar.settle()
+    leader.settle()
     return wrong
 
 

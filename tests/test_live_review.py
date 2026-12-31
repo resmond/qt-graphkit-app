@@ -221,7 +221,7 @@ def test_the_box_that_moves_stands_clear_in_both_forms(w, name):
     def look(what):
         if what == "asked":
             step = script.step(w.scripts.run.cursor.at)
-            asked.append(w.guide_display.callout_box.question.isVisible())
+            asked.append(w.guide_display.speaking_box.question.isVisible())
             wrong.extend(script_check.words_in_the_box(w, step))
             told = script_check.box_that_strays(w, step, lambda how: seen.append((step.name, how)))
             wrong.extend(told)
@@ -250,7 +250,7 @@ def test_the_speaking_box_leads_and_stands_clear_of_what_it_is_about(w):
     run = run_test(w, script, saw=look, folder=path.parent)
     assert run.ended == "Finished" and not wrong and not script.silent()
     assert seen == [s.name for s in script.steps]
-    assert w.guide_display.callout_box.speaks == ""
+    assert w.guide_display.speaking_box.speaks == ""
 
 
 def test_the_scriptpath_shows_in_the_main_window_while_a_script_runs(w, qtbot, monkeypatch):

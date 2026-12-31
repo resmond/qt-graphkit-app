@@ -73,7 +73,7 @@ def no_editor(monkeypatch):
 @pytest.fixture(autouse=True)
 def choices_at_once(monkeypatch):
     """A test presses a callout's choice as soon as it is there."""
-    monkeypatch.setattr("qt_graphkit.widgets.guide.Callout.deaf_ms", 0)
+    monkeypatch.setattr("qt_graphkit.widgets.guide.SpeakingBox.deaf_ms", 0)
 
 
 class SilentVoice:

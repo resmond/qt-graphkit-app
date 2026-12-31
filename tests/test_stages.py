@@ -123,7 +123,7 @@ def test_a_question_about_next_ends_when_the_person_takes_another_step(qtbot, wi
     guide = window.guide_display.guide
     window.guide_display.glide_ms = 0
     guide.start("Judging")
-    window.guide_display.callout_box.buttons["Start"].click()
+    window.guide_display.speaking_box.buttons["Start"].click()
     at = guide.describe("review")["review"]
     assert at == {"change": "Say more", "order": "change first", "step": "Introduction"} | {
         "next": "Change"
@@ -137,5 +137,5 @@ def test_a_question_about_next_ends_when_the_person_takes_another_step(qtbot, wi
     click(qtbot, pane.orders["reasons first"])
     qtbot.waitUntil(lambda: not guide.describe().get("question_open"))
     assert guide.answer()["moved"]["order"] == "reasons first"
-    assert not window.guide_display.callout_box.isVisible()
+    assert not window.guide_display.speaking_box.isVisible()
     guide.finish()

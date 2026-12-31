@@ -78,7 +78,7 @@ def test_go_copies_the_line_and_logs_what_was_heard(w, qtbot, copied):
 def test_go_answers_a_question_that_expects_words(w, qtbot, copied):
     guide = w.guide_display.guide
     guide.start("A look")
-    guide.display.callout_box.answer("choice", "Start")
+    guide.display.speaking_box.answer("choice", "Start")
     guide.ask("Which one?", reply=True)
     say(w, "The second one.")
     qtbot.mouseClick(w.capture_bar.go, Qt.MouseButton.LeftButton)
@@ -92,13 +92,13 @@ def test_go_answers_a_question_that_expects_words(w, qtbot, copied):
 def test_neither_the_callout_nor_the_talk_panel_covers_it(w, qtbot):
     display, bar = w.guide_display, w.capture_bar
     display.guide.start("A look")
-    display.callout_box.answer("choice", "Start")
+    display.speaking_box.answer("choice", "Start")
     w.open_talk_panel()
     display.guide.ask("Which one?", target="talk", reply=True)
-    qtbot.waitUntil(display.callout_box.isVisible)
+    qtbot.waitUntil(display.speaking_box.isVisible)
     listen(w)
     qtbot.wait(150)
-    for part in (display.callout_box, display.talk_panel):
+    for part in (display.speaking_box, display.talk_panel):
         assert part.isVisible() and not part.geometry().intersects(bar.geometry())
     high = bar.y()
     display.guide.stop()
@@ -168,7 +168,7 @@ class Microphone:
 
 def test_an_offer_is_answered_by_voice_and_a_verdict_is_not(w, qtbot, copied):
     display = w.guide_display
-    guide, panel, box = display.guide, display.talk_panel, display.callout_box
+    guide, panel, box = display.guide, display.talk_panel, display.speaking_box
     guide.talk.recogniser = mic = Microphone()
     w.open_talk_panel()
     assert not panel.answers.isChecked() and not display.target("talk.answers").safe

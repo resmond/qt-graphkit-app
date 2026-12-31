@@ -133,7 +133,7 @@ def test_it_is_left_and_taken_up_again_where_the_person_is(qtbot, window):
 
 def test_it_follows_the_review_that_the_person_moves(qtbot, window):
     run = begun(qtbot, window)
-    pane, box = window.review, window.guide_display.callout_box
+    pane, box = window.review, window.guide_display.speaking_box
     click(qtbot, pane.steps["Doubt"])
     waits_at(qtbot, window, "doubt")
     click(qtbot, pane.steps["Evidence"])
@@ -201,7 +201,7 @@ def test_what_is_wrong_is_said_in_the_main_window(window):
     choose(window, "bad", "Start")
     assert "bad.toml" in window.graph_widget.status.said() and window.scripts.run is None
     window.guide_display.guide.start("An agent's")
-    window.guide_display.callout_box.buttons["Start"].click()
+    window.guide_display.speaking_box.buttons["Start"].click()
     if window.guide_display.guide.state != DRIVING:  # the button is deaf at first
         window.guide_display.guide._answered("choice", "Start")
     choose(window, "more-words", "Start")
@@ -219,9 +219,9 @@ def test_the_approach_leads_to_a_scripts_own_line(window, qtbot):
     display.move_to = lambda name, arrived: (been.append(name), move(name, arrived))
     window.scripts.start(path, from_afar=True)
     line = f"explorer:journey|script:{path}"
-    qtbot.waitUntil(lambda: display.callout_box.isVisible())
+    qtbot.waitUntil(lambda: display.speaking_box.isVisible())
     assert been == ["explorer:journey|head", "explorer:journey|scripts", line]
-    assert display.callout_box.isVisible() and display._beside == line
+    assert display.speaking_box.isVisible() and display._beside == line
     views = foot.views
     assert views[0].name == "journey" and views[0].leads and foot.top.isVisible()
     assert foot.sections["journey"].parentWidget() is foot.top

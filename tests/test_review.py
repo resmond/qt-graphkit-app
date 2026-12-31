@@ -206,12 +206,12 @@ def test_an_agent_walks_through_it_and_the_person_judges(qtbot, window, changes,
             until_verdict=True,
             wait=8,
         )
-        qtbot.waitUntil(lambda: window.guide_display.callout_box.isVisible())
-        assert not window.guide_display.callout_box.buttons
+        qtbot.waitUntil(lambda: window.guide_display.speaking_box.isVisible())
+        assert not window.guide_display.speaking_box.buttons
         qtbot.wait(100)
         click(qtbot, window.review.buttons["approved"])
         assert agent.end(out) == {"verdict": "approved", "subject": "more", "note": ""}
-        assert not window.guide_display.callout_box.isVisible()
+        assert not window.guide_display.speaking_box.isVisible()
         assert lines(changes)[0]["order"] == REASONS_FIRST
     finally:
         agent.bridge.app.drop()
