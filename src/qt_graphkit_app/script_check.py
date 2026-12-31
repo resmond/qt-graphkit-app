@@ -660,7 +660,7 @@ def labels_that_fail(window, step) -> list[str]:
     referred, box = display.leader.referred, display.speaking_box
     if not display.leader.leads(display._at) or not box.isVisible():
         return wrong
-    also = [a for a in referred.around.also if a.target not in referred.known]
+    also = [a for a in referred.around.also if a.target not in referred.ticks.known]
     level = display.leader.referred.veil.level
     means = referred.names() and step.dim != 0
     if bool(level) != bool(means):
@@ -741,8 +741,8 @@ def options_that_fail(window, step, picture=lambda what: None) -> list[str]:
     """The options that fold out of the box (D105): the bubble has a place of its own, each option
     can be picked, and the box comes back to where it was when it shows how it goes. What was
     picked before is picked again."""
+    from graphkit_core.speaking_box.settings import TOURS
     from qt_graphkit._qt import QtWidgets
-    from qt_graphkit.widgets.referred import TOURS
 
     display, wrong = window.guide_display, []
     leader, box = display.leader, display.speaking_box
@@ -934,7 +934,7 @@ def drag_that_fails(window, step, picture=lambda what: None) -> list[str]:
         if not room.contains(p.geometry()) or any(p.geometry().intersects(r) for r in others):
             wrong.append(f"{step.name}: {p.objectName()} has no place of its own after the drag")
     picture("dragged")
-    leader._put = False  # back to where it stands by itself
+    leader.put.release()  # back to where it stands by itself
     display._place_callout()
     leader.settle()
     return wrong
