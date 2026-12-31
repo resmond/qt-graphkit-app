@@ -42,11 +42,14 @@ def run_test(
     saw: Callable[[str], None] | None = None,
     strict: bool = False,
     folder: Path = SCRIPT.parent,
+    one_window: bool = False,
 ):
     """Run ``script`` in ``window``, with its presenter's window open; ``each(step)`` after each
     step was entered (for pictures). ``advance``: how it goes on (D59), without the time for
     reading. ``saw``, ``strict``: the stand-in's. ``folder``: where the script is, with the
-    perspectives that come with it."""
+    perspectives that come with it. ``one_window``: as it is presented without the presenter's
+    window: the speaking box has the questions and takes the answers, and the scriptpath is in
+    the main window."""
     from graphkit_core.sequence.run import ScriptRun
     from qt_graphkit._qt import QtCore, QtWidgets
 
@@ -68,7 +71,14 @@ def run_test(
     run.hurry = 0.02
     if advance:
         run.set_advance(advance)
-    presenters.open()
+    if one_window:
+        from qt_graphkit_app.presenting import show_path
+
+        if not window.path_panel.on:
+            show_path(window, "hand")
+        run.watch(lambda _what: window.scripts.note_follows())  # as an open script is followed
+    else:
+        presenters.open()
     run.watch(lambda what: each(run.cursor.at) if what == "step" else None)
     run.next()
     end = time.monotonic() + LIMIT
@@ -154,7 +164,8 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument(
         "--one-window",
         action="store_true",
-        help="present it without the presenter's window: the speaking box takes the answers",
+        help="without the presenter's window: the speaking box takes the answers (with --open "
+        "it is presented so, with --screen rehearsed so)",
     )
     ap.add_argument("--inside", type=Path, help=argparse.SUPPRESS)  # the desktop is there already
     args = ap.parse_args(argv)
@@ -166,8 +177,8 @@ def parse(argv: list[str] | None = None) -> argparse.Namespace:
         ap.error("--hearing goes with --screen and --voices")
     if args.recordings and not args.voices:
         ap.error("--recordings goes with --voices")
-    if args.one_window and not args.open:
-        ap.error("--one-window goes with --open")
+    if args.one_window and not (args.open or args.screen):
+        ap.error("--one-window goes with --open or --screen")
     return args
 
 
@@ -359,7 +370,11 @@ def _rehearsed(args: argparse.Namespace, window, script, folder: Path) -> int:
         for old in args.pictures.glob("[0-9][0-9]-*.png"):  # of the last rehearsal
             old.unlink()
     # the answer box is there, as when it is presented (the stand-in types nothing)
-    window.scripts.answers = AnswerLog(folder / "answers.jsonl", script, args.script.name)
+    log = AnswerLog(folder / "answers.jsonl", script, args.script.name)
+    if args.one_window:  # the speaking box takes the answers, and offers those a step names
+        window.scripts.keep_answers(log)
+    else:
+        window.scripts.answers = log
     run = run_test(
         window,
         script,
@@ -367,8 +382,12 @@ def _rehearsed(args: argparse.Namespace, window, script, folder: Path) -> int:
         saw=seen,
         strict=True,
         folder=args.script.parent,
+        one_window=args.one_window,
     )
     picture(f"{last}-after")
+    for step, says in run.person.answered.items():  # what the stand-in clicked is in the file
+        if log.last_chosen(step) != says:
+            said.append(f"{step}: the offered answer {says!r} was clicked, and is not kept")
     wrong = bool(said) or any(r.state == "failed" for r in run.results.values())
     wrong = wrong or run.ended != "Finished"
     if args.voices:

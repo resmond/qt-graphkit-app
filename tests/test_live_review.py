@@ -24,7 +24,13 @@ ROW, BACK, VIEW = "card:view-card/clear-links", "card:view-card/step-back", "bar
 
 
 WORKSHOP = EXAMPLES / "speaking-box" / "graph.toml"
-IN_THE_WORKSHOP = ("how-it-moves", "ends-and-depth", "folds-and-places", "lines-and-labels")
+IN_THE_WORKSHOP = (
+    "how-it-moves",
+    "ends-and-depth",
+    "folds-and-places",
+    "lines-and-labels",
+    "offered-answers",
+)
 GRAPHS = dict.fromkeys(IN_THE_WORKSHOP, WORKSHOP)  # the others: clear links
 
 
@@ -237,6 +243,52 @@ def test_the_box_that_moves_stands_clear_in_both_forms(w, name):
     assert run.ended == "Finished" and not wrong and not script.silent()
     assert seen == [(s.name, how) for s in script.steps for how in ("small", "zones")]
     assert not any(asked)  # the questions stand in the presenter's window
+
+
+@pytest.mark.parametrize("name", ["offered-answers"])
+def test_offered_answers_are_rehearsed_in_one_window_and_kept(w, name, tmp_path):
+    from qt_graphkit_app.rehearsal.checks.box import TYPED
+    from qt_graphkit_app.rehearsal.checks.options import COMMENT
+
+    path = EXAMPLES / "speaking-box" / "scripts" / f"{name}.toml"
+    script, wrong, seen = load_script(path), [], []
+    log = AnswerLog(tmp_path / "answers.jsonl", script, path.name)
+    w.resize(2560, 1380)
+    w.scripts.keep_answers(log)  # as a rehearsal in one window does
+
+    def look(what):
+        if what == "asked":
+            step = script.step(w.scripts.run.cursor.at)
+            wrong.extend(checks.at_a_step(w, step, False, lambda how: seen.append(how)))
+
+    run = run_test(w, script, saw=look, folder=path.parent, one_window=True)
+    assert run.ended == "Finished" and not wrong and not script.silent()
+    assert w.presenters.shown is None  # the speaking box had the questions
+    took = {"yes-or-no": "Yes", "with-a-comment": "Yes", "with-a-pick": "Yes"}
+    assert run.person.answered == took  # one click each, and each went on
+    assert all(log.last_chosen(step) == says for step, says in took.items())
+    kept = [(a.step, a.answer, a.chosen, a.comment) for a in log.read()]
+    assert ("with-a-comment", "No", "No", "") in kept
+    assert ("with-a-comment", f"No: {COMMENT}", "No", COMMENT) in kept
+    assert ("save", TYPED, "", "") in kept and ("what-else", TYPED, "", "") in kept
+    assert {"answers", "answer-chosen", "typed", "saved"} <= set(seen)
+
+
+def test_a_rehearsal_with_both_windows_offers_no_answers(w, tmp_path):
+    path = EXAMPLES / "speaking-box" / "scripts" / "offered-answers.toml"
+    script, wrong = load_script(path), []
+    w.scripts.answers = AnswerLog(tmp_path / "answers.jsonl", script, path.name)
+
+    def look(what):
+        if what == "asked":
+            step = script.step(w.scripts.run.cursor.at)
+            wrong.extend(checks.save_that_fails(w, step))
+            wrong.extend(checks.answers_that_fail(w, step))
+            assert not w.guide_display.offered()
+
+    run = run_test(w, script, saw=look, folder=path.parent)
+    assert run.ended == "Finished" and not wrong and run.person.answered == {}
+    assert w.scripts.answers.read() == []  # the presenter's window has the questions
 
 
 def test_the_speaking_box_leads_and_stands_clear_of_what_it_is_about(w):

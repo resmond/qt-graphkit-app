@@ -1,11 +1,16 @@
 """The speaking box (unit 6): it stands as its rules say, as it is and shrunk by the person
-(D103)."""
+(D103); and where it takes the answer itself, its button reads Save while one is typed
+(2026-12-31)."""
 
 from __future__ import annotations
 
-from qt_graphkit_app.rehearsal.checks.common import WHOLE  # noqa: F401 - the box may stand on these
+from qt_graphkit_app.rehearsal.checks.common import (
+    WHOLE,  # noqa: F401 - the box may stand on these
+    hears,
+)
 
 NEAR = (0.7, 6.0)  # inches: how long the line from the speaking box to its target may be
+TYPED = "A note from the rehearsal."  # what the stand-in types into the answer box
 
 
 def box_that_strays(window, step, picture=lambda what: None) -> list[str]:
@@ -71,6 +76,35 @@ def box_that_strays(window, step, picture=lambda what: None) -> list[str]:
     return wrong
 
 
+def save_that_fails(window, step, picture=lambda what: None) -> list[str]:
+    """Where the speaking box takes the answer itself and offers Next: the button reads Save once
+    something is typed, a click on it keeps the note and does not go on, and it reads Next after
+    it (``graphkit_core.speaking_box.notes``)."""
+    from graphkit_core.speaking_box import notes as N
+    from graphkit_core.speaking_box.forms import NEXT
+
+    display, wrong = window.guide_display, []
+    box, log = display.speaking_box, window.scripts.answers
+    go_on = box.buttons.get(NEXT)
+    if go_on is None or log is None or not box.isVisible() or not box.notes_on:
+        return wrong
+    box.notes.take_up()
+    box.notes.setPlainText(TYPED)
+    if go_on.text() != N.SAVE:
+        wrong.append(f"{step.name}: the button does not read {N.SAVE} while an answer is typed")
+    picture("typed")
+    hears(box)
+    go_on.click()
+    if window.scripts.run.cursor.at != step.name:
+        return [*wrong, f"{step.name}: {N.SAVE} went on to the next step"]
+    if log.last(step.name) != TYPED:
+        wrong.append(f"{step.name}: {N.SAVE} did not keep what was typed")
+    if go_on.text() != NEXT or box.notes.placeholderText() != N.SAVED:
+        wrong.append(f"{step.name}: after {N.SAVE} the button does not read {NEXT} again")
+    picture("saved")
+    return wrong
+
+
 def again_that_fails(window, step) -> list[str]:
     """On a repeat pass the box offers "Explain again" at a step that left out what only a first
     pass says, and nowhere else (``graphkit_core.sequence.telling``)."""
@@ -88,4 +122,4 @@ def again_that_fails(window, step) -> list[str]:
     return []
 
 
-__all__ = ["again_that_fails", "box_that_strays"]
+__all__ = ["again_that_fails", "box_that_strays", "save_that_fails"]

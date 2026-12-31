@@ -1,0 +1,75 @@
+# The live review of offered answers (qt-graphkit D120, 2026-12-31): a step offers its answers in the
+# options that fold out of the box, a plain one is kept with one click and goes on, one with a pencil
+# takes a comment, and the button that goes on reads Save while an answer is typed. Rehearsed as
+# docs/live-reviews.md says, over examples/speaking-box/graph.toml, with a voice and --one-window;
+# presented with --one-window: the speaking box takes the answers only where it has the question.
+kind = "guide script"
+level = "shipwright"
+title = "Offered answers"
+about = """Most of your answers were **yes**. A step can now **offer its answers**: they fold out of the box with the \
+question, and one click keeps one. And the button that goes on says **Save** while you type. Five questions, about \
+three minutes."""
+spoken = "Most of your answers were, yes. So now I can offer you the answers. They fold out of my box with the question, and one click keeps one. <first>And the button that goes on says, save, while you type.</first> There are five questions. It takes about three minutes."
+
+[[step]]
+name = "yes-or-no"
+title = "One click for yes"
+key = true
+target = "node:sketch"
+options = [
+  { kind = "answer", says = "Yes" },
+  { kind = "answer", says = "No" },
+]
+text = "Two answers folded out of the box, by themselves. Click one: it is kept, and the script goes on. <first>The answer box is still there, for an answer that is neither.</first>"
+spoken = "This question has two answers, and they folded out of my box by themselves. Click one of them. It is kept, and I go on at once. <first>The answer box is still there, for an answer that is neither of the two.</first>"
+question = "Did the answers fold out where you looked for them?"
+spoken_question = "Did the answers fold out where you looked for them?"
+
+[[step]]
+name = "with-a-comment"
+title = "An answer that takes a comment"
+key = true
+target = "node:drill"
+options = [
+  { kind = "answer", says = "Yes" },
+  { kind = "answer", says = "No", comment = true },
+]
+text = "The pencil after **No** says that it takes a comment. Click it: the answer is kept, and the answer box is ready for the reason. **Enter** keeps both together. Then press **Next**. <first>**Yes** has no pencil: it goes on at once.</first>"
+spoken = "One of these has a small pencil after it. That one takes a comment. Click it. Your answer is kept, and the answer box is ready for the reason. Press Enter, and the two are kept together. Then press, next. <first>The one without a pencil goes on at once, as before.</first>"
+question = "Is the pencil enough to tell that this answer asks for more?"
+spoken_question = "Is the pencil enough to tell you that this answer asks for more?"
+
+[[step]]
+name = "save"
+title = "The button says Save"
+key = true
+target = "node:paths"
+text = "No answers are offered here. Type a few words into the answer box and look at the button below it: it reads **Save** while what you typed is not kept. Click it: the note is kept, and you stay here. Then it reads **Next** again."
+spoken = "Here I offer no answers. Type a few words into the answer box, and look at the button below it. It says, save, for as long as your words are not kept. Click it. Your note is kept, and we stay here. Then it says, next, again."
+question = "Type something, press Save, then Next. Did you know at each moment whether your note was kept?"
+spoken_question = "Type something, press save, and then next. Did you know at each moment whether your note was kept?"
+
+[[step]]
+name = "with-a-pick"
+title = "Answers and a pick together"
+key = true
+target = "graph.nodes"
+options = [
+  "pace",
+  { kind = "answer", says = "Yes" },
+  { kind = "answer", says = "No", comment = true },
+]
+text = "This step offers answers and is about a pick as well. Only the answers folded out. Press **⋯** on the box and choose **How long it takes**: the pick stands under the answers. <first>A pick is yours to keep from step to step; an answer belongs to its question.</first>"
+spoken = "This step offers answers, and it is about a pick as well. Only the answers folded out. Press the three dots on my box, and choose, how long it takes. The pick then stands under the answers. <first>A pick stays with you from step to step. An answer belongs to its question.</first>"
+question = "With both folded out, can you tell your answer from a setting?"
+spoken_question = "With both folded out, can you tell your answer from a setting?"
+
+[[step]]
+name = "what-else"
+title = "A question that offers nothing"
+key = true
+target = "node:shapes"
+text = "A question like this one has no set of answers, so none are offered: the answer box alone."
+spoken = "A question like this one has no set of answers. So I offer none, and there is only the answer box."
+question = "What is still more work than it should be, when you answer?"
+spoken_question = "What is still more work than it should be, when you answer?"

@@ -4,10 +4,12 @@ changes what the script does.
 
 | Module | Checks |
 |---|---|
-| ``box`` | the speaking box: over nothing in scope, near, with a line; shrunk; "Explain again" |
+| ``box`` | the speaking box: over nothing in scope, near, with a line; shrunk; "Explain again"; |
+|  | its button that reads Save while an answer is typed |
 | ``lines`` | its lines and those of the labels: where each leaves, what it runs over, its bracket |
 | ``labels`` | the labels: a place of its own for each, a tick, and the rest dimmed |
-| ``options`` | the options: their place, each pick, "Show me", settled and asked again |
+| ``options`` | the options: their place, each pick, "Show me", settled and asked again; the |
+|  | answers a step offers: folded out by themselves, clicked, kept, with a comment |
 | ``scriptpath`` | the scriptpath in the main window, and its fold to a bar |
 | ``dragging`` | the box dragged with all that is open at it |
 | ``moves`` | the mouse moves of what floats |
@@ -20,11 +22,15 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from qt_graphkit_app.rehearsal.checks.box import again_that_fails, box_that_strays
+from qt_graphkit_app.rehearsal.checks.box import (
+    again_that_fails,
+    box_that_strays,
+    save_that_fails,
+)
 from qt_graphkit_app.rehearsal.checks.dragging import drag_that_fails
 from qt_graphkit_app.rehearsal.checks.labels import labels_that_fail
 from qt_graphkit_app.rehearsal.checks.lines import lines_that_fail
-from qt_graphkit_app.rehearsal.checks.options import options_that_fail
+from qt_graphkit_app.rehearsal.checks.options import answers_that_fail, options_that_fail
 from qt_graphkit_app.rehearsal.checks.scriptpath import path_that_fails
 from qt_graphkit_app.rehearsal.checks.voice import words_in_the_box
 
@@ -37,6 +43,7 @@ def at_a_step(window, step, voices: bool, picture: Callable[[str], None]) -> lis
         wrong += words_in_the_box(window, step, picture)
         wrong += box_that_strays(window, step, picture)
     wrong += again_that_fails(window, step)
+    wrong += save_that_fails(window, step, picture)
     wrong += lines_that_fail(window, step)
     wrong += drag_that_fails(window, step, picture)
     wrong += options_that_fail(window, step, picture)
@@ -47,6 +54,7 @@ def at_a_step(window, step, voices: bool, picture: Callable[[str], None]) -> lis
 
 __all__ = [
     "again_that_fails",
+    "answers_that_fail",
     "at_a_step",
     "box_that_strays",
     "drag_that_fails",
@@ -54,5 +62,6 @@ __all__ = [
     "lines_that_fail",
     "options_that_fail",
     "path_that_fails",
+    "save_that_fails",
     "words_in_the_box",
 ]

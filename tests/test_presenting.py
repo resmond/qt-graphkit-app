@@ -358,6 +358,56 @@ def test_the_speaking_box_takes_the_answers_where_no_presenters_window_is_open(
     assert len(lines) == 3  # every note is kept as a line
 
 
+def test_an_offered_answer_is_kept_with_one_click_and_a_comment_goes_with_it(
+    qtbot, window, tmp_path
+):
+    import json
+
+    yes, no = (
+        '{ kind = "answer", says = "Yes" }',
+        '{ kind = "answer", says = "No", comment = true }',
+    )
+    path = tmp_path / "ask.toml"
+    path.write_text(
+        'kind = "guide script"\ntitle = "T"\n'
+        '[[step]]\nname = "a"\ntitle = "A"\ntext = "Look."\nquestion = "Is it clear?"\n'
+        f"options = [{yes}, {no}]\n"
+        '[[step]]\nname = "b"\ntitle = "B"\ntext = "And this."\nquestion = "And this one?"\n'
+        f"options = [{yes}]\n"
+        '[[step]]\nname = "c"\ntitle = "C"\ntext = "The end."\n'
+    )
+    scripts, display = window.scripts, window.guide_display
+    box, bubble = display.speaking_box, display.leader.referred.options
+    box.deaf_ms = 0
+    scripts.answers_to = tmp_path / "answers"
+    assert scripts.open(path)
+    scripts.run.next()
+    display.choose("Start")
+    qtbot.waitUntil(lambda: bubble.isVisible() and list(bubble.answers) == ["Yes", "No"])
+    bubble.answers["No"].click()  # it takes a comment: kept, and the answer box is in use
+    assert scripts.answer_for("a") == "No" == scripts.chosen_for("a")
+    assert scripts.run.cursor.at == "a" and box.notes.open
+    box.notes.setPlainText("the letters are too small")
+    assert box.buttons["Next"].text() == "Save"
+    box.buttons["Next"].click()  # keeps the comment with the choice, and stays
+    assert scripts.answer_for("a") == "No: the letters are too small"
+    assert scripts.run.cursor.at == "a" and box.buttons["Next"].text() == "Next"
+    box.buttons["Next"].click()
+    qtbot.waitUntil(lambda: bubble.isVisible() and list(bubble.answers) == ["Yes"])
+    bubble.answers["Yes"].click()  # a plain one: kept, and on to the next step
+    qtbot.waitUntil(lambda: scripts.run.cursor.at == "c")
+    assert scripts.answer_for("b") == "Yes" == scripts.chosen_for("b")
+    scripts.run.previous()  # back at the question: the one that was chosen is marked
+    qtbot.waitUntil(lambda: bubble.isVisible() and bubble.answers["Yes"].isChecked())
+    scripts.close()
+    lines = (tmp_path / "answers" / "ask.jsonl").read_text().splitlines()
+    assert [(x["answer"], x["chosen"], x["comment"]) for x in map(json.loads, lines)] == [
+        ("No", "No", ""),
+        ("No: the letters are too small", "No", "the letters are too small"),
+        ("Yes", "Yes", ""),
+    ]
+
+
 def test_an_answer_without_enter_is_kept_when_the_script_is_left(qtbot, window, tmp_path):
     path = tmp_path / "ask.toml"
     path.write_text(

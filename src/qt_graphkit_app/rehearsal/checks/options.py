@@ -1,11 +1,76 @@
 """The options that fold out of the box (unit 8): the menu of the box that asks for them, their
-place, each pick, "Show me", settled and asked again (D105, D106; the menu: 2026-12-31)."""
+place, each pick, "Show me", settled and asked again (D105, D106; the menu: 2026-12-31); and the
+answers that a step offers to its question, which fold out by themselves (2026-12-31)."""
 
 from __future__ import annotations
 
 import time
 
-from qt_graphkit_app.rehearsal.checks.common import WHOLE, short_of_room
+from qt_graphkit_app.rehearsal.checks.common import WHOLE, hears, short_of_room
+
+COMMENT = "A comment from the rehearsal."  # what the stand-in types to an answer that takes one
+
+
+def answers_that_fail(window, step, picture=lambda what: None) -> list[str]:
+    """The answers that a step offers to its question, where the speaking box takes the answer
+    itself: they fold out by themselves, each has a place and can be clicked; one with a comment
+    is kept, puts the answer box in use, and is kept again with what is typed; a plain one that
+    does not go on (the step waits for something else) is kept as it says and marked. A plain
+    one that goes on is the stand-in's own answer to the step, and is looked at after the run."""
+    from graphkit_core.sequence.answers import together
+    from graphkit_core.speaking_box import offers as O
+
+    display, wrong = window.guide_display, []
+    leader, box = display.leader, display.speaking_box
+    bubble, log = leader.referred.options, window.scripts.answers
+    if not leader.leads(display.spoken_of) or not box.isVisible() or log is None:
+        return wrong
+    offered = O.offered(step.answers, box.takes_notes, box.elsewhere())
+    if not offered:
+        return wrong
+    leader.settle()
+    if leader.referred.offered != offered or not bubble.isVisible():
+        return [f"{step.name}: the answers it offers do not fold out of the box"]
+    at = bubble.geometry()
+    others = [box.geometry(), *(x.geometry() for x in leader.referred.labels)]
+    if step.target not in WHOLE and (rect := display.where(step.target)) is not None:
+        others.append(rect)
+    if not window.rect().contains(at) or any(at.intersects(r) for r in others):
+        wrong.append(f"{step.name}: the offered answers have no place of their own")
+    if text := short_of_room(bubble.inside):
+        wrong.append(f"{step.name}: {text} among the offered answers is cut off")
+    picture("answers")
+
+    def kept(entry, comment: str = "") -> None:
+        says = together(entry.says, comment)
+        if (log.last(step.name), log.last_chosen(step.name)) != (says, entry.says):
+            wrong.append(f"{step.name}: the answer {entry.says!r} is not kept as {says!r}")
+        if not bubble.answers[entry.says].isChecked():
+            wrong.append(f"{step.name}: the answer {entry.says!r} is not marked as chosen")
+
+    hears(box)
+    for entry in offered:
+        button = bubble.answers.get(entry.says)
+        if button is None or not button.isVisible() or not button.isEnabled():
+            wrong.append(f"{step.name}: the answer {entry.says!r} cannot be clicked")
+        elif entry.comment:
+            button.click()
+            kept(entry)
+            if not box.notes.open or box.notes.toPlainText():
+                wrong.append(f"{step.name}: {entry.says!r} does not put the answer box in use")
+            leader.settle()  # the box is another size now, and what stands at it has its place
+            picture("answer-chosen")
+            box.notes.setPlainText(COMMENT)
+            box.notes.keep()  # Enter
+            kept(entry, COMMENT)
+        elif not O.goes_on(entry, box.offers):
+            button.click()
+            kept(entry)
+            leader.settle()
+            picture("answer-chosen")
+    if window.scripts.run.cursor.at != step.name:
+        wrong.append(f"{step.name}: an answer that should only be kept went on")
+    return wrong
 
 
 def options_that_fail(window, step, picture=lambda what: None) -> list[str]:
@@ -18,10 +83,14 @@ def options_that_fail(window, step, picture=lambda what: None) -> list[str]:
     display, wrong = window.guide_display, []
     leader, box = display.leader, display.speaking_box
     bubble, choices = leader.referred.options, display.options
-    if not step.options or not leader.leads(display.spoken_of) or not box.isVisible():
+    if not leader.leads(display.spoken_of) or not box.isVisible():
         return wrong
-    if bubble.isVisible():
-        return [f"{step.name}: the options are folded out, and nobody asked for them"]
+    wrong += answers_that_fail(window, step, picture)
+    offered = bool(leader.referred.offered)  # they fold out by themselves, and stay
+    if bubble.isVisible() and not offered:
+        return [*wrong, f"{step.name}: the options are folded out, and nobody asked for them"]
+    if not step.options:
+        return wrong
     if not box.has_menu or not any(b.isVisible() for b in box.dots):
         return [f"{step.name}: the box has no menu to choose what is adjusted"]
     said = [a.text() for a in leader.referred.menu().actions()]
@@ -82,9 +151,11 @@ def options_that_fail(window, step, picture=lambda what: None) -> list[str]:
         wrong.append(f"{step.name}: the settled options are not asked again")
     leader.referred.adjust()  # folded away again: the next step begins without them
     leader.settle()
-    if bubble.isVisible():
+    if bubble.isVisible() and not offered:
         wrong.append(f"{step.name}: the options do not fold away")
+    if offered and (bubble.buttons or not bubble.answers):
+        wrong.append(f"{step.name}: the offered answers do not stay when the picks fold away")
     return wrong
 
 
-__all__ = ["options_that_fail"]
+__all__ = ["answers_that_fail", "options_that_fail"]

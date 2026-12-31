@@ -150,6 +150,53 @@ options bubble: choose, or choose and add a comment".
 - A step that names an `answer` entry is no longer refused; `more` and `jump` still are.
 - The owner has been through the example as a live review, presented with `--one-window`, and said what stays.
 
+## Report, 2026-12-31 (built and rehearsed; the owner's live review is still to come)
+
+**What was built**
+- **graphkit-core:** `options.entries` (the kind answer is built; `answers`, `in_order`), `sequence.script` (a step's answers,
+  among its options; an answer needs a question, no two say the same), `sequence.answers` (`AnswerLog.choose`, the fields
+  `chosen` and `comment`, `last_chosen`), `speaking_box.offers` (where they are offered, the pencil, what goes on) and
+  `speaking_box.notes` (`saves`, `button`).
+- **qt-graphkit:** the options draw offered answers first, in one row, the chosen one marked; `Referred` folds them out by
+  themselves; `SpeakingBox.choose`, `keep_typed`, `show_note(text, chosen)` and the button that reads Save; the display's
+  door for a stand-in (`offered`, `answer_offered`). Decision text D120, provisional; `docs/speaking-box.md`.
+- **Here:** `scripts.py` keeps a chosen answer and marks it; the rehearsal runs hidden in one window (`--one-window` with
+  `--screen`), with `answers_that_fail` (checks/options.py) and `save_that_fails` (checks/box.py); the stand-in takes the
+  first plain answer; `examples/speaking-box/scripts/offered-answers.toml`; `docs/live-reviews.md`.
+
+**Done another way than written, or added**
+1. **A plain choice goes on by itself** (settled above), so the brief's "another click on another answer replaces it" holds
+   only where the step does not offer Next, and when the person comes back to a step.
+2. **A choice is kept when it is clicked,** and again with its comment when that is kept: two lines for an answer with a
+   comment, of which the last counts. Nothing is lost if the script is left between the click and the comment.
+3. **Every note kept while an answer with a comment is chosen goes with it,** until the question goes.
+4. **The answers have a title, "Your answer",** above them in what folds out.
+5. **A click on an offered answer just after the box appeared is no answer,** as with the box's own buttons: a double click
+   on Yes does not answer two questions.
+6. **A script that offers an answer at a step without a question is refused,** and so is one with two answers that say the
+   same.
+7. **The presenter's window** had the Save rule already (D100: its large button reads "Save comment?" and saves first). It
+   is left as it is.
+
+**Rehearsed, hidden, at 2560x1440, with the voice** (pictures in the build folder `offered-answers-build` beside the
+checkouts, under `rehearsals/`):
+- `offered-answers-one-window`: passed. The voice said 11 of 11 lines, all heard back word for word. 93 pictures.
+- `offered-answers-two-windows`: passed; nothing is offered, as settled.
+- `after/`: the ten earlier walkthroughs, eleven runs (`lines-and-labels` also at 3440x1440): all passed. Compared with the
+  last two sets made before this brief: no picture is new or gone. What differs is the title of the Explorer's last section
+  (Workshop, renamed the same day, D118) and what also differs between those two sets themselves (the graph of
+  `clear-links`, one picture of `folds-and-places`). The button's word while typing shows in none of them: with both
+  windows the speaking box has no answer box.
+
+**Seen in the pictures, for the live review**
+- When an answer with a pencil is clicked, the answer box opens, the box is taller, and what folds out takes a new place
+  (in the example: from beside the box to above it). That is how the options always followed the box; here it happens
+  under the hand.
+- The answer box says "Saved" in the pictures of a step's answers, because the rehearsal types a note first.
+
+**Still open:** the owner's live review of the example, presented with `--one-window`; then D120 loses "provisional" or
+is changed, and this brief is closed.
+
 ## Not in this brief
 
 - `more` and `jump` entries.

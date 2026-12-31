@@ -8,7 +8,9 @@ else.
 
 **Answers** (2026-12-19): with ``answers_to`` set (a folder), the answer to a step's question,
 typed in the presenter's window, is kept in ``<answers_to>/<script file name>.jsonl``
-(``graphkit_core.sequence.answers``).
+(``graphkit_core.sequence.answers``). Where no presenter's window has the question the speaking
+box takes it: a note typed there, or an answer that the step offers and the person clicks
+(2026-12-31; ``graphkit_core.speaking_box.offers``), kept with the comment typed to it.
 
 Only the person comes here, through the Explorer's Journey section and the presenter's window:
 no tool does.
@@ -82,14 +84,13 @@ class GuideScripts:
         advance = self.advance
         self.path = Path(path)
         self.run = ScriptRun(script, self.window.guide_display.guide)
-        self.answers = None
+        log = None
         if self.answers_to is not None:
             name = Path(path).name
-            self.answers = AnswerLog(self.answers_to / f"{Path(path).stem}.jsonl", script, name)
+            log = AnswerLog(self.answers_to / f"{Path(path).stem}.jsonl", script, name)
+        self.keep_answers(log)
         self.run.set_advance(advance)
         self.run.watch(self._changed)
-        box = self.window.guide_display.speaking_box
-        box.takes_notes, box.noted = self.answers is not None, self._noted
         self.add_perspectives(Path(path).parent)
         self.window.presenters.follow()
         self.window.path_panel.follow()
@@ -157,7 +158,7 @@ class GuideScripts:
 
     def close(self) -> None:
         self.window.presenters.keep()  # while the script is there to take it
-        self._note_follows(over=True)
+        self.note_follows(over=True)
         self.window.guide_display.speaking_box.takes_notes = False
         run, self.run = self.run, None
         for name in self._perspectives:
@@ -172,6 +173,13 @@ class GuideScripts:
             self.window.explorer_foot.draw()
 
     # ---- answers to a step's question ----------------------------------------------------------
+    def keep_answers(self, log: AnswerLog | None) -> None:
+        """Where the answers to the open script's questions are kept (None: nowhere). The
+        speaking box then takes them where it has the question."""
+        self.answers = log
+        box = self.window.guide_display.speaking_box
+        box.takes_notes, box.noted, box.chose = log is not None, self._noted, self._chose
+
     def asks(self) -> tuple[str, str] | None:
         """The present step's question, (its name, the question), when answers are kept."""
         run = self.run
@@ -185,6 +193,10 @@ class GuideScripts:
 
     def answer_for(self, step: str) -> str:
         return self.answers.last(step) if self.answers is not None else ""
+
+    def chosen_for(self, step: str) -> str:
+        """The offered answer that the answer to ``step`` chose ("": it was typed, or none)."""
+        return self.answers.last_chosen(step) if self.answers is not None else ""
 
     def answer(self, step: str, text: str) -> None:
         """Keep the person's answer to ``step``'s question; an empty one takes back the last."""
@@ -202,26 +214,35 @@ class GuideScripts:
         if self._noting and text != self.answer_for(self._noting):
             self.answer(self._noting, text)
 
-    def _note_follows(self, over: bool = False) -> None:
-        """The answer box holds the answer to the question that is asked now. What was typed for
-        the one before and not kept is kept first, unless the presenter's window has the
-        question: then nothing is typed here."""
+    def _chose(self, chosen: str, comment: str) -> None:
+        """The person clicked an answer that the step offers, or kept a comment to it."""
+        if not self._noting or self.answers is None or self.run is None:
+            return
+        try:
+            self.answers.choose(self.run.script.step(self._noting), chosen, comment)
+        except (ValueError, OSError, StopIteration) as exc:
+            self.tell(f"The answer was not kept: {exc}")
+
+    def note_follows(self, over: bool = False) -> None:
+        """The answer box holds the answer to the question that is asked now, and the offered
+        answer that it chose is marked. What was typed for the one before and not kept is kept
+        first, unless the presenter's window has the question: then nothing is typed here."""
         box = self.window.guide_display.speaking_box
         asked = None if over else self.asks()
         key = asked[0] if asked else ""
         if key == self._noting:
             return
-        if self._noting and not box.elsewhere() and (text := box.unkept()):
-            self._noted(text)
+        if self._noting and not box.elsewhere():
+            box.keep_typed()
         self._noting = key
-        box.show_note(self.answer_for(key) if key else "")
+        box.show_note(self.answer_for(key) if key else "", self.chosen_for(key) if key else "")
 
     def _changed(self, what: str) -> None:
         """What the person has to know, also without a presenter's window."""
         run = self.run
         if run is None:
             return
-        self._note_follows()
+        self.note_follows()
         self.window.explorer_foot.draw()
         self.window.note_context.guide_step()
         if what == "advance":  # also when it was changed in a pause

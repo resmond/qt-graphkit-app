@@ -15,4 +15,17 @@ def short_of_room(part) -> str:
     return ""
 
 
-__all__ = ["WHOLE", "short_of_room"]
+def hears(box, patience: float = 2.0) -> None:
+    """Wait until the speaking box takes a click as an answer: just after it appears it does not,
+    since that may be the second click of a double click (a person's hand is slower too)."""
+    import time
+
+    from qt_graphkit._qt import QtWidgets
+
+    end = time.monotonic() + patience
+    while box.deaf and time.monotonic() < end:
+        QtWidgets.QApplication.processEvents()
+        time.sleep(0.005)
+
+
+__all__ = ["WHOLE", "hears", "short_of_room"]

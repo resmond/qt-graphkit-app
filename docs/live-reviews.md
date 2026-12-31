@@ -45,8 +45,22 @@ Put the script in a folder `scripts`, and beside it the graph to show. Views tha
   and which pick it is about. The same menu has "Show quiet zones". The picks are kept, and a review presented with `--open` prints them at the end. What was settled in
   earlier reviews is no longer offered at a step, and a script that names it is refused when it is read, with the reason: `start`,
   `bracket`, `small-size` and `blur` are fixed; `way`, `end`, `small-shows`, `depth` and `look` are a person's settings, which they
-  reach with Ctrl + right-click on the speaking box or on the scriptpath. An entry of another kind than a setting (an answer,
-  "more about this", a jump) is defined and not built: a script that names one is refused too.
+  reach with Ctrl + right-click on the speaking box or on the scriptpath. Of the other kinds of entry, "more about this" and a
+  jump are defined and not built: a script that names one is refused too.
+- **Answers that the step offers to its question,** in the same list:
+
+  ```toml
+  options = [
+    { kind = "answer", says = "Yes" },
+    { kind = "answer", says = "No", comment = true },
+  ]
+  ```
+
+  They fold out of the speaking box by themselves when the question is asked, above any pick. A plain one is kept with one click,
+  and the script goes on at once. `comment = true` gives one a small pencil: the click keeps it and puts the answer box in use, and
+  what is typed there is kept with it. Offer answers where a question has a predictable set of them, as yes and no. A question
+  that asks what is still hard, or what to add, keeps the answer box alone. Say in the step's words that one click answers, the
+  first time. They are offered only where the speaking box has the question: present such a review with `--one-window`.
 - **The scriptpath in the main window:** press `scriptpath.show`; the target `scriptpath` is the control itself.
 
 - **What is said on the first pass only:** put it in `<first>...</first>`, in `text`, `spoken` and `spoken_more`, and in the script's own
@@ -94,10 +108,27 @@ stand-in does what the person would do, detours included. It needs KWin (`kwin_w
   along the edge that it meets;
 - a label has no place of its own, a tick does not take it away, or the rest is not dimmed as the step says;
 - the options have no place of their own, one cannot be picked, or the speaking box does not come back from "Show me";
+- in one window: the answers a step offers do not fold out by themselves, have no place of their own, cannot be clicked, are not
+  kept as they say, or one with a comment does not put the answer box in use; or the button that goes on does not read Save while
+  an answer is typed, goes on when it should keep, or does not read Next after it;
 - the speaking box cannot be dragged with its labels and options, or does not stay where it was put;
 - the scriptpath in the main window does not fold to a whole bar, does not open under a mouse that rests on it, does not show what it
   covers, does not come back, has no room for its buttons when it is scaled, or its options have no place of their own;
 - an expectation is not met, or the app raises an error.
+
+### In one window
+
+A rehearsal has both windows unless you say otherwise, and then the presenter's window has the questions. A review that will be
+presented with `--one-window` is rehearsed so as well, since only then the speaking box shows the questions, takes the answers and
+offers those that a step names:
+
+```sh
+uv run python -m qt_graphkit_app.script_check examples/speaking-box/scripts/offered-answers.toml \
+    --graph examples/speaking-box/graph.toml --screen 2560x1440 --one-window --pictures pictures
+```
+
+The stand-in then answers as a person who says yes: where a step offers answers it clicks the first plain one, which goes on. It
+also types a note at each question, presses Save and looks at the button, and clicks an answer that takes a comment and types one.
 
 ### With a voice
 
@@ -127,6 +158,8 @@ they show:
   `zones` (the free room it looks for);
 - `dragged` (the box dragged across the window with all that is open at it), and `got-one` (a label ticked);
 - where a step offers picks: `options`, `next-round` and `settled`;
+- in one window: `typed` (a note in the answer box, and the button reads Save) and `saved`; where a step offers answers: `answers`
+  (folded out) and `answer-chosen` (one clicked: marked, and the answer box in use if it takes a comment);
 - where the scriptpath is in the main window: `bar` (folded), `see-through`, `brought-back`, `larger`, `smaller`, `its-options` and
   `depth-front`, `depth-behind`, `depth-gives`.
 
@@ -150,9 +183,11 @@ only is left out. `--level shipwright` says who is there; nothing follows from i
 
 With `--one-window` the presenter's window stays away. The speaking box then shows each question, with an answer box under it: one
 line until it is clicked, then three. While they type the box is twice as wide and stays where it is, and the script waits. Enter
-keeps the answer and puts the answer box away, which then says "Saved"; a click takes it up for another note. Going on keeps what
-was typed. Every note is a line in the answers file, and the last one is the answer. The scriptpath is shown in the main
-window, and the start is asked there. A rehearsal always has both windows, to take their pictures.
+keeps the answer and puts the answer box away, which then says "Saved"; a click takes it up for another note. While words are
+typed that are not kept, the button that goes on reads **Save**: a click on it keeps them and stays, and it reads **Next** again.
+Going on any other way keeps what was typed. Where a step offers answers they fold out of the box, and one click keeps one. Every
+note and every chosen answer is a line in the answers file, and the last one is the answer. The scriptpath is shown in the main
+window, and the start is asked there. Rehearse it with `--one-window` too (section 2).
 
 Without it, two windows open: the app, and the presenter's window, where the person types their answers. Nothing of theirs is changed: the app
 runs in a play-pen, which is deleted at the end. With a voice, add the same `--voices` and `--recordings`: the person hears the
@@ -161,7 +196,8 @@ recordings that were checked.
 ## 5. Read the answers
 
 They are in the folder given with `--answers`, in a file named after the script, one line of JSON for each answer. Without `--answers`
-they go into `answers` beside the script.
+they go into `answers` beside the script. An offered answer that was clicked has two more fields: `chosen`, what it says, and
+`comment`, what was typed with it; its `answer` is both ("No: the letters are too small"). A typed note has neither.
 
 ## Where the rehearsal is
 

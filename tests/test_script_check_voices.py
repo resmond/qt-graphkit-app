@@ -52,11 +52,13 @@ def test_the_pass_and_the_level_are_options():
             parse(["x.toml", *wrong])
 
 
-def test_a_walkthrough_may_be_presented_without_the_presenters_window():
+def test_a_walkthrough_may_be_presented_and_rehearsed_without_the_presenters_window():
     assert parse(["x.toml", "--open", "--one-window"]).one_window
     assert not parse(["x.toml", "--open"]).one_window
-    with pytest.raises(SystemExit):  # a rehearsal has both windows, to take their pictures
-        parse(["x.toml", "--screen", "2560x1440", "--one-window"])
+    # rehearsed so too: only then the speaking box has the questions and takes the answers
+    assert parse(["x.toml", "--screen", "2560x1440", "--one-window"]).one_window
+    with pytest.raises(SystemExit):  # the plain hidden test has both windows
+        parse(["x.toml", "--one-window"])
 
 
 def test_a_rehearsal_may_have_the_voice_checked():
