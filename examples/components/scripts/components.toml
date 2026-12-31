@@ -1,0 +1,294 @@
+# A live review of the panels that describe themselves (qt-graphkit D88 to D90): what was built on
+# 27 December and checked by its tests, and not yet by eye. Over the graph beside it:
+#   rehearsed:  python -m qt_graphkit_app.script_check examples/components/scripts/components.toml \
+#                   --graph examples/components/graph.toml --screen 2560x1440 --pictures pictures
+#   presented:  the same with --open --one-window in place of --screen and --pictures
+# It uses the stage of a play-pen (qt_graphkit_app/rehearsal/stage.py) for an agent that asks, a
+# line that arrives in the console, Motion and the place of the property panel.
+kind = "guide script"
+level = "shipwright"
+title = "Panels that describe themselves"
+about = """Six things the panels do since they describe themselves. <first>They were built on 27 December and checked by \
+tests, not yet by eye.</first> You press where I point, and answer seven questions in the box under each. About six minutes."""
+spoken = """Six things the panels do since they describe themselves. <first>They were checked by tests, and not yet by eye.</first> \
+You press where I point, and answer seven questions. It takes about six minutes."""
+
+# ---- 1. what you set stays ---------------------------------------------------------------------
+[[step]]
+name = "open-viewer"
+title = "Open the Cypher viewer"
+target = "panel.cypher"
+text = "<first>First, what you set yourself.</first> Open the **Cypher viewer** with its button."
+spoken = "<first>First, what you set yourself.</first> Press this button. The Cypher viewer opens over the graph."
+question = "Press the button to open the Cypher viewer."
+wait = "press"
+[step.expect]
+shown = ["desk.cypher"]
+changes = ["desk.cypher"]
+sees = "The Cypher viewer opens over the graph, at the bottom left."
+
+[[step]]
+name = "close-it"
+title = "Close it yourself"
+target = "panel.cypher"
+text = "Now close it again. <first>The desk keeps that as **your** choice.</first>"
+spoken = "Now press the button again, to close it. <first>The desk keeps that as your own choice.</first>"
+question = "Press the button again to close the Cypher viewer."
+wait = "press"
+[step.expect]
+gone = ["desk.cypher"]
+changes = ["panel.cypher"]
+sees = "The Cypher viewer is gone, and its button is no longer lit."
+
+[[step]]
+name = "agent-asks"
+title = "An agent asks for it"
+key = true
+press = ["stage.agent-shows.cypher"]
+target = "refused"
+text = """An agent has just asked for the panel you closed<first>, as it does when it publishes a page</first>. \
+Nothing moved. This line says why. It goes by itself after twelve seconds."""
+spoken = """An agent has just asked for the panel you closed. Nothing moved, and this line says why. \
+<first>It goes by itself after twelve seconds.</first>"""
+question = "Did you notice the line, and does it say clearly what happened? If not, say what you would expect to read."
+[step.expect]
+shown = ["refused"]
+gone = ["desk.cypher"]
+changes = ["refused"]
+sees = "A quiet line above the bottom bar says that the Cypher viewer stays as you set it, with a button Allow."
+
+[[step]]
+name = "allow"
+title = "Allow it"
+target = "refused.allow"
+text = "Press **Allow**. <first>That is your own act, so the change is made.</first>"
+spoken = "Press Allow. <first>That is your own act, so the change is made.</first>"
+question = "Press Allow."
+wait = "press"
+[step.expect]
+shown = ["desk.cypher"]
+changes = ["desk.cypher"]
+sees = "The Cypher viewer opens after all."
+
+[[step]]
+name = "hand-wins"
+title = "Your hand wins"
+key = true
+target = "desk.cypher"
+text = "The viewer is open because you allowed it."
+spoken = "The viewer is open because you allowed it. Should an agent have to ask like this before it opens what you closed?"
+question = "Should an agent have to ask like this before it opens a panel you closed? If it should not, say when it may open one."
+[step.expect]
+shown = ["desk.cypher"]
+
+# ---- 2. one at a time --------------------------------------------------------------------------
+[[step]]
+name = "review"
+title = "Open Review"
+press = ["panel.cypher off"]
+target = "panel.review"
+text = "I closed the viewer. <first>Next, two panels that share one place.</first> Open **Review**."
+spoken = "I closed the viewer. <first>Next, two panels that share one place.</first> Press this button, for Review."
+question = "Press the button to open Review."
+wait = "press"
+[step.expect]
+shown = ["desk.review"]
+gone = ["desk.cypher"]
+changes = ["desk.review"]
+sees = "Review opens over the graph, at the top left."
+
+[[step]]
+name = "lenses"
+title = "Open Lenses"
+target = "panel.lenses"
+text = "Now open **Lenses**, and watch Review."
+spoken = "Now press this one, for Lenses, and watch Review."
+question = "Press the button to open Lenses."
+wait = "press"
+[step.expect]
+shown = ["desk.lenses"]
+gone = ["desk.review"]
+changes = ["desk.lenses"]
+sees = "Lenses opens where Review stood, and Review goes."
+
+[[step]]
+name = "one-at-a-time"
+title = "One at a time"
+key = true
+target = "panel.lenses"
+text = "Review went when Lenses came. <first>They float at the same corner, and the rule is: one at a time at a place for one.</first>"
+spoken = "Review went when Lenses came. <first>They float at the same corner, one at a time.</first> Is that right for these two?"
+question = "Is it right that Review goes when Lenses opens? If you want both at once, say where the second should stand."
+[step.expect]
+shown = ["desk.lenses"]
+gone = ["desk.review"]
+
+# ---- 3. says what waits ------------------------------------------------------------------------
+[[step]]
+name = "console-waits"
+title = "Something arrives"
+key = true
+press = ["panel.lenses off", "stage.console-output"]
+target = "panel.console"
+text = """I closed Lenses. A line has just arrived in the console, which is closed. <first>The console does not open for what \
+arrives; its button says that something waits.</first>"""
+spoken = """I closed Lenses. A line has just arrived in the console, which is closed. <first>The console does not open by itself. \
+Its button says that something waits.</first>"""
+question = "Is the mark on this button enough to notice that something waits in the console? If not, say what would be."
+[step.expect]
+gone = ["desk.lenses"]
+changes = ["panel.lenses"]  # the mark itself is smaller than what counts as a seen change (60 pixels)
+sees = "Lenses is gone, and the button of the console has a small mark at its corner."
+
+[[step]]
+name = "console-open"
+title = "Open the console"
+target = "panel.console"
+text = "Open the console. The mark goes."
+spoken = "Press the button. The console opens, and the mark goes."
+question = "Press the button to open the console."
+wait = "press"
+[step.expect]
+shown = ["desk.console"]
+changes = ["panel.console"]
+sees = "The console opens at the bottom right with the line in it, and the mark on its button goes."
+
+# ---- 4. the standard layout --------------------------------------------------------------------
+[[step]]
+name = "layout"
+title = "Open Layout"
+press = ["desk.explorer.floating"]
+target = "bar:layout-card"
+text = "I let the Explorer float, so that there is something to put back. Open **Layout**."
+spoken = "I let the Explorer float, so that there is something to put back. Press Layout, at the bottom right."
+question = "Press Layout to open its card."
+wait = "press"
+[step.expect]
+shown = ["card:layout-card/standard"]
+changes = ["card:layout-card"]
+sees = "The Layout card opens above the bar."
+
+[[step]]
+name = "standard"
+title = "Standard layout"
+target = "card:layout-card/standard"
+text = "Press **Standard layout**."
+spoken = "Press Standard layout, and watch the Explorer and the console."
+question = "Press Standard layout."
+wait = "press"
+[step.expect]
+gone = ["desk.console"]
+changes = ["desk.explorer"]
+sees = "The Explorer docks on the left again, and the console goes."
+[[step.detour]]
+when = "hidden"
+say = "You took the row **Standard layout** off the card: that is what **⋯** does. The button below puts the row back."
+spoken = "That took the row off the card. The button here puts it back."
+at = "card:layout-card"
+[[step.detour]]
+when = "editor"
+say = "The window that arranges the Layout card is open. It changes which rows the card has. Close it: **Standard layout** is on the card."
+spoken = "This window changes which rows the card has. Close it, and you are back at the card."
+at = "card:layout-card"
+[[step.detour]]
+when = "closed"
+say = "The Layout card is closed. **Standard layout** is on it: open it here."
+at = "bar:layout-card"
+
+[[step]]
+name = "as-it-starts"
+title = "As it starts"
+key = true
+target = "desk.explorer"
+text = """Each panel is back as it starts: the Explorer docked, the console away. <first>Before, Standard layout docked every \
+panel, which no first start ever showed. Now each panel's own description says how it starts.</first>"""
+spoken = """Each panel is back as it starts. The Explorer is docked, and the console is away. \
+<first>Before, Standard layout docked every panel, which no first start ever showed.</first>"""
+question = "Is this the standard layout you expect: every panel as it is at a first start? If not, say what should differ."
+[step.expect]
+shown = ["desk.explorer"]
+gone = ["desk.console"]
+
+[[step]]
+name = "close-layout"
+title = "Close Layout"
+target = "bar:layout-card"
+text = "Close the Layout card again, so that it is out of the way."
+spoken = "Press Layout again, to close its card."
+question = "Press Layout to close its card."
+wait = "press"
+[step.expect]
+gone = ["card:layout-card/standard"]
+changes = ["bar:layout-card"]
+sees = "The Layout card closes."
+
+# ---- 5. one glide ------------------------------------------------------------------------------
+[[step]]
+name = "glide"
+title = "One glide"
+key = true
+press = ["desk.explorer.shrunk"]
+target = "desk.explorer"
+text = """The Explorer has just shrunk to a small panel at its corner, in a glide, and the graph took \
+its room. <first>Every panel and card now moves in this one glide.</first>"""
+spoken = """The Explorer has just shrunk to a small panel at its corner, in a glide. \
+<first>Every panel and card now moves in this one glide.</first>"""
+question = "Was the glide the right speed: quick enough, and still easy to follow? The next step shows the same without it."
+[step.expect]
+changes = ["desk.explorer"]
+sees = "The Explorer shrinks to a small panel at the top left, and the graph takes the room it had."
+
+[[step]]
+name = "no-glide"
+title = "Reduced motion"
+key = true
+press = ["stage.motion.reduced", "desk.explorer.shrunk off"]
+target = "desk.explorer"
+text = """I set **Motion** to reduced<first>, as the Layout card does,</first> and the Explorer came back to its full size at once, \
+without a glide. It floats now: a panel that was shrunk comes back floating."""
+spoken = "I set Motion to reduced, and the Explorer came back to its full size at once, without a glide."
+question = "Is a jump with no glide right for reduced motion? If something still moved, say what."
+[step.expect]
+changes = ["desk.explorer"]
+sees = "The Explorer is back at its full size, at once, floating over the graph."
+
+# ---- 6. the graph in the middle ----------------------------------------------------------------
+[[step]]
+name = "balance"
+title = "The graph in the middle"
+press = ["stage.motion.on", "desk.explorer.floating off", "stage.properties.docked"]
+target = "properties"
+text = """Motion is on again, and the Explorer is docked again. I docked the **property panel** on the right. <first>It takes the width of what is docked on the \
+left, whatever panel that is, so that the graph sits in the middle.</first>"""
+spoken = """Motion is on again, and the Explorer is docked again. I docked the property panel on the right. \
+<first>It takes the width of what is docked on the left, so that the graph sits in the middle.</first>"""
+question = "Press Next to make the Explorer wider."
+[step.expect]
+shown = ["properties"]
+changes = ["graph"]
+sees = "The property panel stands on the right of the graph, as wide as the Explorer."
+
+[[step]]
+name = "balance-follows"
+title = "It follows the left side"
+key = true
+press = ["desk.area.left.larger"]
+target = "properties"
+text = "The Explorer is wider now, and the property panel grew with it."
+spoken = "The Explorer is wider now, and the property panel grew with it. The graph is still in the middle."
+question = "Should the property panel follow the left side like this, to keep the graph in the middle? If not, say what it should do."
+[step.expect]
+changes = ["graph"]
+sees = "The Explorer and the property panel are both wider, and the graph between them is narrower."
+
+[[step]]
+name = "end"
+title = "That was all"
+press = ["desk.area.left.smaller", "stage.properties.floating"]
+target = "graph"
+text = "The window is as it began. That was all six."
+spoken = "The window is as it began. That was all six. Thank you."
+question = "Is there anything else about how the panels behave that you want changed? Then press Next to end."
+[step.expect]
+changes = ["graph"]
+sees = "The property panel leaves the right side, and the graph has its room again."

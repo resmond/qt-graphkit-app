@@ -90,6 +90,14 @@ Put the script in a folder `scripts`, and beside it the graph to show. Views tha
   its basic form, and still comes across new details) and `shipwright` (builds and reviews the platform itself). These are words for
   writers: a person is not shown the name of their level. Nothing follows from the level yet; it is there so that rules can be written for it.
 
+- **Somebody else who asks:** a script's own press counts as the person's, so it cannot show what happens when an agent asks
+  for something. A play-pen has a stage for that (`qt_graphkit_app/rehearsal/stage.py`), and the app itself has no way to it:
+  `stage.agent-shows.<panel>` (an agent asks for a panel, as a published page does), `stage.console-output` (a line arrives in the
+  console), `refused` and `refused.allow` (the line that says a change was not made, and its button, which is the person's to
+  press), `stage.motion.reduced` and `.on`, `stage.properties.docked` and `.floating`. `examples/components/` uses them.
+- **To undo what a press did,** write ` off` behind it: `press = ["panel.lenses off"]` closes a panel that is open, and does
+  nothing where it is closed. A press of something that is so already is left out.
+
 ### A question that can be answered
 
 - **Ask about one thing that can be seen now.** Two things are two steps.

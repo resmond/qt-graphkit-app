@@ -1832,6 +1832,10 @@ class MainWindow(QtWidgets.QMainWindow):
         self.console_button.setText("Console" + (UNSEEN if unseen else ""))
         tip = "New console output" if unseen else ""
         self.console_button.setToolTip(tip)
+        # and the button that shows the panel, which is what is there while it is closed
+        switches = self.graph_widget.panel_buttons
+        if "console" in switches.buttons:  # made with the panel, after the console itself
+            switches.set_news("console", "news" if unseen else "", tip)
         action = getattr(self, "console_action", None)  # made with the menus, after the panel
         if action is not None:
             action.setText("&Console" + (UNSEEN if unseen else ""))

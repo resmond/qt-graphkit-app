@@ -1,0 +1,55 @@
+# A made-up workshop program: its tools, the part that each builds on, and the core under them. The
+# same graph as examples/speaking-box, for the walkthrough of the panels (scripts/components.toml):
+#   python -m qt_graphkit_app.script_check examples/components/scripts/components.toml \
+#       --graph examples/components/graph.toml
+title = "A workshop program (made up)"
+
+[types]  # with their colours
+Program = "#5f8f3a"
+Part = "#3f6fa8"
+Tool = "#7a5fa8"
+
+[nodes]  # what it is, its name, its files
+app = ["Program", "Core", 12]
+shapes = ["Part", "Shapes", 20]
+sketch = ["Part", "Sketch", 27]
+paths = ["Part", "Paths", 34]
+views = ["Part", "Views", 41]
+box = ["Tool", "Box", 4]
+cylinder = ["Tool", "Cylinder", 6]
+cone = ["Tool", "Cone", 5]
+sphere = ["Tool", "Sphere", 4]
+line = ["Tool", "Line", 5]
+arc = ["Tool", "Arc", 1]
+spline = ["Tool", "Spline", 1]
+text = ["Tool", "Text", 2]
+pocket = ["Tool", "Pocket", 1]
+contour = ["Tool", "Contour", 5]
+drill = ["Tool", "Drill", 6]
+thread = ["Tool", "Thread", 4]
+front = ["Tool", "Front", 6]
+side = ["Tool", "Side", 2]
+top = ["Tool", "Top", 4]
+section = ["Tool", "Section", 5]
+
+[uses]  # whom, and how often
+shapes = { app = 4 }
+sketch = { app = 3 }
+paths = { app = 5 }
+views = { app = 2 }
+box = { shapes = 1 }
+cylinder = { shapes = 1 }
+cone = { shapes = 1 }
+sphere = { shapes = 1 }
+line = { sketch = 1 }
+arc = { sketch = 1 }
+spline = { sketch = 1 }
+text = { sketch = 1 }
+pocket = { paths = 1 }
+contour = { paths = 1 }
+drill = { paths = 1 }
+thread = { paths = 1 }
+front = { views = 1 }
+side = { views = 1 }
+top = { views = 1 }
+section = { views = 1 }

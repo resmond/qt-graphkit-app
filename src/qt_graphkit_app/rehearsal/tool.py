@@ -25,6 +25,7 @@ from graphkit_core.sequence.telling import FIRST, LEVELS, PASSES, Telling
 from qt_graphkit_app.rehearsal.checks import at_a_step
 from qt_graphkit_app.rehearsal.checks.voice import said_by_the_voice
 from qt_graphkit_app.rehearsal.play_pen import SCRIPT, Silence, isolate, make_example, play_pen
+from qt_graphkit_app.rehearsal.stage import set_stage
 from qt_graphkit_app.rehearsal.stand_in import StandIn, uncaught
 
 LIMIT = 120.0  # seconds for a whole test
@@ -279,6 +280,7 @@ def _run(args: argparse.Namespace, folder: Path) -> int:
     else:
         window.show()
     window.open_source("demo")
+    set_stage(window)  # somebody else who asks, for walkthroughs that need one
     if args.open:
         window.scripts.answers_to = (args.answers or args.script.parent / "answers").expanduser()
         window.scripts.telling = telling

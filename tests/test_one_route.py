@@ -159,9 +159,12 @@ def test_what_arrives_in_a_closed_panel_is_said_on_its_button_until_it_is_opened
     w.console.repl.write(">>> run('script.py')\n", style="command")  # output follows a command
     w.console.repl.write("hello from a script\n")
     assert w.console_unseen and w.console_action.text().endswith("•")
+    switch = w.panel_switches["console"].button  # what is there while the panel is closed
+    assert switch.level == "news" and "New console output" in switch.toolTip()
     assert not w.desk.surface("console").shown  # it does not open for it
     w.show_panel("console")
     assert not w.console_unseen and w.console_action.text() == "&Console"  # opened: seen
+    assert switch.level == ""
     w.console.repl.write("seen at once\n")
     assert not w.console_unseen
     chat = w.panel_switches["chat"].button
