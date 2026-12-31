@@ -62,6 +62,17 @@ Put the script in a folder `scripts`, and beside it the graph to show. Views tha
   comment. Offer answers where a question has a predictable set of them, as yes and no. A question that asks what is still hard,
   or what to add, keeps the answer box alone. Say in the step's words that one click answers, the first time. They are offered
   only where the speaking box has the question: present such a review with `--one-window`.
+- **Nodes that the question asks the person to select:**
+
+  ```toml
+  select = { of = ["node:shapes", "node:sketch", "node:paths", "node:views"], count = 2 }
+  ```
+
+  The nodes of `of` are lit and the rest is dimmed. A click on one selects it and puts a letter in a circle on it; a click on it
+  again takes it back. Exactly `count` are asked for, and Next goes on only then; before that it says what is asked. The answer
+  the person types refers to the nodes by their letters ("a comes before b") and is kept with which letter stood for which node.
+  Say in the step's words how many to select, and that the answer uses the letters. Such a step has a question, goes on with
+  Next, and does not offer answers as well.
 - **The scriptpath in the main window:** press `scriptpath.show`; the target `scriptpath` is the control itself.
 
 - **What is said on the first pass only:** put it in `<first>...</first>`, in `text`, `spoken` and `spoken_more`, and in the script's own
@@ -112,6 +123,8 @@ stand-in does what the person would do, detours included. It needs KWin (`kwin_w
 - in one window: the answers a step offers do not fold out by themselves, stand above the box, have no place of their own, cannot
   be clicked or are not kept as they say; the pencil beside them is missing, does not put the answer box in use, or stays on; or
   the button that goes on does not read Save while an answer is typed, goes on when it should keep, or does not read Next after it;
+- a node that a question lets the person select is not on the screen, cannot be selected or taken back, gets no letter, or one
+  more is taken than is asked for; or what was selected is not kept with the answer;
 - the speaking box cannot be dragged with its labels and options, or does not stay where it was put;
 - the scriptpath in the main window does not fold to a whole bar, does not open under a mouse that rests on it, does not show what it
   covers, does not come back, has no room for its buttons when it is scaled, or its options have no place of their own;
@@ -160,6 +173,8 @@ they show:
   `zones` (the free room it looks for);
 - `dragged` (the box dragged across the window with all that is open at it), and `got-one` (a label ticked);
 - where a step offers picks: `options`, `next-round` and `settled`;
+- where a question asks to select nodes: `select` (the nodes lit) and `selected` (as many selected as are asked for, each with
+  its letter);
 - in one window: `typed` (a note in the answer box, and the button reads Save) and `saved`; where a step offers answers: `answers`
   (folded out), `answer-chosen` (the pencil on and one clicked: marked, and the answer box in use) and, where a step waits for
   something else than Next, `answer-kept`;
@@ -200,7 +215,9 @@ recordings that were checked.
 
 They are in the folder given with `--answers`, in a file named after the script, one line of JSON for each answer. Without `--answers`
 they go into `answers` beside the script. An offered answer that was clicked has two more fields: `chosen`, what it says, and
-`comment`, what was typed with it; its `answer` is both ("No: the letters are too small"). A typed note has neither.
+`comment`, what was typed with it; its `answer` is both ("No: the letters are too small"). A typed note has neither. Where the
+question asked to select nodes the line has `selected`: which letter stood for which node. It is kept as soon as so many are
+selected, with the letters and names as its `answer` until the person types one.
 
 ## Where the rehearsal is
 

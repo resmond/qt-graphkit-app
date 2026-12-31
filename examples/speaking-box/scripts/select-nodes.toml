@@ -1,0 +1,20 @@
+# The live review of a question that asks to select nodes (qt-graphkit D122, 2026-12-31): the nodes
+# to select from are lit, each one that is selected gets a letter in a circle, and the answer refers
+# to them by letter. Rehearsed as docs/live-reviews.md says, over examples/speaking-box/graph.toml,
+# with a voice and --one-window; presented with --one-window.
+kind = "guide script"
+level = "shipwright"
+title = "Select, and say"
+about = """A question can ask you to **select things**. The four parts are lit: click **two** of them, and each gets \
+a **letter**. Then say something about them, by their letters. One question, about a minute."""
+spoken = "A question can now ask you to select things on the screen. Each one you select gets a letter, and you answer by the letters. There is one question. It takes about a minute."
+
+[[step]]
+name = "two-parts"
+title = "Two of the four parts"
+key = true
+select = { of = ["node:shapes", "node:sketch", "node:paths", "node:views"], count = 2 }
+text = "The four **parts** are lit. Click **two** of them: each gets a letter in a circle. A click on one again takes it back. Then type your answer, using the letters, as in *a comes before b*. <first>**Next** goes on once two are selected.</first>"
+spoken = "The four parts in the middle are lit. Click two of them. Each one gets a letter in a circle, and a click on it again takes it back. Then type your answer, and use the letters, as in, a comes before b. <first>I go on once two are selected.</first>"
+question = "Which two parts would you look at first, and in which order?"
+spoken_question = "Which two parts would you look at first, and in which order?"

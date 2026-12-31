@@ -10,7 +10,9 @@ else.
 typed in the presenter's window, is kept in ``<answers_to>/<script file name>.jsonl``
 (``graphkit_core.sequence.answers``). Where no presenter's window has the question the speaking
 box takes it: a note typed there, or an answer that the step offers and the person clicks
-(2026-12-31; ``graphkit_core.speaking_box.offers``), kept with the comment typed to it.
+(2026-12-31; ``graphkit_core.speaking_box.offers``), kept with the comment typed to it. Where a
+question asks to select nodes (``speaking_box.selecting``), the answer is kept with which letter
+stood for which node, also when nothing is typed to it.
 
 Only the person comes here, through the Explorer's Journey section and the presenter's window:
 no tool does.
@@ -179,6 +181,7 @@ class GuideScripts:
         self.answers = log
         box = self.window.guide_display.speaking_box
         box.takes_notes, box.noted, box.chose = log is not None, self._noted, self._chose
+        self.window.guide_display.on_selected = self._selected
 
     def asks(self) -> tuple[str, str] | None:
         """The present step's question, (its name, the question), when answers are kept."""
@@ -203,10 +206,31 @@ class GuideScripts:
         if self.answers is None or self.run is None:
             return
         try:
-            keep = self.answers.add if text.strip() else lambda at, _: self.answers.withdraw(at)
-            keep(self.run.script.step(step), text)
+            at = self.run.script.step(step)
+            if text.strip():
+                self.answers.add(at, text, selected=self._selected_for(step))
+            else:
+                self.answers.withdraw(at)
         except (ValueError, OSError, StopIteration) as exc:
             self.tell(f"The answer was not kept: {exc}")
+
+    def _selected_for(self, step: str) -> dict[str, str]:
+        """The nodes selected for ``step``'s question, by their letters: as they are now while
+        it is asked, else as its last answer had them."""
+        now = self.window.guide_display.selected()
+        if now and self.run is not None and self.run.cursor.at == step:
+            return now
+        return self.answers.last_selected(step) if self.answers is not None else {}
+
+    def _selected(self) -> None:
+        """Another node is selected for the question, or one less. Once as many are selected as
+        it asks for they are kept, with the answer there is, or else said in words."""
+        display, run = self.window.guide_display, self.run
+        _of, count = display.selectable()
+        if self.answers is None or run is None or not count or len(display.selected()) != count:
+            return
+        step = run.cursor.at
+        self.answer(step, self.answer_for(step) or display.selected_says())
 
     # ---- the same in the speaking box, where no presenter's window shows the question -----------
     def _noted(self, text: str) -> None:

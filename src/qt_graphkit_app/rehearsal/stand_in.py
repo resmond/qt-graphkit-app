@@ -19,7 +19,8 @@ class StandIn:
     into no widget. ``saw(what)`` is called when a step's callout, or a detour's, is there to be
     looked at; ``strict``: what is cut off fails the step. Where the speaking box offers answers
     to the step's question it takes the first one, as a person who says yes does: one click,
-    which goes on (``answered``: which one, at each step)."""
+    which goes on (``answered``: which one, at each step). Where the question asks to select
+    nodes it selects the first ones, as many as are asked for, and then goes on."""
 
     def __init__(self, window, saw: Callable[[str], None] | None = None, strict=False) -> None:
         if not window.settings.play_pen:
@@ -82,11 +83,18 @@ class StandIn:
         self._look(step.target)
         if step.wait == "press":
             self.display.press(step.target)  # by the hand: it stands in for the person
-        elif step.wait == "verdict":
+            return
+        if step.wait == "verdict":
             if not step.test_press:
                 raise ValueError("a verdict is awaited, and test_press does not say which")
             self.display.press(step.test_press)
-        elif first := next((e.says for e in self.display.offered()), ""):
+            return
+        of, count = self.display.selectable()
+        for name in of:  # the question asks to select so many: the first ones
+            if len(self.display.selected()) >= count:
+                break
+            self.display.select_node(name)
+        if first := next((e.says for e in self.display.offered()), ""):
             self.answered[step.name] = first
             self.display.answer_offered(first)  # it is kept, and the script goes on
         else:

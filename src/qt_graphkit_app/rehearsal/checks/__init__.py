@@ -10,6 +10,7 @@ changes what the script does.
 | ``labels`` | the labels: a place of its own for each, a tick, and the rest dimmed |
 | ``options`` | the options: their place, each pick, "Show me", settled and asked again; the |
 |  | answers a step offers: folded out by themselves, clicked, kept, and the pencil |
+| ``selecting`` | a question that asks to select nodes: on the screen, lettered, kept |
 | ``scriptpath`` | the scriptpath in the main window, and its fold to a bar |
 | ``dragging`` | the box dragged with all that is open at it |
 | ``moves`` | the mouse moves of what floats |
@@ -32,6 +33,7 @@ from qt_graphkit_app.rehearsal.checks.labels import labels_that_fail
 from qt_graphkit_app.rehearsal.checks.lines import lines_that_fail
 from qt_graphkit_app.rehearsal.checks.options import answers_that_fail, options_that_fail
 from qt_graphkit_app.rehearsal.checks.scriptpath import path_that_fails
+from qt_graphkit_app.rehearsal.checks.selecting import selection_that_fails
 from qt_graphkit_app.rehearsal.checks.voice import words_in_the_box
 
 
@@ -49,6 +51,7 @@ def at_a_step(window, step, voices: bool, picture: Callable[[str], None]) -> lis
     wrong += options_that_fail(window, step, picture)
     wrong += path_that_fails(window, step, picture)
     wrong += labels_that_fail(window, step)
+    wrong += selection_that_fails(window, step, picture)  # last: it leaves them selected
     return wrong
 
 
@@ -63,5 +66,6 @@ __all__ = [
     "options_that_fail",
     "path_that_fails",
     "save_that_fails",
+    "selection_that_fails",
     "words_in_the_box",
 ]

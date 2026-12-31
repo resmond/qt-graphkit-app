@@ -30,6 +30,7 @@ IN_THE_WORKSHOP = (
     "folds-and-places",
     "lines-and-labels",
     "offered-answers",
+    "select-nodes",
 )
 GRAPHS = dict.fromkeys(IN_THE_WORKSHOP, WORKSHOP)  # the others: clear links
 
@@ -273,6 +274,36 @@ def test_offered_answers_are_rehearsed_in_one_window_and_kept(w, name, tmp_path)
     assert ("with-a-pick", f"Yes: {COMMENT}", "Yes", COMMENT) in kept
     assert ("save", TYPED, "", "") in kept and ("what-else", TYPED, "", "") in kept
     assert {"answers", "answer-chosen", "typed", "saved"} <= set(seen)
+
+
+@pytest.mark.parametrize("name", ["select-nodes"])
+def test_a_question_that_asks_to_select_nodes_is_rehearsed_and_kept(w, name, tmp_path):
+    from qt_graphkit_app.rehearsal.checks.selecting import SAID
+
+    path = EXAMPLES / "speaking-box" / "scripts" / f"{name}.toml"
+    script, wrong, seen = load_script(path), [], []
+    log = AnswerLog(tmp_path / "answers.jsonl", script, path.name)
+    w.resize(2560, 1380)
+    w.scripts.keep_answers(log)
+
+    def look(what):
+        if what == "asked":
+            step = script.step(w.scripts.run.cursor.at)
+            wrong.extend(checks.selection_that_fails(w, step, seen.append))
+
+    run = run_test(w, script, saw=look, folder=path.parent, one_window=True)
+    assert run.ended == "Finished" and not wrong and seen == ["select", "selected"]
+    took = {"a": "node:shapes", "b": "node:sketch"}
+    kept = [(a.answer, a.selected) for a in log.read()]
+    assert kept[0] == ("ⓐ shapes, ⓑ sketch", took)  # kept as soon as two were selected
+    assert kept[-1] == (SAID, took) and log.last_selected("two-parts") == took
+
+
+@pytest.mark.parametrize("name", ["select-nodes"])
+def test_a_stand_in_selects_as_many_as_are_asked_for_before_it_goes_on(w, name):
+    path = EXAMPLES / "speaking-box" / "scripts" / f"{name}.toml"
+    run = run_test(w, load_script(path), folder=path.parent)  # with both windows, no checks
+    assert run.ended == "Finished"
 
 
 def test_a_rehearsal_with_both_windows_offers_no_answers(w, tmp_path):
