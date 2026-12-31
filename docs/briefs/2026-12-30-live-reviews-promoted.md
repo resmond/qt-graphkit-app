@@ -37,8 +37,8 @@ It is meant to be built unattended: where it states a rule, that is the answer, 
 - The worktrees started from graphkit-core `181f2eb`, qt-graphkit `d2b3c39` and the commit of qt-graphkit-app that added
   this brief. `qt-graphkit-linuxcnc` is there only because a dependency path needs it: do not change it.
 - `~/src/live-review-build/README.md` says how to run the suites in parts, how to rehearse, and how to compare pictures.
-  `baseline/` there holds the pictures of the nine walkthroughs as they are at the start, and how much two runs of the
-  same code differ.
+  `baseline/` there holds four runs of the nine walkthroughs as they are at the start, and what varies between runs
+  of the same code. The suites and all nine walkthroughs passed there before this build began.
 - Nobody else changes these units on `main` while this build runs. Other work may go on there.
 
 ## What was settled (the owner, 2026-12-30)
@@ -106,8 +106,9 @@ It is meant to be built unattended: where it states a rule, that is the answer, 
    `lint-imports` and the whole suite. The three suites are independent: run them at the same time, in parts, as the
    build folder's README says.
 6. **A checkpoint ends with the nine walkthroughs rehearsed and compared** (README). At most four rehearsals at a time.
-   Each goes into a new folder; delete nothing. A picture that differs from the baseline by more than two runs of the
-   same code do is looked at: either it is under "Changed on purpose", or it is mended before the checkpoint's commit.
+   Each goes into a new folder; delete nothing. The comparison leaves out what varies between runs of the same code.
+   A picture it still reports is looked at: it is something that varies, or it is under "Changed on purpose", or it
+   is mended before the checkpoint's commit. `PROGRESS.md` says which, picture by picture.
 7. **Never open a window that can be seen.** `--open` is the owner's.
 8. **A rehearsal needs the voice.** If the speech server does not answer, try again after a few minutes, twice. If it
    still does not, note the checkpoint's rehearsals as owed in `PROGRESS.md`, go on, and run them when it answers. The
@@ -129,8 +130,8 @@ a line in `PROGRESS.md`.
 
 ### 0. The start
 
-The three suites pass in the worktrees and one walkthrough rehearses and compares clean against the baseline. If not,
-record what fails and go on: those are not yours. Two tests of qt-graphkit's `tests/test_channel_and_arranger.py` are
+The three suites pass in the worktrees, and the nine walkthroughs rehearse and compare against the baseline as its own
+runs do against each other. If not, record what fails and go on: those are not yours. Two tests of qt-graphkit's `tests/test_channel_and_arranger.py` are
 known to fail in some orders and to pass alone.
 
 ### 1. The rules, one module per unit (graphkit-core, then its users)
@@ -315,8 +316,8 @@ Only these may look or act differently from the baseline:
 
 1. The three suites, ruff and the import contracts pass in all three worktrees.
 2. The nine walkthroughs rehearse without a failure at 2560x1440, and `lines-and-labels` also at 3440x1440. Their
-   pictures are the baseline's, except at the steps listed under "Changed on purpose"; for each of those the report has
-   the old picture beside the new one.
+   pictures are the baseline's, but for what varies from run to run, except at the steps listed under "Changed on
+   purpose"; for each of those the report has the old picture beside the new one.
 3. The voice says every line of every walkthrough and is heard back, as the rehearsal checks it.
 4. A test on the source, as D88 has them: no file of units 4, 6, 7 and 8 in qt-graphkit makes a timer or an animation,
    and none reads a private attribute of another object. The fenced code is left out by name.
@@ -347,4 +348,5 @@ their word, in the order graphkit-core, qt-graphkit, qt-graphkit-app. Leave this
   the review of proposed changes; the FreeCAD and VS Code hosts.
 - **Unit 1's run** (`sequence/run.py`, one class of about 1,000 lines) is not split here.
 - Running the engine's operations on the new components; joining their times to the desk's one glide.
-- Comparing pictures as part of the rehearsal tool itself.
+- Comparing pictures as part of the rehearsal tool itself, and making its pictures the same from run to run (a
+  message in the bottom bar, a row of the Explorer and the small form's bars vary today).
