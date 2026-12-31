@@ -56,13 +56,21 @@ def set_stage(window) -> None:
             safe=True,
             press=lambda value=value: dv.op({"op": "motion", "value": value}),
         )
+    started_shown = graph.properties_shown
+
+    def stand(mode: str) -> None:
+        """Docked for the walkthrough: shown, whatever the settings say (off by default, D119);
+        floating again: shown as it started."""
+        graph.set_properties_shown(mode == "docked" or started_shown)
+        graph.set_properties_mode(mode)
+
     for mode in ("docked", "floating"):
         display.add(
             f"stage.properties.{mode}",
             f"The property panel: {mode}",
             dv,
             safe=True,
-            press=lambda mode=mode: graph.set_properties_mode(mode),
+            press=lambda mode=mode: stand(mode),
         )
     display.add("refused", "The line that says a change was not made", line)
     display.add("refused.allow", "Allow: make this one change after all", line.allow)
