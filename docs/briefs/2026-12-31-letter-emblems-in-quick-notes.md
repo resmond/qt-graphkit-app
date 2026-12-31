@@ -2,7 +2,8 @@
 id: brief-2026-12-31-letter-emblems-in-quick-notes
 kind: brief
 track: T2
-status: in-progress
+status: done
+closed_by: qt-graphkit@ce6858b
 read_first:
   - CLAUDE.md
   - ../qt-graphkit/CLAUDE.md
@@ -75,6 +76,15 @@ and a note refers to them by it".
   what its name says.
 - A circle is drawn above everything in the window, so it also shows where a card lies over its thing.
 - The README has no part on quick notes; what they do is said at the top of `quick_notes.py`, which now says this too.
+
+## Closing note, 2026-12-31
+
+The owner tried it in the app: "the emblems work", and the look of the label was liked. Two things were asked for and
+built the same day: the list of what is attached takes more lines with a second and a third thing, and the card now
+grows with it (qt-graphkit ce6858b); and the letter in the circle is 3/4 bigger than the window's text
+(graphkit-core 1a8c607, `design.EMBLEM_TEXT`). The three suites pass: graphkit-core 1904, qt-graphkit 681, this app 420.
+
+The step after, a script's question that asks the person to select some nodes of a lit list, is its own brief.
 
 ## Not in this brief
 
