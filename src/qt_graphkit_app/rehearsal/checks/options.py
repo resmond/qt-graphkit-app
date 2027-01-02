@@ -70,7 +70,9 @@ def answers_that_fail(window, step, picture=lambda what: None) -> list[str]:
         leader.settle()  # the box is another size now, and what stands at it has its place
         picture("answer-chosen")
         box.notes.setPlainText(COMMENT)
-        box.notes.keep()  # Enter
+        box.keep_typed()  # kept as the host keeps it: Enter would go on to the next step too
+        box.notes.clearFocus()
+        box.notes.show_text(COMMENT)  # and put away, as after Enter
         kept(first, COMMENT)
         pencil.click()
         if box.refines or pencil.isChecked():

@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from qt_graphkit_app.rehearsal.checks.common import (
     WHOLE,  # noqa: F401 - the box may stand on these
-    hears,
 )
 
 NEAR = (0.7, 6.0)  # inches: how long the line from the speaking box to its target may be
@@ -78,8 +77,9 @@ def box_that_strays(window, step, picture=lambda what: None) -> list[str]:
 
 def save_that_fails(window, step, picture=lambda what: None) -> list[str]:
     """Where the speaking box takes the answer itself and offers Next: the button reads Save once
-    something is typed, a click on it keeps the note and does not go on, and it reads Next after
-    it (``graphkit_core.speaking_box.notes``)."""
+    something is typed (``graphkit_core.speaking_box.notes``). A click on it keeps the note and
+    goes on, as Enter does, so it is not pressed here, where the step is still looked at: the
+    note is kept as the host keeps it, and the button reads Next again."""
     from graphkit_core.speaking_box import notes as N
     from graphkit_core.speaking_box.forms import NEXT
 
@@ -93,14 +93,13 @@ def save_that_fails(window, step, picture=lambda what: None) -> list[str]:
     if go_on.text() != N.SAVE:
         wrong.append(f"{step.name}: the button does not read {N.SAVE} while an answer is typed")
     picture("typed")
-    hears(box)
-    go_on.click()
-    if window.scripts.run.cursor.at != step.name:
-        return [*wrong, f"{step.name}: {N.SAVE} went on to the next step"]
+    box.keep_typed()
+    box.notes.clearFocus()
+    box.notes.show_text(TYPED)  # put away, as after Enter
     if log.last(step.name) != TYPED:
-        wrong.append(f"{step.name}: {N.SAVE} did not keep what was typed")
+        wrong.append(f"{step.name}: what was typed is not kept")
     if go_on.text() != NEXT or box.notes.placeholderText() != N.SAVED:
-        wrong.append(f"{step.name}: after {N.SAVE} the button does not read {NEXT} again")
+        wrong.append(f"{step.name}: once it is kept the button does not read {NEXT} again")
     picture("saved")
     return wrong
 

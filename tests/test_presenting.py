@@ -329,10 +329,8 @@ def test_the_speaking_box_takes_the_answers_where_no_presenters_window_is_open(
     assert box.notes.isVisible() and not box.notes.open  # the question and its box are here
     box.notes.setFocus()
     box.notes.setPlainText("Yes, at once.")
-    qtbot.keyClick(box.notes, Qt.Key.Key_Return)
+    qtbot.keyClick(box.notes, Qt.Key.Key_Return)  # Enter keeps it, and goes on
     assert scripts.answer_for("a") == "Yes, at once."
-    assert box.notes.toPlainText() == "" and box.notes.placeholderText() == "Saved"
-    scripts.run.next()
     qtbot.waitUntil(lambda: box.asked == "And this one?")
     assert box.notes.toPlainText() == ""  # another question: its own answer, and there is none
     assert box.notes.placeholderText() == "Leave a comment"
@@ -390,10 +388,8 @@ def test_an_offered_answer_is_kept_with_one_click_and_a_comment_goes_with_it(
     assert scripts.run.cursor.at == "a" and box.notes.open
     box.notes.setPlainText("the letters are too small")
     assert box.buttons["Next"].text() == "Save"
-    box.buttons["Next"].click()  # keeps the comment with the choice, and stays
+    box.buttons["Next"].click()  # keeps the comment with the choice, and goes on
     assert scripts.answer_for("a") == "No: the letters are too small"
-    assert scripts.run.cursor.at == "a" and box.buttons["Next"].text() == "Next"
-    box.buttons["Next"].click()
     qtbot.waitUntil(lambda: bubble.isVisible() and list(bubble.answers) == ["Yes"])
     assert not bubble.pencil.isChecked()  # another question: the pencil is off again
     bubble.answers["Yes"].click()  # kept, and on to the next step
