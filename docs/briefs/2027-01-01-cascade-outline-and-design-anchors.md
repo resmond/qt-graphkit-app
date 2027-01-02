@@ -2,7 +2,8 @@
 id: brief-2027-01-01-cascade-outline-and-design-anchors
 kind: brief
 track: T2
-status: open
+status: done
+closed_by: graphkit-core@b58cc06, qt-graphkit@359a536, qt-graphkit-app@7b03ba1
 read_first:
   - CLAUDE.md
   - ../qt-graphkit/CLAUDE.md
