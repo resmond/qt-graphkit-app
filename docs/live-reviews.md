@@ -214,8 +214,9 @@ only is left out. `--level shipwright` says who is there; nothing follows from i
 
 With `--one-window` the presenter's window stays away. The speaking box then shows each question, with an answer box under it: one
 line until it is clicked, then three. While they type the box is twice as wide and stays where it is, and the script waits. Enter
-keeps the answer and puts the answer box away, which then says "Saved"; a click takes it up for another note. While words are
-typed that are not kept, the button that goes on reads **Save**: a click on it keeps them and stays, and it reads **Next** again.
+keeps the answer and goes on to the next step; while words are typed that are not kept, the button that goes on reads **Save**,
+and a click on it does the same. At a step that waits for something else (a press in the window) the answer is kept and the
+step stays: the answer box is put away and says "Saved", and a click takes it up for another note.
 Going on any other way keeps what was typed. Where a step offers answers they fold out of the box, and one click keeps one. Every
 note and every chosen answer is a line in the answers file, and the last one is the answer. The scriptpath is shown in the main
 window, and the start is asked there. Rehearse it with `--one-window` too (section 2).
