@@ -34,8 +34,8 @@ options = [
   { kind = "answer", says = "Yes" },
   { kind = "answer", says = "No" },
 ]
-text = "Beside the answers is a round **pencil**. Click it, and then an answer: the answer is kept, and the answer box is ready for what you want to add. **Enter** keeps both together. Then press **Next**. <first>The pencil is off again at the next question.</first>"
-spoken = "Beside the answers there is a small round pencil. Click the pencil first, and then an answer. Your answer is kept, and the answer box is ready for what you want to add. Press Enter, and the two are kept together. Then press, next. <first>At the next question the pencil is off again.</first>"
+text = "Beside the answers is a round **pencil**. Click it, and then an answer: the answer is kept, and the answer box is ready for what you want to add. **Enter** keeps both together and goes on to the next step. <first>The pencil is off again at the next question.</first>"
+spoken = "Beside the answers there is a small round pencil. Click the pencil first, and then an answer. Your answer is kept, and the answer box is ready for what you want to add. Press Enter. The two are kept together, and we go on. <first>At the next question the pencil is off again.</first>"
 question = "Is it clear that the pencil is for adding to an answer, and not an answer itself?"
 spoken_question = "Is it clear that the pencil is for adding to an answer, and is not an answer itself?"
 
@@ -44,10 +44,10 @@ name = "save"
 title = "The button says Save"
 key = true
 target = "node:paths"
-text = "No answers are offered here. Type a few words into the answer box and look at the button below it: it reads **Save** while what you typed is not kept. Click it: the note is kept, and you stay here. Then it reads **Next** again."
-spoken = "Here I offer no answers. Type a few words into the answer box, and look at the button below it. It says, save, for as long as your words are not kept. Click it. Your note is kept, and we stay here. Then it says, next, again."
-question = "Type something, press Save, then Next. Did you know at each moment whether your note was kept?"
-spoken_question = "Type something, press save, and then next. Did you know at each moment whether your note was kept?"
+text = "No answers are offered here. Type a few words into the answer box and look at the button below it: it reads **Save** while what you typed is not kept. Click it, or press **Enter**: the note is kept, and the script goes on to the next step."
+spoken = "Here I offer no answers. Type a few words into the answer box, and look at the button below it. It says, save, for as long as your words are not kept. Click it, or press Enter. Your note is kept, and we go on to the next step."
+question = "Type something and press Save. Did you know at each moment whether your note was kept?"
+spoken_question = "Type something, and press save. Did you know at each moment whether your note was kept?"
 
 [[step]]
 name = "with-a-pick"
