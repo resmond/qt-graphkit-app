@@ -80,7 +80,7 @@ from the owner is expected and is part of this brief.
    for a run, Ctrl + click for one more or less).
 10. **Limited scripted review:** one rehearsed guide script over the key points.
 
-## Names (proposed here; the owner settles them by reading this brief, and may change them on the branch)
+## Names (settled by the owner as written here, 2027-01-01; they may still change on the branch)
 
 | Word | Means | Not |
 |---|---|---|
