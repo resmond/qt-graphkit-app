@@ -1,6 +1,9 @@
 """The outline panel in the window: opened on a draft, asked through the door, its parts as targets
 of a guide, and a quick note that names a row."""
 
+import ast
+from pathlib import Path
+
 import pytest
 from graphkit_core.cascade import rows as R
 from graphkit_core.components import words as W
@@ -9,6 +12,7 @@ from graphkit_core.outline.file import DraftFile
 from qt_graphkit._qt import QtCore, QtWidgets
 
 import qt_graphkit_app.main as app_main
+import qt_graphkit_app.outline_host as outline_host
 from qt_graphkit_app.main import MainWindow
 from qt_graphkit_app.rehearsal.play_pen import Silence, make_example, play_pen
 from qt_graphkit_app.rehearsal.stage import set_stage
@@ -168,3 +172,17 @@ def test_a_play_pen_opens_a_copy_of_the_draft_beside_its_graph(qtbot, tmp_path, 
     rows = w.outline.panel.rows
     qtbot.waitUntil(lambda: [r.key for r in rows.state.rows] == ["a", "c", "b", "d"])
     assert rows.state.row("c").mini_id.startswith("C") and draft.text() == before
+
+
+def test_the_host_replaces_nothing_and_reads_nothing_private_of_another():
+    found = []
+    for node in ast.walk(ast.parse(Path(outline_host.__file__).read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Attribute) and not (
+            isinstance(node.value, ast.Name) and node.value.id == "self"
+        ):
+            private = node.attr.startswith("_") and not node.attr.startswith("__")
+            if private or isinstance(node.ctx, ast.Store):
+                found.append(f"{node.lineno}: {ast.unparse(node)}")
+        if isinstance(node, ast.Name) and node.id == "setattr":
+            found.append(f"{node.lineno}: setattr")
+    assert not found, found

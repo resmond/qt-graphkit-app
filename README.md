@@ -61,6 +61,9 @@ Over the graph (qt-graphkit D27):
   **Console** and the **Lenses** panel; none is shown at start. Each comes up as a card over
   the graph (move it by its bar, resize it by its corner, close it with its ×); its ⇲ docks it
   in its area and ⇱ floats it again. The app remembers where you put each. A greyed button is a panel that cannot be used now (for now all can).
+- **Outline**: **Source > Open a draft outline...** shows a draft of an axis (`<name>.draft.yaml`) as rows, in a panel docked on
+  the right. Its ⋯ has **Design anchors**: an @ beside each fold mark opens the clause that builds the rows under it, which you
+  change with the panel as the preview (qt-graphkit `docs/cascades.md`).
 - **Journeys** (experimental; `docs/journeys.md`): **Journey** in the Explorer opens a journey file,
   such as `from-top-to-x` with the codegraph source. Its guesses are listed under it
   (the row of buttons along the bottom was dropped on 2026-12-16). Choosing one shows its view, and a card says what the guess is, what the view

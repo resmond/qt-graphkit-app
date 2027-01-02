@@ -95,6 +95,11 @@ Put the script in a folder `scripts`, and beside it the graph to show. Views tha
   `stage.agent-shows.<panel>` (an agent asks for a panel, as a published page does), `stage.console-output` (a line arrives in the
   console), `refused` and `refused.allow` (the line that says a change was not made, and its button, which is the person's to
   press), `stage.motion.reduced` and `.on`, `stage.properties.docked` and `.floating`. `examples/components/` uses them.
+  `draft:Brace it before Cut the posts` is an assistant that moves a row of the draft in the outline panel.
+- **The outline panel:** a draft beside the graph file (`*.draft.yaml`) is opened in the play-pen, as a copy, so a walkthrough never
+  changes the example. Its rows are `outline:The frame`, their pieces `outline:The frame/fold`, with a key held
+  `outline:The roof/box+shift`; the parts of the clause card are `clause:signs`, `clause:signs.standing=end`, `clause:accept`
+  (`outline_host.py` has them all). `examples/outline/` uses them.
 - **To undo what a press did,** write ` off` behind it: `press = ["panel.lenses off"]` closes a panel that is open, and does
   nothing where it is closed. A press of something that is so already is left out.
 
