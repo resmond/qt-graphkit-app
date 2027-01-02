@@ -108,10 +108,12 @@ def play_pen(
     voices: Mapping[str, Any] | None = None,
 ):
     """A main window that says PLAY-PEN, over these proposed changes and the demo graph, or the
-    one in the file ``graph``. ``voices``: ``voices``, ``voice_order``, ``speech_rate`` and
+    one in the file ``graph``. A draft of an axis beside that file (``*.draft.yaml``) is opened in
+    the outline panel, as a copy. ``voices``: ``voices``, ``voice_order``, ``speech_rate`` and
     ``speech_delay`` for its settings (none: the computer's own voice)."""
     import dataclasses
 
+    from graphkit_core.outline.file import DRAFT
     from graphkit_core.settings.store import Settings
     from graphkit_core.source_config import BUILTIN, Start
 
@@ -134,6 +136,11 @@ def play_pen(
         kept = dataclasses.replace(kept, **voices)
     window = MainWindow({"demo": entry}, llms={}, settings=kept)
     window.resize(1600, 1000)
+    for draft in sorted(graph.parent.glob(f"*{DRAFT}")) if graph is not None else ():
+        copy = changes.parent / "drafts" / draft.name  # what is done to it is done to a copy
+        copy.parent.mkdir(exist_ok=True)
+        shutil.copyfile(draft, copy)
+        window.outline.open(copy)
     return window
 
 

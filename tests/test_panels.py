@@ -180,8 +180,8 @@ def test_the_layout_card_shows_and_changes_what_the_desk_has(window, qtbot):
     panels = {a.text(): a for a in window.panels_button.menu().actions()}
     window.panels_button.menu().aboutToShow.emit()
     assert (
-        len(panels) == 10
-        and {"Explorer", "Diff"} <= set(panels)
+        len(panels) == 11
+        and {"Explorer", "Diff", "Outline"} <= set(panels)
         and not panels["Lenses"].isChecked()
     )
     panels["Lenses"].trigger()

@@ -10,6 +10,7 @@ arrives by itself. They exist in a play-pen only: the app has no way to them.
 - ``stage.properties.docked`` and ``stage.properties.floating``: where the property panel stands.
   These two are the person's own settings; the script sets them so that a step need not lead
   through a card and a choice to get there.
+- ``draft:<row> <under|before|after> <row>``: an assistant moves that row of the open draft.
 - ``refused`` and ``refused.allow``: the quiet line that says a change was not made, and its button
   (the person's to press). Where a step points at it after it has gone, the agent asks once more.
 """
@@ -18,6 +19,7 @@ from __future__ import annotations
 
 from graphkit_core.components import words as W
 from qt_graphkit._qt import Qt
+from qt_graphkit.widgets.guide import Found
 from qt_graphkit.widgets.refused import NAME, RefusedLine
 
 ARRIVES = "\nA line that arrived by itself, for the walkthrough.\n"
@@ -75,6 +77,8 @@ def set_stage(window) -> None:
     display.add("refused", "The line that says a change was not made", line)
     display.add("refused.allow", "Allow: make this one change after all", line.allow)
 
+    display.add_found("draft", lambda said: _move(window, said), lambda: [])
+
     before = display.revealer
 
     def reveal(name: str, widget) -> bool:
@@ -84,6 +88,24 @@ def set_stage(window) -> None:
         return before(name, widget)
 
     display.revealer = reveal
+
+
+def _move(window, said: str) -> Found | None:
+    """An assistant moves a row of the draft in the outline panel: "Rows after Sorting"."""
+    panel = window.outline.panel
+    where = next((w for w in ("under", "before", "after") if f" {w} " in said), "")
+    if not where:
+        return None
+    row, _, other = said.partition(f" {where} ")
+    key, place = panel.named(row)[0], {where: panel.named(other)[0]}
+    if not key or not place[where]:
+        return None
+
+    def move() -> None:
+        change = lambda axis: axis.move(key, **place)  # noqa: E731
+        panel.outline.file.do(W.AGENT, "move", change, handles=[key], **place)
+
+    return Found(f"An assistant moves {row} {where} {other}", panel, move)
 
 
 __all__ = ["set_stage"]

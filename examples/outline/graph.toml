@@ -1,0 +1,26 @@
+# A small graph to stand beside the outline of examples/outline: what each part of a shed needs.
+# The draft beside this file (garden-shed.draft.yaml) is opened in the outline panel, as a copy.
+title = "What the shed is made of"
+
+[types]
+Part = "#5b8def"
+Material = "#b08a4f"
+
+[nodes]  # its type, its name, and how many of it
+shed = ["Part", "Shed", 1]
+ground = ["Part", "Ground", 1]
+frame = ["Part", "Frame", 1]
+roof = ["Part", "Roof", 1]
+slabs = ["Material", "Slabs", 9]
+posts = ["Material", "Posts", 6]
+boards = ["Material", "Boards", 40]
+felt = ["Material", "Felt", 1]
+
+[uses]  # whom, and how often
+ground = { shed = 1 }
+frame = { shed = 1 }
+roof = { shed = 1 }
+slabs = { ground = 9 }
+posts = { frame = 6 }
+boards = { frame = 24, roof = 16 }
+felt = { roof = 1 }

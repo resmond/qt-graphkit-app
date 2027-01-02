@@ -143,6 +143,7 @@ from qt_graphkit_app.appearance import (
 )
 from graphkit_core.mwidget import design
 from qt_graphkit_app.console_panel import ConsolePanel
+from qt_graphkit_app.outline_host import OutlineHost
 from qt_graphkit_app.panels import PanelSwitch, TypeIntoInput, show_panel
 from qt_graphkit_app.scripts import GuideScripts
 from qt_graphkit_app.bars import kept_before, make_bottom, make_mwidgets, panel_specs
@@ -513,6 +514,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._job_version: str | None = None
         self.job_builder_dock = self.add_panel("job-builder", self.job_builder)
         self.console_dock = self.add_panel("console", console_panel, controls=self.console_controls)
+        self.outline = OutlineHost(self)  # a draft of an axis, and its design anchors
         self.set_console_mode(0)  # its title: Console
         self.desk.first_places()  # where each floats first, by the sides as registered
         self._panel_switches()
@@ -534,6 +536,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.explorer_foot = ExplorerFoot(self, self.explorer)  # its sections (D81, D82)
         explorer_rows(self.guide_display, self.explorer.panel)
         view_facts(self.guide_display, self)
+        self.outline.targets(self.guide_display)
         self.apply_text()  # every panel is made by now
         last = app_state.load().get("last_journey")
         if isinstance(last, str) and Path(last).is_file():
@@ -634,6 +637,8 @@ class MainWindow(QtWidgets.QMainWindow):
         for name in self.sources:
             act = source_menu.addAction(name)
             act.triggered.connect(lambda _=False, n=name: self.open_source(n))
+        source_menu.addSeparator()
+        source_menu.addAction("Open a draft outline...", self.outline.ask_open)
 
         # what a button, a card or a panel offers is in no menu; its key works all the same (D76)
         switches, add = self.panel_switches, self._command
@@ -683,7 +688,7 @@ class MainWindow(QtWidgets.QMainWindow):
             lambda: self.settings.hearing,
             lambda: self.settings.extra.get("cleaner"),
             bottom=self.bottom,
-            name_of=lambda widget: self.note_context.name_of(widget),
+            name_of=lambda widget, at=None: self.note_context.name_of(widget, at),
             graph=lambda: self.graph_widget.sync.node_graph.viewer().viewport(),
             where=lambda name: self.guide_display.where(name),
         )

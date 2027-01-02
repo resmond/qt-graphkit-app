@@ -65,13 +65,15 @@ class NoteContext(QtCore.QObject):
         sid = dv.hovered or self.window.arranging.work
         return dv.desk.surface(sid).title if sid else ""
 
-    def name_of(self, w: QtWidgets.QWidget) -> str:
-        """What a click on ``w`` points a note at, in words: a row of the Explorer, an item of the
-        bottom bar, a button, else the panel it is in."""
+    def name_of(self, w: QtWidgets.QWidget, at: QtCore.QPoint | None = None) -> str:
+        """What a click on ``w`` (at ``at`` in it) points a note at, in words: a row of the
+        Explorer or of the outline, an item of the bottom bar, a button, else the panel it is
+        in."""
         dv, bar = self.window.desk_view, self.window.bottom_bar
         sid = dv.panel_of(w)
         panel = dv.desk.surface(sid).title if sid else ""
-        what = ""
+        rows = self.window.outline.panel.rows
+        what = rows.name_at(at) if at is not None and w is rows.viewport() else ""
         while w is not None and not what:
             if isinstance(w, LineRow):
                 what = " ".join(t.text for t in w.row.left if t.text.strip())

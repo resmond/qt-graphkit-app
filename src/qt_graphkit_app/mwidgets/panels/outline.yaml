@@ -1,0 +1,21 @@
+id: outline
+title: "Outline"
+describes:
+  as: panel
+  role: tree
+  holds_work: true        # a clause can be open at one of its design anchors
+  shows: [hidden, small, open]
+  starts: hidden          # until a draft is opened (Source > Open a draft)
+  stands: [docked, floating]
+  at: right
+  opens_on: [press, script]
+  tells: [opened, closed]
+# What a guide may point at in it, by name (<id>.<key>); what it paints itself is made from what is
+# shown: its rows and their pieces (outline:<row>/fold) and the clause card (clause:accept).
+items:
+  - {key: definitions, label: "Open or close every definition", kind: toggle, effect: view}
+  - {key: fold-all, label: "Fold or unfold every row", kind: toggle, effect: view}
+  - {key: anchors, label: "Design anchors, in the panel's ⋯", kind: toggle, effect: view}
+  - {key: root-anchor, label: "The @ for the rows off the root", kind: action, effect: view}
+register:  # what a description has no word for (Desk.register's options, and the window's)
+  family: outline

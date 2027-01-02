@@ -1,0 +1,49 @@
+axis: garden-shed
+question: What has to be done for the shed?
+shape: tree
+handles: 12
+items:
+- handle: a
+  label: The ground
+  standing: agreed
+  definition: Level, dry, and a little larger than the shed.
+  children:
+  - handle: b
+    label: Mark out the corners
+    standing: agreed
+  - handle: c
+    label: Dig and level
+    standing: proposed
+    definition: A spade deep is enough for a shed this small.
+  - handle: d
+    label: Lay the slabs
+    standing: proposed
+- handle: e
+  label: The frame
+  standing: agreed
+  definition: What carries the walls and the roof.
+  children:
+  - handle: f
+    label: Cut the posts
+    standing: proposed
+  - handle: g
+    label: Join the corners
+    standing: proposed
+    definition: Two screws and a bracket at each.
+  - handle: h
+    label: Brace it
+    standing: yours
+- handle: i
+  label: The roof
+  standing: proposed
+  children:
+  - handle: j
+    label: Lay the boards
+    standing: proposed
+  - handle: k
+    label: Cover with felt
+    standing: proposed
+    definition: Overlap it downhill, so that the rain runs off.
+- handle: l
+  label: Paint
+  standing: proposed

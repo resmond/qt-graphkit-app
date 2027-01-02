@@ -75,7 +75,7 @@ class QuickNotes(QtCore.QObject):
         cleaner: Callable[[], dict | None] = lambda: None,
         folder: Folder | None = None,
         bottom: Bottom | None = None,
-        name_of: Callable[[QtWidgets.QWidget], str] = lambda _w: "",
+        name_of: Callable[..., str] = lambda _w, _at=None: "",
         graph: Callable[[], QtWidgets.QWidget | None] = lambda: None,
         where: Callable[[str], QtCore.QRect | None] = lambda _name: None,
     ) -> None:
@@ -415,7 +415,7 @@ class QuickNotes(QtCore.QObject):
             return False
         if kind == T.MouseButtonPress:
             field = self.field_at(obj)
-            self._aim = field[0] if field else self.name_of(obj)
+            self._aim = field[0] if field else self.name_of(obj, e.position().toPoint())
             if self._aim:
                 self._aimed[self._aim] = field[1] if field else obj
         elif self._aim is not None:  # the click ends first: no note in the middle of it

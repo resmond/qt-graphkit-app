@@ -1,0 +1,269 @@
+# The outline panel and its design anchors: the key points of what was built from the brief
+# "the cascade, the outline panel and design anchors are promoted". Over the graph beside it:
+#   rehearsed:  python -m qt_graphkit_app.script_check examples/outline/scripts/design-anchors.toml \
+#                   --graph examples/outline/graph.toml --screen 2560x1440 --pictures pictures
+#   presented:  the same with --open --one-window in place of --screen and --pictures
+# The draft beside the graph is opened as a copy, so nothing that is done here is kept. An assistant
+# that moves a row is the play-pen's stage (qt_graphkit_app/rehearsal/stage.py).
+kind = "guide script"
+level = "shipwright"
+title = "An outline and its design anchors"
+about = """The rows of this outline are built from a few rules, and you change the rules on the panel itself. <first>A \
+rule here is called a **clause**, and a panel's clauses together its **cascade**.</first> You press where I point, and answer five \
+questions. About eight minutes."""
+spoken = """The rows of this outline are built from a few rules, and you change the rules on the panel itself. <first>A rule here \
+is called a clause, and a panel's clauses together are its cascade.</first> You press where I point, and answer five questions."""
+
+# ---- 1. rows drawn from a cascade ----------------------------------------------------------------
+[[step]]
+name = "rows"
+title = "Rows built from rules"
+key = true
+press = ["desk.area.right.larger"]
+target = "outline:Dig and level/id"
+text = """This outline is a draft. Each row has a short name, a **mini-id**, such as C. <first>It stands with its row's \
+tier, directly under the fold mark of the row above.</first> Every piece of a row comes from a clause."""
+spoken = """This outline is a draft. Each row has a short name, a mini-id, such as C. <first>It stands with the tier of its row, \
+directly under the fold mark of the row above.</first> Every piece of a row comes from a clause."""
+question = "Can you see at once which rows belong under which? If not, say what makes it hard."
+[step.expect]
+shown = ["desk.outline", "outline:The ground/fold"]
+changes = ["desk.outline"]
+sees = "The outline panel is larger than it was, with twelve rows in two tiers."
+
+[[step]]
+name = "fold"
+title = "Fold a row"
+target = "outline:The ground/fold"
+text = "Fold **The ground** with its mark. <first>The ids of the other rows stay as they are.</first>"
+spoken = "Press this fold mark. <first>The ids of the other rows stay as they are.</first>"
+question = "Press the fold mark of The ground."
+wait = "press"
+[step.expect]
+gone = ["outline:Lay the slabs"]
+changes = ["desk.outline"]
+sees = "The three rows under The ground go, and the rows below glide up."
+
+# ---- 2. design anchors, and a clause in hand -----------------------------------------------------
+[[step]]
+name = "anchors"
+title = "Design anchors"
+key = true
+press = ["outline:The ground/fold off", "outline.anchors"]
+target = "outline:The frame/anchor"
+text = """I turned on **Design anchors**. <first>The option is in this panel's **⋯**.</first> An @ now stands beside each fold \
+mark, and one in the head. Until they are off again, the panel does nothing by itself."""
+spoken = """I turned on design anchors. <first>The option is in the menu of this panel.</first> An at sign now stands beside \
+each fold mark, and one in the head. Until they are off again, the panel does nothing by itself."""
+question = "Do you see the @ marks without having to look for them? If not, say what would help."
+[step.expect]
+shown = ["outline:The ground/anchor", "outline:The roof/anchor", "outline.root-anchor", "outline:The ground/fold"]
+changes = ["desk.outline"]
+sees = "A blue @ stands beside each of the three fold marks, and one in the panel's head."
+
+[[step]]
+name = "open-root"
+title = "The clause for the top rows"
+target = "outline.root-anchor"
+text = "The @ in the head opens the clause for the rows off the root. Press it."
+spoken = "The at sign in the head opens the clause for the first tier. Press it."
+question = "Press the @ in the panel's head."
+wait = "press"
+[step.expect]
+shown = ["clause:card", "clause:mini-id", "clause:accept"]
+gone = ["outline:The ground/anchor", "outline.root-anchor"]
+changes = ["desk.outline"]
+sees = "A card opens beside the panel. The @ marks are gone, and the rows that the clause takes have a blue ground."
+
+[[step]]
+name = "preview"
+title = "See it before you keep it"
+target = "clause:mini-id.place=gutter"
+scope = ["desk.outline", "clause:card"]
+text = "Choose **in the gutter**, and watch the ids in the panel."
+spoken = "Press, in the gutter, and watch the ids in the panel."
+question = "Press “in the gutter”."
+wait = "press"
+[step.expect]
+on = ["clause:mini-id.place=gutter"]
+off = ["clause:mini-id.place=tier"]
+changes = ["desk.outline"]
+sees = "All the ids move into one column at the far left of the panel."
+
+[[step]]
+name = "cancel"
+title = "Cancel"
+target = "clause:cancel"
+text = "The panel itself is the preview, and nothing is kept yet. Press **Cancel**. <first>Esc does the same.</first>"
+spoken = "The panel itself is the preview, and nothing is kept yet. Press Cancel. <first>The escape key does the same.</first>"
+question = "Press Cancel."
+wait = "press"
+[step.expect]
+gone = ["clause:card"]
+shown = ["outline:The ground/anchor", "outline.root-anchor"]
+changes = ["desk.outline"]
+sees = "The card goes, the ids are back with their tiers, and the @ marks are back."
+
+# ---- 3. a clause that is kept --------------------------------------------------------------------
+[[step]]
+name = "boxes"
+title = "Another choice"
+press = ["outline.root-anchor", "clause:clicks"]
+target = "clause:clicks.box=left"
+scope = ["desk.outline", "clause:card"]
+text = "I opened the same clause again, at what answers to a click. Choose a selection box **at the far left**."
+spoken = "I opened the same clause again, at what answers to a click. Choose a selection box, at the far left."
+question = "Press “at the far left”, under “a selection box”."
+wait = "press"
+[step.expect]
+on = ["clause:clicks.box=left"]
+shown = ["outline:Paint/box"]
+changes = ["desk.outline"]
+sees = "Each row has a selection box at its far left, also the rows further in: the choice flows down."
+
+[[step]]
+name = "accept"
+title = "Accept"
+target = "clause:accept"
+text = "Press **Accept**. <first>Now it is kept, in a file beside the draft.</first>"
+spoken = "Press Accept. <first>Now it is kept, in a file beside the draft.</first>"
+question = "Press Accept."
+wait = "press"
+[step.expect]
+gone = ["clause:card"]
+shown = ["outline:Paint/box", "outline.root-anchor"]
+changes = ["desk.outline"]
+sees = "The card goes, the boxes stay, and the @ marks are back."
+
+# ---- 4. the tier below ---------------------------------------------------------------------------
+[[step]]
+name = "open-tier"
+title = "The tier below"
+target = "outline:The frame/anchor"
+text = "An @ on a row opens the clause for the rows **under** it. Press this one."
+spoken = "An at sign on a row opens the clause for the rows under that row. Press this one."
+question = "Press the @ beside the fold mark of The frame."
+wait = "press"
+[step.expect]
+shown = ["clause:card"]
+off = ["clause:mini-id.delimiter=round", "clause:mini-id.delimiter=square"]
+changes = ["desk.outline"]
+sees = "The card opens for the rows under The frame, and the rows of that tier have a blue ground."
+
+[[step]]
+name = "from-above"
+title = "What comes from above"
+key = true
+target = "clause:mini-id.delimiter=round"
+scope = ["desk.outline", "clause:card"]
+text = """This clause is empty: it says only what **differs**. A choice with a blue edge reaches it from the tier above, and says so. \
+<first>It stands for these rows too, until this clause says something else.</first>"""
+spoken = """This clause is empty: it says only what differs. A choice with a blue edge comes from the tier above, and says so. \
+<first>It stands for these rows too, until this clause says something else.</first>"""
+question = "Is it clear which choices come from above, and which are made here? If not, say what you took them for."
+[step.expect]
+shown = ["clause:mini-id.delimiter=round"]
+
+[[step]]
+name = "override"
+title = "Override one thing"
+target = "clause:mini-id.delimiter=square"
+scope = ["desk.outline", "clause:card"]
+text = "The delimiter holds **one** thing. Choose **]** for this tier: it takes the place of the round one."
+spoken = "The delimiter holds one thing. Choose the square one for this tier. It takes the place of the round one."
+question = "Press ] under “delimiter”."
+wait = "press"
+[step.expect]
+on = ["clause:mini-id.delimiter=square"]
+off = ["clause:mini-id.delimiter=round"]
+changes = ["desk.outline"]
+sees = "The ids of the second tier end in a square bracket, and those of the first tier still in a round one."
+
+[[step]]
+name = "add"
+title = "Add one thing"
+press = ["clause:signs"]
+target = "clause:signs.standing=end"
+scope = ["desk.outline", "clause:card"]
+text = "The standing mark may stand in **several** places. Choose **at the row's end**: it is added to the one from above."
+spoken = "The standing mark may stand in several places. Choose, at the row's end. It is added to the one from above."
+question = "Press “at the row's end”, under “standing mark”."
+wait = "press"
+[step.expect]
+on = ["clause:signs.standing=end"]
+changes = ["desk.outline"]
+sees = "The rows of the second tier have a second standing mark at their right end."
+
+[[step]]
+name = "accept-tier"
+title = "Accept the tier"
+key = true
+target = "clause:accept"
+text = "Press **Accept** once more."
+spoken = "Press Accept once more."
+question = "Press Accept."
+wait = "press"
+[step.expect]
+gone = ["clause:card"]
+changes = ["desk.outline"]
+sees = "The card goes, and both changes stay on the rows of the second tier."
+
+# ---- 5. a row that moves keeps its id --------------------------------------------------------------
+[[step]]
+name = "moves"
+title = "A row keeps its id"
+key = true
+press = ["outline.anchors off", "draft:Brace it before Cut the posts"]
+target = "outline:Brace it"
+text = """I turned the design anchors off, and an assistant moved **Brace it** up by two rows. It is lit for a moment, and it is \
+still **H**. <first>An id is given once, and goes with its row.</first>"""
+spoken = """I turned the design anchors off. Then an assistant moved this row up by two. It is lit for a moment, and it is still H. \
+<first>An id is given once, and goes with its row.</first>"""
+question = "Should a row keep its id when it moves, as here? If not, say where the order matters more."
+[step.expect]
+shown = ["outline:Brace it"]
+gone = ["outline.root-anchor"]
+changes = ["desk.outline"]
+sees = "Brace it glides up to stand first under The frame, lit in amber for a moment, and is still called H."
+
+# ---- 6. a selection ------------------------------------------------------------------------------
+[[step]]
+name = "select"
+title = "Select a row"
+target = "outline:The frame/box"
+text = "Tick the box of **The frame**."
+spoken = "Press this box, to select the frame."
+question = "Press the selection box of The frame."
+wait = "press"
+[step.expect]
+on = ["outline:The frame/box"]
+changes = ["desk.outline"]
+sees = "The box of The frame is ticked."
+
+[[step]]
+name = "select-run"
+title = "And all down to another"
+target = "outline:The roof/box+shift"
+text = "Now hold **Shift** and press the box of **The roof**."
+spoken = "Now hold the shift key, and press this box, of the roof."
+question = "Hold Shift and press the selection box of The roof."
+wait = "press"
+[step.expect]
+on = ["outline:The frame/box", "outline:Join the corners/box", "outline:The roof/box"]
+off = ["outline:Paint/box"]
+changes = ["desk.outline"]
+sees = "The boxes of all five rows from The frame down to The roof are ticked."
+
+[[step]]
+name = "end"
+title = "That is all of it"
+key = true
+target = "desk.outline.options"
+text = """**Design anchors** is in here. <first>The same way of editing can come to other panels: each would be built from its own \
+clauses, and edited in place.</first>"""
+spoken = """Design anchors is in this menu. <first>The same way of editing can come to other panels. Each would be built from its \
+own clauses, and edited in place.</first>"""
+question = "What would you change about editing a clause this way, before other panels get it?"
+[step.expect]
+shown = ["desk.outline.options"]
+on = ["outline:The frame/box"]
